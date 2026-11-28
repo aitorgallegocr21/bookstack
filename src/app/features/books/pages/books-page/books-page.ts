@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideEdit2,
@@ -32,6 +40,7 @@ import {
   ReadingLog,
 } from '../../models/book.model';
 import { BooksService } from '../../services/books.service';
+import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '../../services/reading-log.service';
 import { normalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
@@ -59,8 +68,47 @@ export class BooksPage {
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly catalogFilterService = inject(CatalogFilterService);
   protected readonly i18n = inject(I18nService);
+
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+
+  constructor() {
+    effect(() => {
+      const genreParam = this.queryParams().get('genre')?.trim() || undefined;
+      if (genreParam !== this.catalogFilterService.selectedGenre()) {
+        this.catalogFilterService.setGenre(genreParam);
+      }
+    });
+  }
+
+  protected onCriteriaChange(partial: Partial<CatalogFilterCriteria>): void {
+    this.catalogFilterService.setCriteria(partial);
+    if ('genre' in partial) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { genre: partial.genre || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  protected onResetFilters(): void {
+    this.catalogFilterService.resetFilters();
+    if (this.queryParams().has('genre')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { genre: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
 
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
   protected readonly Plus = LucidePlus;

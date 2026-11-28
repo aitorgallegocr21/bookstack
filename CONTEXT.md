@@ -90,9 +90,10 @@ src/
         │   ├── utils/
         │   │   ├── book-form.utils.ts         # Shared status/autofill/format/rating/series & metadata form-patch helpers
         │   │   ├── camera-selection.utils.ts  # Pure camera facing classification, auxiliary lens filtering & switcher plan builder
-        │   │   └── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
+        │   │   ├── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
+        │   │   └── tag-normalization.utils.ts # Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row}/
+        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, weekday pace & highlights contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering & hybrid ReadingLog + Book aggregation

@@ -11,6 +11,7 @@ import {
 } from '../models/catalog-filter.model';
 import { BooksService } from './books.service';
 import { normalizeBookFormat } from '../utils/book-form.utils';
+import { normalizeGenreKey, normalizeGenreTag } from '../utils/tag-normalization.utils';
 
 /**
  * Normalizes text for search by trimming, folding diacritics/accents, and converting to lowercase.
@@ -122,7 +123,21 @@ export function matchesSeries(book: Book, seriesId?: string): boolean {
 }
 
 /**
- * Filters a list of books by search query, status, format, minRating, and optional series.
+ * Checks whether a book includes a specified genre tag (case- and diacritic-insensitive).
+ */
+export function matchesGenre(book: Book, genre?: string): boolean {
+  const targetKey = genre ? normalizeGenreKey(genre) : '';
+  if (!targetKey) {
+    return true;
+  }
+  if (!book.genre || book.genre.length === 0) {
+    return false;
+  }
+  return book.genre.some((tag) => normalizeGenreKey(tag) === targetKey);
+}
+
+/**
+ * Filters a list of books by search query, status, format, minRating, optional series, and optional genre.
  */
 export function filterBooks(books: readonly Book[], criteria: CatalogFilterCriteria): Book[] {
   const normalizedQuery = normalizeSearchText(criteria.searchQuery);
@@ -141,6 +156,9 @@ export function filterBooks(books: readonly Book[], criteria: CatalogFilterCrite
       return false;
     }
     if (!matchesSeries(book, criteria.seriesId)) {
+      return false;
+    }
+    if (!matchesGenre(book, criteria.genre)) {
       return false;
     }
     return true;
@@ -253,7 +271,8 @@ export function computeStatusCounts(
       (!matchesNormalizedSearch(book, normalizedQuery) ||
         !matchesFormat(book.format, criteria.format) ||
         !matchesRating(book.rating, criteria.minRating) ||
-        !matchesSeries(book, criteria.seriesId))
+        !matchesSeries(book, criteria.seriesId) ||
+        !matchesGenre(book, criteria.genre))
     ) {
       continue;
     }
@@ -279,6 +298,9 @@ export function countActiveSecondaryFilters(criteria: CatalogFilterCriteria): nu
     count++;
   }
   if (criteria.seriesId && criteria.seriesId.trim().length > 0) {
+    count++;
+  }
+  if (criteria.genre && criteria.genre.trim().length > 0) {
     count++;
   }
   return count;
@@ -355,6 +377,39 @@ export class CatalogFilterService {
     return this.filteredBooks().length;
   });
 
+  readonly selectedGenre = computed(() => {
+    return this.criteria().genre;
+  });
+
+  readonly availableGenres = computed<string[]>(() => {
+    const counts = new Map<string, { label: string; count: number }>();
+    for (const book of this.booksService.books()) {
+      if (!book.genre) {
+        continue;
+      }
+      const seenInBook = new Set<string>();
+      for (const rawTag of book.genre) {
+        const label = normalizeGenreTag(rawTag);
+        const key = normalizeGenreKey(label);
+        if (!key || seenInBook.has(key)) {
+          continue;
+        }
+        seenInBook.add(key);
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count++;
+        } else {
+          counts.set(key, { label, count: 1 });
+        }
+      }
+    }
+
+    const collator = getLocaleCollator(this.i18n.intlLocale(), { sensitivity: 'base' });
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count || collator.compare(a.label, b.label))
+      .map((entry) => entry.label);
+  });
+
   setSearchQuery(searchQuery: string): void {
     this.criteria.update((c) => ({ ...c, searchQuery }));
   }
@@ -373,6 +428,11 @@ export class CatalogFilterService {
 
   setSeriesId(seriesId?: string): void {
     this.criteria.update((c) => ({ ...c, seriesId }));
+  }
+
+  setGenre(genre?: string): void {
+    const normalized = genre ? normalizeGenreTag(genre) : undefined;
+    this.criteria.update((c) => ({ ...c, genre: normalized || undefined }));
   }
 
   setCriteria(partial: Partial<CatalogFilterCriteria>): void {

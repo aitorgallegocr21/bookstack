@@ -40,6 +40,8 @@ import {
 import { BookMetadataLookupComponent } from '../book-metadata-lookup/book-metadata-lookup';
 import { CoverPickerComponent } from '../cover-picker/cover-picker';
 import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
+import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
+import { normalizeGenreList } from '../../utils/tag-normalization.utils';
 
 @Component({
   selector: 'app-book-create-modal',
@@ -49,6 +51,7 @@ import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
     CoverPickerComponent,
     BookMetadataLookupComponent,
     IsbnScannerComponent,
+    TagChipsInputComponent,
   ],
   templateUrl: './book-create-modal.html',
   styleUrl: './book-create-modal.css',
@@ -83,6 +86,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isSaving = signal<boolean>(false);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
+  protected readonly selectedGenres = signal<string[]>([]);
   protected readonly statusValues = BOOK_STATUS_VALUES;
   protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
   protected readonly quickPickSeriesOptions = computed(() =>
@@ -248,12 +252,16 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
         coverUrl: raw.coverUrl,
         seriesName: raw.seriesName,
         seriesOrder: raw.seriesVolumeNumber,
+        genre: this.selectedGenres(),
       },
       event.candidate,
       event.applyMode
     );
 
-    const { seriesOrder, genre: _genre, ...formPatch } = patch;
+    const { seriesOrder, genre, ...formPatch } = patch;
+    if (genre !== undefined) {
+      this.selectedGenres.set(normalizeGenreList(genre));
+    }
     const extendedPatch: Record<string, unknown> = { ...formPatch };
     if (patch.seriesName || seriesOrder !== undefined) {
       extendedPatch['seriesEnabled'] = true;
@@ -339,6 +347,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       existingSeriesId: matchedSeries?.id,
     });
     const normalizedRating = normalizeBookRating(val.rating);
+    const normalizedGenres = normalizeGenreList(this.selectedGenres());
 
     const newBook: Book = {
       id: crypto.randomUUID(),
@@ -355,6 +364,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       status: val.status as BookStatus,
       format: normalizeBookFormat(val.format),
       series,
+      genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
       coverUrl: val.coverUrl?.trim() || undefined,
       rating: normalizedRating,
       startDate: val.startDate || undefined,

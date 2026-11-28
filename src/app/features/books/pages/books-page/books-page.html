@@ -37,10 +37,11 @@
     [totalBooks]="catalogFilterService.totalBooksCount()"
     [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
     [availableFormats]="availableFormats()"
-    (criteriaChange)="catalogFilterService.setCriteria($event)"
+    [availableGenres]="catalogFilterService.availableGenres()"
+    (criteriaChange)="onCriteriaChange($event)"
     (viewModeChange)="catalogFilterService.setViewMode($event)"
     (sortChange)="catalogFilterService.setSortOption($event)"
-    (resetFilters)="catalogFilterService.resetFilters()"
+    (resetFilters)="onResetFilters()"
   />
 
   <!-- Main Catalog Content -->

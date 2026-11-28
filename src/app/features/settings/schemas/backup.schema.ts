@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
 import { BookSchema, ReadingLogSchema } from '../../books/schemas/book.schema';
+import { normalizeGenreList, parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
 import {
   MIN_HISTORICAL_PUBLICATION_YEAR,
   getMaxAllowedYear,
@@ -259,17 +260,27 @@ export function normalizeImportedBookCandidate(raw: unknown): unknown {
     delete normalized['rating'];
   }
 
-  if (typeof record['genre'] === 'string') {
-    const items = record['genre']
-      .split(/[;,]/)
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0);
+  const rawGenreSource = record['genre'] ?? record['genres'] ?? record['tags'];
+  delete normalized['genres'];
+  delete normalized['tags'];
+
+  if (typeof rawGenreSource === 'string') {
+    const items = parseRawGenreInput(rawGenreSource);
     if (items.length > 0) {
       normalized['genre'] = items;
     } else {
       delete normalized['genre'];
     }
-  } else if (record['genre'] === null) {
+  } else if (Array.isArray(rawGenreSource)) {
+    const items = normalizeGenreList(
+      rawGenreSource.filter((item): item is string => typeof item === 'string')
+    );
+    if (items.length > 0) {
+      normalized['genre'] = items;
+    } else {
+      delete normalized['genre'];
+    }
+  } else if (rawGenreSource === null) {
     delete normalized['genre'];
   }
 

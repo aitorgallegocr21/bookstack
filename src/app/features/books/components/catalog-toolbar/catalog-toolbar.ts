@@ -31,6 +31,7 @@ import {
   countActiveFilters,
   countActiveSecondaryFilters,
 } from '../../services/catalog-filter.service';
+import { normalizeGenreKey } from '../../utils/tag-normalization.utils';
 
 export interface RatingFilterOption {
   value: number;
@@ -58,6 +59,7 @@ export class CatalogToolbarComponent {
   readonly totalBooks = input<number>(0);
   readonly filteredBooksCount = input<number>(0);
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
+  readonly availableGenres = input<string[]>([]);
 
   // Outputs
   readonly criteriaChange = output<Partial<CatalogFilterCriteria>>();
@@ -127,6 +129,18 @@ export class CatalogToolbarComponent {
 
   protected onRatingSelect(minRating: number): void {
     this.criteriaChange.emit({ minRating });
+  }
+
+  protected onGenreSelect(genre?: string): void {
+    this.criteriaChange.emit({ genre: genre || undefined });
+  }
+
+  protected isGenreSelected(genre: string): boolean {
+    const activeGenre = this.criteria().genre;
+    if (!activeGenre) {
+      return false;
+    }
+    return normalizeGenreKey(activeGenre) === normalizeGenreKey(genre);
   }
 
   protected onSortChange(event: Event): void {

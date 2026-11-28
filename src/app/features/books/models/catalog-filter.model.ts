@@ -19,6 +19,7 @@ export interface CatalogFilterCriteria {
   format: BookFormat['name'] | 'all';
   minRating: number;
   seriesId?: string;
+  genre?: string;
 }
 
 export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = Object.freeze({
@@ -27,4 +28,5 @@ export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = 
   format: 'all',
   minRating: 0,
   seriesId: undefined,
+  genre: undefined,
 });

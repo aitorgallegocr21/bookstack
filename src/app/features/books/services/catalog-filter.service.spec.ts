@@ -459,5 +459,24 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.setCriteria({ status: 'reading' });
       expect(service.statusCounts()).toBe(initialCounts);
     });
+
+    it('should filter by genre case- and diacritic-insensitively and compute availableGenres', () => {
+      mockBooksSignal.update((books) => [
+        { ...books[0], genre: ['Ficción', 'Clásico'] },
+        { ...books[1], genre: ['Ciencia ficción', 'Ficción'] },
+        ...books.slice(2),
+      ]);
+
+      expect(service.availableGenres()).toEqual(['Ficción', 'Ciencia ficción', 'Clásico']);
+
+      service.setGenre('ficcion');
+      expect(service.selectedGenre()).toBe('ficcion');
+      expect(service.activeSecondaryFilterCount()).toBe(1);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-1']);
+
+      service.setGenre(undefined);
+      expect(service.activeSecondaryFilterCount()).toBe(0);
+      mockBooksSignal.set(sampleBooks);
+    });
   });
 });

@@ -18,6 +18,7 @@ import {
 import { BookSchema } from '../../books/schemas/book.schema';
 import { BooksService } from '../../books/services/books.service';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
+import { parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import { ReadingStatsService } from '../../books/services/reading-stats.service';
@@ -1038,6 +1039,10 @@ export class DataPortabilityService {
       const idx = headerIndex.get(column.toLowerCase());
       return idx !== undefined ? (row[idx] ?? '').trim() : '';
     };
+    const getAliasCell = (column: string): string => {
+      const idx = headerIndex.get(column.toLowerCase());
+      return idx !== undefined ? (row[idx] ?? '').trim() : '';
+    };
 
     const nowIso = new Date().toISOString();
     const id = getCell('id') || this.generateUuid();
@@ -1071,13 +1076,8 @@ export class DataPortabilityService {
     const publicationYear = publicationYearRaw
       ? Number.parseInt(publicationYearRaw, 10)
       : undefined;
-    const genreRaw = getCell('genre');
-    const genre = genreRaw
-      ? genreRaw
-          .split(';')
-          .map((item) => item.trim())
-          .filter((item) => item.length > 0)
-      : undefined;
+    const genreRaw = getCell('genre') || getAliasCell('genres') || getAliasCell('tags');
+    const genre = genreRaw ? parseRawGenreInput(genreRaw) : undefined;
     const notes = getCell('notes') || undefined;
     const createdAt = getCell('createdAt') || nowIso;
     const updatedAt = getCell('updatedAt') || nowIso;

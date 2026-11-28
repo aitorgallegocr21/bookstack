@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
@@ -42,6 +43,7 @@ export class BookDetailModalComponent implements OnDestroy {
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly coverColorService = inject(CoverColorService);
+  private readonly router = inject(Router);
 
   readonly bookId = input.required<string>();
   readonly closed = output<void>();
@@ -90,6 +92,11 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected onRequestEdit(): void {
     this.editRequested.emit(this.bookId());
+  }
+
+  protected navigateToGenre(genre: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/books'], { queryParams: { genre } });
   }
 
   protected openLogEditor(existingLog?: ReadingLog): void {

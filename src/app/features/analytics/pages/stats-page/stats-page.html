@@ -97,8 +97,17 @@
               @case ('reading-velocity') {
                 <app-reading-velocity-chart />
               }
+              @case ('genre-distribution') {
+                <app-genre-distribution-widget (drilldown)="onDrilldownSelected($event)" />
+              }
+              @case ('top-authors') {
+                <app-top-authors-widget (drilldown)="onDrilldownSelected($event)" />
+              }
               @case ('library-composition') {
-                <app-library-composition-section />
+                <app-library-composition-section (drilldown)="onDrilldownSelected($event)" />
+              }
+              @case ('rating-profile') {
+                <app-rating-profile-widget (drilldown)="onDrilldownSelected($event)" />
               }
               @case ('reading-habits') {
                 <app-reading-habits-section />

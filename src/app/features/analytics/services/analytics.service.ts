@@ -928,7 +928,7 @@ export class AnalyticsService {
     };
   });
 
-  readonly topAuthors = computed<AuthorRankItem[]>(() => {
+  readonly authorRankings = computed<AuthorRankItem[]>(() => {
     const { periodBooks, pagesByBookInPeriod } = this.hybridDataset();
     const authorsMap = new Map<
       string,
@@ -993,9 +993,10 @@ export class AnalyticsService {
           return b.pagesRead - a.pagesRead;
         }
         return a.author.localeCompare(b.author);
-      })
-      .slice(0, 5);
+      });
   });
+
+  readonly topAuthors = computed<AuthorRankItem[]>(() => this.authorRankings().slice(0, 5));
 
   readonly weekdayPace = computed<WeekdayPaceItem[]>(() => {
     const { periodLogs } = this.hybridDataset();

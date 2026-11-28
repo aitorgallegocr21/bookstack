@@ -1,0 +1,137 @@
+<section
+  data-testid="genre-distribution-widget"
+  [attr.aria-label]="i18n.t().stats.genres.title"
+  class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-xs"
+>
+  <div>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+          {{ i18n.t().stats.genres.title }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().stats.genres.subtitle }}
+        </p>
+      </div>
+
+      @if (genres().length > 0) {
+        <div
+          role="group"
+          [attr.aria-label]="i18n.t().stats.genres.title"
+          class="inline-flex rounded-xl border border-subtle bg-surface-subtle p-1"
+        >
+          <button
+            type="button"
+            data-testid="genre-mode-books"
+            (click)="setMetricMode('books')"
+            class="min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [class]="
+              metricMode() === 'books'
+                ? 'bg-accent text-white'
+                : 'text-ink-secondary hover:text-ink'
+            "
+          >
+            {{ i18n.t().stats.genres.byBooks }}
+          </button>
+          <button
+            type="button"
+            data-testid="genre-mode-pages"
+            (click)="setMetricMode('pages')"
+            class="min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [class]="
+              metricMode() === 'pages'
+                ? 'bg-accent text-white'
+                : 'text-ink-secondary hover:text-ink'
+            "
+          >
+            {{ i18n.t().stats.genres.byPages }}
+          </button>
+          <button
+            type="button"
+            data-testid="genre-mode-rating"
+            (click)="setMetricMode('rating')"
+            class="min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [class]="
+              metricMode() === 'rating'
+                ? 'bg-accent text-white'
+                : 'text-ink-secondary hover:text-ink'
+            "
+          >
+            {{ i18n.t().stats.genres.byRating }}
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (genres().length === 0) {
+      <div
+        data-testid="genres-empty-state"
+        class="mt-4 rounded-2xl border border-dashed border-strong p-4 text-center"
+      >
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().stats.genres.empty }}
+        </p>
+      </div>
+    } @else if (rankedGenres().length === 0) {
+      <p
+        data-testid="genres-no-rated-state"
+        class="mt-4 rounded-xl border border-dashed border-strong px-3 py-3 text-center text-xs text-ink-secondary"
+      >
+        {{ i18n.t().stats.composition.noRatingsYet }}
+      </p>
+    } @else {
+      <ul data-testid="genres-ranking-list" class="mt-4 space-y-2">
+        @for (item of visibleGenres(); track item.genre) {
+          <li>
+            <button
+              type="button"
+              [attr.data-testid]="'genre-row-' + item.genre"
+              (click)="selectGenre(item.genre)"
+              class="min-h-[44px] w-full rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="truncate font-semibold text-ink">{{ item.genre }}</span>
+                  @if (item.ratedBooksCount > 0) {
+                    <span
+                      class="shrink-0 rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums dark:text-amber-300"
+                    >
+                      ★ {{ item.averageRating.toFixed(1) }}
+                    </span>
+                  }
+                </div>
+
+                <span class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
+                  {{ item.booksCount }} {{ i18n.t().stats.genres.booksUnit }} · {{ item.pagesRead }}
+                  {{ i18n.t().stats.genres.pagesUnit }} ({{ item.percentage }}%)
+                </span>
+              </div>
+
+              <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  class="h-full rounded-full bg-accent transition-[width] duration-300"
+                  [style.width.%]="
+                    barWidthPercent(item.booksCount, item.pagesRead, item.averageRating)
+                  "
+                ></div>
+              </div>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (hasMoreGenres()) {
+    <div class="mt-3 border-t border-subtle pt-3">
+      <button
+        type="button"
+        data-testid="genres-toggle-all"
+        (click)="toggleShowAll()"
+        class="min-h-[44px] w-full rounded-xl px-3 py-2 text-xs font-semibold text-accent-soft-text transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        {{ showAll() ? i18n.t().stats.genres.showLess : i18n.t().stats.genres.showAll }}
+      </button>
+    </div>
+  }
+</section>

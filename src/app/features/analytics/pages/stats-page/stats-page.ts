@@ -13,11 +13,14 @@ import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatma
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/analytics-widget-shell/analytics-widget-shell';
+import { GenreDistributionWidgetComponent } from '../../components/genre-distribution-widget/genre-distribution-widget';
 import { GoalProjectionCardComponent } from '../../components/goal-projection-card/goal-projection-card';
 import { LibraryCompositionSectionComponent } from '../../components/library-composition-section/library-composition-section';
+import { RatingProfileWidgetComponent } from '../../components/rating-profile-widget/rating-profile-widget';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
-import { AnalyticsHeatmapCell } from '../../models/analytics.model';
+import { TopAuthorsWidgetComponent } from '../../components/top-authors-widget/top-authors-widget';
+import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/analytics.model';
 
 @Component({
   selector: 'app-stats-page',
@@ -30,7 +33,10 @@ import { AnalyticsHeatmapCell } from '../../models/analytics.model';
     GoalProjectionCardComponent,
     ActivityHeatmapWidgetComponent,
     ReadingVelocityChartComponent,
+    GenreDistributionWidgetComponent,
+    TopAuthorsWidgetComponent,
     LibraryCompositionSectionComponent,
+    RatingProfileWidgetComponent,
     ReadingHabitsSectionComponent,
   ],
   templateUrl: './stats-page.html',
@@ -59,9 +65,14 @@ export class StatsPage {
   protected readonly widgetRegistry = ANALYTICS_WIDGET_REGISTRY;
 
   protected readonly selectedHeatmapDay = signal<AnalyticsHeatmapCell | null>(null);
+  protected readonly activeDrilldown = signal<AnalyticsDrilldownFilter | null>(null);
 
   protected handleOpenCreateModal(): void {
     this.uiState.openCreateModal();
+  }
+
+  protected onDrilldownSelected(filter: AnalyticsDrilldownFilter): void {
+    this.activeDrilldown.set(filter);
   }
 
   protected onHeatmapDaySelected(cell: AnalyticsHeatmapCell): void {

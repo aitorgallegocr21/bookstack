@@ -93,11 +93,16 @@ export interface AnalyticsI18n {
       ratingsTitle: string;
       ratingsSubtitle: string;
       averageRatingLabel: string;
+      medianLabel: string;
       ratedBooksCountLabel: string;
       noRatingsYet: string;
+      criticGenerous: string;
+      criticBalanced: string;
+      criticSelective: string;
       topAuthorsTitle: string;
       topAuthorsSubtitle: string;
       noAuthorsYet: string;
+      noRatedAuthors: string;
       authorBooksUnit: string;
       authorPagesUnit: string;
     };
@@ -166,6 +171,11 @@ export interface AnalyticsI18n {
       pagesUnit: string;
       shareLabel: string;
       unclassified: string;
+      byBooks: string;
+      byPages: string;
+      byRating: string;
+      showAll: string;
+      showLess: string;
     };
     lengthLongevity: {
       title: string;
@@ -349,11 +359,16 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       ratingsTitle: 'Valoraciones',
       ratingsSubtitle: 'Distribución de puntuaciones sobre 10.',
       averageRatingLabel: 'Nota media',
+      medianLabel: 'Mediana',
       ratedBooksCountLabel: 'libros valorados',
       noRatingsYet: 'Aún no hay libros valorados en este período.',
+      criticGenerous: 'Generoso',
+      criticBalanced: 'Equilibrado',
+      criticSelective: 'Exigente',
       topAuthorsTitle: 'Autores más leídos',
       topAuthorsSubtitle: 'Clasificación por libros y páginas leídas.',
       noAuthorsYet: 'Sin autores registrados en este período.',
+      noRatedAuthors: 'Sin autores valorados.',
       authorBooksUnit: 'libros',
       authorPagesUnit: 'págs',
     },
@@ -417,17 +432,22 @@ export const ES_ANALYTICS: AnalyticsI18n = {
     },
     genres: {
       title: 'Distribución por género',
-      subtitle: 'Tus temáticas favoritas según libros y páginas leídas.',
-      empty: 'Asigna géneros o etiquetas a tus libros para ver este desglose.',
+      subtitle: 'Temáticas por libros y páginas.',
+      empty: 'Asigna géneros a tus libros.',
       booksUnit: 'libros',
       pagesUnit: 'págs',
       shareLabel: 'del total',
       unclassified: 'Sin género',
+      byBooks: 'Libros',
+      byPages: 'Páginas',
+      byRating: 'Nota',
+      showAll: 'Ver todos',
+      showLess: 'Ver menos',
     },
     lengthLongevity: {
       title: 'Extensión y duración',
-      subtitle: 'Distribución por número de páginas y tiempo hasta completar.',
-      empty: 'Añade libros con páginas registradas para analizar su extensión.',
+      subtitle: 'Páginas y tiempo hasta completar.',
+      empty: 'Añade libros con páginas.',
       shortBucket: 'Cortos (<200)',
       mediumBucket: 'Medios (200-400)',
       longBucket: 'Largos (400-650)',
@@ -437,32 +457,32 @@ export const ES_ANALYTICS: AnalyticsI18n = {
     },
     publicationEras: {
       title: 'Décadas de publicación',
-      subtitle: 'Viaje temporal por el año de publicación de tu biblioteca.',
-      empty: 'Añade el año de publicación a tus libros para explorar sus épocas.',
+      subtitle: 'Décadas de publicación.',
+      empty: 'Añade el año de publicación.',
       decadeLabel: 'Década',
       unknownYear: 'Año desconocido',
     },
     sagas: {
       title: 'Analítica de sagas',
-      subtitle: 'Estado de tus series y colecciones literarias.',
-      empty: 'Agrupa libros en sagas para seguir su progreso aquí.',
+      subtitle: 'Progreso de tus series.',
+      empty: 'Agrupa libros en sagas.',
       activeSagas: 'Sagas activas',
       completedSagas: 'Sagas completadas',
       completionRate: 'Progreso medio',
     },
     backlogPublishers: {
       title: 'Pendientes y editoriales',
-      subtitle: 'Estimación de lectura pendiente y sellos más frecuentes.',
+      subtitle: 'Cola de lectura y editoriales.',
       backlogTitle: 'Cola de lectura',
       publishersTitle: 'Editoriales destacadas',
       pendingBooks: 'libros pendientes',
       estimatedDays: 'días estimados',
-      noPublishers: 'Sin editoriales registradas en este período.',
+      noPublishers: 'Sin editoriales registradas.',
     },
     records: {
       title: 'Récords personales',
-      subtitle: 'Tus mejores marcas históricas de lectura.',
-      empty: 'Completa libros y registra sesiones para desbloquear tus récords.',
+      subtitle: 'Tus mejores marcas históricas.',
+      empty: 'Completa libros para desbloquear récords.',
       longestStreak: 'Mayor racha',
       fastestBook: 'Lectura más rápida',
       bestMonth: 'Mejor mes',
@@ -605,11 +625,16 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       ratingsTitle: 'Ratings',
       ratingsSubtitle: 'Score distribution out of 10.',
       averageRatingLabel: 'Average score',
+      medianLabel: 'Median',
       ratedBooksCountLabel: 'rated books',
       noRatingsYet: 'No rated books in this period yet.',
+      criticGenerous: 'Generous',
+      criticBalanced: 'Balanced',
+      criticSelective: 'Selective',
       topAuthorsTitle: 'Top authors',
       topAuthorsSubtitle: 'Ranked by books and pages read.',
       noAuthorsYet: 'No authors recorded in this period.',
+      noRatedAuthors: 'No rated authors.',
       authorBooksUnit: 'books',
       authorPagesUnit: 'pages',
     },
@@ -672,17 +697,22 @@ export const EN_ANALYTICS: AnalyticsI18n = {
     },
     genres: {
       title: 'Genre distribution',
-      subtitle: 'Your favorite topics by books and pages read.',
-      empty: 'Assign genres or tags to your books to unlock this breakdown.',
+      subtitle: 'Topics by books and pages.',
+      empty: 'Assign genres to your books.',
       booksUnit: 'books',
       pagesUnit: 'pages',
       shareLabel: 'of total',
       unclassified: 'Unclassified',
+      byBooks: 'Books',
+      byPages: 'Pages',
+      byRating: 'Rating',
+      showAll: 'Show all',
+      showLess: 'Show less',
     },
     lengthLongevity: {
       title: 'Length & pace',
-      subtitle: 'Breakdown by page count and time to finish.',
-      empty: 'Add books with page counts to analyze length distribution.',
+      subtitle: 'Page count and completion pace.',
+      empty: 'Add books with page counts.',
       shortBucket: 'Short (<200)',
       mediumBucket: 'Medium (200-400)',
       longBucket: 'Long (400-650)',
@@ -692,32 +722,32 @@ export const EN_ANALYTICS: AnalyticsI18n = {
     },
     publicationEras: {
       title: 'Publication eras',
-      subtitle: 'Timeline across the publication decades in your library.',
-      empty: 'Add publication years to your books to explore their eras.',
+      subtitle: 'Publication decades.',
+      empty: 'Add publication years.',
       decadeLabel: 'Decade',
       unknownYear: 'Unknown year',
     },
     sagas: {
       title: 'Saga analytics',
-      subtitle: 'Progress across your book series and collections.',
-      empty: 'Group books into sagas to track series completion here.',
+      subtitle: 'Progress across your series.',
+      empty: 'Group books into sagas.',
       activeSagas: 'Active sagas',
       completedSagas: 'Completed sagas',
       completionRate: 'Average progress',
     },
     backlogPublishers: {
       title: 'Backlog & publishers',
-      subtitle: 'Estimated reading queue and top publishers.',
+      subtitle: 'Reading queue and publishers.',
       backlogTitle: 'Reading queue',
       publishersTitle: 'Top publishers',
       pendingBooks: 'pending books',
       estimatedDays: 'estimated days',
-      noPublishers: 'No publishers recorded in this period.',
+      noPublishers: 'No publishers recorded.',
     },
     records: {
       title: 'Personal records',
-      subtitle: 'Your all-time reading highlights.',
-      empty: 'Complete books and log sessions to unlock personal records.',
+      subtitle: 'All-time reading highlights.',
+      empty: 'Complete books to unlock records.',
       longestStreak: 'Longest streak',
       fastestBook: 'Fastest read',
       bestMonth: 'Best month',

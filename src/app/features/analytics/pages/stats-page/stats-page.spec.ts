@@ -119,7 +119,10 @@ describe('StatsPage Integration', () => {
     expect(el.querySelector('app-analytics-header')).not.toBeNull();
     expect(el.querySelector('app-analytics-kpi-grid')).not.toBeNull();
     expect(el.querySelector('app-reading-velocity-chart')).not.toBeNull();
+    expect(el.querySelector('app-genre-distribution-widget')).not.toBeNull();
+    expect(el.querySelector('app-top-authors-widget')).not.toBeNull();
     expect(el.querySelector('app-library-composition-section')).not.toBeNull();
+    expect(el.querySelector('app-rating-profile-widget')).not.toBeNull();
     expect(el.querySelector('app-reading-habits-section')).not.toBeNull();
 
     // Default is current year: only 1 book completed & 500 hybrid pages

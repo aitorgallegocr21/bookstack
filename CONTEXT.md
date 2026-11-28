@@ -46,6 +46,7 @@ src/
     │   ├── i18n/                              # i18n.types.ts (L1-18), es.ts (L1-18), en.ts (L1-18), i18n.service.ts (L1-49)
     │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about
     │   ├── models/
+    │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
     │   │   ├── catalog-preferences.model.ts   # CatalogViewMode, CatalogSortOption & runtime guards
     │   │   └── confirm-dialog.model.ts        # ConfirmDialogOptions, ConfirmEntityPreview & ConfirmSuppressionKey
@@ -95,10 +96,11 @@ src/
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
         │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
         ├── analytics/                         # Reading analytics domain (/stats)
-        │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, weekday pace & highlights contracts
-        │   ├── services/analytics.service.ts  # Reactive period filtering & hybrid ReadingLog + Book aggregation
-        │   ├── components/{analytics-header,analytics-kpi-grid,reading-velocity-chart,library-composition-section,reading-habits-section}/
-        │   └── pages/stats-page/              # Analytics coordinator (/stats), empty library state & integration spec
+        │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
+        │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
+        │   ├── utils/reading-card-export.utils.ts # 100% local Canvas Editorial Reading Card PNG exporter
+        │   ├── components/{analytics-header,analytics-widget-shell,analytics-kpi-grid,goal-projection-card,activity-heatmap-widget,reading-velocity-chart,genre-distribution-widget,top-authors-widget,library-composition-section,rating-profile-widget,reading-habits-section,length-longevity-widget,publication-eras-widget,saga-analytics-widget,backlog-publishers-widget,personal-records-widget,analytics-drilldown-modal}/
+        │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode & integration spec
         ├── series/                            # Sagas, Series & Collections domain (/series)
         │   ├── models/series.model.ts         # SeriesMetadata, SagaAggregation, SagaVolumeSlot, SagaBentoScale
         │   ├── schemas/series.schema.ts       # Zod SeriesMetadataSchema runtime persistence validator

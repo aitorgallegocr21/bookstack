@@ -108,7 +108,7 @@ flowchart LR
 
 ### Phase 20: Expanded Analytics Studio (`/stats`), Customizable Widget Layout, Adaptive Time/Velocity Engine & Genres/Tags Taxonomy
 
-- **Status:** Active (`feat/phase-20-expanded-analytics-studio`, [`docs/tasks/phase-20-expanded-analytics-studio/index.md`](tasks/phase-20-expanded-analytics-studio/index.md))
+- **Status:** Completed (`v2.6.0`, [`docs/tasks/phase-20-expanded-analytics-studio/index.md`](tasks/phase-20-expanded-analytics-studio/index.md))
 - **Primary Goal:** Elevate `/stats` into a flagship, user-customizable **Analytics Studio** with 14 modular Bento widgets, smart adaptive time/velocity disclosure, full end-to-end Genres/Tags (`Book.genre`) taxonomy, deep reading habit & library intelligence, interactive drill-down exploration, and a 100% local Editorial Reading Card PNG export.
 - **Core Deliverables:**
   1. **Customizable Modular Bento Studio (`Edit Layout` Mode):**

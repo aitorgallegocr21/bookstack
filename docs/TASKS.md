@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 20: Expanded Analytics Studio (`/stats`), Customizable Widget Layout, Adaptive Time/Velocity Engine & Genres/Tags Taxonomy (`v2.6.0`)](tasks/phase-20-expanded-analytics-studio/index.md)** — _Active (`feat/phase-20-expanded-analytics-studio`)_ (14 modular Bento analytics widgets with drag-and-drop & accessible button reordering, show/hide toggles, span sizing, and 3 layout presets persisted in `AppPreferencesService`; adaptive time/velocity disclosure + period-over-period deltas; full `Book.genre` taxonomy with `<app-tag-chips-input>` & `/books?genre=` filtering; 365-day activity heatmap, annual goal pace forecast, Genres DNA, triple-mode Top Authors, Length & Longevity, Publication Eras, Reader Critic Profile, Saga Analytics, TBR clear-time forecast, All-Time Hall of Fame, interactive drill-down modal, and 100% local Canvas Reading Card PNG export).
+- _None active — ready to define **Phase 21** via `/grill-me` (see [`docs/ROADMAP.md`](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor))._
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 20: Expanded Analytics Studio (`/stats`), Customizable Widget Layout, Adaptive Time/Velocity Engine & Genres/Tags Taxonomy (`v2.6.0`)](tasks/phase-20-expanded-analytics-studio/index.md)** — _Completed 2026-11_ (14 modular Bento analytics widgets with drag-and-drop & accessible button reordering, show/hide toggles, span sizing, and 3 layout presets persisted in `AppPreferencesService`; adaptive time/velocity disclosure + period-over-period deltas; full `Book.genre` taxonomy with `<app-tag-chips-input>` & `/books?genre=` filtering; 365-day activity heatmap, annual goal pace forecast, Genres DNA, triple-mode Top Authors, Length & Longevity, Publication Eras, Reader Critic Profile, Saga Analytics, TBR clear-time forecast, All-Time Hall of Fame, interactive drill-down modal, and 100% local Canvas Reading Card PNG export).
 
 - [x] **[Phase 19B: Settings UX Polish, Dock Popover Auto-Close, Book Hover Refinement & Feature Governance (`v2.5.1`)](tasks/phase-19b-settings-ux-dock-hover-polish/index.md)** — _Completed 2026-11_ (Semantic rose Advanced tab without Expert badge, zero-scroll mobile/tablet 2-column Adaptive Bento settings tabs, single settings search clear button + Escape, clean label spacing in Advanced & System, desktop/mobile dock popover auto-close on dock nav/outside click/router navigation, unclipped `.catalog-card-contain` hover borders with zero-cost pure-CSS `--book-tint` hover intensification, strict `reducedMotion` & neutral `adaptiveCoverTint` compliance, and permanent Rule 11 feature governance in `AGENTS.md` & `docs/DESIGN_SYSTEM.md`).
 

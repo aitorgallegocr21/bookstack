@@ -15,6 +15,7 @@ function createSeedData(): { books: Book[]; logs: ReadingLog[]; currentYear: num
       status: 'completed',
       format: 'Físico',
       rating: 9.5,
+      genre: ['Sci-Fi', 'Classic'],
       startDate: `${currentYear}-01-05`,
       endDate: `${currentYear}-01-12`,
       createdAt: `${currentYear}-01-05T10:00:00.000Z`,
@@ -29,6 +30,7 @@ function createSeedData(): { books: Book[]; logs: ReadingLog[]; currentYear: num
       status: 'completed',
       format: 'Ebook',
       rating: 8.5,
+      genre: ['Sci-Fi'],
       // Completed without ReadingLog entries to verify hybrid page counting
       startDate: `${currentYear}-02-01`,
       endDate: `${currentYear}-02-05`,
@@ -214,11 +216,10 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
 
     await expect(page.getByTestId('weekday-pace-panel')).toBeVisible();
     await expect(page.getByTestId('weekday-peak-badge')).toBeVisible();
-    await expect(page.getByTestId('highlight-best-day')).toContainText('400 págs');
-    await expect(page.getByTestId('highlight-longest-book')).toContainText('Dune');
-    await expect(page.getByTestId('highlight-avg-days')).toBeVisible();
-    await expect(page.getByTestId('highlight-top-rated')).toContainText('Dune');
-    await expect(page.getByTestId('highlight-top-rated-badge')).toHaveText('9.5 / 10');
+    await expect(page.getByTestId('record-card-best-day')).toContainText('400');
+    await expect(page.getByTestId('record-card-longest-book')).toContainText('Dune');
+    await expect(page.getByTestId('record-card-highest-rated')).toContainText('Dune');
+    await expect(page.getByTestId('record-card-highest-rated')).toContainText('9.5');
   });
 
   test('should preserve zero horizontal overflow across 320px, 375px, 768px, and 1280px in light and dark modes', async ({
@@ -328,5 +329,162 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await page.getByTestId('period-btn-all-time').click();
     await expect(page.getByTestId('kpi-card-completed-books')).toContainText('4');
     await expect(page.locator('[data-testid^="velocity-bar-2925"]')).toHaveCount(0);
+  });
+
+  test('should adaptively hide time metrics when no timed logs exist and reveal them once timed session is logged', async ({
+    page,
+  }) => {
+    const { books, currentYear } = createSeedData();
+    const untimedLogs: ReadingLog[] = [
+      {
+        id: 'untimed-log-1',
+        bookId: 'analytics-book-1',
+        date: `${currentYear}-01-08T19:00:00.000Z`,
+        pagesRead: 220,
+        createdAt: `${currentYear}-01-08T19:00:00.000Z`,
+      },
+    ];
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, books, untimedLogs);
+
+    await expect(page.getByTestId('kpi-card-reading-time')).toHaveCount(0);
+    await expect(page.getByTestId('kpi-card-rating-length')).toBeVisible();
+    await expect(page.getByTestId('velocity-metric-time')).toHaveCount(0);
+
+    const timedLogs: ReadingLog[] = [
+      ...untimedLogs,
+      {
+        id: 'timed-log-2',
+        bookId: 'analytics-book-4',
+        date: `${currentYear}-03-04T20:00:00.000Z`,
+        pagesRead: 60,
+        timeSpentMinutes: 45,
+        createdAt: `${currentYear}-03-04T20:00:00.000Z`,
+      },
+    ];
+    await seedAnalyticsStore(page, books, timedLogs);
+
+    await expect(page.getByTestId('kpi-card-reading-time')).toBeVisible();
+    await expect(page.getByTestId('velocity-metric-time')).toBeVisible();
+  });
+
+  test('should persist /stats Edit Layout reordering, hide/restore, presets, and survive reload', async ({
+    page,
+  }) => {
+    const { books, logs } = createSeedData();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, books, logs);
+
+    await page.getByTestId('analytics-customize-btn').click();
+    await expect(page.getByTestId('analytics-layout-toolbar')).toBeVisible();
+
+    // Move KPI grid down and verify its position swaps with Activity Heatmap
+    await page.getByTestId('widget-move-down-kpi-grid').click();
+    const frameIdsAfterMove = await page
+      .locator('[data-testid^="widget-edit-frame-"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+    expect(frameIdsAfterMove[0]).toBe('widget-edit-frame-activity-heatmap');
+    expect(frameIdsAfterMove[1]).toBe('widget-edit-frame-kpi-grid');
+
+    // Hide reading-habits widget and restore it from tray
+    await page.getByTestId('widget-hide-reading-habits').click();
+    await expect(page.getByTestId('hidden-widgets-tray')).toBeVisible();
+    await expect(page.getByTestId('widget-edit-frame-reading-habits')).toHaveCount(0);
+
+    await page.getByTestId('restore-widget-reading-habits').click();
+    await expect(page.getByTestId('widget-edit-frame-reading-habits')).toBeVisible();
+
+    // Switch to Minimalist preset -> genre-distribution is hidden, then reload & verify persistence
+    await page.getByTestId('preset-btn-minimalist').click();
+    await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
+
+    await page.getByTestId('layout-done-btn').click();
+    await page.reload();
+    await expect(page.getByTestId('kpi-card-completed-books')).toBeVisible();
+    await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
+
+    // Restore Editorial preset for clean state
+    await page.getByTestId('analytics-customize-btn').click();
+    await page.getByTestId('preset-btn-editorial').click();
+    await page.getByTestId('layout-done-btn').click();
+    await expect(page.getByTestId('genre-distribution-widget')).toBeVisible();
+  });
+
+  test('should inspect heatmap day, open genre drilldown modal, filter /books?genre=, and export PNG reading card', async ({
+    page,
+  }) => {
+    const { books, logs, currentYear } = createSeedData();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, books, logs);
+
+    // 1. Heatmap day inspection -> opens drilldown modal on day click, then Escape closes
+    const heatmapWidget = page.getByTestId('activity-heatmap-widget');
+    await expect(heatmapWidget).toBeVisible();
+    const targetCell = page.getByTestId(`heatmap-cell-${currentYear}-01-08`);
+    if ((await targetCell.count()) > 0) {
+      await targetCell.click();
+      await expect(page.getByTestId('heatmap-detail-bar')).toBeVisible();
+      await expect(page.getByTestId('analytics-drilldown-panel')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('analytics-drilldown-panel')).toHaveCount(0);
+    }
+
+    // 2. Genre drilldown modal -> Escape close -> Reopen & navigate to /books?genre=
+    const sciFiRow = page.getByTestId('genre-row-Sci-Fi');
+    await expect(sciFiRow).toBeVisible();
+    await sciFiRow.click();
+
+    const drilldownPanel = page.getByTestId('analytics-drilldown-panel');
+    await expect(drilldownPanel).toBeVisible();
+    await expect(page.getByTestId('drilldown-book-item-analytics-book-1')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(drilldownPanel).toHaveCount(0);
+
+    await sciFiRow.click();
+    await expect(drilldownPanel).toBeVisible();
+    await page.getByTestId('drilldown-open-catalog-link').click();
+    await page.waitForURL(/\/books\?genre=Sci-Fi/);
+    await expect(page.locator('main')).toContainText('Dune');
+
+    // 3. Return to /stats and export PNG Reading Card
+    await page.goto('/stats');
+    await expect(page.getByTestId('analytics-export-card-btn')).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('analytics-export-card-btn').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^bookstack-stats-.*\.png$/);
+  });
+
+  test('should preserve zero horizontal overflow in Edit Layout mode at 320px/375px/1280px and honor reducedMotion', async ({
+    page,
+  }) => {
+    const { books, logs } = createSeedData();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, books, logs);
+
+    await page.getByTestId('analytics-customize-btn').click();
+    await expect(page.getByTestId('analytics-layout-toolbar')).toBeVisible();
+
+    for (const vp of [
+      { width: 320, height: 568 },
+      { width: 375, height: 667 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(vp);
+      if (vp.width < 768) {
+        await expect(page.locator('main')).toHaveCSS('margin-left', '0px');
+      }
+      const metrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(metrics.scrollWidth, `Edit Layout overflow at ${vp.width}px`).toBeLessThanOrEqual(
+        metrics.innerWidth
+      );
+    }
   });
 });

@@ -1,15 +1,22 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
+import { ReadingStatsService } from '../../books/services/reading-stats.service';
+import { SagaAggregation } from '../../series/models/series.model';
+import { SeriesService } from '../../series/services/series.service';
 import { AnalyticsService } from './analytics.service';
 
 describe('AnalyticsService', () => {
   let service: AnalyticsService;
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let logsSignal: ReturnType<typeof signal<ReadingLog[]>>;
+  let goalsSignal: ReturnType<typeof signal<ReadingGoals>>;
+  let sagasSignal: ReturnType<typeof signal<SagaAggregation[]>>;
+  let appPreferences: AppPreferencesService;
   let i18nService: I18nService;
 
   const createBook = (overrides: Partial<Book> & { id: string; title: string }): Book => ({
@@ -34,16 +41,30 @@ describe('AnalyticsService', () => {
     localStorage.clear();
     booksSignal = signal<Book[]>([]);
     logsSignal = signal<ReadingLog[]>([]);
+    goalsSignal = signal<ReadingGoals>({ year: 2026, targetBooks: 12, targetPages: 3650 });
+    sagasSignal = signal<SagaAggregation[]>([]);
 
     TestBed.configureTestingModule({
       providers: [
         AnalyticsService,
         { provide: BooksService, useValue: { books: booksSignal.asReadonly() } },
         { provide: ReadingLogService, useValue: { readingLogs: logsSignal.asReadonly() } },
+        {
+          provide: ReadingStatsService,
+          useValue: {
+            goals: goalsSignal.asReadonly(),
+            calculateStreakInfo: (logs: readonly ReadingLog[]) => {
+              const dates = new Set(logs.filter((l) => l.pagesRead > 0).map((l) => l.date));
+              return { currentStreak: dates.size > 0 ? 1 : 0, longestStreak: dates.size };
+            },
+          },
+        },
+        { provide: SeriesService, useValue: { sagas: sagasSignal.asReadonly() } },
       ],
     });
 
     service = TestBed.inject(AnalyticsService);
+    appPreferences = TestBed.inject(AppPreferencesService);
     i18nService = TestBed.inject(I18nService);
     service.setReferenceDate(new Date('2026-11-13T12:00:00'));
   });
@@ -52,6 +73,8 @@ describe('AnalyticsService', () => {
     expect(service.periodMode()).toBe('current-year');
     expect(service.trendMetric()).toBe('pages');
     expect(service.availableYears()).toEqual([2026]);
+    expect(service.showTimeMetrics()).toBe(false);
+    expect(service.availableTrendMetrics()).toEqual(['pages', 'books']);
 
     expect(service.kpiSummary()).toEqual({
       completedBooks: 0,
@@ -63,6 +86,15 @@ describe('AnalyticsService', () => {
       activeDaysCount: 0,
       currentStreak: 0,
       longestStreak: 0,
+      averageRating: 0,
+      averagePagesPerCompletedBook: 0,
+      totalSessionsCount: 0,
+      deltas: {
+        completedBooks: { current: 0, previous: 0, deltaPercent: 0, direction: 'flat' },
+        pagesRead: { current: 0, previous: 0, deltaPercent: 0, direction: 'flat' },
+        activeDaysCount: { current: 0, previous: 0, deltaPercent: 0, direction: 'flat' },
+        averageRating: { current: 0, previous: 0, deltaPercent: 0, direction: 'flat' },
+      },
     });
 
     expect(service.trendPoints()).toHaveLength(12);
@@ -368,10 +400,38 @@ describe('AnalyticsService', () => {
     ]);
 
     expect(service.topAuthors()).toEqual([
-      { author: 'Frank Herbert', booksCount: 2, pagesRead: 900 },
-      { author: 'Andy Weir', booksCount: 1, pagesRead: 200 },
-      { author: 'Author D', booksCount: 1, pagesRead: 50 },
-      { author: 'Author E', booksCount: 1, pagesRead: 0 },
+      {
+        author: 'Frank Herbert',
+        booksCount: 2,
+        completedBooksCount: 2,
+        pagesRead: 900,
+        averageRating: 9,
+        ratedBooksCount: 2,
+      },
+      {
+        author: 'Andy Weir',
+        booksCount: 1,
+        completedBooksCount: 0,
+        pagesRead: 200,
+        averageRating: 9,
+        ratedBooksCount: 1,
+      },
+      {
+        author: 'Author D',
+        booksCount: 1,
+        completedBooksCount: 0,
+        pagesRead: 50,
+        averageRating: 4,
+        ratedBooksCount: 1,
+      },
+      {
+        author: 'Author E',
+        booksCount: 1,
+        completedBooksCount: 0,
+        pagesRead: 0,
+        averageRating: 0,
+        ratedBooksCount: 0,
+      },
     ]);
   });
 
@@ -519,5 +579,300 @@ describe('AnalyticsService', () => {
     expect(allTimePoints.length).toBeLessThanOrEqual(2);
     // effectiveSpanDays should be anchored to 2025-05-01, not 0025-01-01
     expect(service.kpiSummary().averagePagesPerDay).toBeGreaterThan(0.1);
+  });
+
+  it('handles adaptive time metrics disclosure and effectiveTrendMetric fallback', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-time',
+        title: 'Timed Book',
+        status: 'reading',
+        totalPages: 300,
+        currentPage: 100,
+      }),
+    ]);
+    logsSignal.set([
+      createLog({
+        id: 'l-1',
+        bookId: 'b-time',
+        date: '2026-03-01',
+        pagesRead: 60,
+        timeSpentMinutes: 90,
+      }),
+    ]);
+
+    appPreferences.updatePreferences({ trackReadingTime: true });
+    service.setTrendMetric('time');
+    expect(service.showTimeMetrics()).toBe(true);
+    expect(service.availableTrendMetrics()).toEqual(['pages', 'books', 'time']);
+    expect(service.effectiveTrendMetric()).toBe('time');
+
+    appPreferences.updatePreferences({ trackReadingTime: false });
+    expect(service.showTimeMetrics()).toBe(false);
+    expect(service.availableTrendMetrics()).toEqual(['pages', 'books']);
+    expect(service.effectiveTrendMetric()).toBe('pages');
+
+    appPreferences.updatePreferences({ trackReadingTime: true });
+    logsSignal.set([
+      createLog({
+        id: 'l-no-time',
+        bookId: 'b-time',
+        date: '2026-03-01',
+        pagesRead: 60,
+      }),
+    ]);
+    expect(service.showTimeMetrics()).toBe(false);
+    expect(service.effectiveTrendMetric()).toBe('pages');
+  });
+
+  it('computes period-over-period YTD deltas and returns null deltas for all-time', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-2025-ytd',
+        title: '2025 YTD Book',
+        status: 'completed',
+        totalPages: 200,
+        currentPage: 200,
+        rating: 8,
+        startDate: '2025-02-01',
+        endDate: '2025-02-10',
+        createdAt: '2025-02-01T10:00:00.000Z',
+        updatedAt: '2025-02-10T10:00:00.000Z',
+      }),
+      createBook({
+        id: 'b-2025-late',
+        title: '2025 December Book (outside YTD)',
+        status: 'completed',
+        totalPages: 500,
+        currentPage: 500,
+        rating: 10,
+        startDate: '2025-12-01',
+        endDate: '2025-12-10',
+        createdAt: '2025-12-01T10:00:00.000Z',
+        updatedAt: '2025-12-10T10:00:00.000Z',
+      }),
+      createBook({
+        id: 'b-2026-1',
+        title: '2026 Book 1',
+        status: 'completed',
+        totalPages: 300,
+        currentPage: 300,
+        rating: 9,
+        startDate: '2026-03-01',
+        endDate: '2026-03-10',
+      }),
+      createBook({
+        id: 'b-2026-2',
+        title: '2026 Book 2',
+        status: 'completed',
+        totalPages: 100,
+        currentPage: 100,
+        rating: 9,
+        startDate: '2026-04-01',
+        endDate: '2026-04-05',
+      }),
+    ]);
+
+    const deltas = service.kpiSummary().deltas;
+    expect(deltas).not.toBeNull();
+    expect(deltas!.completedBooks).toEqual({
+      current: 2,
+      previous: 1,
+      deltaPercent: 100,
+      direction: 'up',
+    });
+    expect(deltas!.pagesRead).toEqual({
+      current: 400,
+      previous: 200,
+      deltaPercent: 100,
+      direction: 'up',
+    });
+
+    service.setPeriodMode('all-time');
+    expect(service.kpiSummary().deltas).toBeNull();
+  });
+
+  it('computes heatmap, goalProjection, genres, authors, length/longevity, eras, critic profile, sessionDepth, sagas, TBR, records & drilldowns', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        publisher: 'Ace',
+        publicationYear: 1965,
+        totalPages: 600,
+        currentPage: 600,
+        status: 'completed',
+        format: 'Físico',
+        rating: 9.5,
+        genre: ['Sci-Fi', 'Classic'],
+        startDate: '2026-01-01',
+        endDate: '2026-01-11',
+      }),
+      createBook({
+        id: 'b2',
+        title: 'Foundation',
+        author: 'Isaac Asimov',
+        publisher: 'Gnome',
+        publicationYear: 1951,
+        totalPages: 240,
+        currentPage: 240,
+        status: 'completed',
+        format: 'eBook',
+        rating: 8.5,
+        genre: ['  sci-fi  '],
+        startDate: '2026-02-01',
+        endDate: '2026-02-03',
+      }),
+      createBook({
+        id: 'b3',
+        title: 'Hyperion',
+        author: 'Dan Simmons',
+        publisher: 'Ace',
+        publicationYear: 1989,
+        totalPages: 480,
+        currentPage: 480,
+        status: 'completed',
+        format: 'Físico',
+        rating: 8.0,
+        genre: ['Sci-Fi'],
+        startDate: '2026-03-01',
+        endDate: '2026-03-05',
+      }),
+      createBook({
+        id: 'b4',
+        title: 'Pending Tome',
+        author: 'Frank Herbert',
+        totalPages: 400,
+        currentPage: 0,
+        status: 'pending',
+        createdAt: '2026-05-01T10:00:00.000Z',
+        updatedAt: '2026-05-01T10:00:00.000Z',
+      }),
+    ]);
+
+    logsSignal.set([
+      // 2026-01-03 is Saturday (weekend), 2026-01-05 is Monday (weekday)
+      createLog({
+        id: 'l1',
+        bookId: 'b1',
+        date: '2026-01-03',
+        pagesRead: 120,
+        timeSpentMinutes: 120,
+      }),
+      createLog({
+        id: 'l2',
+        bookId: 'b1',
+        date: '2026-01-05',
+        pagesRead: 80,
+        timeSpentMinutes: 80,
+      }),
+    ]);
+
+    sagasSignal.set([
+      {
+        id: 's1',
+        normalizedKey: 'dune',
+        name: 'Dune Chronicles',
+        authors: ['Frank Herbert'],
+        books: [],
+        timelineSlots: [],
+        ownedCount: 2,
+        totalTargetVolumes: 3,
+        completedCount: 1,
+        readingCount: 1,
+        pendingCount: 0,
+        abandonedCount: 0,
+        missingVolumes: [3],
+        totalPages: 1000,
+        readPages: 600,
+        progressPercent: 60,
+        totalReadingMinutes: 200,
+        nextBookToRead: null,
+        statusCategory: 'reading',
+        bentoScale: 'medium',
+        lastActivityAt: '2026-01-11',
+      },
+    ]);
+
+    // Heatmap
+    const heatmap = service.heatmapData();
+    expect(heatmap.weeks.length).toBeGreaterThanOrEqual(52);
+    expect(heatmap.maxPagesDay).toBeGreaterThan(0);
+    expect(heatmap.activeDays).toBeGreaterThanOrEqual(4);
+
+    // Goal projection
+    const goal = service.goalProjection();
+    expect(goal.currentBooks).toBe(3);
+    expect(goal.currentPages).toBe(1320);
+    expect(goal.requiredPagesPerDay).toBeGreaterThan(0);
+
+    // Genres DNA (case-insensitive merge of 'Sci-Fi' and '  sci-fi  ')
+    const genres = service.genreDistribution();
+    expect(genres[0].genre).toBe('Sci-Fi');
+    expect(genres[0].booksCount).toBe(3);
+
+    // Length & longevity
+    const { lengthBuckets, longevity } = service.lengthAndLongevity();
+    expect(lengthBuckets.find((b) => b.key === 'short')?.count).toBe(1);
+    expect(lengthBuckets.find((b) => b.key === 'medium')?.count).toBe(2);
+    expect(lengthBuckets.find((b) => b.key === 'long')?.count).toBe(1);
+    expect(longevity.sampleSize).toBe(3);
+    expect(longevity.fastestBook?.title).toBe('Foundation');
+    expect(longevity.slowestBook?.title).toBe('Dune');
+
+    // Publication eras
+    const eras = service.publicationEras();
+    expect(eras.sampleSize).toBe(3);
+    expect(eras.oldestBook?.publicationYear).toBe(1951);
+    expect(eras.newestBook?.publicationYear).toBe(1989);
+
+    // Rating distribution + critic profile
+    const ratings = service.ratingDistribution();
+    expect(ratings.ratedBooksCount).toBe(3);
+    expect(ratings.medianRating).toBe(8.5);
+    expect(ratings.criticProfile).toBe('generous');
+
+    // Session depth
+    const sessionDepth = service.sessionDepth();
+    expect(sessionDepth.totalSessions).toBe(2);
+    expect(sessionDepth.weekendPagesPercent).toBe(60);
+    expect(sessionDepth.weekdayPagesPercent).toBe(40);
+    expect(sessionDepth.longestSession?.pages).toBe(120);
+    expect(sessionDepth.longestSession?.bookTitle).toBe('Dune');
+
+    // Saga analytics
+    const sagas = service.sagaAnalytics();
+    expect(sagas.totalSagas).toBe(1);
+    expect(sagas.activeSagas).toBe(1);
+    expect(sagas.volumesRead).toBe(1);
+    expect(sagas.volumesRemaining).toBe(2);
+
+    // Backlog & publishers
+    const backlogPubs = service.backlogAndPublishers();
+    expect(backlogPubs.backlog.pendingBooksCount).toBe(1);
+    expect(backlogPubs.backlog.pendingPagesTotal).toBe(400);
+    expect(backlogPubs.backlog.estimatedMonthsToClear).toBeGreaterThan(0);
+    expect(backlogPubs.topPublishers[0]).toMatchObject({ publisher: 'Ace', booksCount: 2 });
+
+    // All-time records
+    const records = service.allTimeRecords();
+    expect(records.longestBook?.title).toBe('Dune');
+    expect(records.shortestCompletedBook?.title).toBe('Foundation');
+    expect(records.oldestPublicationBook?.publicationYear).toBe(1951);
+    expect(records.highestRatedBook?.title).toBe('Dune');
+
+    // Drill-down filters
+    expect(service.getDrilldownBooks({ kind: 'genre', genre: 'sci-fi' })).toHaveLength(3);
+    expect(service.getDrilldownBooks({ kind: 'era', era: '1960s' }).map((b) => b.id)).toEqual([
+      'b1',
+    ]);
+    expect(
+      service.getDrilldownBooks({ kind: 'length-bucket', bucket: 'short' }).map((b) => b.id)
+    ).toEqual(['b2']);
+    expect(service.getDrilldownBooks({ kind: 'publisher', publisher: 'Ace' })).toHaveLength(2);
+    expect(
+      service.getDrilldownBooks({ kind: 'date', date: '2026-01-03' }).map((b) => b.id)
+    ).toEqual(['b1']);
   });
 });

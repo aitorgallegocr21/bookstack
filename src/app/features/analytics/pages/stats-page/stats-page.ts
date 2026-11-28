@@ -1,4 +1,6 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { LucideDynamicIcon, LucidePlus } from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
@@ -8,8 +10,10 @@ import {
 } from '../../../../core/models/analytics-layout.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatmap-widget/activity-heatmap-widget';
+import { AnalyticsDrilldownModalComponent } from '../../components/analytics-drilldown-modal/analytics-drilldown-modal';
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/analytics-widget-shell/analytics-widget-shell';
@@ -18,6 +22,7 @@ import { GenreDistributionWidgetComponent } from '../../components/genre-distrib
 import { GoalProjectionCardComponent } from '../../components/goal-projection-card/goal-projection-card';
 import { LengthLongevityWidgetComponent } from '../../components/length-longevity-widget/length-longevity-widget';
 import { LibraryCompositionSectionComponent } from '../../components/library-composition-section/library-composition-section';
+import { PersonalRecordsWidgetComponent } from '../../components/personal-records-widget/personal-records-widget';
 import { PublicationErasWidgetComponent } from '../../components/publication-eras-widget/publication-eras-widget';
 import { RatingProfileWidgetComponent } from '../../components/rating-profile-widget/rating-profile-widget';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
@@ -25,6 +30,7 @@ import { ReadingVelocityChartComponent } from '../../components/reading-velocity
 import { SagaAnalyticsWidgetComponent } from '../../components/saga-analytics-widget/saga-analytics-widget';
 import { TopAuthorsWidgetComponent } from '../../components/top-authors-widget/top-authors-widget';
 import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/analytics.model';
+import { AnalyticsService } from '../../services/analytics.service';
 
 @Component({
   selector: 'app-stats-page',
@@ -46,6 +52,8 @@ import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/ana
     PublicationErasWidgetComponent,
     SagaAnalyticsWidgetComponent,
     BacklogPublishersWidgetComponent,
+    PersonalRecordsWidgetComponent,
+    AnalyticsDrilldownModalComponent,
   ],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +83,10 @@ export class StatsPage {
   protected readonly selectedHeatmapDay = signal<AnalyticsHeatmapCell | null>(null);
   protected readonly activeDrilldown = signal<AnalyticsDrilldownFilter | null>(null);
 
+  private readonly analyticsService = inject(AnalyticsService);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+
   protected handleOpenCreateModal(): void {
     this.uiState.openCreateModal();
   }
@@ -85,6 +97,79 @@ export class StatsPage {
 
   protected onHeatmapDaySelected(cell: AnalyticsHeatmapCell): void {
     this.selectedHeatmapDay.set(cell);
+    if (cell.pages > 0 || cell.booksCount > 0) {
+      this.activeDrilldown.set({ kind: 'date', date: cell.date });
+    }
+  }
+
+  protected closeDrilldown(): void {
+    this.activeDrilldown.set(null);
+  }
+
+  protected handlePersonalRecordBookSelected(bookId: string): void {
+    const book = this.booksService.books().find((item) => item.id === bookId);
+    if (book) {
+      void this.router.navigate(['/books'], { queryParams: { q: book.title } });
+    }
+  }
+
+  protected handleDrilldownBookSelected(book: Book): void {
+    this.activeDrilldown.set(null);
+    void this.router.navigate(['/books'], { queryParams: { q: book.title } });
+  }
+
+  protected async handleExportReadingCard(): Promise<void> {
+    const t = this.i18n.t();
+    const kpis = this.analyticsService.kpiSummary();
+    const heatmap = this.analyticsService.heatmapData();
+    const topGenre = this.analyticsService.genreDistribution()[0]?.genre ?? null;
+    const topAuthor = this.analyticsService.topAuthors()[0]?.author ?? null;
+    const mode = this.analyticsService.periodMode();
+
+    const periodLabel =
+      mode === 'all-time'
+        ? t.stats.periods.allTime
+        : mode === 'last-12-months'
+          ? t.stats.periods.last12Months
+          : String(this.analyticsService.selectedYear());
+
+    const styles =
+      typeof getComputedStyle === 'function'
+        ? getComputedStyle(this.document.documentElement)
+        : null;
+
+    const accentColor = styles?.getPropertyValue('--accent').trim() || '#7c5338';
+    const surfaceColor = styles?.getPropertyValue('--surface-card').trim() || '#faf7f2';
+    const inkColor = styles?.getPropertyValue('--text-ink').trim() || '#1f1b18';
+    const mutedColor = styles?.getPropertyValue('--text-muted').trim() || '#6d655e';
+
+    const { exportReadingCardPng } = await import('../../utils/reading-card-export.utils');
+    await exportReadingCardPng(
+      {
+        title: t.stats.readingCard.title,
+        periodLabel,
+        completedBooks: kpis.completedBooks,
+        pagesRead: kpis.pagesRead,
+        activeDays: heatmap.activeDays,
+        longestStreak: kpis.longestStreak,
+        topGenre,
+        topAuthor,
+        accentColor,
+        surfaceColor,
+        inkColor,
+        mutedColor,
+        locale: this.i18n.intlLocale(),
+        labels: {
+          booksRead: t.stats.readingCard.booksRead,
+          pagesRead: t.stats.readingCard.pagesRead,
+          activeDays: t.stats.heatmap.activeDaysLabel,
+          streak: t.stats.readingCard.streak,
+          topGenre: t.stats.readingCard.topGenre,
+          topAuthor: t.stats.widgets['top-authors'],
+        },
+      },
+      this.document
+    );
   }
 
   protected toggleEditMode(): void {

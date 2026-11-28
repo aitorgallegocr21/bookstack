@@ -44,7 +44,12 @@
       </button>
     </section>
   } @else {
-    <app-analytics-header [editMode]="editMode()" (editModeToggle)="toggleEditMode()" />
+    <app-analytics-header
+      [editMode]="editMode()"
+      [showExportCard]="true"
+      (editModeToggle)="toggleEditMode()"
+      (exportCard)="handleExportReadingCard()"
+    />
 
     @if (visibleWidgets().length === 0) {
       <section
@@ -124,6 +129,11 @@
               @case ('backlog-publishers') {
                 <app-backlog-publishers-widget (drilldown)="onDrilldownSelected($event)" />
               }
+              @case ('personal-records') {
+                <app-personal-records-widget
+                  (bookSelected)="handlePersonalRecordBookSelected($event)"
+                />
+              }
               @default {
                 <section
                   [attr.data-testid]="'widget-placeholder-' + slot.id"
@@ -178,6 +188,16 @@
           }
         </div>
       </section>
+    }
+  }
+
+  @defer (when activeDrilldown() !== null) {
+    @if (activeDrilldown(); as currentFilter) {
+      <app-analytics-drilldown-modal
+        [filter]="currentFilter"
+        (closed)="closeDrilldown()"
+        (bookSelected)="handleDrilldownBookSelected($event)"
+      />
     }
   }
 </div>

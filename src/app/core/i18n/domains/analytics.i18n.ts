@@ -220,6 +220,11 @@ export interface AnalyticsI18n {
       fastestBook: string;
       bestMonth: string;
       mostPagesDay: string;
+      longestBook: string;
+      shortestBook: string;
+      highestRated: string;
+      oldestClassic: string;
+      bestYear: string;
     };
     drilldown: {
       title: string;
@@ -227,6 +232,7 @@ export interface AnalyticsI18n {
       booksCount: string;
       close: string;
       openBook: string;
+      openInCatalog: string;
       empty: string;
     };
     readingCard: {
@@ -287,10 +293,9 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       hiddenTraySubtitle: 'Pulsa para restaurar en tu panel',
       restoreWidget: 'Restaurar',
       allHiddenTitle: 'Todos los widgets están ocultos',
-      allHiddenDescription:
-        'Restaura un widget desde la bandeja inferior o aplica una plantilla predefinida.',
+      allHiddenDescription: 'Restaura un widget o aplica una plantilla.',
       comingSoonBadge: 'Próximamente',
-      comingSoonNote: 'Este módulo se activará en las próximas tareas de Analítica.',
+      comingSoonNote: 'Próximamente.',
     },
     widgets: {
       'kpi-grid': 'Resumen KPI',
@@ -487,6 +492,11 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       fastestBook: 'Lectura más rápida',
       bestMonth: 'Mejor mes',
       mostPagesDay: 'Día récord',
+      longestBook: 'Libro más largo',
+      shortestBook: 'Lectura más breve',
+      highestRated: 'Obra mejor valorada',
+      oldestClassic: 'Clásico más antiguo',
+      bestYear: 'Año más prolífico',
     },
     drilldown: {
       title: 'Detalle del segmento',
@@ -494,7 +504,8 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       booksCount: 'libros',
       close: 'Cerrar',
       openBook: 'Ver detalle',
-      empty: 'No hay libros que coincidan con este filtro.',
+      openInCatalog: 'Ver catálogo',
+      empty: 'Sin coincidencias.',
     },
     readingCard: {
       title: 'Tarjeta de lectura',
@@ -510,8 +521,7 @@ export const ES_ANALYTICS: AnalyticsI18n = {
     },
     emptyState: {
       title: 'Tu panel de analítica está esperando tu primer libro',
-      description:
-        'Añade libros a tu biblioteca y registra sesiones de lectura para desbloquear gráficos de velocidad, distribución por formatos, rachas e hitos personales.',
+      description: 'Añade libros y registra lecturas para ver tus estadísticas.',
       ctaAddBook: 'Añadir primer libro',
     },
   },
@@ -554,9 +564,9 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       hiddenTraySubtitle: 'Tap to restore to your dashboard',
       restoreWidget: 'Restore',
       allHiddenTitle: 'All widgets are hidden',
-      allHiddenDescription: 'Restore a widget from the tray below or apply a preset layout.',
+      allHiddenDescription: 'Restore a widget or apply a preset.',
       comingSoonBadge: 'Coming soon',
-      comingSoonNote: 'This module will be activated in upcoming Analytics tasks.',
+      comingSoonNote: 'Coming soon.',
     },
     widgets: {
       'kpi-grid': 'KPI Summary',
@@ -752,6 +762,11 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       fastestBook: 'Fastest read',
       bestMonth: 'Best month',
       mostPagesDay: 'Peak day',
+      longestBook: 'Longest book',
+      shortestBook: 'Shortest read',
+      highestRated: 'Highest rated',
+      oldestClassic: 'Oldest classic',
+      bestYear: 'Most prolific year',
     },
     drilldown: {
       title: 'Segment details',
@@ -759,7 +774,8 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       booksCount: 'books',
       close: 'Close',
       openBook: 'View details',
-      empty: 'No books match this filter.',
+      openInCatalog: 'View catalog',
+      empty: 'No matching books.',
     },
     readingCard: {
       title: 'Reading Card',
@@ -775,8 +791,7 @@ export const EN_ANALYTICS: AnalyticsI18n = {
     },
     emptyState: {
       title: 'Your analytics suite is waiting for your first book',
-      description:
-        'Add books to your library and log reading sessions to unlock velocity charts, format breakdowns, streaks, and personal milestones.',
+      description: 'Add books and log reading sessions to unlock your stats.',
       ctaAddBook: 'Add first book',
     },
   },

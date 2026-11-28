@@ -97,131 +97,143 @@
       }
     </article>
 
-    <!-- Block 2: Period Highlights (2x2 Milestone Cards) -->
+    <!-- Block 2: Weekday vs. Weekend Split & Session Depth -->
     <article
-      data-testid="period-highlights-panel"
+      data-testid="session-depth-panel"
       class="flex flex-col justify-between rounded-2xl border border-subtle bg-surface p-5 shadow-sm"
     >
       <div>
         <h3 class="text-base font-bold text-ink">
-          {{ i18n.t().stats.habits.highlightsTitle }}
+          {{ i18n.t().stats.habits.rhythmTitle }}
         </h3>
         <p class="mt-0.5 text-xs text-ink-secondary">
-          {{ i18n.t().stats.habits.highlightsSubtitle }}
+          {{ i18n.t().stats.habits.rhythmSubtitle }}
         </p>
       </div>
 
-      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <!-- Card 1: Best Reading Day -->
+      @if (sessionDepth().totalSessions === 0) {
         <div
-          data-testid="highlight-best-day"
-          class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
+          data-testid="session-depth-empty-state"
+          class="my-6 flex flex-1 items-center justify-center rounded-xl border border-dashed border-strong bg-surface-subtle/50 px-4 py-8 text-center text-sm text-ink-secondary"
         >
-          <p class="text-xs font-semibold text-ink-secondary">
-            {{ i18n.t().stats.habits.bestDayTitle }}
-          </p>
-          @if (highlights().bestDay; as best) {
-            <div class="mt-2">
-              <p class="text-base font-bold text-ink tabular-nums">
-                {{ bestDayFormatted() }}
-              </p>
-              <p class="mt-0.5 text-xs font-semibold text-accent-soft-text tabular-nums">
-                {{ best.pages }} {{ i18n.t().stats.composition.authorPagesUnit }}
-              </p>
-            </div>
-          } @else {
-            <p class="mt-2 text-xs text-ink-muted">
-              {{ i18n.t().stats.habits.bestDayEmpty }}
-            </p>
-          }
+          {{ i18n.t().stats.habits.noSessionDepth }}
         </div>
+      } @else {
+        <div class="mt-5 flex flex-1 flex-col justify-between gap-5">
+          <!-- Weekday vs. Weekend Split Bar -->
+          <div
+            data-testid="weekday-weekend-split"
+            class="rounded-xl border border-subtle bg-surface-subtle/60 p-4"
+          >
+            <p class="text-xs font-semibold text-ink-secondary">
+              {{ i18n.t().stats.habits.splitTitle }}
+            </p>
 
-        <!-- Card 2: Longest Book Completed -->
-        <div
-          data-testid="highlight-longest-book"
-          class="flex min-w-0 flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
-        >
-          <p class="text-xs font-semibold text-ink-secondary">
-            {{ i18n.t().stats.habits.longestBookTitle }}
-          </p>
-          @if (highlights().longestBookCompleted; as longest) {
-            <div class="mt-2 min-w-0">
-              <p class="line-clamp-2 text-sm font-bold text-ink">
-                {{ longest.title }}
-              </p>
-              <p class="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-xs text-ink-secondary">
-                <span class="min-w-0 break-words">{{ longest.author }}</span>
-                <span aria-hidden="true">·</span>
-                <span
-                  class="font-semibold whitespace-nowrap text-emerald-600 tabular-nums dark:text-emerald-400"
-                >
-                  {{ longest.pages }} {{ i18n.t().stats.composition.authorPagesUnit }}
+            <div class="mt-3 flex items-center justify-between gap-2 text-xs font-semibold">
+              <span data-testid="split-weekdays-label" class="text-ink tabular-nums">
+                {{ sessionDepth().weekdayPagesPercent }}%
+                <span class="font-normal text-ink-secondary">
+                  {{ i18n.t().stats.habits.weekdaysLabel }}
                 </span>
-              </p>
+              </span>
+              <span data-testid="split-weekend-label" class="text-ink tabular-nums">
+                {{ sessionDepth().weekendPagesPercent }}%
+                <span class="font-normal text-ink-secondary">
+                  {{ i18n.t().stats.habits.weekendLabel }}
+                </span>
+              </span>
             </div>
-          } @else {
-            <p class="mt-2 text-xs text-ink-muted">
-              {{ i18n.t().stats.habits.longestBookEmpty }}
-            </p>
-          }
-        </div>
 
-        <!-- Card 3: Average Days per Book -->
-        <div
-          data-testid="highlight-avg-days"
-          class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
-        >
-          <p class="text-xs font-semibold text-ink-secondary">
-            {{ i18n.t().stats.habits.avgDaysTitle }}
-          </p>
-          @if (formattedAvgDays(); as avgDays) {
-            <div class="mt-2">
-              <p class="text-xl font-bold text-ink tabular-nums">
-                {{ avgDays }}
+            <div
+              class="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-surface-subtle"
+              role="img"
+              [attr.aria-label]="
+                i18n.t().stats.habits.weekdaysLabel +
+                ' ' +
+                sessionDepth().weekdayPagesPercent +
+                '% · ' +
+                i18n.t().stats.habits.weekendLabel +
+                ' ' +
+                sessionDepth().weekendPagesPercent +
+                '%'
+              "
+            >
+              <div
+                data-testid="split-weekdays-bar"
+                class="h-full bg-accent transition-[width] duration-300"
+                [style.width.%]="sessionDepth().weekdayPagesPercent"
+              ></div>
+              <div
+                data-testid="split-weekend-bar"
+                class="h-full bg-amber-500 transition-[width] duration-300 dark:bg-amber-400"
+                [style.width.%]="sessionDepth().weekendPagesPercent"
+              ></div>
+            </div>
+          </div>
+
+          <!-- 3-Stat Session Depth Strip -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div
+              data-testid="session-stat-avg"
+              class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
+            >
+              <p class="text-xs font-semibold text-ink-secondary">
+                {{ i18n.t().stats.habits.avgPagesSessionLabel }}
+              </p>
+              <p class="mt-2 text-xl font-bold text-ink tabular-nums">
+                {{ formattedAvgPagesPerSession() }}
                 <span class="text-xs font-semibold text-ink-secondary">
-                  {{ i18n.t().stats.habits.avgDaysUnit }}
+                  {{ i18n.t().stats.composition.authorPagesUnit }}
                 </span>
               </p>
             </div>
-          } @else {
-            <p class="mt-2 text-xs text-ink-muted">
-              {{ i18n.t().stats.habits.avgDaysEmpty }}
-            </p>
-          }
-        </div>
 
-        <!-- Card 4: Top Rated Book -->
-        <div
-          data-testid="highlight-top-rated"
-          class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
-        >
-          <p class="text-xs font-semibold text-ink-secondary">
-            {{ i18n.t().stats.habits.topRatedTitle }}
-          </p>
-          @if (highlights().topRatedBook; as topRated) {
-            <div class="mt-2 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <p class="line-clamp-2 text-sm font-bold text-ink">
-                  {{ topRated.title }}
-                </p>
-                <span
-                  data-testid="highlight-top-rated-badge"
-                  class="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-800 tabular-nums dark:text-amber-200"
-                >
-                  {{ formattedTopRating() }} / 10
-                </span>
-              </div>
-              <p class="mt-0.5 truncate text-xs text-ink-secondary">
-                {{ topRated.author }}
+            <div
+              data-testid="session-stat-longest"
+              class="flex min-w-0 flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
+            >
+              <p class="text-xs font-semibold text-ink-secondary">
+                {{ i18n.t().stats.habits.longestSessionLabel }}
+              </p>
+              @if (sessionDepth().longestSession; as longest) {
+                <div class="mt-2 min-w-0">
+                  <p class="text-xl font-bold text-accent-soft-text tabular-nums">
+                    {{ longest.pages }}
+                    <span class="text-xs font-semibold text-ink-secondary">
+                      {{ i18n.t().stats.composition.authorPagesUnit }}
+                    </span>
+                  </p>
+                  @if (longest.bookTitle || longestSessionDateFormatted()) {
+                    <p class="mt-0.5 truncate text-[11px] text-ink-secondary">
+                      @if (longest.bookTitle) {
+                        {{ longest.bookTitle }}
+                      }
+                      @if (longest.bookTitle && longestSessionDateFormatted()) {
+                        ·
+                      }
+                      @if (longestSessionDateFormatted()) {
+                        {{ longestSessionDateFormatted() }}
+                      }
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+
+            <div
+              data-testid="session-stat-total"
+              class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/60 p-3.5"
+            >
+              <p class="text-xs font-semibold text-ink-secondary">
+                {{ i18n.t().stats.habits.totalSessionsLabel }}
+              </p>
+              <p class="mt-2 text-xl font-bold text-ink tabular-nums">
+                {{ sessionDepth().totalSessions }}
               </p>
             </div>
-          } @else {
-            <p class="mt-2 text-xs text-ink-muted">
-              {{ i18n.t().stats.habits.topRatedEmpty }}
-            </p>
-          }
+          </div>
         </div>
-      </div>
+      }
     </article>
   </div>
 </section>

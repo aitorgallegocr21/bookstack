@@ -136,9 +136,7 @@ describe('StatsPage Integration', () => {
 
     expect(completedCard?.textContent).toContain('2');
     expect(el.querySelector('[data-testid="format-donut-total"]')?.textContent?.trim()).toBe('2');
-    expect(el.querySelector('[data-testid="highlight-longest-book"]')?.textContent).toContain(
-      'Dune'
-    );
+    expect(el.querySelector('app-activity-heatmap-widget')).not.toBeNull();
   });
 
   describe('Modular Bento Layout & Customize Mode', () => {

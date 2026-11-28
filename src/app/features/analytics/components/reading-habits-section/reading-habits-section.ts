@@ -21,7 +21,7 @@ export class ReadingHabitsSectionComponent {
   private readonly analyticsService = inject(AnalyticsService);
 
   readonly weekdayPace = this.analyticsService.weekdayPace;
-  readonly highlights = this.analyticsService.highlights;
+  readonly sessionDepth = this.analyticsService.sessionDepth;
 
   readonly hasWeekdaySessions = computed(() =>
     this.weekdayPace().some((day) => day.sessionsCount > 0 || day.pages > 0)
@@ -51,27 +51,16 @@ export class ReadingHabitsSectionComponent {
     () => this.weekdayPaceView().find((day) => day.isPeakDay) ?? null
   );
 
-  readonly bestDayFormatted = computed<string | null>(() => {
-    const bestDay = this.highlights().bestDay;
-    if (!bestDay) {
-      return null;
-    }
-    return formatLocalizedDate(bestDay.date, false, this.i18n.intlLocale());
-  });
-
-  readonly formattedAvgDays = computed<string | null>(() => {
-    const avg = this.highlights().averageDaysToFinishBook;
-    if (avg === null) {
-      return null;
-    }
+  readonly formattedAvgPagesPerSession = computed<string>(() => {
+    const avg = this.sessionDepth().averagePagesPerSession;
     return Number.isInteger(avg) ? String(avg) : avg.toFixed(1);
   });
 
-  readonly formattedTopRating = computed<string | null>(() => {
-    const topRated = this.highlights().topRatedBook;
-    if (!topRated) {
+  readonly longestSessionDateFormatted = computed<string | null>(() => {
+    const longest = this.sessionDepth().longestSession;
+    if (!longest) {
       return null;
     }
-    return topRated.rating.toFixed(1);
+    return formatLocalizedDate(longest.date, false, this.i18n.intlLocale());
   });
 }

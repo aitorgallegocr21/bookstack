@@ -108,23 +108,27 @@ export interface AnalyticsI18n {
       peakDayBadge: string;
       sessionsUnit: string;
       noSessionsYet: string;
-      highlightsTitle: string;
-      highlightsSubtitle: string;
-      bestDayTitle: string;
-      bestDayEmpty: string;
-      longestBookTitle: string;
-      longestBookEmpty: string;
-      avgDaysTitle: string;
       avgDaysUnit: string;
-      avgDaysEmpty: string;
-      topRatedTitle: string;
-      topRatedEmpty: string;
+      rhythmTitle: string;
+      rhythmSubtitle: string;
+      splitTitle: string;
+      weekdaysLabel: string;
+      weekendLabel: string;
+      avgPagesSessionLabel: string;
+      longestSessionLabel: string;
+      totalSessionsLabel: string;
+      noSessionDepth: string;
     };
     heatmap: {
       title: string;
       subtitle: string;
       activeDaysLabel: string;
       totalPagesLabel: string;
+      consistencyLabel: string;
+      longestStreakLabel: string;
+      booksUnit: string;
+      bookSingularUnit: string;
+      selectDayHint: string;
       empty: string;
       less: string;
       more: string;
@@ -361,23 +365,27 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       sessionsUnit: 'sesiones',
       noSessionsYet:
         'Registra sesiones de lectura con fecha para descubrir tu ritmo semanal por días.',
-      highlightsTitle: 'Hitos del período',
-      highlightsSubtitle: 'Marcas personales dentro del rango temporal activo.',
-      bestDayTitle: 'Día de mayor lectura',
-      bestDayEmpty: 'Sin sesiones o registros diarios en el período.',
-      longestBookTitle: 'Libro más largo completado',
-      longestBookEmpty: 'Aún no has completado libros en este período.',
-      avgDaysTitle: 'Tiempo medio por libro',
       avgDaysUnit: 'días',
-      avgDaysEmpty: 'Añade fecha de inicio y fin al completar libros para calcularlo.',
-      topRatedTitle: 'Libro mejor valorado',
-      topRatedEmpty: 'Sin libros puntuados en este período.',
+      rhythmTitle: 'Profundidad de sesión',
+      rhythmSubtitle: 'Entre semana y media por sesión.',
+      splitTitle: 'Entre semana vs. Fin de semana',
+      weekdaysLabel: 'Entre semana',
+      weekendLabel: 'Fin de semana',
+      avgPagesSessionLabel: 'Media / sesión',
+      longestSessionLabel: 'Sesión récord',
+      totalSessionsLabel: 'Sesiones',
+      noSessionDepth: 'Sin sesiones registradas.',
     },
     heatmap: {
       title: 'Mapa de actividad diaria',
       subtitle: 'Constancia de lectura día a día en los últimos meses.',
       activeDaysLabel: 'días con lectura',
       totalPagesLabel: 'páginas registradas',
+      consistencyLabel: 'Constancia',
+      longestStreakLabel: 'Mejor racha',
+      booksUnit: 'libros',
+      bookSingularUnit: 'libro',
+      selectDayHint: 'Selecciona un día.',
       empty: 'Registra sesiones para iluminar tu calendario de lectura.',
       less: 'Menos',
       more: 'Más',
@@ -612,23 +620,27 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       peakDayBadge: 'Peak day',
       sessionsUnit: 'sessions',
       noSessionsYet: 'Log dated reading sessions to uncover your weekly pace by weekday.',
-      highlightsTitle: 'Period highlights',
-      highlightsSubtitle: 'Personal records within the active timeframe.',
-      bestDayTitle: 'Peak reading day',
-      bestDayEmpty: 'No daily logs recorded in this period.',
-      longestBookTitle: 'Longest completed book',
-      longestBookEmpty: 'No completed books in this period yet.',
-      avgDaysTitle: 'Average days per book',
       avgDaysUnit: 'days',
-      avgDaysEmpty: 'Set start and end dates on completed books to compute this.',
-      topRatedTitle: 'Highest-rated book',
-      topRatedEmpty: 'No rated books in this period.',
+      rhythmTitle: 'Session depth',
+      rhythmSubtitle: 'Weekday balance and session average.',
+      splitTitle: 'Weekdays vs. Weekend',
+      weekdaysLabel: 'Weekdays',
+      weekendLabel: 'Weekend',
+      avgPagesSessionLabel: 'Avg / session',
+      longestSessionLabel: 'Longest session',
+      totalSessionsLabel: 'Sessions',
+      noSessionDepth: 'No sessions logged yet.',
     },
     heatmap: {
       title: 'Daily activity heatmap',
       subtitle: 'Day-by-day reading consistency across recent months.',
       activeDaysLabel: 'active days',
       totalPagesLabel: 'logged pages',
+      consistencyLabel: 'Consistency',
+      longestStreakLabel: 'Longest streak',
+      booksUnit: 'books',
+      bookSingularUnit: 'book',
+      selectDayHint: 'Select a day.',
       empty: 'Log reading sessions to light up your reading calendar.',
       less: 'Less',
       more: 'More',

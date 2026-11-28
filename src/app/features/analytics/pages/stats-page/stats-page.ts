@@ -9,6 +9,7 @@ import {
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { BooksService } from '../../../books/services/books.service';
+import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatmap-widget/activity-heatmap-widget';
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/analytics-widget-shell/analytics-widget-shell';
@@ -16,6 +17,7 @@ import { GoalProjectionCardComponent } from '../../components/goal-projection-ca
 import { LibraryCompositionSectionComponent } from '../../components/library-composition-section/library-composition-section';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
+import { AnalyticsHeatmapCell } from '../../models/analytics.model';
 
 @Component({
   selector: 'app-stats-page',
@@ -26,6 +28,7 @@ import { ReadingVelocityChartComponent } from '../../components/reading-velocity
     AnalyticsWidgetShellComponent,
     AnalyticsKpiGridComponent,
     GoalProjectionCardComponent,
+    ActivityHeatmapWidgetComponent,
     ReadingVelocityChartComponent,
     LibraryCompositionSectionComponent,
     ReadingHabitsSectionComponent,
@@ -55,8 +58,14 @@ export class StatsPage {
   );
   protected readonly widgetRegistry = ANALYTICS_WIDGET_REGISTRY;
 
+  protected readonly selectedHeatmapDay = signal<AnalyticsHeatmapCell | null>(null);
+
   protected handleOpenCreateModal(): void {
     this.uiState.openCreateModal();
+  }
+
+  protected onHeatmapDaySelected(cell: AnalyticsHeatmapCell): void {
+    this.selectedHeatmapDay.set(cell);
   }
 
   protected toggleEditMode(): void {

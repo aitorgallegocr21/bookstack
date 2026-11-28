@@ -91,6 +91,9 @@
               @case ('goal-projection') {
                 <app-goal-projection-card />
               }
+              @case ('activity-heatmap') {
+                <app-activity-heatmap-widget (daySelected)="onHeatmapDaySelected($event)" />
+              }
               @case ('reading-velocity') {
                 <app-reading-velocity-chart />
               }

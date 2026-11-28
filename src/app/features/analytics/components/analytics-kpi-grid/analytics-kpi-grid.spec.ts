@@ -54,23 +54,26 @@ describe('AnalyticsKpiGridComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders clean zero-state fallbacks when no reading activity exists', () => {
+  it('renders clean zero-state fallbacks and hides time/speed card when no timed logs exist', () => {
     const el = fixture.nativeElement as HTMLElement;
     const completedCard = el.querySelector('[data-testid="kpi-card-completed-books"]');
     const pagesCard = el.querySelector('[data-testid="kpi-card-pages-read"]');
     const timeCard = el.querySelector('[data-testid="kpi-card-reading-time"]');
+    const ratingCard = el.querySelector('[data-testid="kpi-card-rating-length"]');
     const streakCard = el.querySelector('[data-testid="kpi-card-streak"]');
 
     expect(textOf(completedCard)).toContain('0');
     expect(textOf(completedCard)).toContain('0%');
     expect(textOf(pagesCard)).toContain('0');
     expect(textOf(pagesCard)).toContain('0 págs/día');
-    expect(textOf(timeCard)).toContain('0h 0m');
-    expect(textOf(timeCard)).toContain('0 págs/h');
+    expect(timeCard).toBeNull();
+    expect(ratingCard).not.toBeNull();
+    expect(textOf(ratingCard)).toContain('— / 10');
+    expect(textOf(ratingCard)).toContain('0 págs/libro');
     expect(textOf(streakCard)).toContain('0 días activos');
   });
 
-  it('displays populated KPI values, formatted hours/minutes, speed, and streaks', () => {
+  it('displays reading time and pp/h when timed logs exist', () => {
     booksSignal.set([
       createBook({
         id: 'b-1',
@@ -119,23 +122,70 @@ describe('AnalyticsKpiGridComponent', () => {
     const completedCard = el.querySelector('[data-testid="kpi-card-completed-books"]');
     const pagesCard = el.querySelector('[data-testid="kpi-card-pages-read"]');
     const timeCard = el.querySelector('[data-testid="kpi-card-reading-time"]');
+    const ratingCard = el.querySelector('[data-testid="kpi-card-rating-length"]');
     const streakCard = el.querySelector('[data-testid="kpi-card-streak"]');
 
-    // 1 completed out of (1 completed + 1 abandoned) = 50%
     expect(textOf(completedCard)).toContain('1');
     expect(textOf(completedCard)).toContain('50%');
-
-    // 170 pages over 10 days (Jan 1 - Jan 10) = 17 págs/día
     expect(textOf(pagesCard)).toContain('170');
     expect(textOf(pagesCard)).toContain('17 págs/día');
 
-    // 145 total minutes = 2h 25m; 170 pages / 145 min * 60 = 70 págs/h
+    expect(ratingCard).toBeNull();
+    expect(timeCard).not.toBeNull();
     expect(textOf(timeCard)).toContain('2h 25m');
     expect(textOf(timeCard)).toContain('70 págs/h');
 
-    // 3 active days (Jan 8, 9, 10), 3-day current and best streak
     expect(textOf(streakCard)).toContain('3 días activos');
     expect(textOf(streakCard)).toContain('Mejor racha: 3 días');
     expect(textOf(streakCard)).toContain('Racha actual: 3 días');
+  });
+
+  it('swaps time card for rating & length card when logs have no time and renders period deltas', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-prev',
+        title: 'Prev Year Book',
+        totalPages: 200,
+        currentPage: 200,
+        status: 'completed',
+        rating: 8,
+        endDate: '2025-01-05',
+      }),
+      createBook({
+        id: 'b-curr-1',
+        title: 'Curr Book 1',
+        totalPages: 300,
+        currentPage: 300,
+        status: 'completed',
+        rating: 9,
+        endDate: '2026-01-06',
+      }),
+      createBook({
+        id: 'b-curr-2',
+        title: 'Curr Book 2',
+        totalPages: 100,
+        currentPage: 100,
+        status: 'completed',
+        rating: 9,
+        endDate: '2026-01-09',
+      }),
+    ]);
+    logsSignal.set([
+      createLog({ id: 'l-prev', bookId: 'b-prev', date: '2025-01-05', pagesRead: 100 }),
+      createLog({ id: 'l-curr', bookId: 'b-curr-1', date: '2026-01-06', pagesRead: 150 }),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="kpi-card-reading-time"]')).toBeNull();
+
+    const ratingCard = el.querySelector('[data-testid="kpi-card-rating-length"]');
+    expect(textOf(ratingCard)).toContain('9,0 / 10');
+    expect(textOf(ratingCard)).toContain('200 págs/libro');
+
+    const completedDelta = el.querySelector('[data-testid="kpi-delta-completed-books"]');
+    const pagesDelta = el.querySelector('[data-testid="kpi-delta-pages-read"]');
+    expect(textOf(completedDelta)).toContain('+100% vs 2025');
+    expect(textOf(pagesDelta)).toContain('+100% vs 2025');
   });
 });

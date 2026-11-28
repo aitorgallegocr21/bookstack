@@ -56,6 +56,9 @@ export interface AnalyticsI18n {
       daysUnit: string;
       hoursShort: string;
       minutesShort: string;
+      averageRating: string;
+      avgPagesPerBook: string;
+      vsLabel: string;
     };
     velocity: {
       title: string;
@@ -64,6 +67,11 @@ export interface AnalyticsI18n {
       pagesMetric: string;
       booksMetric: string;
       timeMetric: string;
+      modeAria: string;
+      barsMode: string;
+      cumulativeMode: string;
+      annualTargetLine: string;
+      movingAverageLabel: string;
       periodTotal: string;
       periodAverage: string;
       averageLineLabel: string;
@@ -130,10 +138,21 @@ export interface AnalyticsI18n {
       pagesGoal: string;
       onTrack: string;
       behind: string;
+      aheadBy: string;
+      behindBy: string;
       completed: string;
       noGoalCta: string;
+      configureGoals: string;
       projectedDate: string;
       dailyPaceNeeded: string;
+      todayPaceMarker: string;
+      yearEndForecast: string;
+      byDec31: string;
+      readPrefix: string;
+      readSuffix: string;
+      targetReached: string;
+      booksUnit: string;
+      pagesUnit: string;
     };
     genres: {
       title: string;
@@ -289,6 +308,9 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       daysUnit: 'días',
       hoursShort: 'h',
       minutesShort: 'm',
+      averageRating: 'Nota media',
+      avgPagesPerBook: 'págs/libro',
+      vsLabel: 'vs',
     },
     velocity: {
       title: 'Velocidad y tendencia temporal',
@@ -297,6 +319,11 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       pagesMetric: 'Páginas',
       booksMetric: 'Libros',
       timeMetric: 'Tiempo',
+      modeAria: 'Modo de visualización',
+      barsMode: 'Barras',
+      cumulativeMode: 'Acumulado',
+      annualTargetLine: 'Meta anual',
+      movingAverageLabel: 'Media móvil',
       periodTotal: 'Total del período',
       periodAverage: 'Media',
       averageLineLabel: 'Media',
@@ -364,10 +391,21 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       pagesGoal: 'Meta de páginas',
       onTrack: 'En ritmo',
       behind: 'Por debajo',
+      aheadBy: 'Adelantado por',
+      behindBy: 'Por detrás por',
       completed: 'Completado',
       noGoalCta: 'Configura tus metas anuales en Ajustes para ver tu proyección.',
+      configureGoals: 'Configurar metas',
       projectedDate: 'Fecha estimada',
       dailyPaceNeeded: 'Ritmo necesario',
+      todayPaceMarker: 'Ritmo esperado hoy',
+      yearEndForecast: 'A tu ritmo actual',
+      byDec31: 'para el 31 dic',
+      readPrefix: 'Lee',
+      readSuffix: 'págs/día para alcanzar tu meta anual',
+      targetReached: '¡Meta anual alcanzada!',
+      booksUnit: 'libros',
+      pagesUnit: 'págs',
     },
     genres: {
       title: 'Distribución por género',
@@ -522,6 +560,9 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       daysUnit: 'days',
       hoursShort: 'h',
       minutesShort: 'm',
+      averageRating: 'Average rating',
+      avgPagesPerBook: 'pages/book',
+      vsLabel: 'vs',
     },
     velocity: {
       title: 'Reading velocity & trends',
@@ -530,6 +571,11 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       pagesMetric: 'Pages',
       booksMetric: 'Books',
       timeMetric: 'Time',
+      modeAria: 'Chart view mode',
+      barsMode: 'Bars',
+      cumulativeMode: 'Cumulative',
+      annualTargetLine: 'Annual target',
+      movingAverageLabel: 'Moving avg',
       periodTotal: 'Period total',
       periodAverage: 'Average',
       averageLineLabel: 'Avg',
@@ -596,10 +642,21 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       pagesGoal: 'Pages goal',
       onTrack: 'On track',
       behind: 'Behind pace',
+      aheadBy: 'Ahead by',
+      behindBy: 'Behind by',
       completed: 'Completed',
       noGoalCta: 'Set your annual goals in Settings to unlock pace projections.',
+      configureGoals: 'Configure goals',
       projectedDate: 'Projected date',
       dailyPaceNeeded: 'Pace needed',
+      todayPaceMarker: 'Expected pace today',
+      yearEndForecast: 'At your current pace',
+      byDec31: 'by Dec 31',
+      readPrefix: 'Read',
+      readSuffix: 'pages/day to reach your annual target',
+      targetReached: 'Annual target reached!',
+      booksUnit: 'books',
+      pagesUnit: 'pages',
     },
     genres: {
       title: 'Genre distribution',

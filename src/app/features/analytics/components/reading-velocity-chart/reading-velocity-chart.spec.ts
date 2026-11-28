@@ -190,4 +190,58 @@ describe('ReadingVelocityChartComponent', () => {
     expect(detailText).toContain('1');
     expect(detailText).toContain('1h 15m');
   });
+
+  it('hides the Time metric tab when no timed logs exist and shows it once timed logs are added', () => {
+    logsSignal.set([createLog({ id: 'l1', bookId: 'b1', date: '2026-01-10', pagesRead: 80 })]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="velocity-metric-time"]')).toBeNull();
+    expect(el.querySelector('[data-testid="velocity-metric-pages"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="velocity-metric-books"]')).not.toBeNull();
+
+    logsSignal.set([
+      createLog({
+        id: 'l1',
+        bookId: 'b1',
+        date: '2026-01-10',
+        pagesRead: 80,
+        timeSpentMinutes: 45,
+      }),
+    ]);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="velocity-metric-time"]')).not.toBeNull();
+  });
+
+  it('switches between Bars and Cumulative Area modes and renders the annual target line', () => {
+    logsSignal.set([
+      createLog({ id: 'l1', bookId: 'b1', date: '2026-01-05', pagesRead: 120 }),
+      createLog({ id: 'l2', bookId: 'b1', date: '2026-03-05', pagesRead: 240 }),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="velocity-moving-average"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="velocity-cumulative-chart"]')).toBeNull();
+
+    const cumulativeBtn = el.querySelector(
+      '[data-testid="velocity-mode-cumulative"]'
+    ) as HTMLButtonElement;
+    cumulativeBtn.click();
+    fixture.detectChanges();
+
+    expect(cumulativeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-testid="velocity-cumulative-chart"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="velocity-cumulative-area"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="velocity-cumulative-path"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="velocity-annual-target-line"]')).not.toBeNull();
+
+    const barsBtn = el.querySelector('[data-testid="velocity-mode-bars"]') as HTMLButtonElement;
+    barsBtn.click();
+    fixture.detectChanges();
+
+    expect(barsBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-testid="velocity-cumulative-chart"]')).toBeNull();
+  });
 });

@@ -1,0 +1,174 @@
+<section
+  aria-labelledby="goal-projection-title"
+  class="rounded-2xl border border-subtle bg-surface p-4 shadow-sm sm:p-6"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2
+        id="goal-projection-title"
+        class="font-editorial text-base font-bold tracking-tight text-ink sm:text-lg"
+      >
+        {{ i18n.t().stats.goalProjection.title }} · {{ projection().year }}
+      </h2>
+      <p class="mt-1 text-xs text-ink-secondary sm:text-sm">
+        {{ i18n.t().stats.goalProjection.subtitle }}
+      </p>
+    </div>
+
+    <span
+      class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-secondary tabular-nums"
+    >
+      {{ i18n.t().stats.goalProjection.todayPaceMarker }}: {{ projection().elapsedYearPercent }}%
+    </span>
+  </div>
+
+  @if (!hasAnyGoal()) {
+    <div
+      data-testid="goal-projection-empty-cta"
+      class="mt-5 flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-strong bg-surface-subtle/50 p-4 sm:flex-row sm:items-center"
+    >
+      <p class="text-xs text-ink-secondary sm:text-sm">
+        {{ i18n.t().stats.goalProjection.noGoalCta }}
+      </p>
+      <a
+        routerLink="/settings"
+        [queryParams]="{ tab: 'general' }"
+        class="text-on-accent inline-flex min-h-11 shrink-0 items-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold shadow-xs transition-colors hover:bg-accent-hover sm:text-sm"
+      >
+        {{ i18n.t().stats.goalProjection.configureGoals }}
+      </a>
+    </div>
+  } @else {
+    <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+      @if (projection().targetBooks > 0) {
+        <article
+          data-testid="goal-projection-books"
+          class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/40 p-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().stats.goalProjection.booksGoal }}
+            </h3>
+            <span
+              data-testid="goal-projection-books-status"
+              class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums"
+              [class]="booksStatus().toneClass"
+            >
+              {{ booksStatus().label }}
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-baseline justify-between gap-2 tabular-nums">
+            <span class="text-2xl font-bold text-ink">
+              {{ projection().currentBooks }}
+              <span class="text-sm font-medium text-ink-secondary">
+                / {{ projection().targetBooks }} {{ i18n.t().stats.goalProjection.booksUnit }}
+              </span>
+            </span>
+            <span class="text-xs font-semibold text-ink-secondary">
+              {{ projection().booksPercent }}%
+            </span>
+          </div>
+
+          <div class="relative mt-3 h-3 w-full overflow-visible rounded-full bg-surface-subtle">
+            <div
+              class="h-full rounded-full bg-emerald-500 dark:bg-emerald-400"
+              [class.transition-[width]]="!reducedMotion()"
+              [class.duration-300]="!reducedMotion()"
+              [style.width.%]="projection().booksPercent"
+            ></div>
+            <div
+              data-testid="goal-projection-books-marker"
+              aria-hidden="true"
+              [style.left.%]="projection().elapsedYearPercent"
+              [title]="i18n.t().stats.goalProjection.todayPaceMarker"
+              class="pointer-events-none absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink/70"
+            ></div>
+          </div>
+        </article>
+      }
+
+      @if (projection().targetPages > 0) {
+        <article
+          data-testid="goal-projection-pages"
+          class="flex flex-col justify-between rounded-xl border border-subtle bg-surface-subtle/40 p-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().stats.goalProjection.pagesGoal }}
+            </h3>
+            <span
+              data-testid="goal-projection-pages-status"
+              class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums"
+              [class]="pagesStatus().toneClass"
+            >
+              {{ pagesStatus().label }}
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-baseline justify-between gap-2 tabular-nums">
+            <span class="text-2xl font-bold text-ink">
+              {{ formattedCurrentPages() }}
+              <span class="text-sm font-medium text-ink-secondary">
+                / {{ formattedTargetPages() }} {{ i18n.t().stats.goalProjection.pagesUnit }}
+              </span>
+            </span>
+            <span class="text-xs font-semibold text-ink-secondary">
+              {{ projection().pagesPercent }}%
+            </span>
+          </div>
+
+          <div class="relative mt-3 h-3 w-full overflow-visible rounded-full bg-surface-subtle">
+            <div
+              class="h-full rounded-full bg-accent"
+              [class.transition-[width]]="!reducedMotion()"
+              [class.duration-300]="!reducedMotion()"
+              [style.width.%]="projection().pagesPercent"
+            ></div>
+            <div
+              data-testid="goal-projection-pages-marker"
+              aria-hidden="true"
+              [style.left.%]="projection().elapsedYearPercent"
+              [title]="i18n.t().stats.goalProjection.todayPaceMarker"
+              class="pointer-events-none absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink/70"
+            ></div>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div
+      class="mt-4 flex flex-col gap-2 rounded-xl border border-subtle bg-surface-subtle/50 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-sm"
+    >
+      <p data-testid="goal-projection-forecast" class="text-ink-secondary tabular-nums">
+        {{ i18n.t().stats.goalProjection.yearEndForecast }}:
+        <strong class="font-semibold text-ink">
+          ~{{ formattedProjectedBooks() }} {{ i18n.t().stats.goalProjection.booksUnit }}
+        </strong>
+        &amp;
+        <strong class="font-semibold text-ink">
+          ~{{ formattedProjectedPages() }} {{ i18n.t().stats.goalProjection.pagesUnit }}
+        </strong>
+        {{ i18n.t().stats.goalProjection.byDec31 }}
+      </p>
+
+      @if (allTargetsReached()) {
+        <span
+          data-testid="goal-projection-target-reached"
+          class="inline-flex items-center font-semibold text-emerald-700 dark:text-emerald-300"
+        >
+          {{ i18n.t().stats.goalProjection.targetReached }}
+        </span>
+      } @else if (projection().requiredPagesPerDay > 0 && projection().targetPages > 0) {
+        <span
+          data-testid="goal-projection-required-pace"
+          class="font-medium text-ink-secondary tabular-nums"
+        >
+          {{ i18n.t().stats.goalProjection.readPrefix }}
+          <strong class="font-bold text-ink">{{ formattedRequiredPagesPerDay() }}</strong>
+          {{ i18n.t().stats.goalProjection.readSuffix }}
+        </span>
+      }
+    </div>
+  }
+</section>

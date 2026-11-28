@@ -18,18 +18,53 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
       <div
         role="group"
+        [attr.aria-label]="i18n.t().stats.velocity.modeAria"
+        class="inline-flex w-full rounded-xl bg-surface-subtle p-1 sm:w-auto"
+      >
+        <button
+          type="button"
+          data-testid="velocity-mode-bars"
+          [attr.aria-pressed]="viewMode() === 'bars'"
+          (click)="setViewMode('bars')"
+          class="min-h-11 flex-1 rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors sm:flex-initial sm:px-3 sm:text-sm"
+          [class]="
+            viewMode() === 'bars'
+              ? 'bg-surface-elevated text-ink shadow-sm'
+              : 'text-ink-secondary hover:text-ink'
+          "
+        >
+          {{ i18n.t().stats.velocity.barsMode }}
+        </button>
+        <button
+          type="button"
+          data-testid="velocity-mode-cumulative"
+          [attr.aria-pressed]="viewMode() === 'cumulative'"
+          (click)="setViewMode('cumulative')"
+          class="min-h-11 flex-1 rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors sm:flex-initial sm:px-3 sm:text-sm"
+          [class]="
+            viewMode() === 'cumulative'
+              ? 'bg-surface-elevated text-ink shadow-sm'
+              : 'text-ink-secondary hover:text-ink'
+          "
+        >
+          {{ i18n.t().stats.velocity.cumulativeMode }}
+        </button>
+      </div>
+
+      <div
+        role="group"
         [attr.aria-label]="i18n.t().stats.velocity.metricsAria"
         class="flex w-full flex-wrap gap-1 rounded-xl bg-surface-subtle p-1 sm:inline-flex sm:w-auto sm:flex-nowrap sm:gap-0"
       >
-        @for (option of metricOptions; track option.key) {
+        @for (option of metricOptions(); track option.key) {
           <button
             type="button"
             [attr.data-testid]="'velocity-metric-' + option.key"
-            [attr.aria-pressed]="analytics.trendMetric() === option.key"
+            [attr.aria-pressed]="activeMetric() === option.key"
             (click)="selectMetric(option.key)"
             class="min-h-11 flex-1 rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors sm:flex-initial sm:px-3 sm:text-sm"
             [class]="
-              analytics.trendMetric() === option.key
+              activeMetric() === option.key
                 ? 'bg-surface-elevated text-ink shadow-sm'
                 : 'text-ink-secondary hover:text-ink'
             "
@@ -81,77 +116,182 @@
         <span>{{ formatInteger(point.pages) }} {{ i18n.t().stats.velocity.pagesUnit }}</span>
         <span aria-hidden="true" class="text-ink-muted">·</span>
         <span>{{ formatInteger(point.books) }} {{ i18n.t().stats.velocity.booksUnit }}</span>
-        <span aria-hidden="true" class="text-ink-muted">·</span>
-        <span>{{ formatDuration(point.timeMinutes) }}</span>
+        @if (analytics.showTimeMetrics()) {
+          <span aria-hidden="true" class="text-ink-muted">·</span>
+          <span>{{ formatDuration(point.timeMinutes) }}</span>
+        }
       </div>
     </div>
   }
 
   <div class="mt-6 pt-5">
-    <div class="relative h-48 border-b border-subtle sm:h-56">
-      @if (hasActivity() && averageHeightPercent() > 0) {
-        <div
-          data-testid="velocity-average-line"
-          aria-hidden="true"
-          [style.bottom.%]="averageHeightPercent()"
-          class="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-amber-500/80 dark:border-amber-400/70"
-        >
-          <span
-            class="absolute -top-5 right-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 tabular-nums shadow-xs ring-1 ring-amber-200/80 dark:bg-amber-950/90 dark:text-amber-300 dark:ring-amber-800/70"
+    @if (viewMode() === 'bars') {
+      <div class="relative h-48 border-b border-subtle sm:h-56">
+        @if (hasActivity() && averageHeightPercent() > 0) {
+          <div
+            data-testid="velocity-average-line"
+            aria-hidden="true"
+            [style.bottom.%]="averageHeightPercent()"
+            class="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-amber-500/80 dark:border-amber-400/70"
           >
-            {{ i18n.t().stats.velocity.averageLineLabel }} · {{ formattedAverage() }}
-          </span>
-        </div>
-      }
-
-      <div class="relative flex h-full items-end gap-1 sm:gap-2">
-        @for (bar of bars(); track bar.point.key) {
-          <button
-            type="button"
-            [attr.data-testid]="'velocity-bar-' + bar.point.key"
-            [attr.aria-label]="bar.ariaLabel"
-            [attr.aria-pressed]="selectedPoint()?.key === bar.point.key"
-            (click)="selectBucket(bar.point.key)"
-            class="group relative flex h-full min-h-11 min-w-0 flex-1 flex-col items-center justify-end rounded-t-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <div class="flex h-full w-full items-end justify-center px-0.5 sm:px-1">
-              @if (bar.isZero) {
-                <div
-                  class="h-1 w-full rounded-full transition-colors"
-                  [class]="
-                    selectedPoint()?.key === bar.point.key
-                      ? 'bg-accent/50'
-                      : 'bg-surface-subtle group-hover:bg-strong'
-                  "
-                ></div>
-              } @else {
-                <div
-                  data-testid="velocity-bar-fill"
-                  [style.height.%]="bar.heightPercent"
-                  class="w-full max-w-9 rounded-t-md transition-[height,background-color]"
-                  [class]="
-                    selectedPoint()?.key === bar.point.key
-                      ? 'bg-accent shadow-sm'
-                      : 'bg-accent/75 group-hover:bg-accent'
-                  "
-                ></div>
-              }
-            </div>
-
             <span
-              class="pointer-events-none absolute top-full mt-2 max-w-full truncate text-[10px] font-medium tabular-nums sm:text-xs"
-              [class]="
-                selectedPoint()?.key === bar.point.key
-                  ? 'font-bold text-accent-soft-text'
-                  : 'text-ink-muted'
-              "
+              class="absolute -top-5 right-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 tabular-nums shadow-xs ring-1 ring-amber-200/80 dark:bg-amber-950/90 dark:text-amber-300 dark:ring-amber-800/70"
             >
-              {{ bar.point.label }}
+              {{ i18n.t().stats.velocity.averageLineLabel }} · {{ formattedAverage() }}
             </span>
-          </button>
+          </div>
         }
+
+        @if (movingAveragePolyline()) {
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            class="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
+          >
+            <polyline
+              data-testid="velocity-moving-average"
+              [attr.points]="movingAveragePolyline()"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-dasharray="2.5 2"
+              vector-effect="non-scaling-stroke"
+              class="text-emerald-500"
+            />
+          </svg>
+        }
+
+        <div class="relative flex h-full items-end gap-1 sm:gap-2">
+          @for (bar of bars(); track bar.point.key) {
+            <button
+              type="button"
+              [attr.data-testid]="'velocity-bar-' + bar.point.key"
+              [attr.aria-label]="bar.ariaLabel"
+              [attr.aria-pressed]="selectedPoint()?.key === bar.point.key"
+              (click)="selectBucket(bar.point.key)"
+              class="group relative flex h-full min-h-11 min-w-0 flex-1 flex-col items-center justify-end rounded-t-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <div class="flex h-full w-full items-end justify-center px-0.5 sm:px-1">
+                @if (bar.isZero) {
+                  <div
+                    class="h-1 w-full rounded-full transition-colors"
+                    [class]="
+                      selectedPoint()?.key === bar.point.key
+                        ? 'bg-accent/50'
+                        : 'bg-surface-subtle group-hover:bg-strong'
+                    "
+                  ></div>
+                } @else {
+                  <div
+                    data-testid="velocity-bar-fill"
+                    [style.height.%]="bar.heightPercent"
+                    class="w-full max-w-9 rounded-t-md"
+                    [class]="
+                      (reducedMotion() ? '' : 'transition-[height,background-color] ') +
+                      (selectedPoint()?.key === bar.point.key
+                        ? 'bg-accent shadow-sm'
+                        : 'bg-accent/75 group-hover:bg-accent')
+                    "
+                  ></div>
+                }
+              </div>
+
+              <span
+                class="pointer-events-none absolute top-full mt-2 max-w-full truncate text-[10px] font-medium tabular-nums sm:text-xs"
+                [class]="
+                  selectedPoint()?.key === bar.point.key
+                    ? 'font-bold text-accent-soft-text'
+                    : 'text-ink-muted'
+                "
+              >
+                {{ bar.point.label }}
+              </span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
+    } @else {
+      <div
+        class="relative h-48 border-b border-subtle sm:h-56"
+        data-testid="velocity-cumulative-chart"
+      >
+        @if (annualTargetPercent(); as targetPct) {
+          <div
+            data-testid="velocity-annual-target-line"
+            aria-hidden="true"
+            [style.bottom.%]="targetPct"
+            class="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-emerald-500"
+          >
+            <span
+              class="absolute -top-5 right-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 tabular-nums shadow-xs ring-1 ring-emerald-500/30 dark:text-emerald-300"
+            >
+              {{ i18n.t().stats.velocity.annualTargetLine }} · {{ formattedAnnualTarget() }}
+            </span>
+          </div>
+        }
+
+        <svg
+          data-testid="velocity-cumulative-svg"
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          class="h-full w-full overflow-visible"
+        >
+          @if (cumulativeAreaPath()) {
+            <path
+              data-testid="velocity-cumulative-area"
+              [attr.d]="cumulativeAreaPath()"
+              fill="currentColor"
+              class="text-accent/15"
+            />
+          }
+          @if (cumulativeLinePoints()) {
+            <polyline
+              data-testid="velocity-cumulative-path"
+              [attr.points]="cumulativeLinePoints()"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+              class="text-accent"
+            />
+          }
+        </svg>
+
+        <div class="pointer-events-none absolute inset-0 flex items-end justify-between">
+          @for (pt of cumulativePoints(); track pt.point.key) {
+            <button
+              type="button"
+              [attr.data-testid]="'velocity-cumulative-point-' + pt.point.key"
+              [attr.aria-label]="pt.ariaLabel"
+              [attr.aria-pressed]="selectedPoint()?.key === pt.point.key"
+              (click)="selectBucket(pt.point.key)"
+              class="pointer-events-auto relative flex h-full min-h-11 min-w-0 flex-1 flex-col items-center justify-end rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span
+                aria-hidden="true"
+                [style.bottom.%]="pt.heightPercent"
+                class="absolute h-2.5 w-2.5 translate-y-1/2 rounded-full border-2 border-surface shadow-xs"
+                [class]="
+                  selectedPoint()?.key === pt.point.key ? 'scale-125 bg-accent' : 'bg-accent/80'
+                "
+              ></span>
+              <span
+                class="pointer-events-none absolute top-full mt-2 max-w-full truncate text-[10px] font-medium tabular-nums sm:text-xs"
+                [class]="
+                  selectedPoint()?.key === pt.point.key
+                    ? 'font-bold text-accent-soft-text'
+                    : 'text-ink-muted'
+                "
+              >
+                {{ pt.point.label }}
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    }
     <div class="h-6" aria-hidden="true"></div>
   </div>
 

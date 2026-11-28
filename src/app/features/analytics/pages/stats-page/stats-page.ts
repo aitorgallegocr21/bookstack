@@ -12,6 +12,7 @@ import { BooksService } from '../../../books/services/books.service';
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/analytics-widget-shell/analytics-widget-shell';
+import { GoalProjectionCardComponent } from '../../components/goal-projection-card/goal-projection-card';
 import { LibraryCompositionSectionComponent } from '../../components/library-composition-section/library-composition-section';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
@@ -24,6 +25,7 @@ import { ReadingVelocityChartComponent } from '../../components/reading-velocity
     AnalyticsHeaderComponent,
     AnalyticsWidgetShellComponent,
     AnalyticsKpiGridComponent,
+    GoalProjectionCardComponent,
     ReadingVelocityChartComponent,
     LibraryCompositionSectionComponent,
     ReadingHabitsSectionComponent,

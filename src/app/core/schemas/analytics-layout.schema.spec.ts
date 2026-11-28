@@ -1,0 +1,109 @@
+import {
+  ANALYTICS_WIDGET_IDS,
+  ANALYTICS_WIDGET_REGISTRY,
+  getAnalyticsLayoutPreset,
+} from '../models/analytics-layout.model';
+import { parseAnalyticsLayoutPreferences } from './analytics-layout.schema';
+
+describe('analytics-layout.schema', () => {
+  it('returns the editorial preset when raw input is missing or non-object', () => {
+    const expected = getAnalyticsLayoutPreset('editorial');
+
+    expect(parseAnalyticsLayoutPreferences(undefined)).toEqual(expected);
+    expect(parseAnalyticsLayoutPreferences(null)).toEqual(expected);
+    expect(parseAnalyticsLayoutPreferences('invalid')).toEqual(expected);
+    expect(parseAnalyticsLayoutPreferences([])).toEqual(expected);
+  });
+
+  it('deduplicates widget IDs, discards unknown IDs, and appends missing widgets', () => {
+    const parsed = parseAnalyticsLayoutPreferences({
+      preset: 'custom',
+      widgets: [
+        { id: 'genre-distribution', visible: false, span: 'full' },
+        { id: 'genre-distribution', visible: true, span: 'compact' },
+        { id: 'unknown-widget-id', visible: true, span: 'compact' },
+        { id: 'kpi-grid', visible: true, span: 'full' },
+      ],
+    });
+
+    expect(parsed.preset).toBe('custom');
+    expect(parsed.widgets).toHaveLength(ANALYTICS_WIDGET_IDS.length);
+    expect(parsed.widgets[0]).toEqual({
+      id: 'genre-distribution',
+      visible: false,
+      span: 'full',
+    });
+    expect(parsed.widgets[1]).toEqual({
+      id: 'kpi-grid',
+      visible: true,
+      span: 'full',
+    });
+
+    const ids = parsed.widgets.map((slot) => slot.id);
+    expect(new Set(ids).size).toBe(ANALYTICS_WIDGET_IDS.length);
+    for (const expectedId of ANALYTICS_WIDGET_IDS) {
+      expect(ids).toContain(expectedId);
+    }
+  });
+
+  it('clamps span to defaultSpan for widgets where allowSpanToggle is false', () => {
+    const parsed = parseAnalyticsLayoutPreferences({
+      preset: 'custom',
+      widgets: [
+        { id: 'kpi-grid', visible: true, span: 'compact' },
+        { id: 'activity-heatmap', visible: true, span: 'compact' },
+        { id: 'reading-velocity', visible: true, span: 'compact' },
+      ],
+    });
+
+    const kpiSlot = parsed.widgets.find((slot) => slot.id === 'kpi-grid');
+    const heatmapSlot = parsed.widgets.find((slot) => slot.id === 'activity-heatmap');
+    const velocitySlot = parsed.widgets.find((slot) => slot.id === 'reading-velocity');
+
+    expect(ANALYTICS_WIDGET_REGISTRY['kpi-grid'].allowSpanToggle).toBe(false);
+    expect(kpiSlot?.span).toBe('full');
+    expect(heatmapSlot?.span).toBe('full');
+    expect(velocitySlot?.span).toBe('compact');
+  });
+
+  it('falls back to editorial preset name when preset is invalid while preserving valid slots', () => {
+    const parsed = parseAnalyticsLayoutPreferences({
+      preset: 'nonexistent-preset',
+      widgets: [{ id: 'top-authors', visible: false, span: 'full' }],
+    });
+
+    expect(parsed.preset).toBe('editorial');
+    expect(parsed.widgets[0]).toEqual({
+      id: 'top-authors',
+      visible: false,
+      span: 'full',
+    });
+  });
+
+  it('builds all 3 built-in presets with all 14 widgets registered', () => {
+    const editorial = getAnalyticsLayoutPreset('editorial');
+    const minimalist = getAnalyticsLayoutPreset('minimalist');
+    const deepData = getAnalyticsLayoutPreset('deep-data');
+
+    expect(editorial.widgets).toHaveLength(14);
+    expect(editorial.widgets.every((w) => w.visible)).toBe(true);
+
+    expect(minimalist.widgets).toHaveLength(14);
+    expect(minimalist.widgets.filter((w) => w.visible).map((w) => w.id)).toEqual([
+      'kpi-grid',
+      'activity-heatmap',
+      'reading-velocity',
+      'goal-projection',
+    ]);
+
+    expect(deepData.widgets).toHaveLength(14);
+    expect(deepData.widgets.every((w) => w.visible)).toBe(true);
+    expect(deepData.widgets.slice(0, 5).map((w) => w.id)).toEqual([
+      'kpi-grid',
+      'genre-distribution',
+      'length-longevity',
+      'publication-eras',
+      'library-composition',
+    ]);
+  });
+});

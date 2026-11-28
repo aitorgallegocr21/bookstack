@@ -1,5 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
+  ANALYTICS_WIDGET_REGISTRY,
+  AnalyticsBuiltinPresetId,
+  AnalyticsWidgetId,
+  AnalyticsWidgetSlot,
+  AnalyticsWidgetSpan,
+  getAnalyticsLayoutPreset,
+} from '../models/analytics-layout.model';
+import {
   AppPreferences,
   ConfigurableMetadataProvider,
   DEFAULT_APP_PREFERENCES,
@@ -42,6 +50,7 @@ export class AppPreferencesService {
     () => this._preferences().includePreferencesInBackup
   );
   readonly lastBackupExportedAt = computed(() => this._preferences().lastBackupExportedAt);
+  readonly analyticsLayout = computed(() => this._preferences().analyticsLayout);
 
   readonly isBackupOverdue = computed(() => {
     const exportedAt = this._preferences().lastBackupExportedAt;
@@ -92,6 +101,93 @@ export class AppPreferencesService {
 
   markBackupExported(isoTimestamp: string = new Date().toISOString()): void {
     this.updatePreferences({ lastBackupExportedAt: isoTimestamp });
+  }
+
+  setAnalyticsWidgetVisible(id: AnalyticsWidgetId, visible: boolean): void {
+    const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
+      slot.id === id ? { ...slot, visible } : slot
+    );
+    this.updatePreferences({
+      analyticsLayout: {
+        preset: 'custom',
+        widgets: nextWidgets,
+      },
+    });
+  }
+
+  moveAnalyticsWidget(id: AnalyticsWidgetId, direction: 'up' | 'down'): void {
+    const list = [...this._preferences().analyticsLayout.widgets];
+    const index = list.findIndex((slot) => slot.id === id);
+    if (index === -1) {
+      return;
+    }
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= list.length) {
+      return;
+    }
+    const [moved] = list.splice(index, 1);
+    list.splice(targetIndex, 0, moved);
+    this.updatePreferences({
+      analyticsLayout: {
+        preset: 'custom',
+        widgets: list,
+      },
+    });
+  }
+
+  reorderAnalyticsWidgets(orderedIds: readonly AnalyticsWidgetId[]): void {
+    const currentWidgets = this._preferences().analyticsLayout.widgets;
+    const slotMap = new Map<AnalyticsWidgetId, AnalyticsWidgetSlot>(
+      currentWidgets.map((slot) => [slot.id, slot])
+    );
+    const seen = new Set<AnalyticsWidgetId>();
+    const reordered: AnalyticsWidgetSlot[] = [];
+
+    for (const id of orderedIds) {
+      const slot = slotMap.get(id);
+      if (slot && !seen.has(id)) {
+        seen.add(id);
+        reordered.push(slot);
+      }
+    }
+
+    for (const slot of currentWidgets) {
+      if (!seen.has(slot.id)) {
+        reordered.push(slot);
+      }
+    }
+
+    this.updatePreferences({
+      analyticsLayout: {
+        preset: 'custom',
+        widgets: reordered,
+      },
+    });
+  }
+
+  setAnalyticsWidgetSpan(id: AnalyticsWidgetId, span: AnalyticsWidgetSpan): void {
+    if (!ANALYTICS_WIDGET_REGISTRY[id].allowSpanToggle) {
+      return;
+    }
+    const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
+      slot.id === id ? { ...slot, span } : slot
+    );
+    this.updatePreferences({
+      analyticsLayout: {
+        preset: 'custom',
+        widgets: nextWidgets,
+      },
+    });
+  }
+
+  applyAnalyticsPreset(preset: AnalyticsBuiltinPresetId): void {
+    this.updatePreferences({
+      analyticsLayout: getAnalyticsLayoutPreset(preset),
+    });
+  }
+
+  resetAnalyticsLayout(): void {
+    this.applyAnalyticsPreset('editorial');
   }
 
   resetToDefaults(): void {

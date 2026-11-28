@@ -97,6 +97,15 @@ export interface SettingsI18n {
       confirmManualAntiqueYearLabel: string;
       restoreAllConfirmations: string;
       allConfirmationsRestored: string;
+      analyticsLayoutCardTitle: string;
+      analyticsLayoutCardDescription: string;
+      analyticsPresetLabel: string;
+      analyticsPresetEditorial: string;
+      analyticsPresetMinimalist: string;
+      analyticsPresetDeepData: string;
+      analyticsPresetCustom: string;
+      analyticsResetLayoutAction: string;
+      analyticsOpenStudioLink: string;
     };
     storage: {
       sectionTitle: string;
@@ -550,6 +559,16 @@ export const ES_SETTINGS: SettingsI18n = {
         'Preguntar antes de guardar un año de publicación antiguo (< 1900)',
       restoreAllConfirmations: 'Restablecer todas las confirmaciones',
       allConfirmationsRestored: 'Todas las confirmaciones están activas',
+      analyticsLayoutCardTitle: 'Diseño del Estudio de Analíticas',
+      analyticsLayoutCardDescription:
+        'Elige un preset de distribución para /stats o restablece el orden y visibilidad de tus widgets.',
+      analyticsPresetLabel: 'Preset del panel',
+      analyticsPresetEditorial: 'Editorial equilibrado (por defecto)',
+      analyticsPresetMinimalist: 'Enfoque minimalista (4 widgets clave)',
+      analyticsPresetDeepData: 'Biblioteca profunda y datos',
+      analyticsPresetCustom: 'Personalizado',
+      analyticsResetLayoutAction: 'Restablecer diseño',
+      analyticsOpenStudioLink: 'Abrir Estudio en /stats',
     },
     storage: {
       sectionTitle: 'Inspector de almacenamiento local',
@@ -1084,6 +1103,16 @@ export const EN_SETTINGS: SettingsI18n = {
       confirmManualAntiqueYearLabel: 'Ask before saving an antique publication year (< 1900)',
       restoreAllConfirmations: 'Restore all confirmations',
       allConfirmationsRestored: 'All confirmation prompts are active',
+      analyticsLayoutCardTitle: 'Analytics Studio Layout',
+      analyticsLayoutCardDescription:
+        'Choose a layout preset for /stats or reset your widget order and visibility.',
+      analyticsPresetLabel: 'Dashboard preset',
+      analyticsPresetEditorial: 'Editorial balanced (default)',
+      analyticsPresetMinimalist: 'Minimalist focus (4 core widgets)',
+      analyticsPresetDeepData: 'Deep library & data',
+      analyticsPresetCustom: 'Custom',
+      analyticsResetLayoutAction: 'Reset layout',
+      analyticsOpenStudioLink: 'Open Studio at /stats',
     },
     storage: {
       sectionTitle: 'Local storage inspector',

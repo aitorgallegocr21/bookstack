@@ -1,3 +1,5 @@
+import { AnalyticsWidgetId } from '../../models/analytics-layout.model';
+
 export interface AnalyticsI18n {
   stats: {
     title: string;
@@ -11,6 +13,35 @@ export interface AnalyticsI18n {
       specificYearLabel: string;
       specificYearAria: string;
     };
+    layout: {
+      customizeButton: string;
+      doneButton: string;
+      resetButton: string;
+      exportCardButton: string;
+      toolbarAria: string;
+      presetsLabel: string;
+      presets: {
+        editorial: string;
+        minimalist: string;
+        deepData: string;
+        custom: string;
+      };
+      moveUp: string;
+      moveDown: string;
+      dragHandle: string;
+      spanCompact: string;
+      spanFull: string;
+      toggleSpan: string;
+      hideWidget: string;
+      hiddenTrayTitle: string;
+      hiddenTraySubtitle: string;
+      restoreWidget: string;
+      allHiddenTitle: string;
+      allHiddenDescription: string;
+      comingSoonBadge: string;
+      comingSoonNote: string;
+    };
+    widgets: Record<AnalyticsWidgetId, string>;
     kpis: {
       completedBooks: string;
       completionRate: string;
@@ -81,6 +112,102 @@ export interface AnalyticsI18n {
       topRatedTitle: string;
       topRatedEmpty: string;
     };
+    heatmap: {
+      title: string;
+      subtitle: string;
+      activeDaysLabel: string;
+      totalPagesLabel: string;
+      empty: string;
+      less: string;
+      more: string;
+      tooltipPages: string;
+      tooltipSessions: string;
+    };
+    goalProjection: {
+      title: string;
+      subtitle: string;
+      booksGoal: string;
+      pagesGoal: string;
+      onTrack: string;
+      behind: string;
+      completed: string;
+      noGoalCta: string;
+      projectedDate: string;
+      dailyPaceNeeded: string;
+    };
+    genres: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      booksUnit: string;
+      pagesUnit: string;
+      shareLabel: string;
+      unclassified: string;
+    };
+    lengthLongevity: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      shortBucket: string;
+      mediumBucket: string;
+      longBucket: string;
+      epicBucket: string;
+      avgPagesPerBook: string;
+      avgDaysToFinish: string;
+    };
+    publicationEras: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      decadeLabel: string;
+      unknownYear: string;
+    };
+    sagas: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      activeSagas: string;
+      completedSagas: string;
+      completionRate: string;
+    };
+    backlogPublishers: {
+      title: string;
+      subtitle: string;
+      backlogTitle: string;
+      publishersTitle: string;
+      pendingBooks: string;
+      estimatedDays: string;
+      noPublishers: string;
+    };
+    records: {
+      title: string;
+      subtitle: string;
+      empty: string;
+      longestStreak: string;
+      fastestBook: string;
+      bestMonth: string;
+      mostPagesDay: string;
+    };
+    drilldown: {
+      title: string;
+      subtitle: string;
+      booksCount: string;
+      close: string;
+      openBook: string;
+      empty: string;
+    };
+    readingCard: {
+      title: string;
+      subtitle: string;
+      downloadPng: string;
+      copyImage: string;
+      themeLabel: string;
+      periodLabel: string;
+      booksRead: string;
+      pagesRead: string;
+      topGenre: string;
+      streak: string;
+    };
     emptyState: {
       title: string;
       description: string;
@@ -102,6 +229,51 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       allTime: 'Todo el historial',
       specificYearLabel: 'Año',
       specificYearAria: 'Seleccionar año específico',
+    },
+    layout: {
+      customizeButton: 'Personalizar',
+      doneButton: 'Listo',
+      resetButton: 'Restablecer',
+      exportCardButton: 'Tarjeta de lectura',
+      toolbarAria: 'Controles de diseño del panel',
+      presetsLabel: 'Plantillas',
+      presets: {
+        editorial: 'Editorial',
+        minimalist: 'Minimalista',
+        deepData: 'Datos profundos',
+        custom: 'Personalizado',
+      },
+      moveUp: 'Subir widget',
+      moveDown: 'Bajar widget',
+      dragHandle: 'Arrastrar para reordenar',
+      spanCompact: 'Compacto',
+      spanFull: 'Ancho completo',
+      toggleSpan: 'Cambiar ancho',
+      hideWidget: 'Ocultar widget',
+      hiddenTrayTitle: 'Widgets ocultos',
+      hiddenTraySubtitle: 'Pulsa para restaurar en tu panel',
+      restoreWidget: 'Restaurar',
+      allHiddenTitle: 'Todos los widgets están ocultos',
+      allHiddenDescription:
+        'Restaura un widget desde la bandeja inferior o aplica una plantilla predefinida.',
+      comingSoonBadge: 'Próximamente',
+      comingSoonNote: 'Este módulo se activará en las próximas tareas de Analítica.',
+    },
+    widgets: {
+      'kpi-grid': 'Resumen KPI',
+      'activity-heatmap': 'Mapa de actividad',
+      'reading-velocity': 'Velocidad de lectura',
+      'goal-projection': 'Proyección de objetivos',
+      'genre-distribution': 'Géneros y etiquetas',
+      'top-authors': 'Autores más leídos',
+      'library-composition': 'Composición del catálogo',
+      'rating-profile': 'Perfil de valoraciones',
+      'reading-habits': 'Hábitos semanales',
+      'length-longevity': 'Extensión y duración',
+      'publication-eras': 'Décadas de publicación',
+      'saga-analytics': 'Progreso en sagas',
+      'backlog-publishers': 'Pendientes y editoriales',
+      'personal-records': 'Récords personales',
     },
     kpis: {
       completedBooks: 'Libros completados',
@@ -174,6 +346,102 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       topRatedTitle: 'Libro mejor valorado',
       topRatedEmpty: 'Sin libros puntuados en este período.',
     },
+    heatmap: {
+      title: 'Mapa de actividad diaria',
+      subtitle: 'Constancia de lectura día a día en los últimos meses.',
+      activeDaysLabel: 'días con lectura',
+      totalPagesLabel: 'páginas registradas',
+      empty: 'Registra sesiones para iluminar tu calendario de lectura.',
+      less: 'Menos',
+      more: 'Más',
+      tooltipPages: 'págs',
+      tooltipSessions: 'sesiones',
+    },
+    goalProjection: {
+      title: 'Proyección de objetivos',
+      subtitle: 'Ritmo estimado frente a tu meta anual.',
+      booksGoal: 'Meta de libros',
+      pagesGoal: 'Meta de páginas',
+      onTrack: 'En ritmo',
+      behind: 'Por debajo',
+      completed: 'Completado',
+      noGoalCta: 'Configura tus metas anuales en Ajustes para ver tu proyección.',
+      projectedDate: 'Fecha estimada',
+      dailyPaceNeeded: 'Ritmo necesario',
+    },
+    genres: {
+      title: 'Distribución por género',
+      subtitle: 'Tus temáticas favoritas según libros y páginas leídas.',
+      empty: 'Asigna géneros o etiquetas a tus libros para ver este desglose.',
+      booksUnit: 'libros',
+      pagesUnit: 'págs',
+      shareLabel: 'del total',
+      unclassified: 'Sin género',
+    },
+    lengthLongevity: {
+      title: 'Extensión y duración',
+      subtitle: 'Distribución por número de páginas y tiempo hasta completar.',
+      empty: 'Añade libros con páginas registradas para analizar su extensión.',
+      shortBucket: 'Cortos (<200)',
+      mediumBucket: 'Medios (200-400)',
+      longBucket: 'Largos (400-650)',
+      epicBucket: 'Épicos (650+)',
+      avgPagesPerBook: 'Media de páginas',
+      avgDaysToFinish: 'Media de días',
+    },
+    publicationEras: {
+      title: 'Décadas de publicación',
+      subtitle: 'Viaje temporal por el año de publicación de tu biblioteca.',
+      empty: 'Añade el año de publicación a tus libros para explorar sus épocas.',
+      decadeLabel: 'Década',
+      unknownYear: 'Año desconocido',
+    },
+    sagas: {
+      title: 'Analítica de sagas',
+      subtitle: 'Estado de tus series y colecciones literarias.',
+      empty: 'Agrupa libros en sagas para seguir su progreso aquí.',
+      activeSagas: 'Sagas activas',
+      completedSagas: 'Sagas completadas',
+      completionRate: 'Progreso medio',
+    },
+    backlogPublishers: {
+      title: 'Pendientes y editoriales',
+      subtitle: 'Estimación de lectura pendiente y sellos más frecuentes.',
+      backlogTitle: 'Cola de lectura',
+      publishersTitle: 'Editoriales destacadas',
+      pendingBooks: 'libros pendientes',
+      estimatedDays: 'días estimados',
+      noPublishers: 'Sin editoriales registradas en este período.',
+    },
+    records: {
+      title: 'Récords personales',
+      subtitle: 'Tus mejores marcas históricas de lectura.',
+      empty: 'Completa libros y registra sesiones para desbloquear tus récords.',
+      longestStreak: 'Mayor racha',
+      fastestBook: 'Lectura más rápida',
+      bestMonth: 'Mejor mes',
+      mostPagesDay: 'Día récord',
+    },
+    drilldown: {
+      title: 'Detalle del segmento',
+      subtitle: 'Libros incluidos en esta selección.',
+      booksCount: 'libros',
+      close: 'Cerrar',
+      openBook: 'Ver detalle',
+      empty: 'No hay libros que coincidan con este filtro.',
+    },
+    readingCard: {
+      title: 'Tarjeta de lectura',
+      subtitle: 'Genera una tarjeta visual lista para compartir.',
+      downloadPng: 'Descargar PNG',
+      copyImage: 'Copiar imagen',
+      themeLabel: 'Estilo',
+      periodLabel: 'Período',
+      booksRead: 'Libros leídos',
+      pagesRead: 'Páginas leídas',
+      topGenre: 'Género principal',
+      streak: 'Mejor racha',
+    },
     emptyState: {
       title: 'Tu panel de analítica está esperando tu primer libro',
       description:
@@ -195,6 +463,50 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       allTime: 'All time',
       specificYearLabel: 'Year',
       specificYearAria: 'Select specific year',
+    },
+    layout: {
+      customizeButton: 'Customize',
+      doneButton: 'Done',
+      resetButton: 'Reset',
+      exportCardButton: 'Reading Card',
+      toolbarAria: 'Dashboard layout controls',
+      presetsLabel: 'Presets',
+      presets: {
+        editorial: 'Editorial',
+        minimalist: 'Minimalist',
+        deepData: 'Deep Data',
+        custom: 'Custom',
+      },
+      moveUp: 'Move widget up',
+      moveDown: 'Move widget down',
+      dragHandle: 'Drag to reorder',
+      spanCompact: 'Compact',
+      spanFull: 'Full width',
+      toggleSpan: 'Toggle width',
+      hideWidget: 'Hide widget',
+      hiddenTrayTitle: 'Hidden widgets',
+      hiddenTraySubtitle: 'Tap to restore to your dashboard',
+      restoreWidget: 'Restore',
+      allHiddenTitle: 'All widgets are hidden',
+      allHiddenDescription: 'Restore a widget from the tray below or apply a preset layout.',
+      comingSoonBadge: 'Coming soon',
+      comingSoonNote: 'This module will be activated in upcoming Analytics tasks.',
+    },
+    widgets: {
+      'kpi-grid': 'KPI Summary',
+      'activity-heatmap': 'Activity Heatmap',
+      'reading-velocity': 'Reading Velocity',
+      'goal-projection': 'Goal Projection',
+      'genre-distribution': 'Genres & Tags',
+      'top-authors': 'Top Authors',
+      'library-composition': 'Catalog Composition',
+      'rating-profile': 'Rating Profile',
+      'reading-habits': 'Weekly Habits',
+      'length-longevity': 'Length & Pace',
+      'publication-eras': 'Publication Eras',
+      'saga-analytics': 'Saga Progress',
+      'backlog-publishers': 'Backlog & Publishers',
+      'personal-records': 'Personal Records',
     },
     kpis: {
       completedBooks: 'Completed books',
@@ -265,6 +577,102 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       avgDaysEmpty: 'Set start and end dates on completed books to compute this.',
       topRatedTitle: 'Highest-rated book',
       topRatedEmpty: 'No rated books in this period.',
+    },
+    heatmap: {
+      title: 'Daily activity heatmap',
+      subtitle: 'Day-by-day reading consistency across recent months.',
+      activeDaysLabel: 'active days',
+      totalPagesLabel: 'logged pages',
+      empty: 'Log reading sessions to light up your reading calendar.',
+      less: 'Less',
+      more: 'More',
+      tooltipPages: 'pages',
+      tooltipSessions: 'sessions',
+    },
+    goalProjection: {
+      title: 'Goal projection',
+      subtitle: 'Estimated pace against your annual reading target.',
+      booksGoal: 'Books goal',
+      pagesGoal: 'Pages goal',
+      onTrack: 'On track',
+      behind: 'Behind pace',
+      completed: 'Completed',
+      noGoalCta: 'Set your annual goals in Settings to unlock pace projections.',
+      projectedDate: 'Projected date',
+      dailyPaceNeeded: 'Pace needed',
+    },
+    genres: {
+      title: 'Genre distribution',
+      subtitle: 'Your favorite topics by books and pages read.',
+      empty: 'Assign genres or tags to your books to unlock this breakdown.',
+      booksUnit: 'books',
+      pagesUnit: 'pages',
+      shareLabel: 'of total',
+      unclassified: 'Unclassified',
+    },
+    lengthLongevity: {
+      title: 'Length & pace',
+      subtitle: 'Breakdown by page count and time to finish.',
+      empty: 'Add books with page counts to analyze length distribution.',
+      shortBucket: 'Short (<200)',
+      mediumBucket: 'Medium (200-400)',
+      longBucket: 'Long (400-650)',
+      epicBucket: 'Epic (650+)',
+      avgPagesPerBook: 'Avg pages',
+      avgDaysToFinish: 'Avg days',
+    },
+    publicationEras: {
+      title: 'Publication eras',
+      subtitle: 'Timeline across the publication decades in your library.',
+      empty: 'Add publication years to your books to explore their eras.',
+      decadeLabel: 'Decade',
+      unknownYear: 'Unknown year',
+    },
+    sagas: {
+      title: 'Saga analytics',
+      subtitle: 'Progress across your book series and collections.',
+      empty: 'Group books into sagas to track series completion here.',
+      activeSagas: 'Active sagas',
+      completedSagas: 'Completed sagas',
+      completionRate: 'Average progress',
+    },
+    backlogPublishers: {
+      title: 'Backlog & publishers',
+      subtitle: 'Estimated reading queue and top publishers.',
+      backlogTitle: 'Reading queue',
+      publishersTitle: 'Top publishers',
+      pendingBooks: 'pending books',
+      estimatedDays: 'estimated days',
+      noPublishers: 'No publishers recorded in this period.',
+    },
+    records: {
+      title: 'Personal records',
+      subtitle: 'Your all-time reading highlights.',
+      empty: 'Complete books and log sessions to unlock personal records.',
+      longestStreak: 'Longest streak',
+      fastestBook: 'Fastest read',
+      bestMonth: 'Best month',
+      mostPagesDay: 'Peak day',
+    },
+    drilldown: {
+      title: 'Segment details',
+      subtitle: 'Books matching this selection.',
+      booksCount: 'books',
+      close: 'Close',
+      openBook: 'View details',
+      empty: 'No books match this filter.',
+    },
+    readingCard: {
+      title: 'Reading Card',
+      subtitle: 'Generate a shareable visual summary card.',
+      downloadPng: 'Download PNG',
+      copyImage: 'Copy image',
+      themeLabel: 'Style',
+      periodLabel: 'Period',
+      booksRead: 'Books read',
+      pagesRead: 'Pages read',
+      topGenre: 'Top genre',
+      streak: 'Best streak',
     },
     emptyState: {
       title: 'Your analytics suite is waiting for your first book',

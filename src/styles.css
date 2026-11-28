@@ -809,7 +809,8 @@ html.dark[data-accent='rose'] {
 [data-reduced-motion='reduce'] .editorial-hover-card,
 [data-reduced-motion='reduce'] .btn-tactile,
 [data-reduced-motion='reduce'] .book-tint-row,
-[data-reduced-motion='reduce'] .series-fields {
+[data-reduced-motion='reduce'] .series-fields,
+[data-reduced-motion='reduce'] .analytics-widget-frame {
   transition: none !important;
 }
 

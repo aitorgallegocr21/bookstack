@@ -140,4 +140,112 @@ describe('StatsPage Integration', () => {
       'Dune'
     );
   });
+
+  describe('Modular Bento Layout & Customize Mode', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      booksSignal.set([
+        {
+          id: 'book-1',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          totalPages: 500,
+          currentPage: 500,
+          status: 'completed',
+          format: 'Físico',
+          rating: 9,
+          createdAt: '2026-01-10T10:00:00.000Z',
+          updatedAt: '2026-01-20T10:00:00.000Z',
+        },
+      ]);
+      fixture.detectChanges();
+    });
+
+    it('toggles customize mode, reorders widgets via Move Down/Up, and updates DOM order', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="analytics-layout-toolbar"]')).toBeNull();
+
+      (el.querySelector('[data-testid="analytics-customize-btn"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="analytics-layout-toolbar"]')).not.toBeNull();
+
+      const getDomOrder = (): string[] =>
+        Array.from(el.querySelectorAll('app-analytics-widget-shell')).map(
+          (node) => node.getAttribute('data-widget-id') ?? ''
+        );
+
+      const initialOrder = getDomOrder();
+      expect(initialOrder[0]).toBe('kpi-grid');
+      expect(initialOrder[1]).toBe('activity-heatmap');
+
+      (el.querySelector('[data-testid="widget-move-down-kpi-grid"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      const afterMoveDown = getDomOrder();
+      expect(afterMoveDown[0]).toBe('activity-heatmap');
+      expect(afterMoveDown[1]).toBe('kpi-grid');
+
+      (el.querySelector('[data-testid="widget-move-up-kpi-grid"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(getDomOrder()[0]).toBe('kpi-grid');
+    });
+
+    it('hides a widget into the hidden tray and restores it on click', () => {
+      const el = fixture.nativeElement as HTMLElement;
+
+      (el.querySelector('[data-testid="analytics-customize-btn"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
+
+      (
+        el.querySelector('[data-testid="widget-hide-reading-velocity"]') as HTMLButtonElement
+      ).click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('app-reading-velocity-chart')).toBeNull();
+      const restoreBtn = el.querySelector(
+        '[data-testid="restore-widget-reading-velocity"]'
+      ) as HTMLButtonElement | null;
+      expect(restoreBtn).not.toBeNull();
+
+      restoreBtn?.click();
+      fixture.detectChanges();
+
+      expect(el.querySelector('app-reading-velocity-chart')).not.toBeNull();
+      expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
+    });
+
+    it('switches presets and resets layout back to editorial', () => {
+      const el = fixture.nativeElement as HTMLElement;
+
+      (el.querySelector('[data-testid="analytics-customize-btn"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      (el.querySelector('[data-testid="preset-btn-minimalist"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      const minimalistIds = Array.from(el.querySelectorAll('app-analytics-widget-shell')).map(
+        (node) => node.getAttribute('data-widget-id') ?? ''
+      );
+      expect(minimalistIds).toEqual([
+        'kpi-grid',
+        'activity-heatmap',
+        'reading-velocity',
+        'goal-projection',
+      ]);
+      expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).not.toBeNull();
+
+      (el.querySelector('[data-testid="layout-reset-btn"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      const editorialIds = Array.from(el.querySelectorAll('app-analytics-widget-shell')).map(
+        (node) => node.getAttribute('data-widget-id') ?? ''
+      );
+      expect(editorialIds.length).toBe(14);
+      expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
+    });
+  });
 });

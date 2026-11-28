@@ -112,6 +112,18 @@
               @case ('reading-habits') {
                 <app-reading-habits-section />
               }
+              @case ('length-longevity') {
+                <app-length-longevity-widget (drilldown)="onDrilldownSelected($event)" />
+              }
+              @case ('publication-eras') {
+                <app-publication-eras-widget (drilldown)="onDrilldownSelected($event)" />
+              }
+              @case ('saga-analytics') {
+                <app-saga-analytics-widget />
+              }
+              @case ('backlog-publishers') {
+                <app-backlog-publishers-widget (drilldown)="onDrilldownSelected($event)" />
+              }
               @default {
                 <section
                   [attr.data-testid]="'widget-placeholder-' + slot.id"

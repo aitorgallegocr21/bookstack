@@ -1,0 +1,86 @@
+<section
+  data-testid="backlog-publishers-widget"
+  [attr.aria-label]="i18n.t().stats.backlogPublishers.title"
+  class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-xs"
+>
+  <div>
+    <div>
+      <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+        {{ i18n.t().stats.backlogPublishers.title }}
+      </h2>
+      <p class="mt-0.5 text-xs text-ink-secondary">
+        {{ i18n.t().stats.backlogPublishers.subtitle }}
+      </p>
+    </div>
+
+    <div
+      data-testid="backlog-section"
+      class="mt-4 rounded-2xl border border-subtle bg-surface-subtle/60 p-4"
+    >
+      <p class="text-xs font-semibold text-ink-secondary">
+        {{ i18n.t().stats.backlogPublishers.backlogTitle }}
+      </p>
+      <div class="mt-2 grid grid-cols-3 gap-2">
+        <div>
+          <p class="text-lg font-bold text-ink tabular-nums">
+            {{ data().backlog.pendingBooksCount }}
+          </p>
+          <p class="text-[11px] text-ink-muted">
+            {{ i18n.t().stats.backlogPublishers.pendingBooks }}
+          </p>
+        </div>
+        <div>
+          <p class="text-lg font-bold text-ink tabular-nums">
+            {{ data().backlog.pendingPagesTotal.toLocaleString() }}
+          </p>
+          <p class="text-[11px] text-ink-muted">
+            {{ i18n.t().stats.composition.authorPagesUnit }}
+          </p>
+        </div>
+        <div>
+          <p data-testid="backlog-eta" class="text-lg font-bold text-ink tabular-nums">
+            {{ clearTimeDisplay() ?? '—' }}
+          </p>
+          <p class="text-[11px] text-ink-muted">
+            {{ i18n.t().stats.backlogPublishers.estimatedDays }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    @if (topPublishers().length > 0) {
+      <div data-testid="top-publishers-section" class="mt-4">
+        <p class="text-xs font-semibold text-ink-secondary">
+          {{ i18n.t().stats.backlogPublishers.publishersTitle }}
+        </p>
+        <ul class="mt-2 space-y-2">
+          @for (item of topPublishers(); track item.publisher) {
+            <li>
+              <button
+                type="button"
+                [attr.data-testid]="'publisher-row-' + item.publisher"
+                (click)="selectPublisher(item.publisher)"
+                class="min-h-[44px] w-full rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <div class="flex items-center justify-between gap-2 text-sm">
+                  <span class="truncate font-semibold text-ink">{{ item.publisher }}</span>
+                  <span class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
+                    {{ item.booksCount }} {{ i18n.t().stats.composition.authorBooksUnit }} ·
+                    {{ item.pagesRead.toLocaleString() }}
+                    {{ i18n.t().stats.composition.authorPagesUnit }}
+                  </span>
+                </div>
+                <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                  <div
+                    class="h-full rounded-full bg-accent transition-[width] duration-300"
+                    [style.width.%]="barWidthPercent(item.booksCount)"
+                  ></div>
+                </div>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>

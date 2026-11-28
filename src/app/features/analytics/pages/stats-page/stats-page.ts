@@ -13,12 +13,16 @@ import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatma
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/analytics-widget-shell/analytics-widget-shell';
+import { BacklogPublishersWidgetComponent } from '../../components/backlog-publishers-widget/backlog-publishers-widget';
 import { GenreDistributionWidgetComponent } from '../../components/genre-distribution-widget/genre-distribution-widget';
 import { GoalProjectionCardComponent } from '../../components/goal-projection-card/goal-projection-card';
+import { LengthLongevityWidgetComponent } from '../../components/length-longevity-widget/length-longevity-widget';
 import { LibraryCompositionSectionComponent } from '../../components/library-composition-section/library-composition-section';
+import { PublicationErasWidgetComponent } from '../../components/publication-eras-widget/publication-eras-widget';
 import { RatingProfileWidgetComponent } from '../../components/rating-profile-widget/rating-profile-widget';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
+import { SagaAnalyticsWidgetComponent } from '../../components/saga-analytics-widget/saga-analytics-widget';
 import { TopAuthorsWidgetComponent } from '../../components/top-authors-widget/top-authors-widget';
 import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/analytics.model';
 
@@ -38,6 +42,10 @@ import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/ana
     LibraryCompositionSectionComponent,
     RatingProfileWidgetComponent,
     ReadingHabitsSectionComponent,
+    LengthLongevityWidgetComponent,
+    PublicationErasWidgetComponent,
+    SagaAnalyticsWidgetComponent,
+    BacklogPublishersWidgetComponent,
   ],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

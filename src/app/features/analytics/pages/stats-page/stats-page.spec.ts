@@ -1,5 +1,6 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { Book, ReadingLog } from '../../../books/models/book.model';
@@ -24,6 +25,7 @@ describe('StatsPage Integration', () => {
     await TestBed.configureTestingModule({
       imports: [StatsPage],
       providers: [
+        provideRouter([]),
         AnalyticsService,
         {
           provide: BooksService,
@@ -124,6 +126,10 @@ describe('StatsPage Integration', () => {
     expect(el.querySelector('app-library-composition-section')).not.toBeNull();
     expect(el.querySelector('app-rating-profile-widget')).not.toBeNull();
     expect(el.querySelector('app-reading-habits-section')).not.toBeNull();
+    expect(el.querySelector('app-length-longevity-widget')).not.toBeNull();
+    expect(el.querySelector('app-publication-eras-widget')).not.toBeNull();
+    expect(el.querySelector('app-saga-analytics-widget')).not.toBeNull();
+    expect(el.querySelector('app-backlog-publishers-widget')).not.toBeNull();
 
     // Default is current year: only 1 book completed & 500 hybrid pages
     const completedCard = el.querySelector('[data-testid="kpi-card-completed-books"]');

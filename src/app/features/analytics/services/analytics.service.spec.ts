@@ -913,4 +913,67 @@ describe('AnalyticsService', () => {
       service.getDrilldownBooks({ kind: 'date', date: '2026-05-11' }).map((b) => b.id)
     ).toEqual(['partial-book']);
   });
+
+  it('computes topLongestBooks and topRatedBooks with deterministic tie-breakers and period filtering', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-long-low',
+        title: 'Alpha Tome',
+        totalPages: 900,
+        rating: 3,
+        status: 'completed',
+        endDate: '2026-02-10',
+      }),
+      createBook({
+        id: 'b-long-high',
+        title: 'Zeta Tome',
+        totalPages: 900,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-03-10',
+      }),
+      createBook({
+        id: 'b-mid-best',
+        title: 'Mid Masterpiece',
+        totalPages: 500,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-04-10',
+      }),
+      createBook({
+        id: 'b-zero-pages',
+        title: 'No Pages',
+        totalPages: 0,
+        rating: 4,
+        status: 'completed',
+        endDate: '2026-04-12',
+      }),
+      createBook({
+        id: 'b-old-year',
+        title: 'Old Giant',
+        totalPages: 1200,
+        rating: 5,
+        status: 'completed',
+        endDate: '2024-06-01',
+      }),
+    ]);
+    logsSignal.set([]);
+
+    // Current year (2026) excludes 2024 book
+    expect(service.topLongestBooks().map((b) => b.bookId)).toEqual([
+      'b-long-high',
+      'b-long-low',
+      'b-mid-best',
+    ]);
+    expect(service.topRatedBooks().map((b) => b.bookId)).toEqual([
+      'b-long-high',
+      'b-mid-best',
+      'b-zero-pages',
+      'b-long-low',
+    ]);
+
+    // All-time includes 2024 book at the top
+    service.periodMode.set('all-time');
+    expect(service.topLongestBooks()[0]?.bookId).toBe('b-old-year');
+  });
 });

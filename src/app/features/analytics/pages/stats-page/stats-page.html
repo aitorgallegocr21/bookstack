@@ -134,6 +134,18 @@
                   (bookSelected)="handlePersonalRecordBookSelected($event)"
                 />
               }
+              @case ('top-longest-books') {
+                <app-top-books-ranking-widget
+                  [mode]="'longest'"
+                  (bookSelected)="handlePersonalRecordBookSelected($event)"
+                />
+              }
+              @case ('top-rated-books') {
+                <app-top-books-ranking-widget
+                  [mode]="'highest-rated'"
+                  (bookSelected)="handlePersonalRecordBookSelected($event)"
+                />
+              }
               @default {
                 <section
                   [attr.data-testid]="'widget-placeholder-' + slot.id"

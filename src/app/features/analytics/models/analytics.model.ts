@@ -286,6 +286,16 @@ export interface BookRatingRecord {
   coverUrl?: string;
 }
 
+export interface TopBookRankItem {
+  bookId: string;
+  title: string;
+  author: string;
+  coverUrl?: string;
+  status: BookStatus;
+  totalPages: number;
+  rating: number | null;
+}
+
 export interface AllTimeRecordsSummary {
   longestBook: BookPagesRecord | null;
   shortestCompletedBook: BookPagesRecord | null;

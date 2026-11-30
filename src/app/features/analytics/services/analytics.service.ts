@@ -40,6 +40,7 @@ import {
   SessionDepthSummary,
   SessionRecord,
   StatusDistributionSummary,
+  TopBookRankItem,
   WeekdayKey,
   WeekdayPaceItem,
 } from '../models/analytics.model';
@@ -1576,6 +1577,45 @@ export class AnalyticsService {
       topRatedBook,
     };
   });
+
+  readonly topLongestBooks = computed<TopBookRankItem[]>(() => {
+    const { periodBooks } = this.hybridDataset();
+    return periodBooks
+      .filter((book) => book.totalPages > 0)
+      .map((book) => this.toTopBookRankItem(book))
+      .sort(
+        (a, b) =>
+          b.totalPages - a.totalPages ||
+          (b.rating ?? 0) - (a.rating ?? 0) ||
+          a.title.localeCompare(b.title)
+      );
+  });
+
+  readonly topRatedBooks = computed<TopBookRankItem[]>(() => {
+    const { periodBooks } = this.hybridDataset();
+    return periodBooks
+      .map((book) => this.toTopBookRankItem(book))
+      .filter((item) => item.rating !== null && item.rating > 0)
+      .sort(
+        (a, b) =>
+          (b.rating ?? 0) - (a.rating ?? 0) ||
+          b.totalPages - a.totalPages ||
+          a.title.localeCompare(b.title)
+      );
+  });
+
+  private toTopBookRankItem(book: Book): TopBookRankItem {
+    const normalizedRating = normalizeBookRating(book.rating);
+    return {
+      bookId: book.id,
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl,
+      status: book.status,
+      totalPages: book.totalPages,
+      rating: normalizedRating !== undefined && normalizedRating > 0 ? normalizedRating : null,
+    };
+  }
 
   getDrilldownBooks(filter: AnalyticsDrilldownFilter): Book[] {
     const { periodBooks, allBooks, periodEntries, completedBooksInPeriod } = this.hybridDataset();

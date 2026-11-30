@@ -261,6 +261,21 @@ export interface AnalyticsI18n {
       description: string;
       ctaAddBook: string;
     };
+    topBooks: {
+      longestTitle: string;
+      longestSubtitle: string;
+      highestRatedTitle: string;
+      highestRatedSubtitle: string;
+      scopeAria: string;
+      scopeCompleted: string;
+      scopeAll: string;
+      showAll: string;
+      showTopTen: string;
+      pagesShort: string;
+      emptyLongest: string;
+      emptyRated: string;
+      emptyCompletedHint: string;
+    };
   };
 }
 
@@ -321,6 +336,8 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       'saga-analytics': 'Progreso en sagas',
       'backlog-publishers': 'Pendientes y editoriales',
       'personal-records': 'Récords personales',
+      'top-longest-books': 'Libros más largos',
+      'top-rated-books': 'Mejor valorados',
     },
     kpis: {
       completedBooks: 'Libros completados',
@@ -542,6 +559,21 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       description: 'Añade libros y registra lecturas para ver tus estadísticas.',
       ctaAddBook: 'Añadir primer libro',
     },
+    topBooks: {
+      longestTitle: 'Libros con más páginas',
+      longestSubtitle: 'Ranking por extensión total en páginas',
+      highestRatedTitle: 'Libros mejor valorados',
+      highestRatedSubtitle: 'Ranking por puntuación personal',
+      scopeAria: 'Filtrar por estado',
+      scopeCompleted: 'Solo completados',
+      scopeAll: 'Todos',
+      showAll: 'Ver todos',
+      showTopTen: 'Ver top 10',
+      pagesShort: 'págs.',
+      emptyLongest: 'No hay libros con páginas registradas en este período.',
+      emptyRated: 'No hay libros valorados en este período.',
+      emptyCompletedHint: 'No hay libros completados que coincidan; prueba con «Todos».',
+    },
   },
 };
 
@@ -601,6 +633,8 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       'saga-analytics': 'Saga Progress',
       'backlog-publishers': 'Backlog & Publishers',
       'personal-records': 'Personal Records',
+      'top-longest-books': 'Longest Books',
+      'top-rated-books': 'Highest-Rated Books',
     },
     kpis: {
       completedBooks: 'Completed books',
@@ -820,6 +854,21 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       title: 'Your analytics suite is waiting for your first book',
       description: 'Add books and log reading sessions to unlock your stats.',
       ctaAddBook: 'Add first book',
+    },
+    topBooks: {
+      longestTitle: 'Longest Books',
+      longestSubtitle: 'Ranked by total page count',
+      highestRatedTitle: 'Highest-Rated Books',
+      highestRatedSubtitle: 'Ranked by personal rating',
+      scopeAria: 'Filter by status',
+      scopeCompleted: 'Completed only',
+      scopeAll: 'All',
+      showAll: 'Show all',
+      showTopTen: 'Show top 10',
+      pagesShort: 'pages',
+      emptyLongest: 'No books with recorded pages in this period.',
+      emptyRated: 'No rated books in this period.',
+      emptyCompletedHint: 'No matching completed books; try switching to "All".',
     },
   },
 };

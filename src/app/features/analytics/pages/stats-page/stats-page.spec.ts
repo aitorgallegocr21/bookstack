@@ -251,7 +251,7 @@ describe('StatsPage Integration', () => {
       const editorialIds = Array.from(el.querySelectorAll('app-analytics-widget-shell')).map(
         (node) => node.getAttribute('data-widget-id') ?? ''
       );
-      expect(editorialIds.length).toBe(14);
+      expect(editorialIds.length).toBe(16);
       expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
     });
   });

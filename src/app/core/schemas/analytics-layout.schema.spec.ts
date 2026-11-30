@@ -80,15 +80,15 @@ describe('analytics-layout.schema', () => {
     });
   });
 
-  it('builds all 3 built-in presets with all 14 widgets registered', () => {
+  it('builds all 3 built-in presets with all 16 widgets registered', () => {
     const editorial = getAnalyticsLayoutPreset('editorial');
     const minimalist = getAnalyticsLayoutPreset('minimalist');
     const deepData = getAnalyticsLayoutPreset('deep-data');
 
-    expect(editorial.widgets).toHaveLength(14);
+    expect(editorial.widgets).toHaveLength(16);
     expect(editorial.widgets.every((w) => w.visible)).toBe(true);
 
-    expect(minimalist.widgets).toHaveLength(14);
+    expect(minimalist.widgets).toHaveLength(16);
     expect(minimalist.widgets.filter((w) => w.visible).map((w) => w.id)).toEqual([
       'kpi-grid',
       'activity-heatmap',
@@ -96,7 +96,7 @@ describe('analytics-layout.schema', () => {
       'goal-projection',
     ]);
 
-    expect(deepData.widgets).toHaveLength(14);
+    expect(deepData.widgets).toHaveLength(16);
     expect(deepData.widgets.every((w) => w.visible)).toBe(true);
     expect(deepData.widgets.slice(0, 5).map((w) => w.id)).toEqual([
       'kpi-grid',
@@ -105,5 +105,32 @@ describe('analytics-layout.schema', () => {
       'publication-eras',
       'library-composition',
     ]);
+  });
+
+  it('migrates legacy persisted layouts without top-longest-books or top-rated-books', () => {
+    const legacyLayout = {
+      preset: 'custom',
+      widgets: [
+        { id: 'kpi-grid', visible: true, span: 'full' },
+        { id: 'personal-records', visible: false, span: 'compact' },
+      ],
+    };
+
+    const migrated = parseAnalyticsLayoutPreferences(legacyLayout);
+    const longestSlot = migrated.widgets.find((w) => w.id === 'top-longest-books');
+    const ratedSlot = migrated.widgets.find((w) => w.id === 'top-rated-books');
+
+    expect(migrated.preset).toBe('custom');
+    expect(migrated.widgets).toHaveLength(ANALYTICS_WIDGET_IDS.length);
+    expect(longestSlot).toEqual({
+      id: 'top-longest-books',
+      visible: true,
+      span: 'compact',
+    });
+    expect(ratedSlot).toEqual({
+      id: 'top-rated-books',
+      visible: true,
+      span: 'compact',
+    });
   });
 });

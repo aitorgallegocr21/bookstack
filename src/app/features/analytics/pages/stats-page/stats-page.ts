@@ -30,6 +30,7 @@ import { ReadingCardPreviewModalComponent } from '../../components/reading-card-
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
 import { SagaAnalyticsWidgetComponent } from '../../components/saga-analytics-widget/saga-analytics-widget';
 import { TopAuthorsWidgetComponent } from '../../components/top-authors-widget/top-authors-widget';
+import { TopBooksRankingWidgetComponent } from '../../components/top-books-ranking-widget/top-books-ranking-widget';
 import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading-card-export.utils';
@@ -47,6 +48,7 @@ import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading
     ReadingVelocityChartComponent,
     GenreDistributionWidgetComponent,
     TopAuthorsWidgetComponent,
+    TopBooksRankingWidgetComponent,
     LibraryCompositionSectionComponent,
     RatingProfileWidgetComponent,
     ReadingHabitsSectionComponent,

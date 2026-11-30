@@ -252,12 +252,17 @@ export function buildHeatmapGrid(
     const hasInferredActivity = inPeriod && Boolean(entry?.hasInferredPages) && pages > 0;
     const isFullyInferred = hasInferredActivity && !entry?.hasExplicitPages;
 
+    const computedIntensity = inPeriod ? computeHeatmapIntensity(pages, maxPagesDay) : 0;
+    const isDayActive = inPeriod && (pages > 0 || booksCount > 0 || timeMinutes > 0);
+    const intensityLevel: HeatmapIntensityLevel =
+      isDayActive && computedIntensity === 0 ? 1 : computedIntensity;
+
     const cell: AnalyticsHeatmapCell = {
       date: iso,
       pages,
       booksCount,
       timeMinutes,
-      intensityLevel: inPeriod ? computeHeatmapIntensity(pages, maxPagesDay) : 0,
+      intensityLevel,
       inPeriod,
       hasInferredActivity,
       isFullyInferred,

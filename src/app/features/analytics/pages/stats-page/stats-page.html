@@ -200,4 +200,14 @@
       />
     }
   }
+
+  @defer (when readingCardPreview() !== null) {
+    @if (readingCardPreview(); as preview) {
+      <app-reading-card-preview-modal
+        [payload]="preview.payload"
+        [initialStyle]="preview.initialStyle"
+        (closed)="closeReadingCardPreview()"
+      />
+    }
+  }
 </div>

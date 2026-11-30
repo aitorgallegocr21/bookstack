@@ -210,7 +210,7 @@ export interface AnalyticsI18n {
       backlogTitle: string;
       publishersTitle: string;
       pendingBooks: string;
-      estimatedDays: string;
+      estimatedClearTime: string;
       noPublishers: string;
     };
     records: {
@@ -245,8 +245,16 @@ export interface AnalyticsI18n {
       periodLabel: string;
       booksRead: string;
       pagesRead: string;
+      activeDays: string;
       topGenre: string;
       streak: string;
+      closeLabel: string;
+      styles: {
+        'editorial-light': string;
+        'editorial-dark': string;
+        'warm-parchment': string;
+        'accent-bold': string;
+      };
     };
     emptyState: {
       title: string;
@@ -483,7 +491,7 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       backlogTitle: 'Cola de lectura',
       publishersTitle: 'Editoriales destacadas',
       pendingBooks: 'libros pendientes',
-      estimatedDays: 'días estimados',
+      estimatedClearTime: 'tiempo estimado',
       noPublishers: 'Sin editoriales registradas.',
     },
     records: {
@@ -518,8 +526,16 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       periodLabel: 'Período',
       booksRead: 'Libros leídos',
       pagesRead: 'Páginas leídas',
+      activeDays: 'Días con lectura',
       topGenre: 'Género principal',
       streak: 'Mejor racha',
+      closeLabel: 'Cerrar vista previa',
+      styles: {
+        'editorial-light': 'Editorial Claro',
+        'editorial-dark': 'Obsidiana',
+        'warm-parchment': 'Pergamino',
+        'accent-bold': 'Acento Intenso',
+      },
     },
     emptyState: {
       title: 'Tu panel de analítica está esperando tu primer libro',
@@ -754,7 +770,7 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       backlogTitle: 'Reading queue',
       publishersTitle: 'Top publishers',
       pendingBooks: 'pending books',
-      estimatedDays: 'estimated days',
+      estimatedClearTime: 'est. clear time',
       noPublishers: 'No publishers recorded.',
     },
     records: {
@@ -789,8 +805,16 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       periodLabel: 'Period',
       booksRead: 'Books read',
       pagesRead: 'Pages read',
+      activeDays: 'Active reading days',
       topGenre: 'Top genre',
       streak: 'Best streak',
+      closeLabel: 'Close preview',
+      styles: {
+        'editorial-light': 'Editorial Light',
+        'editorial-dark': 'Obsidian Dark',
+        'warm-parchment': 'Warm Parchment',
+        'accent-bold': 'Bold Accent',
+      },
     },
     emptyState: {
       title: 'Your analytics suite is waiting for your first book',

@@ -156,4 +156,15 @@ describe('ActivityHeatmapWidgetComponent', () => {
     expect(badge).not.toBeNull();
     expect(textOf(badge)).toBe('Estimado');
   });
+
+  it('uses --accent-primary token instead of --accent for all intensity levels', () => {
+    const comp = fixture.componentInstance;
+    for (const level of [1, 2, 3, 4] as const) {
+      const color = comp.intensityColor(level);
+      expect(color).toBeTruthy();
+      expect(color).toContain('var(--accent-primary)');
+      expect(color).not.toMatch(/var\(--accent\)/);
+    }
+    expect(comp.intensityColor(0)).toBeNull();
+  });
 });

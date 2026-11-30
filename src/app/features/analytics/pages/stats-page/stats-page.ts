@@ -26,11 +26,13 @@ import { PersonalRecordsWidgetComponent } from '../../components/personal-record
 import { PublicationErasWidgetComponent } from '../../components/publication-eras-widget/publication-eras-widget';
 import { RatingProfileWidgetComponent } from '../../components/rating-profile-widget/rating-profile-widget';
 import { ReadingHabitsSectionComponent } from '../../components/reading-habits-section/reading-habits-section';
+import { ReadingCardPreviewModalComponent } from '../../components/reading-card-preview-modal/reading-card-preview-modal';
 import { ReadingVelocityChartComponent } from '../../components/reading-velocity-chart/reading-velocity-chart';
 import { SagaAnalyticsWidgetComponent } from '../../components/saga-analytics-widget/saga-analytics-widget';
 import { TopAuthorsWidgetComponent } from '../../components/top-authors-widget/top-authors-widget';
 import { AnalyticsDrilldownFilter, AnalyticsHeatmapCell } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
+import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading-card-export.utils';
 
 @Component({
   selector: 'app-stats-page',
@@ -54,6 +56,7 @@ import { AnalyticsService } from '../../services/analytics.service';
     BacklogPublishersWidgetComponent,
     PersonalRecordsWidgetComponent,
     AnalyticsDrilldownModalComponent,
+    ReadingCardPreviewModalComponent,
   ],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +85,10 @@ export class StatsPage {
 
   protected readonly selectedHeatmapDay = signal<AnalyticsHeatmapCell | null>(null);
   protected readonly activeDrilldown = signal<AnalyticsDrilldownFilter | null>(null);
+  protected readonly readingCardPreview = signal<{
+    payload: ReadingCardPayload;
+    initialStyle: ReadingCardStyleId;
+  } | null>(null);
 
   private readonly analyticsService = inject(AnalyticsService);
   private readonly router = inject(Router);
@@ -118,7 +125,7 @@ export class StatsPage {
     void this.router.navigate(['/books'], { queryParams: { q: book.title } });
   }
 
-  protected async handleExportReadingCard(): Promise<void> {
+  protected handleExportReadingCard(): void {
     const t = this.i18n.t();
     const kpis = this.analyticsService.kpiSummary();
     const heatmap = this.analyticsService.heatmapData();
@@ -138,14 +145,16 @@ export class StatsPage {
         ? getComputedStyle(this.document.documentElement)
         : null;
 
-    const accentColor = styles?.getPropertyValue('--accent').trim() || '#7c5338';
-    const surfaceColor = styles?.getPropertyValue('--surface-card').trim() || '#faf7f2';
-    const inkColor = styles?.getPropertyValue('--text-ink').trim() || '#1f1b18';
-    const mutedColor = styles?.getPropertyValue('--text-muted').trim() || '#6d655e';
+    const accentColor = styles?.getPropertyValue('--accent-primary').trim() || '#8b5e3c';
+    const surfaceColor = styles?.getPropertyValue('--surface-card').trim() || '#fcfbf8';
+    const inkColor = styles?.getPropertyValue('--text-primary').trim() || '#1c1917';
+    const mutedColor = styles?.getPropertyValue('--text-muted').trim() || '#57534e';
+    const isDark = this.document.documentElement.classList.contains('dark');
+    const initialStyle: ReadingCardStyleId = isDark ? 'editorial-dark' : 'editorial-light';
 
-    const { exportReadingCardPng } = await import('../../utils/reading-card-export.utils');
-    await exportReadingCardPng(
-      {
+    this.readingCardPreview.set({
+      initialStyle,
+      payload: {
         title: t.stats.readingCard.title,
         periodLabel,
         completedBooks: kpis.completedBooks,
@@ -162,14 +171,17 @@ export class StatsPage {
         labels: {
           booksRead: t.stats.readingCard.booksRead,
           pagesRead: t.stats.readingCard.pagesRead,
-          activeDays: t.stats.heatmap.activeDaysLabel,
+          activeDays: t.stats.readingCard.activeDays,
           streak: t.stats.readingCard.streak,
           topGenre: t.stats.readingCard.topGenre,
           topAuthor: t.stats.widgets['top-authors'],
         },
       },
-      this.document
-    );
+    });
+  }
+
+  protected closeReadingCardPreview(): void {
+    this.readingCardPreview.set(null);
   }
 
   protected toggleEditMode(): void {

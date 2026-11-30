@@ -2,7 +2,7 @@
 
 - **Phase:** Phase 20B (`v2.6.1`)
 - **Priority:** P1 (Visual & Export Bugs)
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 

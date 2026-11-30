@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   exportReadingCardPng,
   READING_CARD_HEIGHT,
+  READING_CARD_STYLE_IDS,
   READING_CARD_WIDTH,
   ReadingCardPayload,
   renderReadingCardToCanvas,
+  resolveReadingCardPalette,
 } from './reading-card-export.utils';
 
 describe('reading-card-export.utils', () => {
@@ -126,5 +128,42 @@ describe('reading-card-export.utils', () => {
 
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
+  });
+
+  it('renders all 4 reading card styles cleanly with distinct high-contrast palettes', () => {
+    for (const styleId of READING_CARD_STYLE_IDS) {
+      const palette = resolveReadingCardPalette(styleId, '#7c5338');
+      expect(palette.id).toBe(styleId);
+      expect(palette.inkColor).not.toBe(palette.background);
+
+      const mockCtx = {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        font: '',
+        globalAlpha: 1,
+        fillRect: vi.fn(),
+        fillText: vi.fn(),
+        beginPath: vi.fn(),
+        closePath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        roundRect: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+      } as unknown as CanvasRenderingContext2D;
+
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: vi.fn().mockReturnValue(mockCtx),
+      } as unknown as HTMLCanvasElement;
+
+      const ok = renderReadingCardToCanvas(canvas, { ...samplePayload, styleId });
+      expect(ok).toBe(true);
+    }
   });
 });

@@ -38,7 +38,7 @@ Deliver a comprehensive bug-fix, data-accuracy, analytics-expansion, and mobile-
 
 - [x] **[Task 20B.1: P0 Mobile Viewport Overflow Fix (All Routes + Dock) & Book Card Log Button Overflow](task-20b.1-mobile-overflow-and-book-card-actions-fix.md)**
 - [x] **[Task 20B.2: Proportional Hybrid Page Distribution & Inferred Daily Sessions Engine](task-20b.2-hybrid-page-distribution-and-inferred-sessions.md)**
-- [ ] **[Task 20B.3: Activity Heatmap Token Fix, Backlog ETA Rounding & Reading Card PNG Contrast Overhaul](task-20b.3-heatmap-colors-backlog-rounding-reading-card-contrast.md)**
+- [x] **[Task 20B.3: Activity Heatmap Token Fix, Backlog ETA Rounding & Reading Card PNG Contrast Overhaul](task-20b.3-heatmap-colors-backlog-rounding-reading-card-contrast.md)**
 - [ ] **[Task 20B.4: Expandable Top Books Rankings Widgets (Longest Books & Highest-Rated Books)](task-20b.4-top-books-rankings-widgets.md)**
 - [ ] **[Task 20B.5: Direct Book Detail Navigation Across All Analytics Modals & Widgets](task-20b.5-direct-book-detail-navigation-in-analytics.md)**
 - [ ] **[Task 20B.6: Full QA Gate, Mobile & Analytics E2E Regression Suite, `v2.6.1` Bump & Tier 2 Docs Sync](task-20b.6-qa-e2e-regression-and-phase-20b-sync.md)**

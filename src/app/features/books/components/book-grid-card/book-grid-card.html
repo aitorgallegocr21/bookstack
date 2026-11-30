@@ -98,24 +98,24 @@
   @if (appPreferences.showCardQuickActions()) {
     <div
       data-testid="grid-card-quick-actions"
-      class="mt-2.5 flex min-w-0 items-center justify-between gap-1.5 border-t border-subtle pt-2"
+      class="@container mt-2.5 flex min-w-0 items-center justify-between gap-1 border-t border-subtle pt-2 @[165px]:gap-1.5"
     >
       <button
         type="button"
         (click)="logReading.emit(book().id)"
-        class="inline-flex h-8 min-w-[32px] shrink-0 items-center justify-center gap-1 rounded-lg bg-accent-soft px-2 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex h-7 max-w-fit min-w-[26px] flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft px-1.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:min-w-7 @[165px]:h-8 @[165px]:min-w-8 @[165px]:px-2"
         [attr.aria-label]="i18n.t().books.logReadingAria + ' ' + book().title"
         [title]="i18n.t().books.logAction"
       >
-        <svg [lucideIcon]="Plus" size="13" stroke-width="2.5"></svg>
-        <span class="hidden @[205px]:inline">{{ i18n.t().books.logAction }}</span>
+        <svg [lucideIcon]="Plus" size="13" stroke-width="2.5" class="shrink-0"></svg>
+        <span class="hidden truncate @[205px]:inline">{{ i18n.t().books.logAction }}</span>
       </button>
 
-      <div class="flex shrink-0 items-center gap-1">
+      <div class="flex shrink-0 items-center gap-0.5 @[165px]:gap-1">
         <button
           type="button"
           (click)="viewDetails.emit(book().id)"
-          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
           [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
           [title]="i18n.t().books.viewDetails"
         >
@@ -125,7 +125,7 @@
         <button
           type="button"
           (click)="editBook.emit(book().id)"
-          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
           [attr.aria-label]="i18n.t().books.edit + ' ' + book().title"
           [title]="i18n.t().books.edit"
         >
@@ -135,7 +135,7 @@
         <button
           type="button"
           (click)="deleteBook.emit(book().id)"
-          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
           [attr.aria-label]="i18n.t().books.delete + ' ' + book().title"
           [title]="i18n.t().books.delete"
         >

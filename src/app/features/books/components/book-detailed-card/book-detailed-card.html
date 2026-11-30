@@ -106,17 +106,17 @@
     @if (appPreferences.showCardQuickActions()) {
       <div
         data-testid="detailed-card-quick-actions"
-        class="flex items-center justify-between gap-2 border-t border-subtle pt-2 max-[359px]:gap-1.5"
+        class="@container flex min-w-0 items-center justify-between gap-2 border-t border-subtle pt-2 max-[359px]:gap-1.5"
       >
         <button
           type="button"
           (click)="logReading.emit(book().id)"
-          class="inline-flex min-h-[36px] min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="inline-flex min-h-9 min-w-9 flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
           [attr.aria-label]="i18n.t().books.logReadingAria + ' ' + book().title"
           [title]="i18n.t().books.logAction"
         >
-          <svg [lucideIcon]="Plus" size="14" stroke-width="2.5"></svg>
-          <span class="hidden @[290px]:inline">{{ i18n.t().books.logAction }}</span>
+          <svg [lucideIcon]="Plus" size="14" stroke-width="2.5" class="shrink-0"></svg>
+          <span class="hidden truncate @[205px]:inline">{{ i18n.t().books.logAction }}</span>
         </button>
 
         <div class="flex shrink-0 items-center gap-1">

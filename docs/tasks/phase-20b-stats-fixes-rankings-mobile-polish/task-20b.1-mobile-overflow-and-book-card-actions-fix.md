@@ -2,7 +2,7 @@
 
 - **Phase:** Phase 20B (`v2.6.1`)
 - **Priority:** P0 (Critical Responsive Defect)
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 
@@ -31,6 +31,7 @@
 ## 3. Implementation Requirements
 
 ### A. Global Mobile Shell & All-Route Overflow Audit
+
 1. **Root & Base CSS Hardening (`src/styles.css` & `src/app/app.html`):**
    - Replace `height: 100%` on `html, body` with `min-height: 100%` (or `min-height: 100dvh`) and apply `overflow-x: clip` safely on `html, body` and the root shell wrapper in `src/app/app.html` so no child margin, transform, or wide grid can expand the mobile layout viewport or break `position: fixed` dock centering.
    - Ensure `<main>` has `min-w-0 max-w-full` and that mobile padding (`pt-4 pb-24` / `pt-24 pb-6`) reserves safe clearance for `<app-bottom-nav>` including `env(safe-area-inset-bottom)` / `env(safe-area-inset-top)`.
@@ -43,6 +44,7 @@
    - Fix any offending wide flex/grid rows (missing `min-w-0`, unbreakable long labels, `min-w-max` outside scroll containers, or `min-h-screen` causing double vertical scrollbars).
 
 ### B. Book Card Quick-Actions Overflow Fix (`/books`)
+
 1. **`BookGridCardComponent` (`book-grid-card.html:98-146`):**
    - Make the action bar (`data-testid="grid-card-quick-actions"`) its own `@container` (or raise the label reveal threshold so `"Registrar"` / `"Log"` only appears when the card is wide enough to fit icon + label + 3×32px buttons + gaps without clipping).
    - Allow the log button to shrink gracefully (`min-w-8 flex-1 max-w-fit overflow-hidden`) instead of forcing `shrink-0` overflow.

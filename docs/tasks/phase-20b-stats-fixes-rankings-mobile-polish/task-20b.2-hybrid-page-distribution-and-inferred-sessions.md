@@ -9,6 +9,7 @@
 ## 1. Problem Statement
 
 Currently, `AnalyticsService.hybridDataset` (`src/app/features/analytics/services/analytics.service.ts:305-325`) dumps **all** unlogged pages of a book (`effectivePages - loggedForBook`) onto a single `fallbackIso` day (`endDate || updatedAt || createdAt`). This causes:
+
 - Distorted period page counts when a book spans across months or years (e.g., started in December, finished in January — all unlogged pages land in January).
 - Artificial single-day spikes in the 365-day heatmap, velocity chart, and weekday pace.
 - Under-counted active reading days, reading streaks, and session counts for users who track books with start/end dates or partial logs.
@@ -26,6 +27,7 @@ Currently, `AnalyticsService.hybridDataset` (`src/app/features/analytics/service
 ## 3. Implementation Requirements
 
 ### A. Pure Proportional Distribution Utility (`hybrid-distribution.utils.ts`)
+
 Create a deterministic, pure function `buildHybridReadingEntries(books, parsedLogs, referenceDate)` that returns both explicit logged entries and inferred daily session entries (`isInferred: boolean`):
 
 1. **Case 1 — Fully Logged Books (`loggedForBook >= effectivePages`):**
@@ -56,6 +58,7 @@ Create a deterministic, pure function `buildHybridReadingEntries(books, parsedLo
    - Handle `completed` books where `currentPage === 0 && totalPages > 0` by using `totalPages` as `effectivePages`.
 
 ### B. Downstream Integration in `AnalyticsService`
+
 1. **Period-Accurate Pages, Velocity, Heatmap, Streaks & Weekday Pace:**
    - Because each distributed day produces a `HybridPageEntry` with its exact `date`, `monthKey`, and `year`, period filtering (`current-year`, `specific-year`, `last-12-months`, `all-time`) automatically attributes only the days falling inside the selected window!
    - Count inferred daily entries as active reading sessions in `activeDaysCount`, `totalSessionsCount`, `weekdayPace`, `heatmapData`, and `currentStreak`/`longestStreak` (while keeping `timeMinutes` strictly derived from explicit `ReadingLog.durationMinutes` so adaptive time disclosure remains honest).

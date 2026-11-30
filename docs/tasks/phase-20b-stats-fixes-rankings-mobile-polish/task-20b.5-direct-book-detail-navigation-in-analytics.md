@@ -26,6 +26,7 @@ Currently, clicking a book in `AnalyticsDrilldownModalComponent` or `PersonalRec
 ## 3. Implementation Requirements
 
 ### A. Recommended Dual-Flow UX (In-Place Detail Modal + Catalog Deep-Link)
+
 1. **Direct `<app-book-detail-modal>` in `/stats` (Primary Interaction):**
    - In `StatsPage`, maintain `selectedDetailBookId = signal<string | null>(null)` and compute `selectedDetailBook = computed(() => ...)` from `BooksService.books()`.
    - Render `@defer (when selectedDetailBook()) { <app-book-detail-modal ... /> }` in `stats-page.html` (alongside `@defer` support for `<app-book-edit-modal>` / `<app-reading-log-editor>` or a clean "Open in Catalog" deep-link button so users can inspect every detail without losing their `/stats` period, scroll position, or drilldown context!).

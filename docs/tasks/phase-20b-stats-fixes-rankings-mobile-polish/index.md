@@ -36,7 +36,7 @@ Deliver a comprehensive bug-fix, data-accuracy, analytics-expansion, and mobile-
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 20B.1: P0 Mobile Viewport Overflow Fix (All Routes + Dock) & Book Card Log Button Overflow](task-20b.1-mobile-overflow-and-book-card-actions-fix.md)**
+- [x] **[Task 20B.1: P0 Mobile Viewport Overflow Fix (All Routes + Dock) & Book Card Log Button Overflow](task-20b.1-mobile-overflow-and-book-card-actions-fix.md)**
 - [ ] **[Task 20B.2: Proportional Hybrid Page Distribution & Inferred Daily Sessions Engine](task-20b.2-hybrid-page-distribution-and-inferred-sessions.md)**
 - [ ] **[Task 20B.3: Activity Heatmap Token Fix, Backlog ETA Rounding & Reading Card PNG Contrast Overhaul](task-20b.3-heatmap-colors-backlog-rounding-reading-card-contrast.md)**
 - [ ] **[Task 20B.4: Expandable Top Books Rankings Widgets (Longest Books & Highest-Rated Books)](task-20b.4-top-books-rankings-widgets.md)**

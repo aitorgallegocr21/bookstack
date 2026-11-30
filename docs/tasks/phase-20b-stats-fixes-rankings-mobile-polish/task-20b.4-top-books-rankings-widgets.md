@@ -9,6 +9,7 @@
 ## 1. Objective
 
 Add two new modular Bento ranking widgets to `/stats`:
+
 1. **Top Longest Books (`top-longest-books`):** Ranked list of books ordered by `totalPages` descending.
 2. **Top Highest-Rated Books (`top-rated-books`):** Ranked list of rated books ordered by `rating` descending (tie-broken by `totalPages` descending, then title).
 
@@ -33,11 +34,13 @@ Both widgets display the **Top 10** by default and provide an accessible **Show 
 ## 3. Implementation Requirements
 
 ### A. Layout Registry & Migration Safety
+
 1. Register `'top-longest-books'` and `'top-rated-books'` in `ANALYTICS_WIDGET_IDS` and `ANALYTICS_WIDGET_REGISTRY` (`defaultVisible: true`, `defaultSpan: 'compact'`, `allowSpanToggle: true`).
 2. Add both to `editorial` (default) and `deep-data` presets (and hidden by default in `minimalist`).
 3. Verify `normalizeAnalyticsLayout()` / `AppPreferencesService` automatically appends any newly added `ANALYTICS_WIDGET_IDS` to existing users' saved `localStorage` layouts so no user loses their custom order or misses the new widgets.
 
 ### B. Analytics Engine Computations (`AnalyticsService`)
+
 1. `topLongestBooks = computed<TopBookRankItem[]>(...)`:
    - Uses `periodBooks` (respecting the active period selector: current year, last 12 months, specific year, or all-time).
    - Filters books with `totalPages > 0`, sorts by `totalPages` descending (tie-break: `rating ?? 0` desc, then `title` asc).
@@ -46,6 +49,7 @@ Both widgets display the **Top 10** by default and provide an accessible **Show 
    - Uses `periodBooks`, filters books with normalized `rating > 0`, sorts by `rating` descending (tie-break: `totalPages` desc, then `title` asc).
 
 ### C. Expandable Ranking Widget UI (`TopBooksRankingWidgetComponent`)
+
 1. Parameterized `mode` input (`'longest' | 'highest-rated'`) and `bookSelected = output<string>()` output.
 2. **Status Filter Toggle (`statusScope = signal<'completed' | 'all'>('completed')`):**
    - Compact accessible segmented toggle (`Solo completados` / `Todos` — `Completed only` / `All`) in the widget header.

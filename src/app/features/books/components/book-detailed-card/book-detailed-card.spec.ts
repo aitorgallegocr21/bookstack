@@ -119,9 +119,12 @@ describe('BookDetailedCardComponent', () => {
     expect(host.lastDeleteBookId).toBe('book-detailed-1');
   });
 
-  it('should use @container and container-query label visibility on the Log button without clipping', () => {
-    const article = fixture.debugElement.query(By.css('article'));
-    expect(article.nativeElement.classList.contains('@container')).toBe(true);
+  it('should use @container on the action bar and container-query label visibility without clipping', () => {
+    const actionsRow = fixture.debugElement.query(
+      By.css('[data-testid="detailed-card-quick-actions"]')
+    );
+    expect(actionsRow.nativeElement.classList.contains('@container')).toBe(true);
+    expect(actionsRow.nativeElement.classList.contains('min-w-0')).toBe(true);
 
     const logBtn = fixture.debugElement.query(
       By.css('button[aria-label="Registrar lectura de El Nombre del Viento"]')
@@ -129,11 +132,13 @@ describe('BookDetailedCardComponent', () => {
     expect(logBtn).toBeTruthy();
     expect(logBtn.nativeElement.getAttribute('title')).toBeTruthy();
     expect(logBtn.nativeElement.classList.contains('whitespace-nowrap')).toBe(true);
+    expect(logBtn.nativeElement.classList.contains('overflow-hidden')).toBe(true);
 
     const labelSpan = logBtn.query(By.css('span'));
     expect(labelSpan).toBeTruthy();
     expect(labelSpan.nativeElement.classList.contains('hidden')).toBe(true);
-    expect(labelSpan.nativeElement.classList.contains('@[290px]:inline')).toBe(true);
+    expect(labelSpan.nativeElement.classList.contains('truncate')).toBe(true);
+    expect(labelSpan.nativeElement.classList.contains('@[205px]:inline')).toBe(true);
   });
 
   it('should hide quick actions when showCardQuickActions is disabled in AppPreferencesService', () => {

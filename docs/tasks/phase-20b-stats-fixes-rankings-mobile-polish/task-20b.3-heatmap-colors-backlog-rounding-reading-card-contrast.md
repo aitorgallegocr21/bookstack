@@ -32,15 +32,17 @@
 ## 3. Implementation Requirements
 
 ### A. Activity Heatmap Intensity Colors Fix
+
 1. Replace `var(--accent)` with `var(--accent-primary)` in `ActivityHeatmapWidgetComponent.intensityColor()`:
    - Level 1: `color-mix(in srgb, var(--accent-primary) 30%, var(--surface-subtle))`
    - Level 2: `color-mix(in srgb, var(--accent-primary) 54%, var(--surface-subtle))`
    - Level 3: `color-mix(in srgb, var(--accent-primary) 78%, var(--surface-subtle))`
    - Level 4: `var(--accent-primary)`
-   (Mixing with `var(--surface-subtle)` instead of `transparent` ensures crisp contrast in both light and dark modes across all 5 accent palettes.)
+     (Mixing with `var(--surface-subtle)` instead of `transparent` ensures crisp contrast in both light and dark modes across all 5 accent palettes.)
 2. In `buildHeatmapGrid()` (`analytics-metrics.utils.ts:251-258`), ensure any in-period active day (`pages > 0 || booksCount > 0 || timeMinutes > 0`) always receives at least `intensityLevel = 1` so an active clickable cell never renders with level `0`.
 
 ### B. Backlog ETA Clean Rounding
+
 1. Fix `BacklogPublishersWidgetComponent.clearTimeDisplay()`:
    - Round values cleanly to at most 1 decimal (or integer when `.0`), eliminating IEEE-754 modulo artifacts:
      - When `months < 1`: optionally display rounded days (`~N d`, integer) or `Number(months.toFixed(1))`.
@@ -49,6 +51,7 @@
 2. Align the subtitle label in `backlog-publishers-widget.html:45` (`estimatedDays` → clear-time label matching the displayed unit, e.g., `"Tiempo estimado"` / `"Est. clear time"`).
 
 ### C. Editorial Reading Card Preview Modal, Multi-Style Presets & Contrast Overhaul
+
 1. **Fix CSS Token Lookups (`stats-page.ts:136-161`):**
    - Read the real tokens from `src/styles.css` (`--accent-primary`, `--surface-card`, `--surface-elevated`, `--text-primary`, `--text-secondary`, `--text-muted`, `--border-subtle`), never `--accent` or `--text-ink`.
    - Default the initial preview style to match the user's active theme (`editorial-dark` when dark mode is active, `editorial-light` when light mode is active).

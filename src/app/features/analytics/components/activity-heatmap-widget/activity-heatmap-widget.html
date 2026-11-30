@@ -126,6 +126,14 @@
             <span aria-hidden="true" class="text-ink-muted">·</span>
             <span class="text-ink-secondary tabular-nums">{{ cell.timeMinutes }} min</span>
           }
+          @if (cell.isFullyInferred) {
+            <span
+              data-testid="heatmap-estimated-badge"
+              class="rounded-full border border-subtle bg-surface-elevated px-2 py-0.5 text-[10px] font-medium text-ink-muted"
+            >
+              {{ i18n.t().stats.heatmap.estimatedBadge }}
+            </span>
+          }
         </div>
       } @else {
         <span class="text-ink-muted">{{ i18n.t().stats.heatmap.selectDayHint }}</span>

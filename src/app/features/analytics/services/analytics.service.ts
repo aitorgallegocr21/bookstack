@@ -9,6 +9,7 @@ import { ReadingStatsService } from '../../books/services/reading-stats.service'
 import { normalizeBookFormat, normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { SeriesService } from '../../series/services/series.service';
+import { buildHybridReadingEntries } from '../utils/hybrid-distribution.utils';
 import {
   AllTimeRecordsSummary,
   AnalyticsDrilldownFilter,
@@ -62,21 +63,6 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const WEEKDAY_KEYS: readonly WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const FORMAT_KEYS: readonly AnalyticsFormatKey[] = ['physical', 'ebook', 'audiobook'];
 const STATUS_ORDER: readonly BookStatus[] = ['completed', 'reading', 'pending', 'abandoned'];
-
-interface HybridPageEntry {
-  bookId: string;
-  date: string;
-  monthKey: string;
-  year: number;
-  pages: number;
-}
-
-interface ParsedLogEntry {
-  log: ReadingLog;
-  isoDate: string;
-  monthKey: string;
-  year: number;
-}
 
 interface PeriodWindow {
   mode: AnalyticsPeriodMode;
@@ -277,52 +263,23 @@ export class AnalyticsService {
     const window = this.periodWindow();
     const refDate = this.referenceDate();
 
-    const parsedLogs: ParsedLogEntry[] = [];
-    const loggedPagesByBook = new Map<string, number>();
-    const allHybridEntries: HybridPageEntry[] = [];
+    const { parsedLogs, entries: allHybridEntries } = buildHybridReadingEntries(
+      books,
+      logs,
+      refDate
+    );
 
-    for (const log of logs) {
-      const isoDate = this.extractIsoDate(log.date);
-      if (!isoDate) {
-        continue;
-      }
-      const monthKey = isoDate.slice(0, 7);
-      const year = this.extractYearFromIso(isoDate);
-      parsedLogs.push({ log, isoDate, monthKey, year });
-
-      if (log.pagesRead > 0) {
-        loggedPagesByBook.set(log.bookId, (loggedPagesByBook.get(log.bookId) ?? 0) + log.pagesRead);
-        allHybridEntries.push({
-          bookId: log.bookId,
-          date: isoDate,
-          monthKey,
-          year,
-          pages: log.pagesRead,
-        });
-      }
-    }
-
-    for (const book of books) {
-      const effectivePages =
-        book.status === 'completed' && book.currentPage === 0
-          ? Math.max(book.totalPages, 0)
-          : Math.max(book.currentPage, 0);
-      const loggedForBook = loggedPagesByBook.get(book.id) ?? 0;
-
-      if (effectivePages > loggedForBook) {
-        const unloggedPages = effectivePages - loggedForBook;
-        const fallbackIso = this.extractIsoDate(book.endDate || book.updatedAt || book.createdAt);
-        if (fallbackIso) {
-          allHybridEntries.push({
-            bookId: book.id,
-            date: fallbackIso,
-            monthKey: fallbackIso.slice(0, 7),
-            year: this.extractYearFromIso(fallbackIso),
-            pages: unloggedPages,
-          });
-        }
-      }
-    }
+    const inferredLogsForStreaks: ReadingLog[] = allHybridEntries
+      .filter((entry) => entry.isInferred && entry.countsAsSession && entry.pages > 0)
+      .map((entry, index) => ({
+        id: `inferred-${entry.bookId}-${entry.date}-${index}`,
+        bookId: entry.bookId,
+        date: entry.date,
+        pagesRead: entry.pages,
+        createdAt: `${entry.date}T12:00:00Z`,
+      }));
+    const hybridLogsForStreaks =
+      inferredLogsForStreaks.length > 0 ? [...logs, ...inferredLogsForStreaks] : logs;
 
     const allCompletedBooks: CompletedBookEntry[] = [];
     for (const book of books) {
@@ -395,7 +352,7 @@ export class AnalyticsService {
 
     return {
       allBooks: books,
-      allLogs: logs,
+      allLogs: hybridLogsForStreaks,
       allHybridEntries,
       allCompletedBooks,
       periodEntries,
@@ -444,6 +401,12 @@ export class AnalyticsService {
       if (minutes > 0 && log.pagesRead > 0) {
         timedPages += log.pagesRead;
         timedMinutes += minutes;
+      }
+    }
+
+    for (const entry of periodEntries) {
+      if (entry.isInferred && entry.countsAsSession && entry.pages > 0) {
+        totalSessionsCount += 1;
       }
     }
 
@@ -625,7 +588,13 @@ export class AnalyticsService {
 
     for (const entry of periodEntries) {
       if (entry.pages > 0) {
-        ensureDay(entry.date).pages += entry.pages;
+        const day = ensureDay(entry.date);
+        day.pages += entry.pages;
+        if (entry.isInferred) {
+          day.hasInferredPages = true;
+        } else {
+          day.hasExplicitPages = true;
+        }
       }
     }
     for (const item of completedBooksInPeriod) {
@@ -999,21 +968,23 @@ export class AnalyticsService {
   readonly topAuthors = computed<AuthorRankItem[]>(() => this.authorRankings().slice(0, 5));
 
   readonly weekdayPace = computed<WeekdayPaceItem[]>(() => {
-    const { periodLogs } = this.hybridDataset();
+    const { periodEntries } = this.hybridDataset();
     const totals = WEEKDAY_KEYS.map(() => ({ pages: 0, sessionsCount: 0 }));
 
-    for (const { log, isoDate } of periodLogs) {
-      if (log.pagesRead <= 0) {
+    for (const entry of periodEntries) {
+      if (entry.pages <= 0) {
         continue;
       }
-      const date = new Date(`${isoDate}T00:00:00`);
+      const date = new Date(`${entry.date}T00:00:00`);
       if (Number.isNaN(date.getTime())) {
         continue;
       }
       const jsDay = date.getDay();
       const index = jsDay === 0 ? 6 : jsDay - 1;
-      totals[index].pages += log.pagesRead;
-      totals[index].sessionsCount += 1;
+      totals[index].pages += entry.pages;
+      if (entry.countsAsSession) {
+        totals[index].sessionsCount += 1;
+      }
     }
 
     const maxPages = Math.max(...totals.map((item) => item.pages), 0);

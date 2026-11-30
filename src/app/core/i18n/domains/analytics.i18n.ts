@@ -139,6 +139,7 @@ export interface AnalyticsI18n {
       more: string;
       tooltipPages: string;
       tooltipSessions: string;
+      estimatedBadge: string;
     };
     goalProjection: {
       title: string;
@@ -411,6 +412,7 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       more: 'Más',
       tooltipPages: 'págs',
       tooltipSessions: 'sesiones',
+      estimatedBadge: 'Estimado',
     },
     goalProjection: {
       title: 'Proyección de objetivos',
@@ -681,6 +683,7 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       more: 'More',
       tooltipPages: 'pages',
       tooltipSessions: 'sessions',
+      estimatedBadge: 'Estimated',
     },
     goalProjection: {
       title: 'Goal projection',

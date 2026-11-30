@@ -12,6 +12,8 @@ export interface DailyHeatmapInput {
   pages: number;
   booksCount: number;
   timeMinutes: number;
+  hasExplicitPages?: boolean;
+  hasInferredPages?: boolean;
 }
 
 export const LENGTH_BUCKET_ORDER: readonly LengthBucketKey[] = ['short', 'medium', 'long', 'epic'];
@@ -247,6 +249,8 @@ export function buildHeatmapGrid(
     const pages = inPeriod ? (entry?.pages ?? 0) : 0;
     const booksCount = inPeriod ? (entry?.booksCount ?? 0) : 0;
     const timeMinutes = inPeriod ? (entry?.timeMinutes ?? 0) : 0;
+    const hasInferredActivity = inPeriod && Boolean(entry?.hasInferredPages) && pages > 0;
+    const isFullyInferred = hasInferredActivity && !entry?.hasExplicitPages;
 
     const cell: AnalyticsHeatmapCell = {
       date: iso,
@@ -255,6 +259,8 @@ export function buildHeatmapGrid(
       timeMinutes,
       intensityLevel: inPeriod ? computeHeatmapIntensity(pages, maxPagesDay) : 0,
       inPeriod,
+      hasInferredActivity,
+      isFullyInferred,
     };
 
     if (inPeriod) {

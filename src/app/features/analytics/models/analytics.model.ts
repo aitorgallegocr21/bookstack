@@ -122,6 +122,8 @@ export interface AnalyticsHeatmapCell {
   timeMinutes: number;
   intensityLevel: HeatmapIntensityLevel;
   inPeriod: boolean;
+  hasInferredActivity?: boolean;
+  isFullyInferred?: boolean;
 }
 
 export interface AnalyticsHeatmapSummary {

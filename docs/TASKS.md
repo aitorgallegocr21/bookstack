@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None active — ready to define **Phase 21** via `/grill-me` (see [`docs/ROADMAP.md`](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor))._
+- [ ] **[Phase 20B: Analytics Fixes, Hybrid Page Distribution, Top Books Rankings & Mobile Overflow Hardening (`v2.6.1`)](tasks/phase-20b-stats-fixes-rankings-mobile-polish/index.md)** — _Active_ (P0 mobile overflow fix across all 6 routes + dock and `/books` card Log button overflow; proportional hybrid page distribution & inferred daily sessions with subtle "Estimated" heatmap badge; heatmap `--accent-primary` color fix, backlog ETA rounding fix, and `@defer` Reading Card Preview Modal with 4 curated PNG styles; expandable Top 10 Longest & Highest-Rated Books Bento widgets with Completed/All toggle; direct Book Detail modal access from all `/stats` modals/widgets + `/books?bookId=` deep-linking; and full Vitest/Playwright regression suite).
 
 ---
 

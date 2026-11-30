@@ -1,5 +1,5 @@
 import { signal, WritableSignal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
@@ -35,8 +35,16 @@ describe('StatsPage Integration', () => {
           },
         },
         { provide: ReadingLogService, useValue: { readingLogs: logsSignal.asReadonly() } },
-        { provide: UiStateService, useValue: { openCreateModal: uiOpenCreateSpy } },
+        {
+          provide: UiStateService,
+          useValue: {
+            openCreateModal: uiOpenCreateSpy,
+            acquireScrollLock: vi.fn(),
+            releaseScrollLock: vi.fn(),
+          },
+        },
       ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     fixture = TestBed.createComponent(StatsPage);
@@ -253,6 +261,94 @@ describe('StatsPage Integration', () => {
       );
       expect(editorialIds.length).toBe(16);
       expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
+    });
+  });
+
+  describe('Direct Book Detail Navigation', () => {
+    beforeEach(() => {
+      booksSignal.set([
+        {
+          id: 'book-dune',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          totalPages: 720,
+          currentPage: 720,
+          status: 'completed',
+          format: 'Físico',
+          rating: 9.5,
+          genre: ['Ciencia ficción'],
+          startDate: '2026-02-01',
+          endDate: '2026-02-12',
+          createdAt: '2026-02-01T10:00:00.000Z',
+          updatedAt: '2026-02-12T10:00:00.000Z',
+        },
+      ]);
+      fixture.detectChanges();
+    });
+
+    it('opens BookDetailModal when clicking a book in PersonalRecordsWidget', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const recordBtn = el.querySelector(
+        '[data-testid="record-card-longest-book"]'
+      ) as HTMLButtonElement | null;
+      expect(recordBtn).not.toBeNull();
+      recordBtn?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const modal = el.querySelector('app-book-detail-modal');
+      expect(modal).not.toBeNull();
+      expect(modal?.textContent).toContain('Dune');
+    });
+
+    it('opens BookDetailModal when clicking a book in TopBooksRankingWidget', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const rankingBtn = el.querySelector(
+        '[data-testid="top-book-row-longest-0"]'
+      ) as HTMLButtonElement | null;
+      expect(rankingBtn).not.toBeNull();
+      rankingBtn?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const modal = el.querySelector('app-book-detail-modal');
+      expect(modal).not.toBeNull();
+      expect(modal?.textContent).toContain('Dune');
+    });
+
+    it('opens BookDetailModal when clicking a book in LengthLongevityWidget', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const longevityBtn = el.querySelector(
+        '[data-testid="longevity-fastest"]'
+      ) as HTMLButtonElement | null;
+      expect(longevityBtn).not.toBeNull();
+      longevityBtn?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const modal = el.querySelector('app-book-detail-modal');
+      expect(modal).not.toBeNull();
+      expect(modal?.textContent).toContain('Dune');
+    });
+
+    it('opens BookDetailModal when clicking a book row inside AnalyticsDrilldownModal', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      fixture.componentInstance['onDrilldownSelected']({ kind: 'genre', genre: 'Ciencia ficción' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const drilldownBtn = el.querySelector(
+        '[data-testid="drilldown-book-item-book-dune"]'
+      ) as HTMLButtonElement | null;
+      expect(drilldownBtn).not.toBeNull();
+      drilldownBtn?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(el.querySelector('app-analytics-drilldown-modal')).toBeNull();
+      const modal = el.querySelector('app-book-detail-modal');
+      expect(modal).not.toBeNull();
+      expect(modal?.textContent).toContain('Dune');
     });
   });
 });

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { Book, ReadingLog } from '../../models/book.model';
@@ -206,5 +206,56 @@ describe('BooksPage', () => {
     confirmDialogService.accept();
     await confirmPromise;
     expect(booksService.remove).toHaveBeenCalledWith('book-1');
+  });
+
+  it('should open BookDetailModal when navigated with ?bookId=<id> and filter catalog with ?q=<text>', async () => {
+    booksSignal.set([
+      {
+        id: 'book-1',
+        title: 'Elantris',
+        author: 'Brandon Sanderson',
+        totalPages: 600,
+        currentPage: 150,
+        status: 'reading',
+        format: 'Físico',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-02T10:00:00.000Z',
+      },
+      {
+        id: 'book-2',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        totalPages: 500,
+        currentPage: 500,
+        status: 'completed',
+        format: 'Ebook',
+        createdAt: '2026-01-03T10:00:00.000Z',
+        updatedAt: '2026-01-04T10:00:00.000Z',
+      },
+    ]);
+
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { q: 'Elantris' } });
+
+    const fixture = TestBed.createComponent(BooksPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Elantris');
+    expect(root.textContent).not.toContain('Frank Herbert');
+
+    await router.navigate([], { queryParams: { bookId: 'book-2' } });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const detailModal = root.querySelector('app-book-detail-modal');
+    expect(detailModal).not.toBeNull();
+    expect(detailModal?.textContent).toContain('Dune');
+
+    fixture.componentInstance['closeDetailModal']();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
   });
 });

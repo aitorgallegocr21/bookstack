@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -79,9 +80,35 @@ export class BooksPage {
 
   constructor() {
     effect(() => {
-      const genreParam = this.queryParams().get('genre')?.trim() || undefined;
+      const params = this.queryParams();
+
+      const genreParam = params.get('genre')?.trim() || undefined;
       if (genreParam !== this.catalogFilterService.selectedGenre()) {
         this.catalogFilterService.setGenre(genreParam);
+      }
+
+      if (params.has('q')) {
+        const queryParam = params.get('q')?.trim() ?? '';
+        if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
+          this.catalogFilterService.setSearchQuery(queryParam);
+        }
+      }
+
+      if (params.has('status')) {
+        const statusParam = params.get('status')?.trim();
+        const validStatus: BookStatus | 'all' =
+          statusParam && statusParam in BOOK_STATUS_CONFIG ? (statusParam as BookStatus) : 'all';
+        if (validStatus !== this.catalogFilterService.criteria().status) {
+          this.catalogFilterService.setStatus(validStatus);
+        }
+      }
+
+      const bookIdParam = params.get('bookId')?.trim();
+      if (bookIdParam) {
+        const matched = this.booksService.books().some((book) => book.id === bookIdParam);
+        if (matched && untracked(() => this.selectedBookForDetailId()) !== bookIdParam) {
+          this.selectedBookForDetailId.set(bookIdParam);
+        }
       }
     });
   }
@@ -100,10 +127,11 @@ export class BooksPage {
 
   protected onResetFilters(): void {
     this.catalogFilterService.resetFilters();
-    if (this.queryParams().has('genre')) {
+    const params = this.queryParams();
+    if (params.has('genre') || params.has('q') || params.has('status')) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { genre: null },
+        queryParams: { genre: null, q: null, status: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -196,6 +224,14 @@ export class BooksPage {
 
   protected closeDetailModal(): void {
     this.selectedBookForDetailId.set(null);
+    if (this.queryParams().has('bookId')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { bookId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected openEditModal(bookId: string): void {

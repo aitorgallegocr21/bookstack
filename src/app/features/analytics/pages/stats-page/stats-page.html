@@ -118,7 +118,10 @@
                 <app-reading-habits-section />
               }
               @case ('length-longevity') {
-                <app-length-longevity-widget (drilldown)="onDrilldownSelected($event)" />
+                <app-length-longevity-widget
+                  (drilldown)="onDrilldownSelected($event)"
+                  (bookSelected)="openBookDetail($event)"
+                />
               }
               @case ('publication-eras') {
                 <app-publication-eras-widget (drilldown)="onDrilldownSelected($event)" />
@@ -220,6 +223,22 @@
         [initialStyle]="preview.initialStyle"
         (closed)="closeReadingCardPreview()"
       />
+    }
+  }
+
+  @defer (when selectedDetailBook() !== null) {
+    @if (selectedDetailBook(); as detailBook) {
+      <app-book-detail-modal
+        [bookId]="detailBook.id"
+        (closed)="closeBookDetail()"
+        (editRequested)="handleEditRequestedFromDetail($event)"
+      />
+    }
+  }
+
+  @defer (when selectedEditBookId() !== null) {
+    @if (selectedEditBookId(); as editBookId) {
+      <app-book-edit-modal [bookId]="editBookId" (closed)="closeBookEdit()" />
     }
   }
 </div>

@@ -1,6 +1,5 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { LucideDynamicIcon, LucidePlus } from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
@@ -10,6 +9,8 @@ import {
 } from '../../../../core/models/analytics-layout.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
+import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';
 import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatmap-widget/activity-heatmap-widget';
@@ -59,6 +60,8 @@ import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading
     PersonalRecordsWidgetComponent,
     AnalyticsDrilldownModalComponent,
     ReadingCardPreviewModalComponent,
+    BookDetailModalComponent,
+    BookEditModalComponent,
   ],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,13 +90,21 @@ export class StatsPage {
 
   protected readonly selectedHeatmapDay = signal<AnalyticsHeatmapCell | null>(null);
   protected readonly activeDrilldown = signal<AnalyticsDrilldownFilter | null>(null);
+  protected readonly selectedDetailBookId = signal<string | null>(null);
+  protected readonly selectedEditBookId = signal<string | null>(null);
+  protected readonly selectedDetailBook = computed<Book | null>(() => {
+    const bookId = this.selectedDetailBookId();
+    if (!bookId) {
+      return null;
+    }
+    return this.booksService.books().find((item) => item.id === bookId) ?? null;
+  });
   protected readonly readingCardPreview = signal<{
     payload: ReadingCardPayload;
     initialStyle: ReadingCardStyleId;
   } | null>(null);
 
   private readonly analyticsService = inject(AnalyticsService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
   protected handleOpenCreateModal(): void {
@@ -115,16 +126,33 @@ export class StatsPage {
     this.activeDrilldown.set(null);
   }
 
-  protected handlePersonalRecordBookSelected(bookId: string): void {
-    const book = this.booksService.books().find((item) => item.id === bookId);
-    if (book) {
-      void this.router.navigate(['/books'], { queryParams: { q: book.title } });
+  protected openBookDetail(bookId: string): void {
+    const exists = this.booksService.books().some((item) => item.id === bookId);
+    if (exists) {
+      this.selectedDetailBookId.set(bookId);
     }
+  }
+
+  protected closeBookDetail(): void {
+    this.selectedDetailBookId.set(null);
+  }
+
+  protected handleEditRequestedFromDetail(bookId: string): void {
+    this.selectedDetailBookId.set(null);
+    this.selectedEditBookId.set(bookId);
+  }
+
+  protected closeBookEdit(): void {
+    this.selectedEditBookId.set(null);
+  }
+
+  protected handlePersonalRecordBookSelected(bookId: string): void {
+    this.openBookDetail(bookId);
   }
 
   protected handleDrilldownBookSelected(book: Book): void {
     this.activeDrilldown.set(null);
-    void this.router.navigate(['/books'], { queryParams: { q: book.title } });
+    this.openBookDetail(book.id);
   }
 
   protected handleExportReadingCard(): void {

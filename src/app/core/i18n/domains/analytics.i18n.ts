@@ -139,6 +139,7 @@ export interface AnalyticsI18n {
       more: string;
       tooltipPages: string;
       tooltipSessions: string;
+      estimatedBadge: string;
     };
     goalProjection: {
       title: string;
@@ -209,7 +210,7 @@ export interface AnalyticsI18n {
       backlogTitle: string;
       publishersTitle: string;
       pendingBooks: string;
-      estimatedDays: string;
+      estimatedClearTime: string;
       noPublishers: string;
     };
     records: {
@@ -244,13 +245,36 @@ export interface AnalyticsI18n {
       periodLabel: string;
       booksRead: string;
       pagesRead: string;
+      activeDays: string;
       topGenre: string;
       streak: string;
+      closeLabel: string;
+      styles: {
+        'editorial-light': string;
+        'editorial-dark': string;
+        'warm-parchment': string;
+        'accent-bold': string;
+      };
     };
     emptyState: {
       title: string;
       description: string;
       ctaAddBook: string;
+    };
+    topBooks: {
+      longestTitle: string;
+      longestSubtitle: string;
+      highestRatedTitle: string;
+      highestRatedSubtitle: string;
+      scopeAria: string;
+      scopeCompleted: string;
+      scopeAll: string;
+      showAll: string;
+      showTopTen: string;
+      pagesShort: string;
+      emptyLongest: string;
+      emptyRated: string;
+      emptyCompletedHint: string;
     };
   };
 }
@@ -312,6 +336,8 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       'saga-analytics': 'Progreso en sagas',
       'backlog-publishers': 'Pendientes y editoriales',
       'personal-records': 'Récords personales',
+      'top-longest-books': 'Libros más largos',
+      'top-rated-books': 'Mejor valorados',
     },
     kpis: {
       completedBooks: 'Libros completados',
@@ -411,6 +437,7 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       more: 'Más',
       tooltipPages: 'págs',
       tooltipSessions: 'sesiones',
+      estimatedBadge: 'Estimado',
     },
     goalProjection: {
       title: 'Proyección de objetivos',
@@ -481,7 +508,7 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       backlogTitle: 'Cola de lectura',
       publishersTitle: 'Editoriales destacadas',
       pendingBooks: 'libros pendientes',
-      estimatedDays: 'días estimados',
+      estimatedClearTime: 'tiempo estimado',
       noPublishers: 'Sin editoriales registradas.',
     },
     records: {
@@ -516,13 +543,36 @@ export const ES_ANALYTICS: AnalyticsI18n = {
       periodLabel: 'Período',
       booksRead: 'Libros leídos',
       pagesRead: 'Páginas leídas',
+      activeDays: 'Días con lectura',
       topGenre: 'Género principal',
       streak: 'Mejor racha',
+      closeLabel: 'Cerrar vista previa',
+      styles: {
+        'editorial-light': 'Editorial Claro',
+        'editorial-dark': 'Obsidiana',
+        'warm-parchment': 'Pergamino',
+        'accent-bold': 'Acento Intenso',
+      },
     },
     emptyState: {
       title: 'Tu panel de analítica está esperando tu primer libro',
       description: 'Añade libros y registra lecturas para ver tus estadísticas.',
       ctaAddBook: 'Añadir primer libro',
+    },
+    topBooks: {
+      longestTitle: 'Libros con más páginas',
+      longestSubtitle: 'Ranking por extensión total en páginas',
+      highestRatedTitle: 'Libros mejor valorados',
+      highestRatedSubtitle: 'Ranking por puntuación personal',
+      scopeAria: 'Filtrar por estado',
+      scopeCompleted: 'Solo completados',
+      scopeAll: 'Todos',
+      showAll: 'Ver todos',
+      showTopTen: 'Ver top 10',
+      pagesShort: 'págs.',
+      emptyLongest: 'No hay libros con páginas registradas en este período.',
+      emptyRated: 'No hay libros valorados en este período.',
+      emptyCompletedHint: 'No hay libros completados que coincidan; prueba con «Todos».',
     },
   },
 };
@@ -583,6 +633,8 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       'saga-analytics': 'Saga Progress',
       'backlog-publishers': 'Backlog & Publishers',
       'personal-records': 'Personal Records',
+      'top-longest-books': 'Longest Books',
+      'top-rated-books': 'Highest-Rated Books',
     },
     kpis: {
       completedBooks: 'Completed books',
@@ -681,6 +733,7 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       more: 'More',
       tooltipPages: 'pages',
       tooltipSessions: 'sessions',
+      estimatedBadge: 'Estimated',
     },
     goalProjection: {
       title: 'Goal projection',
@@ -751,7 +804,7 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       backlogTitle: 'Reading queue',
       publishersTitle: 'Top publishers',
       pendingBooks: 'pending books',
-      estimatedDays: 'estimated days',
+      estimatedClearTime: 'est. clear time',
       noPublishers: 'No publishers recorded.',
     },
     records: {
@@ -786,13 +839,36 @@ export const EN_ANALYTICS: AnalyticsI18n = {
       periodLabel: 'Period',
       booksRead: 'Books read',
       pagesRead: 'Pages read',
+      activeDays: 'Active reading days',
       topGenre: 'Top genre',
       streak: 'Best streak',
+      closeLabel: 'Close preview',
+      styles: {
+        'editorial-light': 'Editorial Light',
+        'editorial-dark': 'Obsidian Dark',
+        'warm-parchment': 'Warm Parchment',
+        'accent-bold': 'Bold Accent',
+      },
     },
     emptyState: {
       title: 'Your analytics suite is waiting for your first book',
       description: 'Add books and log reading sessions to unlock your stats.',
       ctaAddBook: 'Add first book',
+    },
+    topBooks: {
+      longestTitle: 'Longest Books',
+      longestSubtitle: 'Ranked by total page count',
+      highestRatedTitle: 'Highest-Rated Books',
+      highestRatedSubtitle: 'Ranked by personal rating',
+      scopeAria: 'Filter by status',
+      scopeCompleted: 'Completed only',
+      scopeAll: 'All',
+      showAll: 'Show all',
+      showTopTen: 'Show top 10',
+      pagesShort: 'pages',
+      emptyLongest: 'No books with recorded pages in this period.',
+      emptyRated: 'No rated books in this period.',
+      emptyCompletedHint: 'No matching completed books; try switching to "All".',
     },
   },
 };

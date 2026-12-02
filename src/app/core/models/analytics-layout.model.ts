@@ -13,6 +13,8 @@ export const ANALYTICS_WIDGET_IDS = [
   'saga-analytics',
   'backlog-publishers',
   'personal-records',
+  'top-longest-books',
+  'top-rated-books',
 ] as const;
 
 export type AnalyticsWidgetId = (typeof ANALYTICS_WIDGET_IDS)[number];
@@ -134,6 +136,18 @@ export const ANALYTICS_WIDGET_REGISTRY: Readonly<
     defaultSpan: 'full',
     allowSpanToggle: true,
   },
+  'top-longest-books': {
+    id: 'top-longest-books',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'top-rated-books': {
+    id: 'top-rated-books',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
 };
 
 const MINIMALIST_VISIBLE_IDS: readonly AnalyticsWidgetId[] = [
@@ -151,6 +165,8 @@ const DEEP_DATA_ORDER: readonly AnalyticsWidgetId[] = [
   'library-composition',
   'rating-profile',
   'top-authors',
+  'top-longest-books',
+  'top-rated-books',
   'saga-analytics',
   'backlog-publishers',
   'reading-velocity',

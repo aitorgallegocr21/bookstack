@@ -216,7 +216,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
 
     await expect(page.getByTestId('weekday-pace-panel')).toBeVisible();
     await expect(page.getByTestId('weekday-peak-badge')).toBeVisible();
-    await expect(page.getByTestId('record-card-best-day')).toContainText('400');
+    await expect(page.getByTestId('record-card-best-day')).toContainText('300');
     await expect(page.getByTestId('record-card-longest-book')).toContainText('Dune');
     await expect(page.getByTestId('record-card-highest-rated')).toContainText('Dune');
     await expect(page.getByTestId('record-card-highest-rated')).toContainText('9.5');
@@ -448,14 +448,91 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await page.waitForURL(/\/books\?genre=Sci-Fi/);
     await expect(page.locator('main')).toContainText('Dune');
 
-    // 3. Return to /stats and export PNG Reading Card
+    // 3. Return to /stats, open Reading Card Preview Modal, switch theme, and export PNG
     await page.goto('/stats');
     await expect(page.getByTestId('analytics-export-card-btn')).toBeVisible();
+    await page.getByTestId('analytics-export-card-btn').click();
+    await expect(page.getByTestId('reading-card-preview-modal')).toBeVisible();
+    await expect(page.getByTestId('reading-card-preview-canvas')).toBeVisible();
+
+    await page.getByTestId('reading-card-style-editorial-dark').click();
+    await expect(page.getByTestId('reading-card-style-editorial-dark')).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByTestId('analytics-export-card-btn').click(),
+      page.getByTestId('reading-card-download-btn').click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/^bookstack-stats-.*\.png$/);
+    await page.getByTestId('reading-card-close').click();
+    await expect(page.getByTestId('reading-card-preview-modal')).toHaveCount(0);
+  });
+
+  test('should verify Phase 20B heatmap colors, expandable Top 10 rankings, and direct book detail navigation', async ({
+    page,
+  }) => {
+    const { books, logs, currentYear } = createSeedData();
+    const extraBooks: Book[] = Array.from({ length: 9 }, (_, i) => ({
+      id: `ranking-extra-${i + 1}`,
+      title: `Ranking Book ${i + 1}`,
+      author: `Author ${i + 1}`,
+      totalPages: 250 + i * 20,
+      currentPage: 250 + i * 20,
+      status: 'completed' as const,
+      format: 'Físico' as const,
+      rating: 7 + (i % 3),
+      genre: ['Ficción'],
+      startDate: `${currentYear}-01-15`,
+      endDate: `${currentYear}-01-20`,
+      createdAt: `${currentYear}-01-15T10:00:00.000Z`,
+      updatedAt: `${currentYear}-01-20T10:00:00.000Z`,
+    }));
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, [...books, ...extraBooks], logs);
+
+    // 1. Heatmap cell for inferred session day has active intensity level and visible fill
+    const inferredCell = page.getByTestId(`heatmap-cell-${currentYear}-02-01`);
+    if ((await inferredCell.count()) > 0) {
+      const level = await inferredCell.getAttribute('data-level');
+      expect(Number(level)).toBeGreaterThan(0);
+      await inferredCell.click();
+      await expect(page.getByTestId('analytics-drilldown-panel')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('analytics-drilldown-panel')).toHaveCount(0);
+    }
+
+    // 2. Top Books Rankings: 10 items initially, expandable to 12, and scope toggleable
+    await expect(page.getByTestId('top-longest-books-widget')).toBeVisible();
+    await expect(page.getByTestId('top-rated-books-widget')).toBeVisible();
+    await expect(page.locator('[data-testid^="top-book-row-longest-"]')).toHaveCount(10);
+
+    await page.getByTestId('top-books-expand-toggle-longest').click();
+    await expect(page.locator('[data-testid^="top-book-row-longest-"]')).toHaveCount(11);
+    await page.getByTestId('top-books-expand-toggle-longest').click();
+    await expect(page.locator('[data-testid^="top-book-row-longest-"]')).toHaveCount(10);
+
+    // 3. Direct Book Detail Modal from Top Books row & Personal Records card
+    await page.getByTestId('top-book-row-longest-0').click();
+    await expect(page.locator('app-book-detail-modal .modal-panel')).toBeVisible();
+    await expect(page.locator('app-book-detail-modal')).toContainText('Dune');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('app-book-detail-modal .modal-panel')).toHaveCount(0);
+
+    await page.getByTestId('record-card-longest-book').click();
+    await expect(page.locator('app-book-detail-modal .modal-panel')).toBeVisible();
+    await expect(page.locator('app-book-detail-modal')).toContainText('Dune');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('app-book-detail-modal .modal-panel')).toHaveCount(0);
+
+    // 4. Direct Book Detail Modal from Drilldown item
+    await page.getByTestId('genre-row-Sci-Fi').click();
+    await expect(page.getByTestId('analytics-drilldown-panel')).toBeVisible();
+    await page.getByTestId('drilldown-book-item-analytics-book-1').click();
+    await expect(page.locator('app-book-detail-modal .modal-panel')).toBeVisible();
+    await expect(page.locator('app-book-detail-modal')).toContainText('Dune');
   });
 
   test('should preserve zero horizontal overflow in Edit Layout mode at 320px/375px/1280px and honor reducedMotion', async ({

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None active — ready to define **Phase 21** via `/grill-me` (see [`docs/ROADMAP.md`](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor))._
+- _None — ready to plan the next milestone (`Phase 21` or `Phase 22` in [`docs/ROADMAP.md`](ROADMAP.md))._
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 20B: Analytics Fixes, Hybrid Page Distribution, Top Books Rankings & Mobile Overflow Hardening (`v2.6.1`)](tasks/phase-20b-stats-fixes-rankings-mobile-polish/index.md)** — _Completed 2026-12_ (P0 mobile overflow fix across all 6 routes + dock and `/books` card Log button overflow; proportional hybrid page distribution & inferred daily sessions with subtle "Estimated" heatmap badge; heatmap `--accent-primary` color fix, backlog ETA rounding fix, and `@defer` Reading Card Preview Modal with 4 curated PNG styles; expandable Top 10 Longest & Highest-Rated Books Bento widgets with Completed/All toggle; direct Book Detail modal access from all `/stats` modals/widgets + `/books?bookId=` deep-linking; and full Vitest/Playwright regression suite).
 
 - [x] **[Phase 20: Expanded Analytics Studio (`/stats`), Customizable Widget Layout, Adaptive Time/Velocity Engine & Genres/Tags Taxonomy (`v2.6.0`)](tasks/phase-20-expanded-analytics-studio/index.md)** — _Completed 2026-11_ (14 modular Bento analytics widgets with drag-and-drop & accessible button reordering, show/hide toggles, span sizing, and 3 layout presets persisted in `AppPreferencesService`; adaptive time/velocity disclosure + period-over-period deltas; full `Book.genre` taxonomy with `<app-tag-chips-input>` & `/books?genre=` filtering; 365-day activity heatmap, annual goal pace forecast, Genres DNA, triple-mode Top Authors, Length & Longevity, Publication Eras, Reader Critic Profile, Saga Analytics, TBR clear-time forecast, All-Time Hall of Fame, interactive drill-down modal, and 100% local Canvas Reading Card PNG export).
 

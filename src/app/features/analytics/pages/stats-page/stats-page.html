@@ -1,4 +1,4 @@
-<div class="mx-auto min-h-screen w-full max-w-[1720px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+<div class="mx-auto w-full max-w-[1720px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
   @if (!hasBooks()) {
     <header>
       <h1 class="font-editorial text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -118,7 +118,10 @@
                 <app-reading-habits-section />
               }
               @case ('length-longevity') {
-                <app-length-longevity-widget (drilldown)="onDrilldownSelected($event)" />
+                <app-length-longevity-widget
+                  (drilldown)="onDrilldownSelected($event)"
+                  (bookSelected)="openBookDetail($event)"
+                />
               }
               @case ('publication-eras') {
                 <app-publication-eras-widget (drilldown)="onDrilldownSelected($event)" />
@@ -131,6 +134,18 @@
               }
               @case ('personal-records') {
                 <app-personal-records-widget
+                  (bookSelected)="handlePersonalRecordBookSelected($event)"
+                />
+              }
+              @case ('top-longest-books') {
+                <app-top-books-ranking-widget
+                  [mode]="'longest'"
+                  (bookSelected)="handlePersonalRecordBookSelected($event)"
+                />
+              }
+              @case ('top-rated-books') {
+                <app-top-books-ranking-widget
+                  [mode]="'highest-rated'"
                   (bookSelected)="handlePersonalRecordBookSelected($event)"
                 />
               }
@@ -198,6 +213,32 @@
         (closed)="closeDrilldown()"
         (bookSelected)="handleDrilldownBookSelected($event)"
       />
+    }
+  }
+
+  @defer (when readingCardPreview() !== null) {
+    @if (readingCardPreview(); as preview) {
+      <app-reading-card-preview-modal
+        [payload]="preview.payload"
+        [initialStyle]="preview.initialStyle"
+        (closed)="closeReadingCardPreview()"
+      />
+    }
+  }
+
+  @defer (when selectedDetailBook() !== null) {
+    @if (selectedDetailBook(); as detailBook) {
+      <app-book-detail-modal
+        [bookId]="detailBook.id"
+        (closed)="closeBookDetail()"
+        (editRequested)="handleEditRequestedFromDetail($event)"
+      />
+    }
+  }
+
+  @defer (when selectedEditBookId() !== null) {
+    @if (selectedEditBookId(); as editBookId) {
+      <app-book-edit-modal [bookId]="editBookId" (closed)="closeBookEdit()" />
     }
   }
 </div>

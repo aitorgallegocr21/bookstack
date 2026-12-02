@@ -119,13 +119,13 @@ export class ActivityHeatmapWidgetComponent {
   intensityColor(level: HeatmapIntensityLevel): string | null {
     switch (level) {
       case 1:
-        return 'color-mix(in srgb, var(--accent) 28%, transparent)';
+        return 'color-mix(in srgb, var(--accent-primary) 30%, var(--surface-subtle))';
       case 2:
-        return 'color-mix(in srgb, var(--accent) 52%, transparent)';
+        return 'color-mix(in srgb, var(--accent-primary) 54%, var(--surface-subtle))';
       case 3:
-        return 'color-mix(in srgb, var(--accent) 76%, transparent)';
+        return 'color-mix(in srgb, var(--accent-primary) 78%, var(--surface-subtle))';
       case 4:
-        return 'var(--accent)';
+        return 'var(--accent-primary)';
       default:
         return null;
     }

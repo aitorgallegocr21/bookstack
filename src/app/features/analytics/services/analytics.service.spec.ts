@@ -481,25 +481,15 @@ describe('AnalyticsService', () => {
 
     const pace = service.weekdayPace();
     expect(pace).toHaveLength(7);
-    expect(pace.find((item) => item.dayKey === 'wed')).toEqual({
-      dayKey: 'wed',
-      pages: 160,
-      sessionsCount: 2,
-      percentageOfPeak: 100,
-      isPeakDay: true,
-    });
-    expect(pace.find((item) => item.dayKey === 'mon')).toEqual({
-      dayKey: 'mon',
-      pages: 50,
-      sessionsCount: 1,
-      percentageOfPeak: 31,
-      isPeakDay: false,
-    });
+    expect(pace.reduce((sum, item) => sum + item.pages, 0)).toBe(service.kpiSummary().pagesRead);
+    expect(pace.find((item) => item.dayKey === 'wed')?.pages).toBe(312);
+    expect(pace.find((item) => item.dayKey === 'wed')?.sessionsCount).toBe(4);
+    expect(pace.find((item) => item.dayKey === 'mon')?.isPeakDay).toBe(true);
     expect(pace.filter((item) => item.isPeakDay)).toHaveLength(1);
 
     const highlights = service.highlights();
-    // b-2 has 840 residual pages on 2026-04-11 -> bestDay
-    expect(highlights.bestDay).toEqual({ date: '2026-04-11', pages: 840 });
+    // b-2 distributes 840 pages across Apr 1-11; undated b-3 puts 300 pages on 2026-06-01 -> bestDay
+    expect(highlights.bestDay).toEqual({ date: '2026-06-01', pages: 300 });
     expect(highlights.longestBookCompleted).toEqual({
       title: 'Epic Tome',
       author: 'Author Two',
@@ -874,5 +864,116 @@ describe('AnalyticsService', () => {
     expect(
       service.getDrilldownBooks({ kind: 'date', date: '2026-01-03' }).map((b) => b.id)
     ).toEqual(['b1']);
+  });
+
+  it('distributes unlogged and partial books proportionally across span days and counts inferred sessions', () => {
+    booksSignal.set([
+      createBook({
+        id: 'unlogged-book',
+        title: 'Distributed Novel',
+        totalPages: 100,
+        currentPage: 100,
+        status: 'completed',
+        startDate: '2026-05-01',
+        endDate: '2026-05-04',
+      }),
+      createBook({
+        id: 'partial-book',
+        title: 'Partial Novel',
+        totalPages: 150,
+        currentPage: 150,
+        status: 'completed',
+        startDate: '2026-05-10',
+        endDate: '2026-05-12',
+      }),
+    ]);
+
+    logsSignal.set([
+      createLog({ id: 'l-p1', bookId: 'partial-book', date: '2026-05-10', pagesRead: 50 }),
+    ]);
+
+    const kpi = service.kpiSummary();
+    expect(kpi.pagesRead).toBe(250);
+    // 4 inferred sessions (May 1-4) + 1 explicit (May 10) + 2 inferred (May 11-12)
+    expect(kpi.totalSessionsCount).toBe(7);
+    expect(kpi.activeDaysCount).toBe(7);
+
+    const heatmap = service.heatmapData();
+    const inferredCell = heatmap.cells.find((c) => c.date === '2026-05-02');
+    const explicitCell = heatmap.cells.find((c) => c.date === '2026-05-10');
+    expect(inferredCell?.pages).toBe(25);
+    expect(inferredCell?.isFullyInferred).toBe(true);
+    expect(explicitCell?.pages).toBe(50);
+    expect(explicitCell?.isFullyInferred).toBe(false);
+
+    expect(
+      service.getDrilldownBooks({ kind: 'date', date: '2026-05-02' }).map((b) => b.id)
+    ).toEqual(['unlogged-book']);
+    expect(
+      service.getDrilldownBooks({ kind: 'date', date: '2026-05-11' }).map((b) => b.id)
+    ).toEqual(['partial-book']);
+  });
+
+  it('computes topLongestBooks and topRatedBooks with deterministic tie-breakers and period filtering', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-long-low',
+        title: 'Alpha Tome',
+        totalPages: 900,
+        rating: 3,
+        status: 'completed',
+        endDate: '2026-02-10',
+      }),
+      createBook({
+        id: 'b-long-high',
+        title: 'Zeta Tome',
+        totalPages: 900,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-03-10',
+      }),
+      createBook({
+        id: 'b-mid-best',
+        title: 'Mid Masterpiece',
+        totalPages: 500,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-04-10',
+      }),
+      createBook({
+        id: 'b-zero-pages',
+        title: 'No Pages',
+        totalPages: 0,
+        rating: 4,
+        status: 'completed',
+        endDate: '2026-04-12',
+      }),
+      createBook({
+        id: 'b-old-year',
+        title: 'Old Giant',
+        totalPages: 1200,
+        rating: 5,
+        status: 'completed',
+        endDate: '2024-06-01',
+      }),
+    ]);
+    logsSignal.set([]);
+
+    // Current year (2026) excludes 2024 book
+    expect(service.topLongestBooks().map((b) => b.bookId)).toEqual([
+      'b-long-high',
+      'b-long-low',
+      'b-mid-best',
+    ]);
+    expect(service.topRatedBooks().map((b) => b.bookId)).toEqual([
+      'b-long-high',
+      'b-mid-best',
+      'b-zero-pages',
+      'b-long-low',
+    ]);
+
+    // All-time includes 2024 book at the top
+    service.periodMode.set('all-time');
+    expect(service.topLongestBooks()[0]?.bookId).toBe('b-old-year');
   });
 });

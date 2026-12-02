@@ -122,6 +122,8 @@ export interface AnalyticsHeatmapCell {
   timeMinutes: number;
   intensityLevel: HeatmapIntensityLevel;
   inPeriod: boolean;
+  hasInferredActivity?: boolean;
+  isFullyInferred?: boolean;
 }
 
 export interface AnalyticsHeatmapSummary {
@@ -282,6 +284,16 @@ export interface BookRatingRecord {
   author: string;
   rating: number;
   coverUrl?: string;
+}
+
+export interface TopBookRankItem {
+  bookId: string;
+  title: string;
+  author: string;
+  coverUrl?: string;
+  status: BookStatus;
+  totalPages: number;
+  rating: number | null;
 }
 
 export interface AllTimeRecordsSummary {

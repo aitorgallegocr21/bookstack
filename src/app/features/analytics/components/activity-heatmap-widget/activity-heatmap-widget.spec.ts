@@ -124,5 +124,47 @@ describe('ActivityHeatmapWidgetComponent', () => {
     const detailBar = el.querySelector('[data-testid="heatmap-detail-bar"]');
     expect(textOf(detailBar)).toContain('50 págs');
     expect(textOf(detailBar)).not.toContain('45 min');
+    expect(el.querySelector('[data-testid="heatmap-estimated-badge"]')).toBeNull();
+  });
+
+  it('shows the Estimated badge in the detail strip for inferred-only days', () => {
+    booksSignal.set([
+      {
+        id: 'book-inferred',
+        title: 'Inferred Span Book',
+        author: 'Author',
+        totalPages: 100,
+        currentPage: 100,
+        status: 'completed',
+        format: 'physical',
+        startDate: '2026-06-01',
+        endDate: '2026-06-04',
+        createdAt: '2026-06-01T10:00:00.000Z',
+        updatedAt: '2026-06-04T10:00:00.000Z',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const cell = el.querySelector(
+      '[data-testid="heatmap-cell-2026-06-02"]'
+    ) as HTMLButtonElement | null;
+    cell?.click();
+    fixture.detectChanges();
+
+    const badge = el.querySelector('[data-testid="heatmap-estimated-badge"]');
+    expect(badge).not.toBeNull();
+    expect(textOf(badge)).toBe('Estimado');
+  });
+
+  it('uses --accent-primary token instead of --accent for all intensity levels', () => {
+    const comp = fixture.componentInstance;
+    for (const level of [1, 2, 3, 4] as const) {
+      const color = comp.intensityColor(level);
+      expect(color).toBeTruthy();
+      expect(color).toContain('var(--accent-primary)');
+      expect(color).not.toMatch(/var\(--accent\)/);
+    }
+    expect(comp.intensityColor(0)).toBeNull();
   });
 });

@@ -98,4 +98,31 @@ describe('BacklogPublishersWidgetComponent', () => {
 
     expect(emitted).toEqual([{ kind: 'publisher', publisher: 'Minotauro' }]);
   });
+
+  it('rounds backlog ETA cleanly without IEEE-754 floating-point artifacts', () => {
+    // 14.3 months -> 1y 2m (never 1 a 2.3000000000000007 m)
+    booksSignal.set([
+      createBook({
+        id: 'read-1',
+        title: 'Read Book',
+        totalPages: 1200, // 100 pages/month over 12 months
+        currentPage: 1200,
+        endDate: '2026-03-10',
+      }),
+      createBook({
+        id: 'tbr-1',
+        title: 'Pending Book',
+        status: 'pending',
+        totalPages: 1430, // 1430 / 100 = 14.3 months
+        currentPage: 0,
+        endDate: undefined,
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const eta = el.querySelector('[data-testid="backlog-eta"]')?.textContent?.trim();
+    expect(eta).toBe('~1 a 2 m');
+    expect(eta).not.toContain('000000');
+  });
 });

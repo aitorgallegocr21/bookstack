@@ -15,6 +15,7 @@ export class LengthLongevityWidgetComponent {
   protected readonly i18n = inject(I18nService);
 
   readonly drilldown = output<AnalyticsDrilldownFilter>();
+  readonly bookSelected = output<string>();
 
   protected readonly data = this.analytics.lengthAndLongevity;
 
@@ -46,5 +47,9 @@ export class LengthLongevityWidgetComponent {
 
   protected selectBucket(bucket: LengthBucketKey): void {
     this.drilldown.emit({ kind: 'length-bucket', bucket });
+  }
+
+  protected selectBook(bookId: string): void {
+    this.bookSelected.emit(bookId);
   }
 }

@@ -171,6 +171,13 @@
               </div>
             </div>
           </div>
+
+          <div>
+            <label for="create-book-genres" class="field-label">{{
+              i18n.t().bookForm.genresLabel
+            }}</label>
+            <app-tag-chips-input inputId="create-book-genres" [(tags)]="selectedGenres" />
+          </div>
         </section>
 
         <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">

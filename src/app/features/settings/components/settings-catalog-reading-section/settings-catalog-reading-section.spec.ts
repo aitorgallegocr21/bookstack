@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../../core/services/storage-adapter.service';
@@ -10,6 +11,7 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [SettingsCatalogReadingSectionComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -118,5 +120,35 @@ describe('SettingsCatalogReadingSectionComponent', () => {
 
     expect(confirmDialogService.suppressedKeys()).toEqual([]);
     expect(root.querySelector('[data-testid="reset-suppressed-confirms-btn"]')).toBeNull();
+  });
+
+  it('should switch analytics layout presets and reset to editorial default', () => {
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const presetSelect = root.querySelector(
+      '[data-testid="analytics-preset-select"]'
+    ) as HTMLSelectElement;
+
+    expect(presetSelect.value).toBe('editorial');
+    expect(root.querySelector('[data-testid="reset-analytics-layout-btn"]')).toBeNull();
+
+    presetSelect.value = 'minimalist';
+    presetSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(appPreferences.analyticsLayout().preset).toBe('minimalist');
+    const resetBtn = root.querySelector(
+      '[data-testid="reset-analytics-layout-btn"]'
+    ) as HTMLButtonElement;
+    expect(resetBtn).not.toBeNull();
+
+    resetBtn.click();
+    fixture.detectChanges();
+
+    expect(appPreferences.analyticsLayout().preset).toBe('editorial');
+    expect(root.querySelector('[data-testid="reset-analytics-layout-btn"]')).toBeNull();
   });
 });

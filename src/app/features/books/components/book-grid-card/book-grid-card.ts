@@ -21,7 +21,7 @@ import { translateBookFormat } from '../../utils/book-form.utils';
   templateUrl: './book-grid-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block h-full catalog-card-contain',
+    class: 'block catalog-card-contain',
   },
 })
 export class BookGridCardComponent {

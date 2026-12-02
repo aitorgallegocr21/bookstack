@@ -1,3 +1,5 @@
+import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
+
 export type ConfigurableMetadataProvider =
   'googlebooks' | 'openlibrary' | 'applebooks' | 'wikidata' | 'archive';
 
@@ -44,6 +46,7 @@ export interface AppPreferences {
   metadataSearchQuota: MetadataSearchQuota;
   includePreferencesInBackup: boolean;
   lastBackupExportedAt: string | null;
+  analyticsLayout: AnalyticsLayoutPreferences;
 }
 
 export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
@@ -67,4 +70,5 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   metadataSearchQuota: 8,
   includePreferencesInBackup: true,
   lastBackupExportedAt: null,
+  analyticsLayout: getAnalyticsLayoutPreset('editorial'),
 };

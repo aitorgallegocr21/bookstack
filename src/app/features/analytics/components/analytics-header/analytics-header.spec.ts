@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { Book, ReadingLog } from '../../../books/models/book.model';
@@ -145,6 +146,7 @@ describe('StatsPage (Empty State & Header/KPI Integration)', () => {
     await TestBed.configureTestingModule({
       imports: [StatsPage],
       providers: [
+        provideRouter([]),
         AnalyticsService,
         {
           provide: BooksService,

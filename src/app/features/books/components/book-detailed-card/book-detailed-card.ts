@@ -24,7 +24,7 @@ import { translateBookFormat } from '../../utils/book-form.utils';
   templateUrl: './book-detailed-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block h-full catalog-card-contain',
+    class: 'block catalog-card-contain',
   },
 })
 export class BookDetailedCardComponent {

@@ -7,7 +7,7 @@
 }
 
 <nav
-  class="fixed left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center md:hidden"
+  class="fixed inset-x-2 z-40 mx-auto flex w-fit flex-col items-center md:hidden"
   [style.bottom]="position() === 'bottom' ? 'max(0.75rem, env(safe-area-inset-bottom))' : 'auto'"
   [style.top]="position() === 'top' ? 'max(0.75rem, env(safe-area-inset-top))' : 'auto'"
   role="navigation"
@@ -19,7 +19,7 @@
       role="menu"
       [attr.aria-label]="i18n.t().nav.moreMenuAria"
       [class]="popoverAnimationClass()"
-      class="border-border-subtle absolute right-0 z-50 w-60 rounded-2xl border bg-surface-elevated p-2 shadow-xl"
+      class="border-border-subtle absolute right-0 z-50 max-h-96 w-60 overflow-y-auto rounded-2xl border bg-surface-elevated p-2 shadow-xl"
       [class.bottom-full]="position() === 'bottom'"
       [class.mb-5]="position() === 'bottom'"
       [class.top-full]="position() === 'top'"

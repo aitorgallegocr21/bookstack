@@ -62,6 +62,8 @@ export interface BooksI18n {
       ratingTitle: string;
       ratingAll: string;
       starsSuffix: string;
+      genreTitle: string;
+      genreAll: string;
     };
   };
   bookForm: {
@@ -76,6 +78,13 @@ export interface BooksI18n {
     seriesSection: string;
     datesCoverSection: string;
     notesSection: string;
+    genresLabel: string;
+    genresPlaceholder: string;
+    genresHint: string;
+    genresAddButton: string;
+    genresRemoveAria: string;
+    genresSuggestionsAria: string;
+    genresMaxLimitReached: string;
     titleLabel: string;
     titlePlaceholder: string;
     authorLabel: string;
@@ -214,6 +223,8 @@ export interface BooksI18n {
     publisher: string;
     year: string;
     series: string;
+    genres: string;
+    filterByGenreAria: string;
     chapters: string;
     characters: string;
     readingDates: string;
@@ -310,6 +321,8 @@ export const ES_BOOKS: BooksI18n = {
       ratingTitle: 'Valoración mínima',
       ratingAll: 'Todas las valoraciones',
       starsSuffix: 'o más',
+      genreTitle: 'Género / etiqueta',
+      genreAll: 'Todos los géneros',
     },
   },
   bookForm: {
@@ -324,6 +337,13 @@ export const ES_BOOKS: BooksI18n = {
     seriesSection: 'Saga / serie',
     datesCoverSection: 'Fechas y portada',
     notesSection: 'Notas',
+    genresLabel: 'Géneros y etiquetas',
+    genresPlaceholder: 'Ej. Fantasía, Ciencia ficción... (Enter o coma)',
+    genresHint: 'Pulsa Enter o coma para añadir. Máximo {max} etiquetas.',
+    genresAddButton: 'Añadir',
+    genresRemoveAria: 'Quitar etiqueta',
+    genresSuggestionsAria: 'Sugerencias de géneros y etiquetas',
+    genresMaxLimitReached: 'Has alcanzado el límite de {max} etiquetas.',
     titleLabel: 'Título',
     titlePlaceholder: 'Ej. El problema de los tres cuerpos',
     authorLabel: 'Autor',
@@ -467,6 +487,8 @@ export const ES_BOOKS: BooksI18n = {
     publisher: 'Editorial',
     year: 'Año',
     series: 'Saga / serie',
+    genres: 'Géneros y etiquetas',
+    filterByGenreAria: 'Filtrar biblioteca por género',
     chapters: 'Capítulos',
     characters: 'Caracteres',
     readingDates: 'Fechas de lectura',
@@ -562,6 +584,8 @@ export const EN_BOOKS: BooksI18n = {
       ratingTitle: 'Minimum rating',
       ratingAll: 'All ratings',
       starsSuffix: 'or higher',
+      genreTitle: 'Genre / tag',
+      genreAll: 'All genres',
     },
   },
   bookForm: {
@@ -576,6 +600,13 @@ export const EN_BOOKS: BooksI18n = {
     seriesSection: 'Series / saga',
     datesCoverSection: 'Dates & cover',
     notesSection: 'Notes',
+    genresLabel: 'Genres & tags',
+    genresPlaceholder: 'e.g. Fantasy, Sci-Fi... (Enter or comma)',
+    genresHint: 'Press Enter or comma to add. Up to {max} tags.',
+    genresAddButton: 'Add',
+    genresRemoveAria: 'Remove tag',
+    genresSuggestionsAria: 'Genre and tag suggestions',
+    genresMaxLimitReached: 'You have reached the limit of {max} tags.',
     titleLabel: 'Title',
     titlePlaceholder: 'e.g. The Three-Body Problem',
     authorLabel: 'Author',
@@ -719,6 +750,8 @@ export const EN_BOOKS: BooksI18n = {
     publisher: 'Publisher',
     year: 'Year',
     series: 'Series / saga',
+    genres: 'Genres & tags',
+    filterByGenreAria: 'Filter library by genre',
     chapters: 'Chapters',
     characters: 'Characters',
     readingDates: 'Reading dates',

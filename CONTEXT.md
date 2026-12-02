@@ -18,7 +18,7 @@
    - Mobile ($< 768\text{px}$): Unified floating translucent `BottomNavComponent` movable between `bottom` (default) and `top` (`env(safe-area-inset-*)`), housing the 4 primary routes, central `+` Add Book CTA, and `<app-brand-logo>` overflow menu.
    - **Warm Modern Editorial Surfaces & Adaptive Cover Tinting:** Semantic `@theme` tokens in `src/styles.css` with 5 WCAG AA `[data-accent]` palettes (`blue`, `indigo`, `emerald`, `amber`, `rose`), `light`/`dark`/`system` theme mode (`ThemeService`), and `CoverColorService` (per-key $O(1)$ signals, concurrency-2 idle queue, debounced `localStorage` persistence, `16×16` canvas extraction & deterministic fallback) driving `--book-tint` ambient washes and zero-cost pure-CSS hover intensification (`data-book-tint-active="true"`) on cards and `BookDetailModal` hero, with clean neutral fallbacks when `adaptiveCoverTint` is off.
    - **Editorial Route Transitions & Hover Craft:** Native `withViewTransitions({ skipInitialTransition: true })` with pinned dock `view-transition-name` layers, GPU-composited cross-fade/rise animations, `.page-enter` fallback, `.catalog-card-contain` expanded paint-box (`padding: 6px 4px 10px; margin: -6px -4px -10px;`) preventing hover border clipping, `@media (hover: hover)` hover polish, and `@media (prefers-reduced-motion: reduce)` / `html[data-reduced-motion='reduce']` neutralization guards.
-   - **Container-Aware Grids & Toolbars (`@container`):** Dashboard split, catalog grids/card actions, and unified filter toolbars adapt to actual container width (accounting for sidebar expand/collapse at ~1000px), paired with `.no-scrollbar` + `.modal-scroll-area` scroll cues on modal bodies.
+   - **Container-Aware Grids & Toolbars (`@container`):** Dashboard split, catalog grids/card actions, `/stats` Format Distribution legend, and unified filter toolbars adapt to actual container width (accounting for sidebar expand/collapse at ~1000px and `compact` vs `full` Bento spans), paired with `h-full` uniform paired-row Bento height matching and `.no-scrollbar` + `.modal-scroll-area` scroll cues on modal bodies.
 3. **Rendering & Bundle Efficiency:** Discrete CSS transitions (`transition-colors`, `transition-[width]`, `transition-[grid-template-rows]`); `transition-all` is banned. Global `BookCreateModalComponent` loads via `@defer`. Cover images use `decoding="async" loading="lazy"`. Shared modal/form primitives reside in `src/styles.css`.
 4. **Client-Side Canvas Cover Optimization:** `ImageOptimizerService` scales and compresses uploaded covers ($\le 400\text{px}$, quality `0.75`, WebP/JPEG fallback) before persistence.
 5. **Bidirectional Reading Delta Sync:** Logging, updating, or deleting a `ReadingLog` automatically adjusts `Book.currentPage` and status transitions (`pending` / `reading` / `completed`).
@@ -46,6 +46,7 @@ src/
     │   ├── i18n/                              # i18n.types.ts (L1-18), es.ts (L1-18), en.ts (L1-18), i18n.service.ts (L1-49)
     │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about
     │   ├── models/
+    │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
     │   │   ├── catalog-preferences.model.ts   # CatalogViewMode, CatalogSortOption & runtime guards
     │   │   └── confirm-dialog.model.ts        # ConfirmDialogOptions, ConfirmEntityPreview & ConfirmSuppressionKey
@@ -90,14 +91,18 @@ src/
         │   ├── utils/
         │   │   ├── book-form.utils.ts         # Shared status/autofill/format/rating/series & metadata form-patch helpers
         │   │   ├── camera-selection.utils.ts  # Pure camera facing classification, auxiliary lens filtering & switcher plan builder
-        │   │   └── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
+        │   │   ├── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
+        │   │   └── tag-normalization.utils.ts # Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row}/
+        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
         ├── analytics/                         # Reading analytics domain (/stats)
-        │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, weekday pace & highlights contracts
-        │   ├── services/analytics.service.ts  # Reactive period filtering & hybrid ReadingLog + Book aggregation
-        │   ├── components/{analytics-header,analytics-kpi-grid,reading-velocity-chart,library-composition-section,reading-habits-section}/
-        │   └── pages/stats-page/              # Analytics coordinator (/stats), empty library state & integration spec
+        │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
+        │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
+        │   ├── utils/
+        │   │   ├── hybrid-distribution.utils.ts  # Proportional hybrid page distribution & inferred daily sessions engine
+        │   │   └── reading-card-export.utils.ts  # 100% local Canvas Editorial Reading Card PNG exporter (4 curated styles)
+        │   ├── components/{analytics-header,analytics-widget-shell,analytics-kpi-grid,goal-projection-card,activity-heatmap-widget,reading-velocity-chart,genre-distribution-widget,top-authors-widget,top-books-ranking-widget,library-composition-section,rating-profile-widget,reading-habits-section,length-longevity-widget,publication-eras-widget,saga-analytics-widget,backlog-publishers-widget,personal-records-widget,analytics-drilldown-modal,reading-card-preview-modal}/
+        │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode & integration spec
         ├── series/                            # Sagas, Series & Collections domain (/series)
         │   ├── models/series.model.ts         # SeriesMetadata, SagaAggregation, SagaVolumeSlot, SagaBentoScale
         │   ├── schemas/series.schema.ts       # Zod SeriesMetadataSchema runtime persistence validator

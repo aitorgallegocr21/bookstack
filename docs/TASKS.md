@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None — Ready for Phase 20 planning._
+_No active phase right now. Select the next milestone from Upcoming Phases below._
 
 ---
 
@@ -16,13 +16,18 @@ _None — Ready for Phase 20 planning._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 20: Expanded Analytics (`/stats`), Adaptive Time/Velocity Engine & Tags/Genres Taxonomy](ROADMAP.md#phase-20-expanded-analytics-stats-adaptive-timevelocity-engine--tagsgenres-taxonomy)** — _Roadmapped_ (Adaptive time/velocity disclosure hiding `pp/h` and Time tabs when no timed sessions exist, `Book.tags` / genres taxonomy with thematic distribution charts, 365-day reading activity heatmap calendar, book longevity & length distribution metrics, period-over-period deltas, and personal all-time records).
 - [ ] **[Phase 21: Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor)** — _Long-Term Milestone_ (Isolated IndexedDB `ebookFiles` binary store for `.EPUB`/`.PDF` uploads, 100% browser-native metadata/cover/TOC extraction, lazy-loaded `/reader/:id` view with customizable typography/themes/bookmarks, automatic `currentPage` & timed `ReadingLog` session tracking, and eBook quota manager in `/settings`).
 - [ ] **[Phase 22: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-22-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and rolling polish/hardening items accumulated along the way).
 
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Completed 2026-12_ (Fixed `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; converted Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalanced default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; and added 4-sided multi-viewport Playwright E2E regressions).
+
+- [x] **[Phase 20B: Analytics Fixes, Hybrid Page Distribution, Top Books Rankings & Mobile Overflow Hardening (`v2.6.1`)](tasks/phase-20b-stats-fixes-rankings-mobile-polish/index.md)** — _Completed 2026-12_ (P0 mobile overflow fix across all 6 routes + dock and `/books` card Log button overflow; proportional hybrid page distribution & inferred daily sessions with subtle "Estimated" heatmap badge; heatmap `--accent-primary` color fix, backlog ETA rounding fix, and `@defer` Reading Card Preview Modal with 4 curated PNG styles; expandable Top 10 Longest & Highest-Rated Books Bento widgets with Completed/All toggle; direct Book Detail modal access from all `/stats` modals/widgets + `/books?bookId=` deep-linking; and full Vitest/Playwright regression suite).
+
+- [x] **[Phase 20: Expanded Analytics Studio (`/stats`), Customizable Widget Layout, Adaptive Time/Velocity Engine & Genres/Tags Taxonomy (`v2.6.0`)](tasks/phase-20-expanded-analytics-studio/index.md)** — _Completed 2026-11_ (14 modular Bento analytics widgets with drag-and-drop & accessible button reordering, show/hide toggles, span sizing, and 3 layout presets persisted in `AppPreferencesService`; adaptive time/velocity disclosure + period-over-period deltas; full `Book.genre` taxonomy with `<app-tag-chips-input>` & `/books?genre=` filtering; 365-day activity heatmap, annual goal pace forecast, Genres DNA, triple-mode Top Authors, Length & Longevity, Publication Eras, Reader Critic Profile, Saga Analytics, TBR clear-time forecast, All-Time Hall of Fame, interactive drill-down modal, and 100% local Canvas Reading Card PNG export).
 
 - [x] **[Phase 19B: Settings UX Polish, Dock Popover Auto-Close, Book Hover Refinement & Feature Governance (`v2.5.1`)](tasks/phase-19b-settings-ux-dock-hover-polish/index.md)** — _Completed 2026-11_ (Semantic rose Advanced tab without Expert badge, zero-scroll mobile/tablet 2-column Adaptive Bento settings tabs, single settings search clear button + Escape, clean label spacing in Advanced & System, desktop/mobile dock popover auto-close on dock nav/outside click/router navigation, unclipped `.catalog-card-contain` hover borders with zero-cost pure-CSS `--book-tint` hover intensification, strict `reducedMotion` & neutral `adaptiveCoverTint` compliance, and permanent Rule 11 feature governance in `AGENTS.md` & `docs/DESIGN_SYSTEM.md`).
 

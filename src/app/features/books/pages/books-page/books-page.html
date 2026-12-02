@@ -1,5 +1,5 @@
 <div
-  class="mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-6 bg-canvas px-4 py-6 text-ink transition-colors duration-200 sm:px-6 lg:px-8"
+  class="mx-auto flex w-full max-w-[1720px] flex-col gap-6 bg-canvas px-4 py-6 text-ink transition-colors duration-200 sm:px-6 lg:px-8"
 >
   <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
@@ -37,10 +37,11 @@
     [totalBooks]="catalogFilterService.totalBooksCount()"
     [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
     [availableFormats]="availableFormats()"
-    (criteriaChange)="catalogFilterService.setCriteria($event)"
+    [availableGenres]="catalogFilterService.availableGenres()"
+    (criteriaChange)="onCriteriaChange($event)"
     (viewModeChange)="catalogFilterService.setViewMode($event)"
     (sortChange)="catalogFilterService.setSortOption($event)"
-    (resetFilters)="catalogFilterService.resetFilters()"
+    (resetFilters)="onResetFilters()"
   />
 
   <!-- Main Catalog Content -->

@@ -1,11 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  LucideCheck,
+  LucideDynamicIcon,
+  LucideRotateCcw,
+  LucideSlidersHorizontal,
+  LucideSparkles,
+} from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import {
+  ANALYTICS_BUILTIN_PRESETS,
+  AnalyticsBuiltinPresetId,
+} from '../../../../core/models/analytics-layout.model';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { AnalyticsPeriodMode } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 
 @Component({
   selector: 'app-analytics-header',
   standalone: true,
+  imports: [LucideDynamicIcon],
   templateUrl: './analytics-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -14,7 +27,19 @@ import { AnalyticsService } from '../../services/analytics.service';
 })
 export class AnalyticsHeaderComponent {
   private readonly analyticsService = inject(AnalyticsService);
+  protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
+
+  protected readonly SlidersHorizontal = LucideSlidersHorizontal;
+  protected readonly Check = LucideCheck;
+  protected readonly RotateCcw = LucideRotateCcw;
+  protected readonly Sparkles = LucideSparkles;
+
+  readonly editMode = input<boolean>(false);
+  readonly showExportCard = input<boolean>(false);
+
+  readonly editModeToggle = output<void>();
+  readonly exportCard = output<void>();
 
   protected readonly periodMode = this.analyticsService.periodMode;
   protected readonly selectedYear = this.analyticsService.selectedYear;
@@ -22,6 +47,18 @@ export class AnalyticsHeaderComponent {
   protected readonly currentReferenceYear = computed(() =>
     this.analyticsService.referenceDate().getFullYear()
   );
+
+  protected readonly activePreset = computed(() => this.appPreferences.analyticsLayout().preset);
+
+  protected readonly presetOptions = computed(() => {
+    const labels = this.i18n.t().stats.layout.presets;
+    const map: Record<AnalyticsBuiltinPresetId, string> = {
+      editorial: labels.editorial,
+      minimalist: labels.minimalist,
+      'deep-data': labels.deepData,
+    };
+    return ANALYTICS_BUILTIN_PRESETS.map((id) => ({ id, label: map[id] }));
+  });
 
   protected setPeriodMode(mode: AnalyticsPeriodMode): void {
     this.analyticsService.setPeriodMode(mode);
@@ -36,5 +73,13 @@ export class AnalyticsHeaderComponent {
     if (Number.isFinite(year)) {
       this.analyticsService.selectYear(year);
     }
+  }
+
+  protected applyPreset(preset: AnalyticsBuiltinPresetId): void {
+    this.appPreferences.applyAnalyticsPreset(preset);
+  }
+
+  protected resetLayout(): void {
+    this.appPreferences.resetAnalyticsLayout();
   }
 }

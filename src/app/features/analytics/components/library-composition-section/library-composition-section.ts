@@ -1,11 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BookStatus } from '../../../books/models/book.model';
-import { AnalyticsFormatKey } from '../../models/analytics.model';
+import { AnalyticsDrilldownFilter, AnalyticsFormatKey } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 
 const DONUT_RADIUS = 52;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+
+export type FormatMetricMode = 'books' | 'pages';
 
 export interface FormatDonutSegment {
   formatKey: AnalyticsFormatKey;
@@ -74,14 +83,19 @@ export class LibraryCompositionSectionComponent {
   private readonly analytics = inject(AnalyticsService);
   protected readonly i18n = inject(I18nService);
 
+  readonly drilldown = output<AnalyticsDrilldownFilter>();
+
+  protected readonly formatMode = signal<FormatMetricMode>('books');
   protected readonly donutRadius = DONUT_RADIUS;
   protected readonly formatDistribution = this.analytics.formatDistribution;
   protected readonly statusSummary = this.analytics.statusDistribution;
-  protected readonly ratingSummary = this.analytics.ratingDistribution;
-  protected readonly topAuthors = this.analytics.topAuthors;
 
   protected readonly totalFormatBooks = computed(() =>
     this.formatDistribution().reduce((sum, item) => sum + item.count, 0)
+  );
+
+  protected readonly totalFormatPages = computed(() =>
+    this.formatDistribution().reduce((sum, item) => sum + item.pages, 0)
   );
 
   protected readonly totalStatusBooks = computed(() =>
@@ -90,15 +104,29 @@ export class LibraryCompositionSectionComponent {
 
   protected readonly formatLegendItems = computed(() => {
     const formats = this.i18n.t().bookForm.formats;
-    return this.formatDistribution().map((item) => ({
-      ...item,
-      label: formats[item.formatKey],
-      dotClass: FORMAT_VISUALS[item.formatKey].dotClass,
-    }));
+    const mode = this.formatMode();
+    const totalPages = this.totalFormatPages();
+
+    return this.formatDistribution().map((item) => {
+      const displayShare =
+        mode === 'pages'
+          ? totalPages > 0
+            ? Math.round((item.pages / totalPages) * 100)
+            : 0
+          : item.percentage;
+
+      return {
+        ...item,
+        label: formats[item.formatKey],
+        dotClass: FORMAT_VISUALS[item.formatKey].dotClass,
+        displayShare,
+      };
+    });
   });
 
   protected readonly donutSegments = computed<FormatDonutSegment[]>(() => {
-    const total = this.totalFormatBooks();
+    const mode = this.formatMode();
+    const total = mode === 'pages' ? this.totalFormatPages() : this.totalFormatBooks();
     if (total <= 0) {
       return [];
     }
@@ -108,11 +136,12 @@ export class LibraryCompositionSectionComponent {
     let cumulativeLength = 0;
 
     for (const item of this.formatDistribution()) {
-      if (item.count <= 0) {
+      const value = mode === 'pages' ? item.pages : item.count;
+      if (value <= 0) {
         continue;
       }
 
-      const segmentLength = (item.count / total) * DONUT_CIRCUMFERENCE;
+      const segmentLength = (value / total) * DONUT_CIRCUMFERENCE;
       const visuals = FORMAT_VISUALS[item.formatKey];
 
       segments.push({
@@ -137,7 +166,7 @@ export class LibraryCompositionSectionComponent {
     const comp = this.i18n.t().stats.composition;
     const total = this.totalFormatBooks();
     const breakdown = this.formatLegendItems()
-      .map((item) => `${item.label}: ${item.count} (${item.percentage}%)`)
+      .map((item) => `${item.label}: ${item.count} (${item.displayShare}%)`)
       .join(', ');
     return `${comp.formatsTitle}. ${total} ${comp.totalBooksLabel}. ${breakdown}`;
   });
@@ -155,8 +184,15 @@ export class LibraryCompositionSectionComponent {
     }));
   });
 
-  protected readonly formattedAverageRating = computed(() => {
-    const { averageRating, ratedBooksCount } = this.ratingSummary();
-    return ratedBooksCount > 0 ? `${averageRating.toFixed(1)} / 10` : '0.0 / 10';
-  });
+  protected setFormatMode(mode: FormatMetricMode): void {
+    this.formatMode.set(mode);
+  }
+
+  protected selectFormat(formatKey: AnalyticsFormatKey): void {
+    this.drilldown.emit({ kind: 'format', formatKey });
+  }
+
+  protected selectStatus(status: BookStatus): void {
+    this.drilldown.emit({ kind: 'status', status });
+  }
 }

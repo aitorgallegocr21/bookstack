@@ -139,4 +139,53 @@ describe('AppPreferencesService', () => {
     expect(service.coverMaxDimension()).toBe(600);
     expect(service.trackReadingTime()).toBe(false);
   });
+
+  it('mutates analyticsLayout visibility, ordering, spans, presets, and reset cleanly', () => {
+    expect(service.analyticsLayout().preset).toBe('editorial');
+    expect(service.analyticsLayout().widgets).toHaveLength(16);
+
+    service.setAnalyticsWidgetVisible('genre-distribution', false);
+    expect(service.analyticsLayout().preset).toBe('custom');
+    expect(
+      service.analyticsLayout().widgets.find((w) => w.id === 'genre-distribution')?.visible
+    ).toBe(false);
+
+    // Boundary safety on move up/down
+    const firstId = service.analyticsLayout().widgets[0].id;
+    service.moveAnalyticsWidget(firstId, 'up');
+    expect(service.analyticsLayout().widgets[0].id).toBe(firstId);
+
+    const secondId = service.analyticsLayout().widgets[1].id;
+    service.moveAnalyticsWidget(secondId, 'up');
+    expect(service.analyticsLayout().widgets[0].id).toBe(secondId);
+
+    service.moveAnalyticsWidget(secondId, 'down');
+    expect(service.analyticsLayout().widgets[1].id).toBe(secondId);
+
+    service.reorderAnalyticsWidgets(['personal-records', 'goal-projection']);
+    expect(service.analyticsLayout().widgets[0].id).toBe('personal-records');
+    expect(service.analyticsLayout().widgets[1].id).toBe('goal-projection');
+    expect(service.analyticsLayout().widgets).toHaveLength(16);
+
+    // Fixed-span widgets ignore span toggles, toggleable ones update
+    service.setAnalyticsWidgetSpan('kpi-grid', 'compact');
+    expect(service.analyticsLayout().widgets.find((w) => w.id === 'kpi-grid')?.span).toBe('full');
+
+    service.setAnalyticsWidgetSpan('goal-projection', 'compact');
+    expect(service.analyticsLayout().widgets.find((w) => w.id === 'goal-projection')?.span).toBe(
+      'compact'
+    );
+
+    service.applyAnalyticsPreset('minimalist');
+    expect(service.analyticsLayout().preset).toBe('minimalist');
+    expect(service.analyticsLayout().widgets.filter((w) => w.visible)).toHaveLength(4);
+
+    service.applyAnalyticsPreset('deep-data');
+    expect(service.analyticsLayout().preset).toBe('deep-data');
+    expect(service.analyticsLayout().widgets[1].id).toBe('genre-distribution');
+
+    service.resetAnalyticsLayout();
+    expect(service.analyticsLayout().preset).toBe('editorial');
+    expect(service.analyticsLayout().widgets.every((w) => w.visible)).toBe(true);
+  });
 });

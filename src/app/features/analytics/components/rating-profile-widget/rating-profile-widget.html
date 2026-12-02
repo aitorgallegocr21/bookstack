@@ -1,0 +1,105 @@
+<section
+  data-testid="rating-profile-widget"
+  [attr.aria-label]="i18n.t().stats.composition.ratingsTitle"
+  class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-xs"
+>
+  <div>
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+          {{ i18n.t().stats.composition.ratingsTitle }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().stats.composition.ratingsSubtitle }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (criticLabel(); as label) {
+          <span
+            data-testid="critic-profile-badge"
+            class="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-soft-text"
+          >
+            {{ label }}
+          </span>
+        }
+
+        <div
+          data-testid="ratings-average-badge"
+          class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300"
+        >
+          <span aria-hidden="true">★</span>
+          <span class="tabular-nums">{{ formattedAverageRating() }}</span>
+          <span class="text-amber-700/80 tabular-nums dark:text-amber-300/80">
+            ({{ ratingSummary().ratedBooksCount }}
+            {{ i18n.t().stats.composition.ratedBooksCountLabel }})
+          </span>
+        </div>
+      </div>
+    </div>
+
+    @if (ratingSummary().ratedBooksCount === 0) {
+      <p
+        data-testid="ratings-empty-state"
+        class="mt-4 rounded-xl border border-dashed border-strong px-3 py-3 text-center text-xs text-ink-secondary"
+      >
+        {{ i18n.t().stats.composition.noRatingsYet }}
+      </p>
+    } @else {
+      <ul data-testid="ratings-histogram-list" class="mt-4 space-y-2">
+        @for (bucket of ratingSummary().buckets; track bucket.label) {
+          <li>
+            <button
+              type="button"
+              [attr.data-testid]="'rating-bucket-' + bucket.label"
+              (click)="selectBucket(bucket)"
+              class="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span class="w-11 shrink-0 text-left font-semibold text-ink-secondary tabular-nums">
+                {{ bucket.label }}
+              </span>
+              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  class="h-full rounded-full bg-amber-500 transition-[width] duration-300"
+                  [style.width.%]="bucket.percentage"
+                ></div>
+              </div>
+              <span class="w-14 shrink-0 text-right font-medium text-ink-secondary tabular-nums">
+                {{ bucket.count }} ({{ bucket.percentage }}%)
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (ratingSummary().ratedBooksCount > 0) {
+    <div class="mt-4 grid grid-cols-3 gap-2 border-t border-subtle pt-3 text-center">
+      <div class="rounded-xl bg-surface-subtle p-2">
+        <div class="text-[11px] font-medium text-ink-secondary">
+          {{ i18n.t().stats.composition.averageRatingLabel }}
+        </div>
+        <div data-testid="rating-mean-value" class="text-sm font-bold text-ink tabular-nums">
+          {{ ratingSummary().averageRating.toFixed(1) }}
+        </div>
+      </div>
+      <div class="rounded-xl bg-surface-subtle p-2">
+        <div class="text-[11px] font-medium text-ink-secondary">
+          {{ i18n.t().stats.composition.medianLabel }}
+        </div>
+        <div data-testid="rating-median-value" class="text-sm font-bold text-ink tabular-nums">
+          {{ ratingSummary().medianRating.toFixed(1) }}
+        </div>
+      </div>
+      <div class="rounded-xl bg-surface-subtle p-2">
+        <div class="text-[11px] font-medium text-ink-secondary">
+          {{ i18n.t().stats.composition.ratedBooksCountLabel }}
+        </div>
+        <div data-testid="rating-count-value" class="text-sm font-bold text-ink tabular-nums">
+          {{ ratingSummary().ratedBooksCount }}
+        </div>
+      </div>
+    </div>
+  }
+</section>

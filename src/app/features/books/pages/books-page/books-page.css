@@ -2,11 +2,6 @@
   display: block;
 }
 
-.book-card-item {
-  contain: layout paint;
-  content-visibility: auto;
-}
-
 .book-reading-log-item {
   contain: paint;
 }

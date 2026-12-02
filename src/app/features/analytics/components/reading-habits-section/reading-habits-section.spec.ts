@@ -56,23 +56,13 @@ describe('ReadingHabitsSectionComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders empty weekday sessions and empty highlight states when no activity exists', () => {
+  it('renders empty weekday sessions and empty session depth states when no activity exists', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('[data-testid="weekday-pace-empty-state"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="weekday-peak-badge"]')).toBeNull();
-    expect(textOf(el.querySelector('[data-testid="highlight-best-day"]'))).toContain(
-      'Sin sesiones o registros diarios en el período.'
-    );
-    expect(textOf(el.querySelector('[data-testid="highlight-longest-book"]'))).toContain(
-      'Aún no has completado libros en este período.'
-    );
-    expect(textOf(el.querySelector('[data-testid="highlight-avg-days"]'))).toContain(
-      'Añade fecha de inicio y fin al completar libros para calcularlo.'
-    );
-    expect(textOf(el.querySelector('[data-testid="highlight-top-rated"]'))).toContain(
-      'Sin libros puntuados en este período.'
-    );
+    expect(el.querySelector('[data-testid="session-depth-empty-state"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="weekday-weekend-split"]')).toBeNull();
   });
 
   it('renders Monday-Sunday pace bars, peak day badge, and scales bar heights relative to peak', () => {
@@ -104,78 +94,43 @@ describe('ReadingHabitsSectionComponent', () => {
     expect(wedBar.className).toContain('bg-amber-500');
   });
 
-  it('renders all 4 period highlight cards with complete metadata', () => {
+  it('renders Weekday vs. Weekend split bar and 3-stat session depth metrics', () => {
     booksSignal.set([
       createBook({
         id: 'b1',
         title: 'Dune',
         author: 'Frank Herbert',
         totalPages: 688,
-        currentPage: 688,
-        status: 'completed',
-        rating: 9.5,
-        startDate: '2026-06-01',
-        endDate: '2026-06-11',
-      }),
-      createBook({
-        id: 'b2',
-        title: 'El Hobbit',
-        author: 'J.R.R. Tolkien',
-        totalPages: 310,
-        currentPage: 310,
-        status: 'completed',
-        rating: 8.5,
-        startDate: '2026-06-11',
-        endDate: '2026-06-15',
+        currentPage: 400,
+        status: 'reading',
       }),
     ]);
 
+    // 2026-06-10 (Wed, weekday): 60 pages; 2026-06-13 (Sat, weekend): 40 pages
+    // Total = 100 pages across 2 sessions -> 60% weekdays, 40% weekend, avg 50 págs/session
     logsSignal.set([
-      createLog({ id: 'l1', bookId: 'b1', date: '2026-06-05', pagesRead: 400 }),
-      createLog({ id: 'l2', bookId: 'b2', date: '2026-06-13', pagesRead: 45 }),
+      createLog({ id: 'l1', bookId: 'b1', date: '2026-06-10', pagesRead: 60 }),
+      createLog({ id: 'l2', bookId: 'b1', date: '2026-06-13', pagesRead: 40 }),
     ]);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="session-depth-empty-state"]')).toBeNull();
 
-    expect(textOf(el.querySelector('[data-testid="highlight-best-day"]'))).toContain('05/06/2026');
-    expect(textOf(el.querySelector('[data-testid="highlight-best-day"]'))).toContain('400 págs');
+    expect(textOf(el.querySelector('[data-testid="split-weekdays-label"]'))).toContain('60%');
+    expect(textOf(el.querySelector('[data-testid="split-weekend-label"]'))).toContain('40%');
 
-    expect(textOf(el.querySelector('[data-testid="highlight-longest-book"]'))).toContain('Dune');
-    expect(textOf(el.querySelector('[data-testid="highlight-longest-book"]'))).toContain(
-      'Frank Herbert'
+    const weekdaysBar = el.querySelector('[data-testid="split-weekdays-bar"]') as HTMLElement;
+    const weekendBar = el.querySelector('[data-testid="split-weekend-bar"]') as HTMLElement;
+    expect(weekdaysBar.style.width).toBe('60%');
+    expect(weekendBar.style.width).toBe('40%');
+
+    expect(textOf(el.querySelector('[data-testid="session-stat-avg"]'))).toContain('50 págs');
+    expect(textOf(el.querySelector('[data-testid="session-stat-longest"]'))).toContain('60 págs');
+    expect(textOf(el.querySelector('[data-testid="session-stat-longest"]'))).toContain('Dune');
+    expect(textOf(el.querySelector('[data-testid="session-stat-longest"]'))).toContain(
+      '10/06/2026'
     );
-    expect(textOf(el.querySelector('[data-testid="highlight-longest-book"]'))).toContain(
-      '688 págs'
-    );
-
-    // Average of 10 days (June 1 -> June 11) and 4 days (June 12 -> June 16) = 7 days
-    expect(textOf(el.querySelector('[data-testid="highlight-avg-days"]'))).toContain('7 días');
-
-    expect(textOf(el.querySelector('[data-testid="highlight-top-rated"]'))).toContain('Dune');
-    expect(textOf(el.querySelector('[data-testid="highlight-top-rated-badge"]'))).toBe('9.5 / 10');
-  });
-
-  it('keeps average days fallback when completed books lack startDate or endDate', () => {
-    booksSignal.set([
-      createBook({
-        id: 'b1',
-        title: 'Sin Fechas',
-        author: 'Autora Test',
-        totalPages: 240,
-        currentPage: 240,
-        status: 'completed',
-        updatedAt: '2026-06-10T12:00:00.000Z',
-      }),
-    ]);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(textOf(el.querySelector('[data-testid="highlight-longest-book"]'))).toContain(
-      'Sin Fechas'
-    );
-    expect(textOf(el.querySelector('[data-testid="highlight-avg-days"]'))).toContain(
-      'Añade fecha de inicio y fin al completar libros para calcularlo.'
-    );
+    expect(textOf(el.querySelector('[data-testid="session-stat-total"]'))).toContain('2');
   });
 });

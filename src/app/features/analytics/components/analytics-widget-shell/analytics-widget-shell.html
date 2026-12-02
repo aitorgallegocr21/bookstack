@@ -1,0 +1,105 @@
+<ng-template #contentTpl>
+  <ng-content />
+</ng-template>
+
+@if (!editMode()) {
+  <ng-container [ngTemplateOutlet]="contentTpl" />
+} @else {
+  <div
+    [attr.data-testid]="'widget-edit-frame-' + widgetId()"
+    [attr.draggable]="true"
+    (dragstart)="onDragStart($event)"
+    (dragenter)="onDragEnter($event)"
+    (dragover)="onDragOver($event)"
+    (drop)="onDrop($event)"
+    (dragend)="onDragEnd()"
+    [class]="
+      isDragOver()
+        ? 'border-accent bg-accent-soft/15 ring-2 ring-accent'
+        : 'border-accent-border/80 bg-surface-subtle/40'
+    "
+    [class.opacity-60]="isDragging()"
+    class="analytics-widget-frame flex h-full min-w-0 flex-col gap-3 rounded-3xl border-2 border-dashed p-3 transition-colors sm:p-4"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-2">
+        <span
+          [attr.data-testid]="'widget-drag-handle-' + widgetId()"
+          [attr.aria-label]="i18n.t().stats.layout.dragHandle + ': ' + title()"
+          class="inline-flex min-h-11 min-w-11 shrink-0 cursor-grab items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary active:cursor-grabbing sm:min-h-9 sm:min-w-9"
+        >
+          <svg [lucideIcon]="GripVertical" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </span>
+
+        <span
+          class="truncate rounded-xl border border-subtle bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-ink"
+        >
+          {{ title() }}
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          [attr.data-testid]="'widget-move-up-' + widgetId()"
+          [attr.aria-label]="i18n.t().stats.layout.moveUp + ': ' + title()"
+          [disabled]="!canMoveUp()"
+          (click)="moveUp.emit()"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+        >
+          <svg [lucideIcon]="ArrowUp" size="15" stroke-width="2.2" aria-hidden="true"></svg>
+        </button>
+
+        <button
+          type="button"
+          [attr.data-testid]="'widget-move-down-' + widgetId()"
+          [attr.aria-label]="i18n.t().stats.layout.moveDown + ': ' + title()"
+          [disabled]="!canMoveDown()"
+          (click)="moveDown.emit()"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+        >
+          <svg [lucideIcon]="ArrowDown" size="15" stroke-width="2.2" aria-hidden="true"></svg>
+        </button>
+
+        @if (allowSpanToggle()) {
+          <button
+            type="button"
+            [attr.data-testid]="'widget-toggle-span-' + widgetId()"
+            [attr.aria-label]="i18n.t().stats.layout.toggleSpan + ': ' + title()"
+            [attr.aria-pressed]="span() === 'full'"
+            (click)="toggleSpan.emit()"
+            class="hidden min-h-9 items-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-2.5 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none xl:inline-flex"
+          >
+            <svg
+              [lucideIcon]="span() === 'full' ? Minimize2 : Maximize2"
+              size="14"
+              stroke-width="2"
+              aria-hidden="true"
+            ></svg>
+            <span>
+              {{
+                span() === 'full'
+                  ? i18n.t().stats.layout.spanCompact
+                  : i18n.t().stats.layout.spanFull
+              }}
+            </span>
+          </button>
+        }
+
+        <button
+          type="button"
+          [attr.data-testid]="'widget-hide-' + widgetId()"
+          [attr.aria-label]="i18n.t().stats.layout.hideWidget + ': ' + title()"
+          (click)="hide.emit()"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary transition-colors hover:border-red-300 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-9 sm:min-w-9 dark:hover:border-red-800 dark:hover:text-red-400"
+        >
+          <svg [lucideIcon]="EyeOff" size="15" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="h-full min-w-0">
+      <ng-container [ngTemplateOutlet]="contentTpl" />
+    </div>
+  </div>
+}

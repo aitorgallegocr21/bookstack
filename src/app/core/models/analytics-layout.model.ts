@@ -1,0 +1,217 @@
+export const ANALYTICS_WIDGET_IDS = [
+  'kpi-grid',
+  'activity-heatmap',
+  'reading-velocity',
+  'goal-projection',
+  'genre-distribution',
+  'top-authors',
+  'library-composition',
+  'rating-profile',
+  'reading-habits',
+  'length-longevity',
+  'publication-eras',
+  'saga-analytics',
+  'backlog-publishers',
+  'personal-records',
+  'top-longest-books',
+  'top-rated-books',
+] as const;
+
+export type AnalyticsWidgetId = (typeof ANALYTICS_WIDGET_IDS)[number];
+
+export type AnalyticsWidgetSpan = 'compact' | 'full';
+
+export interface AnalyticsWidgetSlot {
+  id: AnalyticsWidgetId;
+  visible: boolean;
+  span: AnalyticsWidgetSpan;
+}
+
+export type AnalyticsBuiltinPresetId = 'editorial' | 'minimalist' | 'deep-data';
+
+export type AnalyticsLayoutPresetId = AnalyticsBuiltinPresetId | 'custom';
+
+export interface AnalyticsLayoutPreferences {
+  preset: AnalyticsLayoutPresetId;
+  widgets: AnalyticsWidgetSlot[];
+}
+
+export interface AnalyticsWidgetDefinition {
+  readonly id: AnalyticsWidgetId;
+  readonly defaultVisible: boolean;
+  readonly defaultSpan: AnalyticsWidgetSpan;
+  readonly allowSpanToggle: boolean;
+}
+
+export const ANALYTICS_BUILTIN_PRESETS: readonly AnalyticsBuiltinPresetId[] = [
+  'editorial',
+  'minimalist',
+  'deep-data',
+] as const;
+
+export const ANALYTICS_WIDGET_REGISTRY: Readonly<
+  Record<AnalyticsWidgetId, AnalyticsWidgetDefinition>
+> = {
+  'kpi-grid': {
+    id: 'kpi-grid',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: false,
+  },
+  'activity-heatmap': {
+    id: 'activity-heatmap',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: false,
+  },
+  'reading-velocity': {
+    id: 'reading-velocity',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: true,
+  },
+  'goal-projection': {
+    id: 'goal-projection',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: true,
+  },
+  'genre-distribution': {
+    id: 'genre-distribution',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'top-authors': {
+    id: 'top-authors',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'library-composition': {
+    id: 'library-composition',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: true,
+  },
+  'rating-profile': {
+    id: 'rating-profile',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'reading-habits': {
+    id: 'reading-habits',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'length-longevity': {
+    id: 'length-longevity',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'publication-eras': {
+    id: 'publication-eras',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'saga-analytics': {
+    id: 'saga-analytics',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'backlog-publishers': {
+    id: 'backlog-publishers',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'personal-records': {
+    id: 'personal-records',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: true,
+  },
+  'top-longest-books': {
+    id: 'top-longest-books',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+  'top-rated-books': {
+    id: 'top-rated-books',
+    defaultVisible: true,
+    defaultSpan: 'compact',
+    allowSpanToggle: true,
+  },
+};
+
+const MINIMALIST_VISIBLE_IDS: readonly AnalyticsWidgetId[] = [
+  'kpi-grid',
+  'activity-heatmap',
+  'reading-velocity',
+  'goal-projection',
+];
+
+const DEEP_DATA_ORDER: readonly AnalyticsWidgetId[] = [
+  'kpi-grid',
+  'genre-distribution',
+  'length-longevity',
+  'publication-eras',
+  'library-composition',
+  'rating-profile',
+  'top-authors',
+  'top-longest-books',
+  'top-rated-books',
+  'saga-analytics',
+  'backlog-publishers',
+  'reading-velocity',
+  'activity-heatmap',
+  'reading-habits',
+  'goal-projection',
+  'personal-records',
+];
+
+function createSlot(id: AnalyticsWidgetId, visible?: boolean): AnalyticsWidgetSlot {
+  const def = ANALYTICS_WIDGET_REGISTRY[id];
+  return {
+    id,
+    visible: visible ?? def.defaultVisible,
+    span: def.defaultSpan,
+  };
+}
+
+export function getAnalyticsLayoutPreset(
+  preset: AnalyticsBuiltinPresetId
+): AnalyticsLayoutPreferences {
+  if (preset === 'minimalist') {
+    const visibleSet = new Set<AnalyticsWidgetId>(MINIMALIST_VISIBLE_IDS);
+    const visibleSlots = MINIMALIST_VISIBLE_IDS.map((id) => createSlot(id, true));
+    const hiddenSlots = ANALYTICS_WIDGET_IDS.filter((id) => !visibleSet.has(id)).map((id) =>
+      createSlot(id, false)
+    );
+    return {
+      preset: 'minimalist',
+      widgets: [...visibleSlots, ...hiddenSlots],
+    };
+  }
+
+  if (preset === 'deep-data') {
+    return {
+      preset: 'deep-data',
+      widgets: DEEP_DATA_ORDER.map((id) => createSlot(id, true)),
+    };
+  }
+
+  return {
+    preset: 'editorial',
+    widgets: ANALYTICS_WIDGET_IDS.map((id) => createSlot(id)),
+  };
+}
+
+export const DEFAULT_ANALYTICS_LAYOUT: AnalyticsLayoutPreferences =
+  getAnalyticsLayoutPreset('editorial');

@@ -1,0 +1,101 @@
+<section
+  data-testid="saga-analytics-widget"
+  [attr.aria-label]="i18n.t().stats.sagas.title"
+  class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-xs"
+>
+  <div>
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+          {{ i18n.t().stats.sagas.title }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().stats.sagas.subtitle }}
+        </p>
+      </div>
+
+      <a
+        routerLink="/series"
+        data-testid="explore-sagas-link"
+        class="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-xs font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        {{ i18n.t().nav.series }} →
+      </a>
+    </div>
+
+    @if (data().totalSagas === 0) {
+      <div
+        data-testid="sagas-empty-state"
+        class="mt-4 rounded-2xl border border-dashed border-strong p-4 text-center"
+      >
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().stats.sagas.empty }}
+        </p>
+      </div>
+    } @else {
+      <div data-testid="sagas-kpi-grid" class="mt-4 grid grid-cols-2 gap-2.5">
+        <div class="rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+          <p class="text-[11px] font-medium text-ink-muted">
+            {{ i18n.t().stats.sagas.activeSagas }}
+          </p>
+          <p class="mt-0.5 text-base font-bold text-ink tabular-nums">
+            {{ data().totalSagas }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+          <p class="text-[11px] font-medium text-ink-muted">
+            {{ i18n.t().stats.sagas.completedSagas }}
+          </p>
+          <p class="mt-0.5 text-base font-bold text-ink tabular-nums">
+            {{ data().completedSagas }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+          <p class="text-[11px] font-medium text-ink-muted">
+            {{ i18n.t().stats.sagas.completionRate }}
+          </p>
+          <p class="mt-0.5 text-base font-bold text-ink tabular-nums">
+            {{ data().overallCompletionPercent }}%
+          </p>
+        </div>
+        <div class="rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+          <p class="text-[11px] font-medium text-ink-muted">
+            {{ i18n.t().stats.composition.authorBooksUnit }}
+          </p>
+          <p class="mt-0.5 text-base font-bold text-ink tabular-nums">
+            {{ data().volumesRead }}/{{ data().volumesRead + data().volumesRemaining }}
+          </p>
+        </div>
+      </div>
+
+      <ul data-testid="sagas-top-list" class="mt-4 space-y-2.5">
+        @for (saga of topSagas(); track saga.sagaId) {
+          <li
+            [attr.data-testid]="'saga-row-' + saga.sagaId"
+            class="rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2"
+          >
+            <div class="flex items-center justify-between gap-2 text-sm">
+              <span class="truncate font-semibold text-ink">{{ saga.name }}</span>
+              <span class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
+                {{ saga.completedCount }}/{{ saga.totalTargetVolumes }} ·
+                {{ saga.progressPercent }}%
+              </span>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2">
+              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  class="h-full rounded-full bg-accent transition-[width] duration-300"
+                  [style.width.%]="saga.progressPercent"
+                ></div>
+              </div>
+              <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                {{ saga.readPages.toLocaleString() }}
+                {{ i18n.t().stats.composition.authorPagesUnit }}
+              </span>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

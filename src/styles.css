@@ -180,9 +180,10 @@ html.dark[data-accent='rose'] {
 @layer base {
   html,
   body {
-    height: 100%;
+    min-height: 100%;
     margin: 0;
     padding: 0;
+    overflow-x: clip;
     font-family: var(--font-sans);
     background-color: var(--surface-canvas);
     color: var(--text-primary);
@@ -809,7 +810,8 @@ html.dark[data-accent='rose'] {
 [data-reduced-motion='reduce'] .editorial-hover-card,
 [data-reduced-motion='reduce'] .btn-tactile,
 [data-reduced-motion='reduce'] .book-tint-row,
-[data-reduced-motion='reduce'] .series-fields {
+[data-reduced-motion='reduce'] .series-fields,
+[data-reduced-motion='reduce'] .analytics-widget-frame {
   transition: none !important;
 }
 

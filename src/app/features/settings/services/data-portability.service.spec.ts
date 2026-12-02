@@ -887,5 +887,26 @@ describe('DataPortabilityService', () => {
         )
       ).rejects.toMatchObject({ code: 'INVALID_PASSWORD_OR_CORRUPTED' });
     });
+
+    it('normalizes external JSON and CSV tags/genres aliases into deduplicated Book.genre', async () => {
+      const jsonPayload = JSON.stringify([
+        {
+          title: 'Dune',
+          author: 'Frank Herbert',
+          totalPages: 412,
+          tags: ['#Sci-Fi', 'sci-fi', 'Classic'],
+        },
+      ]);
+
+      const jsonPreview = service.analyzeImportFile('external.json', jsonPayload);
+      expect(jsonPreview.validBooks).toHaveLength(1);
+      expect(jsonPreview.validBooks[0].genre).toEqual(['Sci-Fi', 'Classic']);
+
+      const csvPayload =
+        'title,author,totalPages,tags\n"Neuromancer","William Gibson",271,"#Cyberpunk; cyberpunk, Sci-Fi"';
+      const csvPreview = service.analyzeImportFile('external.csv', csvPayload);
+      expect(csvPreview.validBooks).toHaveLength(1);
+      expect(csvPreview.validBooks[0].genre).toEqual(['Cyberpunk', 'Sci-Fi']);
+    });
   });
 });

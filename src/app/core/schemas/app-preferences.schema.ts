@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getAnalyticsLayoutPreset } from '../models/analytics-layout.model';
 import {
   AppPreferences,
   CONFIGURABLE_METADATA_PROVIDERS,
@@ -9,6 +10,7 @@ import {
   MetadataSearchQuota,
   QuickPageStep,
 } from '../models/app-preferences.model';
+import { parseAnalyticsLayoutPreferences } from './analytics-layout.schema';
 
 const ConfigurableMetadataProviderSchema = z.enum([
   'googlebooks',
@@ -97,6 +99,10 @@ export const AppPreferencesSchema = z.object({
   metadataSearchQuota: MetadataSearchQuotaSchema.catch(DEFAULT_APP_PREFERENCES.metadataSearchQuota),
   includePreferencesInBackup: z.boolean().catch(DEFAULT_APP_PREFERENCES.includePreferencesInBackup),
   lastBackupExportedAt: z.string().nullable().catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
+  analyticsLayout: z
+    .unknown()
+    .optional()
+    .transform((val) => parseAnalyticsLayoutPreferences(val)),
 });
 
 export function parseAppPreferences(raw: unknown): AppPreferences {
@@ -104,6 +110,7 @@ export function parseAppPreferences(raw: unknown): AppPreferences {
     return {
       ...DEFAULT_APP_PREFERENCES,
       metadataProviders: DEFAULT_APP_PREFERENCES.metadataProviders.map((p) => ({ ...p })),
+      analyticsLayout: getAnalyticsLayoutPreset('editorial'),
     };
   }
 
@@ -115,5 +122,6 @@ export function parseAppPreferences(raw: unknown): AppPreferences {
   return {
     ...DEFAULT_APP_PREFERENCES,
     metadataProviders: DEFAULT_APP_PREFERENCES.metadataProviders.map((p) => ({ ...p })),
+    analyticsLayout: getAnalyticsLayoutPreset('editorial'),
   };
 }

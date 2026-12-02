@@ -171,9 +171,9 @@ describe('AppPreferencesService', () => {
     service.setAnalyticsWidgetSpan('kpi-grid', 'compact');
     expect(service.analyticsLayout().widgets.find((w) => w.id === 'kpi-grid')?.span).toBe('full');
 
-    service.setAnalyticsWidgetSpan('goal-projection', 'full');
+    service.setAnalyticsWidgetSpan('goal-projection', 'compact');
     expect(service.analyticsLayout().widgets.find((w) => w.id === 'goal-projection')?.span).toBe(
-      'full'
+      'compact'
     );
 
     service.applyAnalyticsPreset('minimalist');

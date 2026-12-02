@@ -73,7 +73,7 @@ export const ANALYTICS_WIDGET_REGISTRY: Readonly<
   'goal-projection': {
     id: 'goal-projection',
     defaultVisible: true,
-    defaultSpan: 'compact',
+    defaultSpan: 'full',
     allowSpanToggle: true,
   },
   'genre-distribution': {
@@ -91,7 +91,7 @@ export const ANALYTICS_WIDGET_REGISTRY: Readonly<
   'library-composition': {
     id: 'library-composition',
     defaultVisible: true,
-    defaultSpan: 'compact',
+    defaultSpan: 'full',
     allowSpanToggle: true,
   },
   'rating-profile': {

@@ -73,6 +73,9 @@ export function parseAnalyticsLayoutPreferences(raw: unknown): AnalyticsLayoutPr
 
   const parsed = AnalyticsLayoutPreferencesSchema.safeParse(raw);
   if (parsed.success) {
+    if (parsed.data.preset !== 'custom') {
+      return getAnalyticsLayoutPreset(parsed.data.preset);
+    }
     return parsed.data;
   }
 

@@ -1,13 +1,13 @@
 <section
   data-testid="reading-habits-section"
   [attr.aria-label]="i18n.t().stats.habits.sectionTitle"
-  class="space-y-4"
+  class="flex h-full flex-col gap-4"
 >
   <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
     {{ i18n.t().stats.habits.sectionTitle }}
   </h2>
 
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
     <!-- Block 1: Weekday Reading Pace (Mon-Sun) -->
     <article
       data-testid="weekday-pace-panel"

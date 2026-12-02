@@ -66,17 +66,48 @@ describe('analytics-layout.schema', () => {
     expect(velocitySlot?.span).toBe('compact');
   });
 
-  it('falls back to editorial preset name when preset is invalid while preserving valid slots', () => {
+  it('falls back to the canonical editorial preset when preset is invalid', () => {
     const parsed = parseAnalyticsLayoutPreferences({
       preset: 'nonexistent-preset',
       widgets: [{ id: 'top-authors', visible: false, span: 'full' }],
     });
 
-    expect(parsed.preset).toBe('editorial');
-    expect(parsed.widgets[0]).toEqual({
-      id: 'top-authors',
+    expect(parsed).toEqual(getAnalyticsLayoutPreset('editorial'));
+  });
+
+  it('auto-reconciles built-in presets to latest default spans while preserving custom layouts', () => {
+    const staleEditorial = parseAnalyticsLayoutPreferences({
+      preset: 'editorial',
+      widgets: [
+        { id: 'goal-projection', visible: true, span: 'compact' },
+        { id: 'library-composition', visible: true, span: 'compact' },
+      ],
+    });
+
+    expect(staleEditorial.preset).toBe('editorial');
+    expect(staleEditorial.widgets.find((w) => w.id === 'goal-projection')?.span).toBe('full');
+    expect(staleEditorial.widgets.find((w) => w.id === 'library-composition')?.span).toBe('full');
+
+    const staleMinimalist = parseAnalyticsLayoutPreferences({
+      preset: 'minimalist',
+      widgets: [{ id: 'goal-projection', visible: true, span: 'compact' }],
+    });
+    expect(staleMinimalist).toEqual(getAnalyticsLayoutPreset('minimalist'));
+    expect(staleMinimalist.widgets.find((w) => w.id === 'goal-projection')?.span).toBe('full');
+
+    const custom = parseAnalyticsLayoutPreferences({
+      preset: 'custom',
+      widgets: [
+        { id: 'goal-projection', visible: true, span: 'compact' },
+        { id: 'library-composition', visible: false, span: 'compact' },
+      ],
+    });
+    expect(custom.preset).toBe('custom');
+    expect(custom.widgets.find((w) => w.id === 'goal-projection')?.span).toBe('compact');
+    expect(custom.widgets.find((w) => w.id === 'library-composition')).toEqual({
+      id: 'library-composition',
       visible: false,
-      span: 'full',
+      span: 'compact',
     });
   });
 

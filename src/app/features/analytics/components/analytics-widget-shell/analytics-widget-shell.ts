@@ -27,7 +27,7 @@ import {
   templateUrl: './analytics-widget-shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block min-w-0',
+    class: 'block h-full min-w-0',
     '[class.xl:col-span-2]': "span() === 'full'",
     '[class.xl:col-span-1]': "span() === 'compact'",
     '[attr.data-widget-id]': 'widgetId()',

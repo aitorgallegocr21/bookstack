@@ -59,7 +59,7 @@ Eliminate the dead vertical whitespace on desktop (`xl:grid-cols-2`) below "Proy
 
 ## Acceptance Criteria
 
-- [ ] On desktop (`xl: >= 1280px`), `goal-projection` and `library-composition` render full-width (`xl:col-span-2`), and `genre-distribution` pairs directly beside `top-authors` with no empty vertical gap above `top-authors`.
-- [ ] All paired compact widgets in `xl:grid-cols-2` stretch evenly (`h-full`) to match their row partner's bottom edge.
-- [ ] Users with a saved `'custom'` layout keep their custom arrangement intact, while users on `'editorial'`, `'minimalist'`, or `'deep-data'` receive the updated preset automatically.
-- [ ] `npm run test:file -- src/app/core/schemas/analytics-layout.schema.spec.ts` and `app-preferences.service.spec.ts` pass.
+- [x] On desktop (`xl: >= 1280px`), `goal-projection` and `library-composition` render full-width (`xl:col-span-2`), and `genre-distribution` pairs directly beside `top-authors` with no empty vertical gap above `top-authors`.
+- [x] All paired compact widgets in `xl:grid-cols-2` stretch evenly (`h-full`) to match their row partner's bottom edge.
+- [x] Users with a saved `'custom'` layout keep their custom arrangement intact, while users on `'editorial'`, `'minimalist'`, or `'deep-data'` receive the updated preset automatically.
+- [x] `npm run test:file -- src/app/core/schemas/analytics-layout.schema.spec.ts` and `app-preferences.service.spec.ts` pass.

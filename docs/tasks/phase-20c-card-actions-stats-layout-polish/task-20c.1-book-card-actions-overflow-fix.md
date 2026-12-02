@@ -37,7 +37,7 @@ Eliminate the bottom-margin and horizontal overflow of the quick-log (`+` / `+ R
 
 ## Acceptance Criteria
 
-- [ ] In `/books` Grid view, the `+` / `+ Registrar` button stays 100% inside `<article>` bounds (top, bottom, left, right) across `320px`, `375px`, `768px`, `1024px`, `1280px`, `1440px`, and `1920px`.
-- [ ] In `/books` Detailed view, the `+ Registrar` button stays 100% inside `<article>` bounds both when compressed and at full-screen widths across mobile, tablet, and desktop.
-- [ ] Equal row heights and hover lift/shadow visual effects remain intact without clipping.
-- [ ] `npm run test:file -- src/app/features/books/components/book-grid-card/book-grid-card.spec.ts` and `book-detailed-card.spec.ts` pass.
+- [x] In `/books` Grid view, the `+` / `+ Registrar` button stays 100% inside `<article>` bounds (top, bottom, left, right) across `320px`, `375px`, `768px`, `1024px`, `1280px`, `1440px`, and `1920px`.
+- [x] In `/books` Detailed view, the `+ Registrar` button stays 100% inside `<article>` bounds both when compressed and at full-screen widths across mobile, tablet, and desktop.
+- [x] Equal row heights and hover lift/shadow visual effects remain intact without clipping.
+- [x] `npm run test:file -- src/app/features/books/components/book-grid-card/book-grid-card.spec.ts` and `book-detailed-card.spec.ts` pass.

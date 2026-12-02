@@ -165,4 +165,15 @@ describe('BookDetailedCardComponent', () => {
     fixture.detectChanges();
     expect(article.getAttribute('data-book-tint-active')).toBeNull();
   });
+
+  it('should not apply h-full on the host with catalog-card-contain so article keeps h-full without bottom overflow', () => {
+    const cardHost = fixture.debugElement.query(By.directive(BookDetailedCardComponent))
+      .nativeElement as HTMLElement;
+    const article = fixture.debugElement.query(By.css('article')).nativeElement as HTMLElement;
+
+    expect(cardHost.classList.contains('block')).toBe(true);
+    expect(cardHost.classList.contains('catalog-card-contain')).toBe(true);
+    expect(cardHost.classList.contains('h-full')).toBe(false);
+    expect(article.classList.contains('h-full')).toBe(true);
+  });
 });

@@ -564,4 +564,85 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
       );
     }
   });
+
+  test('should render balanced desktop Bento layout and non-truncating Format Distribution labels at 1280px and 1440px', async ({
+    page,
+  }) => {
+    const { books, logs } = createSeedData();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedAnalyticsStore(page, books, logs);
+
+    const assertFormatLegendLabelsNotTruncated = async (contextLabel: string) => {
+      const legendItems = page.locator('[data-testid^="format-legend-item-"]');
+      const count = await legendItems.count();
+      expect(count, `Expected format legend items (${contextLabel})`).toBeGreaterThanOrEqual(3);
+
+      const truncatedLabels = await page.evaluate(() => {
+        const items = Array.from(document.querySelectorAll('[data-testid^="format-legend-item-"]'));
+        return items
+          .map((item) => {
+            const labelSpan = item.querySelector('span.font-medium');
+            if (!labelSpan) return null;
+            return {
+              text: labelSpan.textContent?.trim() ?? '',
+              scrollWidth: labelSpan.scrollWidth,
+              clientWidth: labelSpan.clientWidth,
+            };
+          })
+          .filter(
+            (entry): entry is { text: string; scrollWidth: number; clientWidth: number } =>
+              entry !== null && entry.scrollWidth > entry.clientWidth + 1
+          );
+      });
+      expect(truncatedLabels, `Format legend labels truncated (${contextLabel})`).toEqual([]);
+    };
+
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp);
+
+      await expect(
+        page.locator('app-analytics-widget-shell[data-widget-id="goal-projection"]')
+      ).toHaveAttribute('data-widget-span', 'full');
+      await expect(
+        page.locator('app-analytics-widget-shell[data-widget-id="library-composition"]')
+      ).toHaveAttribute('data-widget-span', 'full');
+
+      const rowGeometry = await page.evaluate(() => {
+        const genreEl = document.querySelector(
+          'app-analytics-widget-shell[data-widget-id="genre-distribution"]'
+        );
+        const authorsEl = document.querySelector(
+          'app-analytics-widget-shell[data-widget-id="top-authors"]'
+        );
+        if (!genreEl || !authorsEl) return null;
+        const genreRect = genreEl.getBoundingClientRect();
+        const authorsRect = authorsEl.getBoundingClientRect();
+        return {
+          topDiff: Math.abs(genreRect.top - authorsRect.top),
+          heightDiff: Math.abs(genreRect.height - authorsRect.height),
+        };
+      });
+
+      expect(rowGeometry, `Missing paired widgets at ${vp.width}px`).not.toBeNull();
+      expect(rowGeometry!.topDiff, `Paired row top mismatch at ${vp.width}px`).toBeLessThan(2);
+      expect(
+        rowGeometry!.heightDiff,
+        `Paired row height mismatch at ${vp.width}px`
+      ).toBeLessThanOrEqual(2);
+
+      await assertFormatLegendLabelsNotTruncated(`full span @ ${vp.width}px`);
+    }
+
+    // Also verify Format Distribution legend labels when toggled to compact span at 1280px
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByTestId('analytics-customize-btn').click();
+    await page.getByTestId('widget-toggle-span-library-composition').click();
+    await expect(
+      page.locator('app-analytics-widget-shell[data-widget-id="library-composition"]')
+    ).toHaveAttribute('data-widget-span', 'compact');
+    await assertFormatLegendLabelsNotTruncated('compact span @ 1280px');
+  });
 });

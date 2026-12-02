@@ -200,12 +200,12 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
     }
   });
 
-  test('should keep book card quick-action buttons inside card bounds in grid and detailed modes', async ({
+  test('should keep book card quick-action buttons inside all 4 card bounds in grid and detailed modes across mobile and desktop', async ({
     page,
   }) => {
     await seedPopulatedLibrary(page);
 
-    for (const width of [320, 375, 390]) {
+    for (const width of [320, 375, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto('/books');
       await page.getByRole('button', { name: 'Vista detallada' }).click();
@@ -218,10 +218,20 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
           const buttons = Array.from(
             card.querySelectorAll('[data-testid="detailed-card-quick-actions"] button')
           );
-          return buttons.some((btn) => btn.getBoundingClientRect().right > cardRect.right + 1);
+          return buttons.some((btn) => {
+            const btnRect = btn.getBoundingClientRect();
+            return (
+              btnRect.left < cardRect.left - 1 ||
+              btnRect.right > cardRect.right + 1 ||
+              btnRect.top < cardRect.top - 1 ||
+              btnRect.bottom > cardRect.bottom + 1
+            );
+          });
         });
       });
-      expect(detailedOverflow).toBe(false);
+      expect(detailedOverflow, `Detailed card quick-action bounds overflow at ${width}px`).toBe(
+        false
+      );
 
       await page.getByRole('button', { name: 'Vista de cuadrícula' }).click();
       await page.waitForSelector('[data-testid="grid-card-quick-actions"]');
@@ -233,10 +243,18 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
           const buttons = Array.from(
             card.querySelectorAll('[data-testid="grid-card-quick-actions"] button')
           );
-          return buttons.some((btn) => btn.getBoundingClientRect().right > cardRect.right + 1);
+          return buttons.some((btn) => {
+            const btnRect = btn.getBoundingClientRect();
+            return (
+              btnRect.left < cardRect.left - 1 ||
+              btnRect.right > cardRect.right + 1 ||
+              btnRect.top < cardRect.top - 1 ||
+              btnRect.bottom > cardRect.bottom + 1
+            );
+          });
         });
       });
-      expect(gridOverflow).toBe(false);
+      expect(gridOverflow, `Grid card quick-action bounds overflow at ${width}px`).toBe(false);
     }
   });
 });

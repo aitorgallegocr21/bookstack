@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Planned_ (Fix `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; convert Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalance default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; plus 4-sided multi-viewport Playwright E2E regressions).
+_No active phase right now. Select the next milestone from Upcoming Phases below._
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Completed 2026-12_ (Fixed `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; converted Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalanced default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; and added 4-sided multi-viewport Playwright E2E regressions).
 
 - [x] **[Phase 20B: Analytics Fixes, Hybrid Page Distribution, Top Books Rankings & Mobile Overflow Hardening (`v2.6.1`)](tasks/phase-20b-stats-fixes-rankings-mobile-polish/index.md)** — _Completed 2026-12_ (P0 mobile overflow fix across all 6 routes + dock and `/books` card Log button overflow; proportional hybrid page distribution & inferred daily sessions with subtle "Estimated" heatmap badge; heatmap `--accent-primary` color fix, backlog ETA rounding fix, and `@defer` Reading Card Preview Modal with 4 curated PNG styles; expandable Top 10 Longest & Highest-Rated Books Bento widgets with Completed/All toggle; direct Book Detail modal access from all `/stats` modals/widgets + `/books?bookId=` deep-linking; and full Vitest/Playwright regression suite).
 

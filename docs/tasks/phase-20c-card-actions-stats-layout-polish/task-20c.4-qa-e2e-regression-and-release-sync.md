@@ -45,7 +45,7 @@ Lock in automated Playwright E2E regression tests covering all 3 fixes (4-sided 
 
 ## Acceptance Criteria
 
-- [ ] `npm run verify:quiet` passes 5/5 gates.
-- [ ] `npm run test:e2e` passes 100% including the new 4-sided card bounds and desktop `/stats` regressions.
-- [ ] Version bumped to `2.6.2` in `package.json` and `package-lock.json`.
-- [ ] Tier 2 docs synced, merged into `develop`, pushed to `origin/develop`, and feature branch deleted.
+- [x] `npm run verify:quiet` passes 5/5 gates.
+- [x] `npm run test:e2e` passes 100% including the new 4-sided card bounds and desktop `/stats` regressions.
+- [x] Version bumped to `2.6.2` in `package.json` and `package-lock.json`.
+- [x] Tier 2 docs synced, merged into `develop`, pushed to `origin/develop`, and feature branch deleted.

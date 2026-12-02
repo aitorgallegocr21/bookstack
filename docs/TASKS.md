@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None — ready to plan the next milestone (`Phase 21` or `Phase 22` in [`docs/ROADMAP.md`](ROADMAP.md))._
+- [ ] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Planned_ (Fix `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; convert Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalance default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; plus 4-sided multi-viewport Playwright E2E regressions).
 
 ---
 

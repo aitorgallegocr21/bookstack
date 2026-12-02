@@ -157,4 +157,39 @@ describe('LibraryCompositionSectionComponent', () => {
     (el.querySelector('[data-testid="status-row-completed"]') as HTMLButtonElement).click();
     expect(emitted).toEqual([{ kind: 'status', status: 'completed' }]);
   });
+
+  it('uses container-query responsive layout and non-truncating format legend labels', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b1',
+        title: 'Audio 1',
+        format: 'Audiolibro',
+        status: 'completed',
+        totalPages: 63568,
+        currentPage: 63568,
+        endDate: '2026-04-01',
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const section = el.querySelector('[data-testid="library-composition-section"]');
+    const grid = section?.querySelector(':scope > div');
+    const formatsPanel = el.querySelector('[data-testid="composition-formats-panel"]');
+    const donutRow = formatsPanel
+      ?.querySelector('[data-testid="format-donut-svg"]')
+      ?.closest('.my-5');
+    const audioLegendBtn = el.querySelector('[data-testid="format-legend-item-audiobook"]');
+    const audioLabelSpan = audioLegendBtn?.querySelector('span.whitespace-nowrap');
+
+    expect(section?.classList.contains('@container')).toBe(true);
+    expect(grid?.classList.contains('@[700px]:grid-cols-2')).toBe(true);
+    expect(formatsPanel?.classList.contains('@container')).toBe(true);
+    expect(donutRow?.classList.contains('@[460px]:flex-row')).toBe(true);
+    expect(donutRow?.classList.contains('@[460px]:items-center')).toBe(true);
+    expect(audioLegendBtn?.classList.contains('flex-wrap')).toBe(true);
+    expect(audioLabelSpan).not.toBeNull();
+    expect(audioLabelSpan?.classList.contains('truncate')).toBe(false);
+    expect(textOf(audioLabelSpan ?? null)).toBe('Audiolibro');
+  });
 });

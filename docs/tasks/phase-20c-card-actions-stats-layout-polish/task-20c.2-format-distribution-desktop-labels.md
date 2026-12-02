@@ -33,6 +33,6 @@ Ensure format labels (`Físico`, `Ebook`, `Audiolibro`, etc.) inside the Format 
 
 ## Acceptance Criteria
 
-- [ ] All format names (`Físico`, `Ebook`, `Audiolibro`, etc.) render completely without ellipsis or horizontal clipping at `1280px`, `1440px`, and `1920px` in both `full` and `compact` widget spans.
-- [ ] Mobile (`320px–390px`) and tablet (`768px–1024px`) layouts remain clean with zero horizontal overflow and `>= 44px` touch targets.
-- [ ] `npm run test:file -- src/app/features/analytics/components/library-composition-section/library-composition-section.spec.ts` passes.
+- [x] All format names (`Físico`, `Ebook`, `Audiolibro`, etc.) render completely without ellipsis or horizontal clipping at `1280px`, `1440px`, and `1920px` in both `full` and `compact` widget spans.
+- [x] Mobile (`320px–390px`) and tablet (`768px–1024px`) layouts remain clean with zero horizontal overflow and `>= 44px` touch targets.
+- [x] `npm run test:file -- src/app/features/analytics/components/library-composition-section/library-composition-section.spec.ts` passes.

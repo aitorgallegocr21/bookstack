@@ -1,17 +1,17 @@
 <section
   data-testid="library-composition-section"
   [attr.aria-label]="i18n.t().stats.composition.sectionTitle"
-  class="space-y-4"
+  class="@container space-y-4"
 >
   <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
     {{ i18n.t().stats.composition.sectionTitle }}
   </h2>
 
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <div class="grid grid-cols-1 gap-4 @[700px]:grid-cols-2">
     <!-- Panel 1: Format Distribution (SVG Donut + Legend) -->
     <article
       data-testid="composition-formats-panel"
-      class="flex flex-col justify-between rounded-2xl border border-subtle bg-surface p-5 shadow-sm"
+      class="@container flex flex-col justify-between rounded-2xl border border-subtle bg-surface p-5 shadow-sm"
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -57,7 +57,7 @@
         </div>
       </div>
 
-      <div class="my-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+      <div class="my-5 flex flex-col items-center gap-5 @[460px]:flex-row @[460px]:items-center">
         <div class="relative flex h-36 w-36 shrink-0 items-center justify-center">
           <svg
             data-testid="format-donut-svg"
@@ -116,15 +116,15 @@
                 type="button"
                 [attr.data-testid]="'format-legend-item-' + item.formatKey"
                 (click)="selectFormat(item.formatKey)"
-                class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                class="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-2.5 py-2 text-sm transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
-                <div class="flex min-w-0 items-center gap-2">
+                <div class="flex items-center gap-2">
                   <span
                     class="h-2.5 w-2.5 shrink-0 rounded-full"
                     [class]="item.dotClass"
                     aria-hidden="true"
                   ></span>
-                  <span class="truncate font-medium text-ink-secondary">
+                  <span class="font-medium whitespace-nowrap text-ink-secondary">
                     {{ item.label }}
                   </span>
                 </div>

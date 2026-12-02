@@ -98,8 +98,10 @@ src/
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
-        │   ├── utils/reading-card-export.utils.ts # 100% local Canvas Editorial Reading Card PNG exporter
-        │   ├── components/{analytics-header,analytics-widget-shell,analytics-kpi-grid,goal-projection-card,activity-heatmap-widget,reading-velocity-chart,genre-distribution-widget,top-authors-widget,library-composition-section,rating-profile-widget,reading-habits-section,length-longevity-widget,publication-eras-widget,saga-analytics-widget,backlog-publishers-widget,personal-records-widget,analytics-drilldown-modal}/
+        │   ├── utils/
+        │   │   ├── hybrid-distribution.utils.ts  # Proportional hybrid page distribution & inferred daily sessions engine
+        │   │   └── reading-card-export.utils.ts  # 100% local Canvas Editorial Reading Card PNG exporter (4 curated styles)
+        │   ├── components/{analytics-header,analytics-widget-shell,analytics-kpi-grid,goal-projection-card,activity-heatmap-widget,reading-velocity-chart,genre-distribution-widget,top-authors-widget,top-books-ranking-widget,library-composition-section,rating-profile-widget,reading-habits-section,length-longevity-widget,publication-eras-widget,saga-analytics-widget,backlog-publishers-widget,personal-records-widget,analytics-drilldown-modal,reading-card-preview-modal}/
         │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode & integration spec
         ├── series/                            # Sagas, Series & Collections domain (/series)
         │   ├── models/series.model.ts         # SeriesMetadata, SagaAggregation, SagaVolumeSlot, SagaBentoScale

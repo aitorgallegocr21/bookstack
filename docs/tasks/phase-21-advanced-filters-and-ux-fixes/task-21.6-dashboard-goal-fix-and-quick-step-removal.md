@@ -1,7 +1,7 @@
 # Task 21.6: Dashboard Annual Page Goal Input Fix & `+10` Button Removal (`/`, `/settings`)
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Fix the root cause of the Dashboard annual page goal resetting to a much lower number (`10` / truncated value) when editing target pages, remove the `+10 páginas` quick-increment button from the Currently Reading Hero on `/`, and retire the now-unused `quickPageStep` selector from `/settings?tab=catalog` while keeping backup schema backwards-compatibility.
 
 ---

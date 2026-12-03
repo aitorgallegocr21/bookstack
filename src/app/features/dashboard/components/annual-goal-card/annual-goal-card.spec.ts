@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AnnualProgress, ReadingGoals } from '../../../books/models/book.model';
-import { AnnualGoalCardComponent } from './annual-goal-card';
+import { AnnualGoalCardComponent, parseGoalInteger } from './annual-goal-card';
 
 describe('AnnualGoalCardComponent', () => {
   let fixture: ComponentFixture<AnnualGoalCardComponent>;
@@ -114,5 +114,66 @@ describe('AnnualGoalCardComponent', () => {
     fixture.detectChanges();
 
     expect(root.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('should not reset pages input to 10 when cleared and should parse thousands separators cleanly', () => {
+    fixture.componentRef.setInput('goals', sampleGoals);
+    fixture.componentRef.setInput('annualProgress', sampleProgress);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const editButton = root.querySelector('button[type="button"]') as HTMLButtonElement;
+    editButton.click();
+    fixture.detectChanges();
+
+    const updateSpy = vi.fn();
+    component.goalsUpdated.subscribe(updateSpy);
+
+    const pagesInput = root.querySelector('#goal-pages-input') as HTMLInputElement;
+    const saveButton = root.querySelectorAll('[role="dialog"] button')[2] as HTMLButtonElement;
+
+    // Regression: clearing the input mid-typing must keep it empty and disable Save instead of resetting to 10
+    pagesInput.value = '';
+    pagesInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(pagesInput.value).toBe('');
+    expect(pagesInput.getAttribute('aria-invalid')).toBe('true');
+    expect(saveButton.disabled).toBe(true);
+
+    // Regression: entering locale-formatted thousands separators (5.000, 10,000, 12000) saves the full value
+    for (const [raw, expected] of [
+      ['5.000', 5000],
+      ['10,000', 10000],
+      ['12000', 12000],
+    ] as const) {
+      if (!root.querySelector('[role="dialog"]')) {
+        (root.querySelector('button[type="button"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+      }
+      const input = root.querySelector('#goal-pages-input') as HTMLInputElement;
+      const save = root.querySelectorAll('[role="dialog"] button')[2] as HTMLButtonElement;
+      input.value = raw;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(input.getAttribute('aria-invalid')).toBe('false');
+      expect(save.disabled).toBe(false);
+      save.click();
+      fixture.detectChanges();
+      expect(updateSpy).toHaveBeenLastCalledWith({
+        year: 2026,
+        targetBooks: 20,
+        targetPages: expected,
+      });
+    }
+  });
+
+  it('should parse valid goal strings with parseGoalInteger and reject invalid values', () => {
+    expect(parseGoalInteger('5.000')).toBe(5000);
+    expect(parseGoalInteger('10,000')).toBe(10000);
+    expect(parseGoalInteger(' 12 500 ')).toBe(12500);
+    expect(parseGoalInteger('')).toBeNull();
+    expect(parseGoalInteger('abc')).toBeNull();
+    expect(parseGoalInteger('-50')).toBeNull();
   });
 });

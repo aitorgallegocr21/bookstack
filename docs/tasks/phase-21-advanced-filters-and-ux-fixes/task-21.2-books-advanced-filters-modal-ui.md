@@ -1,7 +1,7 @@
 # Task 21.2: Books Advanced Filters Modal, Smart Genres & Active Chips Bar (`/books`)
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Replace the cramped inline secondary filter drawer in `/books` with a dedicated, accessible `<app-catalog-advanced-filters-modal>` featuring smart expandable genres (top 8 + quick search + `"Show all"`), paired with a 1-click dismissible Active Filter Chips Bar directly below `CatalogToolbarComponent`.
 
 ---

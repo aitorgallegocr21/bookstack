@@ -187,35 +187,38 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(page.locator('app-book-detailed-card')).toHaveCount(5);
   });
 
-  test('should toggle advanced filter drawer, apply format & rating, and reset', async ({
+  test('should open advanced filter modal, apply format, dismiss active chip, and reset', async ({
     page,
   }) => {
-    // Open secondary filter panel
+    // Open advanced filters modal
     const filterToggleBtn = page.getByRole('button', {
-      name: 'Alternar panel de filtros secundarios',
+      name: 'Abrir filtros avanzados',
     });
     await filterToggleBtn.click();
 
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados' });
+    await expect(modal).toBeVisible();
+
     // Select format "Audiolibro"
-    const audioChip = page
-      .locator('app-catalog-toolbar')
-      .getByRole('button', { name: 'Audiolibro', exact: true });
+    const audioChip = modal.getByRole('button', { name: 'Audiolibro', exact: true });
     await expect(audioChip).toBeVisible();
     await audioChip.click();
+
+    // Close modal via live results button
+    const showResultsBtn = modal.getByRole('button', { name: 'Ver 1 libro' });
+    await showResultsBtn.click();
+    await expect(modal).toBeHidden();
 
     await expect(page.getByRole('heading', { name: 'Dune' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'El Quijote' })).toBeHidden();
     await expect(page.locator('app-book-detailed-card')).toHaveCount(1);
-    await expect(page.getByText('Mostrando 1 de 5 libros')).toBeVisible();
 
-    // Reset secondary filters via drawer reset button
-    const resetDrawerBtn = page.getByRole('button', {
-      name: 'Limpiar filtros',
-    });
-    await resetDrawerBtn.click();
+    // Dismiss active filter chip directly from the Active Filter Chips Bar
+    const activeChip = page.getByRole('button', { name: 'Quitar filtro Formato: Audiolibro' });
+    await expect(activeChip).toBeVisible();
+    await activeChip.click();
 
     await expect(page.locator('app-book-detailed-card')).toHaveCount(5);
-    await expect(page.getByText('Mostrando 5 de 5 libros')).toBeVisible();
   });
 
   test('should sort books deterministically by title and rating', async ({ page }) => {

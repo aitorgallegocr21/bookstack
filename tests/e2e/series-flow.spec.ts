@@ -370,4 +370,74 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(modal.getByText('Fantasía épica clásica')).toBeVisible();
     await expect(modal.getByText('de 14')).toBeVisible();
   });
+
+  test('Scenario 5: filters sagas via Advanced Filters modal and dismisses active chips', async ({
+    page,
+  }) => {
+    await seedSeriesLibrary(
+      page,
+      [
+        {
+          id: 's5-b1',
+          title: 'El Imperio Final',
+          author: 'Brandon Sanderson',
+          totalPages: 600,
+          currentPage: 600,
+          status: 'completed',
+          format: 'physical',
+          genre: ['Fantasía'],
+          rating: 9,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          series: { id: 's5-mistborn', name: 'Nacidos de la Bruma', volumeNumber: 1 },
+        },
+        {
+          id: 's5-b2',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          totalPages: 500,
+          currentPage: 0,
+          status: 'pending',
+          format: 'ebook',
+          genre: ['Ciencia Ficción'],
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          series: { id: 's5-dune', name: 'Crónicas de Dune', volumeNumber: 1 },
+        },
+      ],
+      [],
+      [
+        {
+          id: 's5-mistborn',
+          normalizedKey: 'nacidos de la bruma',
+          name: 'Nacidos de la Bruma',
+          expectedVolumes: 7,
+          publicationStatus: 'completed',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]
+    );
+
+    await page.goto('/series');
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados de sagas' });
+    await expect(modal).toBeVisible();
+
+    await modal.getByRole('button', { name: /Épica \(7\+/ }).click();
+    await modal.getByRole('button', { name: 'Ver 1 saga' }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeHidden();
+
+    const chipsBar = page.getByRole('region', { name: 'Filtros activos de sagas' });
+    await expect(chipsBar).toBeVisible();
+    await chipsBar.getByRole('button', { name: /Extensión: Épica/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+  });
 });

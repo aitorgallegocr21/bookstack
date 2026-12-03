@@ -112,9 +112,32 @@
       }
     </div>
 
-    <!-- Dedicated Non-Shifting Reset Slot -->
-    @if (hasActiveFilters()) {
-      <div class="flex shrink-0 items-center pl-1">
+    <!-- Dedicated Non-Shifting Advanced Filters + Reset Slot -->
+    <div class="flex shrink-0 items-center gap-1.5 pl-1">
+      <button
+        type="button"
+        (click)="onOpenAdvancedFilters()"
+        [attr.aria-label]="i18n.t().series.advancedFilters.triggerButtonAria"
+        [attr.aria-expanded]="false"
+        [class]="
+          activeAdvancedFilterCount() > 0
+            ? 'border-accent bg-accent-soft text-accent-soft-text hover:bg-accent-soft/80'
+            : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+        "
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[680px]:min-h-[38px] @[680px]:text-sm"
+      >
+        <svg [lucideIcon]="SlidersHorizontal" size="15" stroke-width="2.2"></svg>
+        <span>{{ i18n.t().series.advancedFilters.triggerButton }}</span>
+        @if (activeAdvancedFilterCount() > 0) {
+          <span
+            class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white tabular-nums"
+          >
+            {{ activeAdvancedFilterCount() }}
+          </span>
+        }
+      </button>
+
+      @if (hasActiveFilters()) {
         <button
           type="button"
           (click)="onResetFilters()"
@@ -123,9 +146,42 @@
           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:border-rose-300 hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none @[680px]:min-h-[38px] @[680px]:px-3 @[680px]:text-sm dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:border-rose-800 dark:hover:bg-rose-900/50"
         >
           <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2.2"></svg>
-          <span class="hidden @[840px]:inline">{{ i18n.t().series.empty.resetFilters }}</span>
+          <span class="hidden @[960px]:inline">{{ i18n.t().series.empty.resetFilters }}</span>
         </button>
-      </div>
-    }
+      }
+    </div>
   </div>
+
+  <!-- Dismissible Active Filter Chips Bar -->
+  @if (activeFilterChips().length > 0) {
+    <div
+      role="region"
+      [attr.aria-label]="i18n.t().series.advancedFilters.activeChipsAria"
+      class="flex flex-wrap items-center gap-1.5 border-t border-subtle pt-2.5"
+    >
+      @for (chip of activeFilterChips(); track chip.id) {
+        <button
+          type="button"
+          (click)="removeChip(chip)"
+          [attr.aria-label]="
+            i18n.t().series.advancedFilters.removeChipAria.replace('{{label}}', chip.label)
+          "
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-soft-text transition-colors hover:border-accent hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px]"
+        >
+          <span>{{ chip.label }}</span>
+          <svg [lucideIcon]="X" size="13" stroke-width="2.4" aria-hidden="true"></svg>
+        </button>
+      }
+
+      @if (activeFilterChips().length > 1) {
+        <button
+          type="button"
+          (click)="clearAdvancedFilters()"
+          class="inline-flex min-h-[44px] items-center px-2.5 py-1 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px]"
+        >
+          {{ i18n.t().series.advancedFilters.clearAll }}
+        </button>
+      }
+    </div>
+  }
 </section>

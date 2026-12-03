@@ -15,6 +15,7 @@ import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { SagaBentoCardComponent } from '../../components/saga-bento-card/saga-bento-card';
 import { SagaDetailModalComponent } from '../../components/saga-detail-modal/saga-detail-modal';
+import { SeriesAdvancedFiltersModalComponent } from '../../components/series-advanced-filters-modal/series-advanced-filters-modal';
 import { SeriesToolbarComponent } from '../../components/series-toolbar/series-toolbar';
 import { SagaAggregation } from '../../models/series.model';
 import { SeriesService } from '../../services/series.service';
@@ -26,6 +27,7 @@ import { SeriesService } from '../../services/series.service';
     RouterLink,
     LucideDynamicIcon,
     SeriesToolbarComponent,
+    SeriesAdvancedFiltersModalComponent,
     SagaBentoCardComponent,
     SagaDetailModalComponent,
     BookDetailModalComponent,
@@ -67,6 +69,15 @@ export class SeriesPage {
 
   protected readonly showReadingLogEditor = signal<boolean>(false);
   protected readonly readingLogBookId = signal<string | undefined>(undefined);
+  protected readonly showAdvancedFilters = signal<boolean>(false);
+
+  protected openAdvancedFiltersModal(): void {
+    this.showAdvancedFilters.set(true);
+  }
+
+  protected closeAdvancedFiltersModal(): void {
+    this.showAdvancedFilters.set(false);
+  }
 
   protected openSagaModal(saga: SagaAggregation): void {
     this.selectedSagaNormalizedKey.set(saga.normalizedKey);

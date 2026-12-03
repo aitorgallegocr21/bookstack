@@ -1,7 +1,7 @@
 # Task 21.3: Sagas Advanced Filter Engine, Modal & Active Chips Bar (`/series`)
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Bring full advanced filtering parity to `/series` by expanding `SagaFilterState` and `SeriesService` with every meaningful saga attribute, adding `<app-series-advanced-filters-modal>` with smart expandable genres, and rendering a 1-click dismissible Active Filter Chips Bar in `SeriesToolbarComponent`.
 
 ---

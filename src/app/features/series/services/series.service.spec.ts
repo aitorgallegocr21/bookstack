@@ -360,4 +360,87 @@ describe('SeriesService', () => {
     seriesService.setStatusFilter('reading');
     expect(seriesService.statusCounts()).toBe(initialCounts);
   });
+
+  it('filters sagas by advanced criteria, extracts dynamic facets, and resets cleanly', async () => {
+    await booksService.replaceAll([
+      makeBook({
+        id: 'm1',
+        title: 'The Final Empire',
+        author: 'Brandon Sanderson',
+        format: 'physical',
+        genre: ['Fantasía', 'Aventura'],
+        rating: 9,
+        coverUrl: 'https://example.com/m1.jpg',
+        startDate: '2025-01-10',
+        series: { id: 's-mistborn', name: 'Mistborn', volumeNumber: 1 },
+      }),
+      makeBook({
+        id: 'm2',
+        title: 'The Well of Ascension',
+        author: 'Brandon Sanderson',
+        format: 'ebook',
+        genre: ['Fantasía'],
+        rating: 8,
+        coverUrl: 'https://example.com/m2.jpg',
+        endDate: '2025-03-20',
+        series: { id: 's-mistborn', name: 'Mistborn', volumeNumber: 2 },
+      }),
+      makeBook({
+        id: 'd1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        format: 'audiobook',
+        genre: ['Ciencia Ficción'],
+        coverUrl: '',
+        startDate: '2024-06-01',
+        series: { id: 's-dune', name: 'Dune Chronicles', volumeNumber: 1 },
+      }),
+    ]);
+
+    await seriesService.upsertSeriesMetadata({
+      normalizedKey: 'mistborn',
+      name: 'Mistborn',
+      expectedVolumes: 7,
+      publicationStatus: 'completed',
+    });
+
+    expect(seriesService.availableSagaGenres()).toEqual([
+      { tag: 'Aventura', count: 1 },
+      { tag: 'Ciencia Ficción', count: 1 },
+      { tag: 'Fantasía', count: 1 },
+    ]);
+    expect(seriesService.availableSagaAuthors()).toEqual([
+      { name: 'Brandon Sanderson', count: 1 },
+      { name: 'Frank Herbert', count: 1 },
+    ]);
+    expect(seriesService.availableSagaFormats().map((f) => f.name)).toEqual([
+      'audiobook',
+      'ebook',
+      'physical',
+    ]);
+    expect(seriesService.availableSagaReadingYears()).toEqual([2025, 2024]);
+
+    seriesService.patchFilterState({
+      publicationStatus: 'completed',
+      volumeRange: 'epic',
+      ratingFilter: '4',
+      format: 'ebook',
+      genres: ['fantasia'],
+      author: 'brandon sanderson',
+      readingYear: 2025,
+      coverFilter: 'complete-covers',
+    });
+
+    expect(seriesService.activeAdvancedFilterCount()).toBe(8);
+    expect(seriesService.hasActiveFilters()).toBe(true);
+    expect(seriesService.filteredSagas().map((s) => s.name)).toEqual(['Mistborn']);
+
+    seriesService.patchFilterState({ coverFilter: 'missing-covers', publicationStatus: 'unset' });
+    expect(seriesService.filteredSagas()).toHaveLength(0);
+
+    seriesService.resetFilters();
+    expect(seriesService.activeAdvancedFilterCount()).toBe(0);
+    expect(seriesService.hasActiveFilters()).toBe(false);
+    expect(seriesService.filteredSagas()).toHaveLength(2);
+  });
 });

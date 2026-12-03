@@ -1,7 +1,7 @@
 # Task 21.5: Enrichment Report Direct Book Navigation & Updated Books Tracking (`/settings`)
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Track books enriched with new covers or metadata during automated enrichment in `/settings` (`updatedItems`) and turn every book entry across the Updated Report, Skipped Report, and Visual Assistant Not-Found list into a direct link to `/books?bookId=<id>` so users can jump straight to the book detail modal.
 
 ---

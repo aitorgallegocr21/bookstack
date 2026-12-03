@@ -6,7 +6,10 @@ import {
   BookMetadataCandidate,
   MetadataProviderSource,
 } from '../../../books/models/book-metadata.model';
-import { CoverEnrichmentFailureReason } from '../../models/cover-enrichment.model';
+import {
+  CoverEnrichmentFailureReason,
+  CoverEnrichmentUpdatedField,
+} from '../../models/cover-enrichment.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
 
 @Component({
@@ -56,12 +59,15 @@ export class CoverEnrichmentSectionComponent {
     this.coverEnrichmentService.assistantCandidates().slice(0, 3)
   );
 
+  readonly hasReportItems = computed(() => {
+    const current = this.state();
+    return current.updatedItems.length > 0 || current.skippedItems.length > 0;
+  });
+
   readonly showResultSummary = computed(() => {
     const current = this.state();
     return (
-      current.status === 'completed' ||
-      current.status === 'cancelled' ||
-      current.skippedItems.length > 0
+      current.status === 'completed' || current.status === 'cancelled' || this.hasReportItems()
     );
   });
 
@@ -120,6 +126,24 @@ export class CoverEnrichmentSectionComponent {
 
   getSourceLabel(source: MetadataProviderSource): string {
     return this.i18n.t().bookForm.lookup.sources[source];
+  }
+
+  getUpdatedFieldLabel(field: CoverEnrichmentUpdatedField): string {
+    const texts = this.i18n.t().settings.coverEnrichment;
+    switch (field) {
+      case 'cover':
+        return texts.updatedFieldCover;
+      case 'totalPages':
+        return texts.updatedFieldPages;
+      case 'publicationYear':
+        return texts.updatedFieldYear;
+      case 'publisher':
+        return texts.updatedFieldPublisher;
+      case 'isbn':
+        return texts.updatedFieldIsbn;
+      case 'series':
+        return texts.updatedFieldSeries;
+    }
   }
 
   getReasonLabel(reason: CoverEnrichmentFailureReason): string {

@@ -273,6 +273,16 @@ export interface SettingsI18n {
       reportTitle: string;
       reportDownloadedCount: string;
       reportSkippedCount: string;
+      reportUpdatedHeading: string;
+      reportSkippedHeading: string;
+      openBookAction: string;
+      openBookAriaLabel: string;
+      updatedFieldCover: string;
+      updatedFieldPages: string;
+      updatedFieldYear: string;
+      updatedFieldPublisher: string;
+      updatedFieldIsbn: string;
+      updatedFieldSeries: string;
       reasonMissingIsbn: string;
       reasonNoMetadata: string;
       reasonNoCover: string;
@@ -769,6 +779,16 @@ export const ES_SETTINGS: SettingsI18n = {
       reportTitle: 'Informe de verificación y libros omitidos',
       reportDownloadedCount: 'Portadas descargadas',
       reportSkippedCount: 'Libros omitidos',
+      reportUpdatedHeading: 'Libros actualizados',
+      reportSkippedHeading: 'Libros omitidos',
+      openBookAction: 'Ver libro',
+      openBookAriaLabel: 'Abrir detalle del libro',
+      updatedFieldCover: 'Portada',
+      updatedFieldPages: 'Páginas',
+      updatedFieldYear: 'Año',
+      updatedFieldPublisher: 'Editorial',
+      updatedFieldIsbn: 'ISBN',
+      updatedFieldSeries: 'Saga',
       reasonMissingIsbn: 'Sin ISBN válido',
       reasonNoMetadata: 'Sin resultados en proveedores',
       reasonNoCover: 'Sin portada disponible',
@@ -1312,6 +1332,16 @@ export const EN_SETTINGS: SettingsI18n = {
       reportTitle: 'Verification & skipped books report',
       reportDownloadedCount: 'Downloaded covers',
       reportSkippedCount: 'Skipped books',
+      reportUpdatedHeading: 'Updated books',
+      reportSkippedHeading: 'Skipped books',
+      openBookAction: 'Open book',
+      openBookAriaLabel: 'Open book details',
+      updatedFieldCover: 'Cover',
+      updatedFieldPages: 'Pages',
+      updatedFieldYear: 'Year',
+      updatedFieldPublisher: 'Publisher',
+      updatedFieldIsbn: 'ISBN',
+      updatedFieldSeries: 'Series',
       reasonMissingIsbn: 'Missing valid ISBN',
       reasonNoMetadata: 'No metadata found',
       reasonNoCover: 'No cover available',

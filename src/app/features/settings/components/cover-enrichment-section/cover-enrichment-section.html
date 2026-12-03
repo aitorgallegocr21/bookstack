@@ -429,14 +429,26 @@
       >
         @for (book of assistantNotFoundBooks(); track book.id) {
           <li
-            class="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <span class="truncate text-xs font-semibold text-ink">
-              {{ book.title }}
-            </span>
-            <span class="truncate text-xs text-ink-secondary">
-              {{ book.author }}
-            </span>
+            <div class="min-w-0">
+              <p class="truncate text-xs font-semibold text-ink">
+                {{ book.title }}
+              </p>
+              <p class="truncate text-xs text-ink-secondary">
+                {{ book.author }}
+              </p>
+            </div>
+            <a
+              [routerLink]="['/books']"
+              [queryParams]="{ bookId: book.id }"
+              [attr.aria-label]="
+                i18n.t().settings.coverEnrichment.openBookAriaLabel + ': ' + book.title
+              "
+              class="inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-lg border border-strong bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              {{ i18n.t().settings.coverEnrichment.openBookAction }}
+            </a>
           </li>
         }
       </ul>
@@ -480,47 +492,115 @@
           </div>
         </div>
 
-        @if (state().skippedItems.length > 0) {
+        @if (hasReportItems()) {
           <button
             type="button"
             data-testid="toggle-enrichment-report-btn"
             [attr.aria-expanded]="reportExpanded()"
             (click)="toggleReportExpanded()"
-            class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-strong bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle"
+            class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-strong bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             {{ i18n.t().settings.coverEnrichment.reportTitle }}
           </button>
         }
       </div>
 
-      @if (reportExpanded() && state().skippedItems.length > 0) {
-        <ul
-          data-testid="enrichment-skipped-report"
-          class="divide-y divide-subtle rounded-lg border border-subtle bg-surface-elevated"
-        >
-          @for (item of state().skippedItems; track item.bookId) {
-            <li
-              class="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div class="min-w-0">
-                <p class="truncate text-xs font-semibold text-ink">
-                  {{ item.title }}
-                </p>
-                <p class="truncate text-xs text-ink-secondary">
-                  {{ item.author }}
-                  @if (item.isbn) {
-                    · ISBN {{ item.isbn }}
-                  }
-                </p>
-              </div>
-              <span
-                class="inline-flex w-fit shrink-0 rounded-md bg-surface-subtle px-2 py-1 text-xs font-medium text-ink-secondary"
+      @if (reportExpanded() && hasReportItems()) {
+        <div class="space-y-3">
+          @if (state().updatedItems.length > 0) {
+            <div class="space-y-1.5">
+              <h3 class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+                {{ i18n.t().settings.coverEnrichment.reportUpdatedHeading }}
+              </h3>
+              <ul
+                data-testid="enrichment-updated-report"
+                class="divide-y divide-subtle rounded-lg border border-subtle bg-surface-elevated"
               >
-                {{ getReasonLabel(item.reason) }}
-              </span>
-            </li>
+                @for (item of state().updatedItems; track item.bookId) {
+                  <li
+                    class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div class="min-w-0 space-y-1">
+                      <p class="truncate text-xs font-semibold text-ink">
+                        {{ item.title }}
+                      </p>
+                      <p class="truncate text-xs text-ink-secondary">
+                        {{ item.author }}
+                        @if (item.isbn) {
+                          · ISBN {{ item.isbn }}
+                        }
+                      </p>
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (field of item.updatedFields; track field) {
+                          <span
+                            class="inline-flex rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-200"
+                          >
+                            {{ getUpdatedFieldLabel(field) }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                    <a
+                      [routerLink]="['/books']"
+                      [queryParams]="{ bookId: item.bookId }"
+                      [attr.aria-label]="
+                        i18n.t().settings.coverEnrichment.openBookAriaLabel + ': ' + item.title
+                      "
+                      class="inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-lg border border-strong bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+                    >
+                      {{ i18n.t().settings.coverEnrichment.openBookAction }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
           }
-        </ul>
+
+          @if (state().skippedItems.length > 0) {
+            <div class="space-y-1.5">
+              <h3 class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+                {{ i18n.t().settings.coverEnrichment.reportSkippedHeading }}
+              </h3>
+              <ul
+                data-testid="enrichment-skipped-report"
+                class="divide-y divide-subtle rounded-lg border border-subtle bg-surface-elevated"
+              >
+                @for (item of state().skippedItems; track item.bookId) {
+                  <li
+                    class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div class="min-w-0 space-y-1">
+                      <p class="truncate text-xs font-semibold text-ink">
+                        {{ item.title }}
+                      </p>
+                      <p class="truncate text-xs text-ink-secondary">
+                        {{ item.author }}
+                        @if (item.isbn) {
+                          · ISBN {{ item.isbn }}
+                        }
+                      </p>
+                      <span
+                        class="inline-flex w-fit shrink-0 rounded-md bg-surface-subtle px-2 py-1 text-xs font-medium text-ink-secondary"
+                      >
+                        {{ getReasonLabel(item.reason) }}
+                      </span>
+                    </div>
+                    <a
+                      [routerLink]="['/books']"
+                      [queryParams]="{ bookId: item.bookId }"
+                      [attr.aria-label]="
+                        i18n.t().settings.coverEnrichment.openBookAriaLabel + ': ' + item.title
+                      "
+                      class="inline-flex min-h-[44px] w-fit shrink-0 items-center justify-center rounded-lg border border-strong bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+                    >
+                      {{ i18n.t().settings.coverEnrichment.openBookAction }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
       }
     </div>
   }

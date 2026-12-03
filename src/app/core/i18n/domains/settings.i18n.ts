@@ -169,6 +169,7 @@ export interface SettingsI18n {
       exportSuccessLightJson: string;
       exportSuccessCsv: string;
       exportSuccessZip: string;
+      exportErrorGeneric: string;
       importTitle: string;
       importDescription: string;
       importDropzoneLabel: string;
@@ -182,6 +183,8 @@ export interface SettingsI18n {
       previewInvalidBooks: string;
       previewValidLogs: string;
       previewInvalidLogs: string;
+      previewValidSeriesMetadata: string;
+      previewRehydratedCovers: string;
       previewGoalsIncluded: string;
       previewPreferencesIncluded: string;
       previewYes: string;
@@ -645,6 +648,7 @@ export const ES_SETTINGS: SettingsI18n = {
       exportSuccessLightJson: 'Copia JSON ligera descargada correctamente.',
       exportSuccessCsv: 'Catálogo CSV exportado correctamente.',
       exportSuccessZip: 'Paquete portátil .ZIP exportado correctamente.',
+      exportErrorGeneric: 'No se pudo generar la copia de seguridad.',
       importTitle: 'Importar datos',
       importDescription:
         'Selecciona un archivo .json o .csv para previsualizar y validar los registros antes de aplicar cambios.',
@@ -659,6 +663,8 @@ export const ES_SETTINGS: SettingsI18n = {
       previewInvalidBooks: 'Libros descartados',
       previewValidLogs: 'Sesiones válidas',
       previewInvalidLogs: 'Sesiones descartadas',
+      previewValidSeriesMetadata: 'Sagas personalizadas',
+      previewRehydratedCovers: 'Portadas incluidas',
       previewGoalsIncluded: 'Metas anuales incluidas',
       previewPreferencesIncluded: 'Preferencias incluidas',
       previewYes: 'Sí',
@@ -1185,6 +1191,7 @@ export const EN_SETTINGS: SettingsI18n = {
       exportSuccessLightJson: 'Lightweight JSON backup downloaded successfully.',
       exportSuccessCsv: 'CSV catalog exported successfully.',
       exportSuccessZip: 'Portable .ZIP bundle exported successfully.',
+      exportErrorGeneric: 'Could not generate the backup file.',
       importTitle: 'Import data',
       importDescription:
         'Select a .json or .csv file to preview and validate records before applying changes.',
@@ -1199,6 +1206,8 @@ export const EN_SETTINGS: SettingsI18n = {
       previewInvalidBooks: 'Skipped books',
       previewValidLogs: 'Valid sessions',
       previewInvalidLogs: 'Skipped sessions',
+      previewValidSeriesMetadata: 'Custom series',
+      previewRehydratedCovers: 'Covers included',
       previewGoalsIncluded: 'Annual goals included',
       previewPreferencesIncluded: 'Preferences included',
       previewYes: 'Yes',

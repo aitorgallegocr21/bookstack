@@ -1,7 +1,7 @@
 # Task 21.4: Full `.ZIP` Backup Export/Import Round-Trip Parity & Preview Hardening (`/settings`)
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Guarantee that any full `.ZIP` bundle exported from `/settings` can be re-imported seamlessly with 100% lossless round-trip fidelity across every BookStack data domain (`books`, binary `covers/*`, `readingLogs`, `seriesMetadata`, `readingGoals`, `preferences`, and `confirmSuppressions`), resiliently handling nested ZIP folders and missing cover files without dropping books.
 
 ---

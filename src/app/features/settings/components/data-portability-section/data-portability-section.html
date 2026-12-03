@@ -396,7 +396,7 @@
       <input
         #fileInput
         type="file"
-        accept=".zip,.json,.enc.json,.csv,application/zip,application/json,text/csv"
+        accept=".zip,.json,.enc.json,.csv,application/zip,application/x-zip-compressed,application/json,text/csv"
         data-testid="import-file-input"
         class="sr-only"
         (change)="onFileSelected($event)"
@@ -519,7 +519,7 @@
         </div>
 
         <!-- Validation Counters -->
-        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
             <dt class="text-xs font-medium text-ink-secondary">
               {{ i18n.t().settings.portability.previewValidBooks }}
@@ -549,6 +549,27 @@
                   : i18n.t().settings.portability.previewNo
               }}
             </dd>
+          </div>
+
+          <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+            <dt class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().settings.portability.previewValidSeriesMetadata }}
+            </dt>
+            <dd
+              data-testid="import-preview-series-count"
+              class="mt-1 text-lg font-bold text-ink tabular-nums"
+            >
+              {{ preview.validSeriesMetadata.length }}
+            </dd>
+            @if (preview.rehydratedCoversCount !== undefined) {
+              <dd
+                data-testid="import-preview-covers-count"
+                class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+              >
+                {{ i18n.t().settings.portability.previewRehydratedCovers }}:
+                {{ preview.rehydratedCoversCount }}
+              </dd>
+            }
           </div>
 
           <div class="rounded-lg border border-subtle bg-surface-elevated p-3">

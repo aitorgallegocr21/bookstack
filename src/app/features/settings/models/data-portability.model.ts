@@ -1,5 +1,6 @@
 import { SupportedLocale } from '../../../core/i18n/i18n.types';
 import { AppPreferences } from '../../../core/models/app-preferences.model';
+import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model';
 import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
 import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
@@ -46,6 +47,7 @@ export interface BackupPreferences {
   catalogViewMode?: CatalogViewMode;
   catalogSort?: CatalogSortOption;
   appPreferences?: Partial<AppPreferences>;
+  confirmSuppressions?: ConfirmSuppressionKey[];
 }
 
 export interface BookstackBackupEnvelope {
@@ -73,6 +75,7 @@ export interface ImportPreviewSummary {
   invalidSeriesMetadataCount: number;
   duplicateBooksCount: number;
   newBooksCount: number;
+  rehydratedCoversCount?: number;
 }
 
 export interface ImportExecutionResult {

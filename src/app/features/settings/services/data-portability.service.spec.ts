@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { SupportedLocale } from '../../../core/i18n/i18n.types';
 import { DEFAULT_APP_PREFERENCES } from '../../../core/models/app-preferences.model';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import {
@@ -95,6 +96,9 @@ describe('DataPortabilityService', () => {
     getAll: ReturnType<typeof vi.fn>;
     replaceStore: ReturnType<typeof vi.fn>;
     clearStore: ReturnType<typeof vi.fn>;
+    getSuppressedConfirms: ReturnType<typeof vi.fn>;
+    setConfirmSuppressed: ReturnType<typeof vi.fn>;
+    resetSuppressedConfirms: ReturnType<typeof vi.fn>;
   };
   let themeServiceMock: {
     getTheme: ReturnType<typeof vi.fn>;
@@ -167,6 +171,7 @@ describe('DataPortabilityService', () => {
         seriesMetadataSignal.set([]);
       }),
     };
+    let suppressedConfirmsState: string[] = [];
     storageAdapterMock = {
       isUsingIndexedDb: vi.fn(async () => true),
       estimateBrowserQuota: vi.fn(async () => ({
@@ -183,6 +188,15 @@ describe('DataPortabilityService', () => {
       getAll: vi.fn(async () => []),
       replaceStore: vi.fn(async () => true),
       clearStore: vi.fn(async () => undefined),
+      getSuppressedConfirms: vi.fn(() => [...suppressedConfirmsState]),
+      setConfirmSuppressed: vi.fn((key: string, suppressed: boolean) => {
+        suppressedConfirmsState = suppressed
+          ? Array.from(new Set([...suppressedConfirmsState, key]))
+          : suppressedConfirmsState.filter((item) => item !== key);
+      }),
+      resetSuppressedConfirms: vi.fn(() => {
+        suppressedConfirmsState = [];
+      }),
     };
 
     const themeModeSignal = signal<'light' | 'dark' | 'system'>('light');
@@ -907,6 +921,112 @@ describe('DataPortabilityService', () => {
       const csvPreview = service.analyzeImportFile('external.csv', csvPayload);
       expect(csvPreview.validBooks).toHaveLength(1);
       expect(csvPreview.validBooks[0].genre).toEqual(['Cyberpunk', 'Sci-Fi']);
+    });
+  });
+
+  describe('Phase 21.4: Full .ZIP Backup Round-Trip Parity & Hardening', () => {
+    it('round-trips full .ZIP bundle including covers, seriesMetadata, goals, preferences, and confirmSuppressions in overwrite and merge modes', async () => {
+      const tinyWebpBase64 =
+        'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+      booksSignal.set([
+        makeBook({
+          id: 'zip-rt-1',
+          title: 'Elantris',
+          author: 'Brandon Sanderson',
+          series: { id: 'cosmere', name: 'Cosmere', volumeNumber: 1 },
+          coverUrl: tinyWebpBase64,
+        }),
+      ]);
+      logsSignal.set([makeLog({ id: 'zip-log-1', bookId: 'zip-rt-1', pagesRead: 42 })]);
+      seriesMetadataSignal.set([
+        {
+          id: 'saga-cosmere',
+          normalizedKey: 'cosmere',
+          name: 'Cosmere',
+          publicationStatus: 'ongoing',
+          notes: 'Fantasy universe',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]);
+      goalsSignal.set({ year: 2026, targetBooks: 36, targetPages: 12000 });
+      const confirmDialog = TestBed.inject(ConfirmDialogService);
+      confirmDialog.setSuppressed('deleteReadingLog', true);
+
+      const zipBytes = await service.exportZipBundle();
+
+      // Reset all state to verify clean overwrite restoration
+      booksSignal.set([]);
+      logsSignal.set([]);
+      seriesMetadataSignal.set([]);
+      goalsSignal.set({ year: 2026, targetBooks: 12, targetPages: 3000 });
+      confirmDialog.resetSuppressed();
+
+      const preview = await service.analyzeImportZipFile('full-roundtrip.zip', zipBytes);
+      expect(preview.format).toBe('zip');
+      expect(preview.validBooks).toHaveLength(1);
+      expect(preview.validBooks[0].coverUrl).toMatch(/^data:image\/webp;base64,/);
+      expect(preview.validReadingLogs).toHaveLength(1);
+      expect(preview.validSeriesMetadata).toHaveLength(1);
+      expect(preview.rehydratedCoversCount).toBe(1);
+      expect(preview.preferences?.confirmSuppressions).toEqual(['deleteReadingLog']);
+
+      const overwriteResult = await service.executeImport(preview, 'overwrite');
+      expect(overwriteResult.booksImported).toBe(1);
+      expect(overwriteResult.logsImported).toBe(1);
+      expect(overwriteResult.seriesMetadataImported).toBe(1);
+      expect(overwriteResult.goalsRestored).toBe(true);
+      expect(overwriteResult.preferencesRestored).toBe(true);
+      expect(booksSignal()).toHaveLength(1);
+      expect(booksSignal()[0].coverUrl).toMatch(/^data:image\/webp;base64,/);
+      expect(seriesMetadataSignal()[0].name).toBe('Cosmere');
+      expect(goalsSignal().targetBooks).toBe(36);
+      expect(confirmDialog.suppressedKeys()).toEqual(['deleteReadingLog']);
+
+      // Verify merge mode also preserves and updates cleanly
+      const mergeResult = await service.executeImport(preview, 'merge');
+      expect(mergeResult.mode).toBe('merge');
+      expect(booksSignal()).toHaveLength(1);
+      expect(seriesMetadataSignal()).toHaveLength(1);
+    });
+
+    it('resolves covers inside nested ZIP folders and preserves books whose cover file is missing', async () => {
+      const { createZipArchive } = await import('../utils/zip-archive.utils');
+      const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+      const backupPayload = {
+        schemaVersion: 1,
+        app: 'BookStack',
+        exportedAt: '2026-04-01T00:00:00.000Z',
+        books: [
+          makeBook({
+            id: 'nested-1',
+            title: 'Nested Cover Book',
+            coverUrl: 'covers/nested-1.png',
+          }),
+          makeBook({
+            id: 'missing-cover-1',
+            title: 'Missing Cover Book',
+            coverUrl: 'covers/missing-cover-1.webp',
+          }),
+        ],
+        readingLogs: [],
+        seriesMetadata: [],
+      };
+
+      const zipBytes = createZipArchive([
+        { path: 'my-backup/backup.json', data: JSON.stringify(backupPayload) },
+        { path: 'my-backup/covers/nested-1.png', data: pngBytes },
+      ]);
+
+      const preview = await service.analyzeImportZipFile('nested.zip', zipBytes);
+      expect(preview.invalidBooksCount).toBe(0);
+      expect(preview.validBooks).toHaveLength(2);
+      expect(preview.rehydratedCoversCount).toBe(1);
+
+      const nestedBook = preview.validBooks.find((b) => b.id === 'nested-1');
+      const missingCoverBook = preview.validBooks.find((b) => b.id === 'missing-cover-1');
+      expect(nestedBook?.coverUrl).toMatch(/^data:image\/png;base64,/);
+      expect(missingCoverBook?.coverUrl).toBeUndefined();
     });
   });
 });

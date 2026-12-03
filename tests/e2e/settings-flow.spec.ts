@@ -891,6 +891,8 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await expect(page.getByTestId('import-preview-panel')).toBeVisible();
     await expect(page.getByTestId('import-preview-format')).toContainText(/zip/i);
+    await expect(page.getByTestId('import-preview-series-count')).toContainText('0');
+    await expect(page.getByTestId('import-preview-covers-count')).toContainText('1');
     await page.getByTestId('import-mode-overwrite').click();
     const autoEnrichCheckbox = page.getByTestId('import-auto-enrich-checkbox');
     if (await autoEnrichCheckbox.isChecked()) {

@@ -33,6 +33,9 @@ export const BackupPreferencesSchema = z.object({
     ])
     .optional(),
   appPreferences: AppPreferencesSchema.partial().optional(),
+  confirmSuppressions: z
+    .array(z.enum(['deleteReadingLog', 'unlinkSagaBook', 'manualAntiqueYear']))
+    .optional(),
 });
 
 export const ENCRYPTED_BACKUP_MIN_ITERATIONS = 100_000;

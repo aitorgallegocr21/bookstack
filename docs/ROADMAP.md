@@ -1,6 +1,6 @@
-# BookStack Product & Architecture Roadmap (Phases 16–22)
+# BookStack Product & Architecture Roadmap (Phases 16–23)
 
-> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision, architectural boundaries, and functional requirements for **Phases 16 through 22**. For the active sprint index and completed phase archive, see [`docs/TASKS.md`](TASKS.md).
+> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision, architectural boundaries, and functional requirements for **Phases 16 through 23**. For the active sprint index and completed phase archive, see [`docs/TASKS.md`](TASKS.md).
 >
 > **Pre-Phase Protocol:** Before breaking down any phase below into atomic `docs/tasks/phase-XX-<name>/task-X.Y-*.md` specifications, run a focused `/grill-me` alignment pass with the user to incorporate any new details or visual adjustments for that specific phase.
 
@@ -14,17 +14,19 @@ flowchart LR
   P17 --> P18["Phase 18: Modern Native ISBN Scanner Engine"]
   P18 --> P19["Phase 19: Extended Settings, Advanced Mode & Privacy/Crypto"]
   P19 --> P20["Phase 20: Expanded Analytics, Adaptive Time & Tags/Genres"]
-  P20 --> P21["Phase 21: Integrated eBook Reader & Binary Metadata Engine"]
-  P21 --> P22["Phase 22: Final Hardening, Bundle Budget & Ongoing Backlog"]
+  P20 --> P21["Phase 21: Advanced Filters, Full ZIP Parity & UX Fixes"]
+  P21 --> P22["Phase 22: Integrated eBook Reader & Binary Metadata Engine"]
+  P22 --> P23["Phase 23: Final Hardening, Bundle Budget & Ongoing Backlog"]
 ```
 
 1. **Why Foundation & Data Hygiene First (`Phase 16`):** Fixes the anomalous year filter defect (`2925`) in `/stats`, enforces temporal sanity bounds across schemas/forms/importers, replaces all native browser `window.confirm()` alerts with an accessible in-app confirmation modal (`ConfirmDialogService` + `<app-confirm-dialog>`), and introduces a Library Data Health Auditor before visual or schema expansions.
-2. **Why the Design System Overhaul Second (`Phase 17`):** Centralizing semantic design tokens (`@theme` in Tailwind CSS v4) and executing the site-wide visual modernization _before_ building multi-tab Extended Settings (`Phase 19`), new Analytics visualizations (`Phase 20`), or the eBook Reader (`Phase 21`) ensures all upcoming views are built directly on the new visual language rather than styled twice.
+2. **Why the Design System Overhaul Second (`Phase 17`):** Centralizing semantic design tokens (`@theme` in Tailwind CSS v4) and executing the site-wide visual modernization _before_ building multi-tab Extended Settings (`Phase 19`), new Analytics visualizations (`Phase 20`), or the eBook Reader (`Phase 22`) ensures all upcoming views are built directly on the new visual language rather than styled twice.
 3. **Why Modernizing the Native ISBN Scanner Third (`Phase 18`):** Replaces the unmaintained `html5-qrcode` wrapper with a fast, 100% Local-First native `getUserMedia()` + `BarcodeDetector` / local ZXing-C++ WASM engine, resolving Android multi-lens Camera2 startup delays, cutting bundle weight, and adding flashlight (torch) control before expanding settings and analytics.
 4. **Why Extended Settings & Privacy Fourth (`Phase 19`):** Consolidates user-configurable preferences (including theme/accent tokens from Phase 17, confirmation dialog toggles from Phase 16, strict 100% Offline Mode, metadata provider toggles, `navigator.storage.persist()`, and `AES-GCM` encrypted backups) into a structured, categorized `/settings` hub with an **Advanced Mode**.
 5. **Why Expanded Analytics & Adaptive Time Fifth (`Phase 20`):** Leverages the new design tokens and user preferences to make time/velocity metrics adaptive (hiding `pp/h` and time tabs when no timed sessions exist), introduces book genres/tags (`tags`), annual activity heatmaps, longevity/pacing metrics, and period-over-period comparisons.
-6. **Why the Integrated eBook Reader Sixth (`Phase 21`):** Serves as the flagship long-term evolution. By storing `.epub`/`.pdf` binaries in a dedicated IndexedDB `ObjectStore` (`ebookFiles`), extracting embedded metadata/covers natively in the browser, and auto-logging timed reading sessions from `/reader/:id`, it organically feeds the adaptive time/velocity analytics created in Phase 20 without manual stopwatch friction.
-7. **Why Final Hardening & Ongoing Backlog Last (`Phase 22`):** Acts as the living consolidation and stabilization milestone after major feature arcs—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside incremental polish ideas collected along the way.
+6. **Why Advanced Filters, Full `.ZIP` Portability & UX Fixes Sixth (`Phase 21`):** Unlocks full multi-dimensional discovery across `/books` and `/series` (publication year, reading year, publisher, page length, saga membership, missing covers, metadata completeness, and smart expandable multi-genre tags) via clean filter modals + removable active chips, guarantees 100% round-trip `.ZIP` export/import fidelity, links enrichment reports straight to `/books?bookId=`, and eliminates remaining Dashboard friction before undertaking the heavyweight eBook Reader milestone.
+7. **Why the Integrated eBook Reader Seventh (`Phase 22`):** Serves as the flagship long-term evolution. By storing `.epub`/`.pdf` binaries in a dedicated IndexedDB `ObjectStore` (`ebookFiles`), extracting embedded metadata/covers natively in the browser, and auto-logging timed reading sessions from `/reader/:id`, it organically feeds the adaptive time/velocity analytics created in Phase 20 without manual stopwatch friction.
+8. **Why Final Hardening & Ongoing Backlog Last (`Phase 23`):** Acts as the living consolidation and stabilization milestone after major feature arcs—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside incremental polish ideas collected along the way.
 
 ---
 
@@ -126,7 +128,27 @@ flowchart LR
 
 ---
 
-### Phase 21 (Long-Term Milestone): Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor
+### Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)
+
+- **Status:** Planned / Active ([`docs/tasks/phase-21-advanced-filters-and-ux-fixes/index.md`](tasks/phase-21-advanced-filters-and-ux-fixes/index.md))
+- **Primary Goal:** Deliver comprehensive, high-ergonomics advanced filtering across both `/books` and `/series` via dedicated filter modals + dismissible active filter chips, guarantee 100% lossless `.ZIP` backup export/import round-trip fidelity, add direct book navigation from `/settings` enrichment reports, and resolve targeted Dashboard UX defects.
+- **Core Deliverables:**
+  1. **Books Catalog Advanced Filter Engine & Modal (`/books`):**
+     - Expand `CatalogFilterCriteria` and `CatalogFilterService` to filter by every meaningful `Book` attribute: **multi-select Genres/Tags**, **Publication Year (min/max range)**, **Reading Year** (books started, completed, or logged in that year), **Publisher**, **Page Count (presets & custom range)**, **Saga Membership** (`all` / `in-saga` / `standalone` + specific saga), **Cover Status** (`all` / `has-cover` / `missing-cover`), and **Metadata Completeness** (`missing-isbn`, `missing-publisher`, `missing-year`, `missing-pages`, `unrated`, `has-notes`).
+     - Present all secondary filters inside an accessible `<app-catalog-advanced-filters-modal>` (with smart expandable Genres: top 8 most-used tags preview + inline tag search + `"Show all (N)"` toggle) paired with a 1-click dismissible **Active Filter Chips Bar** below `CatalogToolbarComponent`.
+  2. **Sagas Advanced Filter Engine & Modal (`/series`):**
+     - Expand `SagaFilterState` and `SeriesService` with **Publication Status** (`ongoing` / `completed` / `hiatus` / `unset`), **Volume Count Tiers**, **Minimum Average Rating / Unrated**, **Format**, **Multi-select Genres/Tags** (smart expandable), **Author**, **Reading Activity Year**, and **Missing Covers** filters via `<app-series-advanced-filters-modal>` + dismissible Active Filter Chips Bar.
+  3. **Full `.ZIP` Export/Import Round-Trip Parity (`/settings`):**
+     - Guarantee that any exported `.ZIP` bundle restores 100% of library records (`books`, binary `covers/*`, `readingLogs`, `seriesMetadata`, `readingGoals`, `preferences`, and `confirmSuppressions`) across `merge` and `overwrite` modes, handling nested ZIP folder prefixes and gracefully stripping unresolved relative cover paths so zero books are dropped.
+  4. **Enrichment Report Direct Book Navigation (`/settings` $\to$ `/books?bookId=`):**
+     - Track `updatedItems` alongside `skippedItems` in `CoverEnrichmentState` and make every book entry in the updated report, skipped report, and visual assistant not-found list a direct link to `/books?bookId=<id>`.
+  5. **Dashboard Annual Page Goal Input Fix & `+10` Quick-Increment Removal (`/`, `/settings`):**
+     - Fix the annual pages goal reset bug in `AnnualGoalCardComponent` (caused by immediate `NaN -> 10` input clobbering, `parseInt` truncating locale thousands separators like `5.000` $\to$ `5`, and `step="50"` with `min="10"`).
+     - Remove the `+10 páginas` quick-increment button from `CurrentlyReadingHeroComponent` and retire the orphaned `quickPageStep` selector from `/settings?tab=catalog` while keeping `AppPreferencesSchema` backwards-compatible for older backups.
+
+---
+
+### Phase 22 (Long-Term Milestone): Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor
 
 - **Status:** Long-Term Roadmap Milestone
 - **Primary Goal:** Allow users to upload, inspect, and read `.EPUB` (and optional `.PDF`) files directly inside BookStack with 100% client-side metadata extraction, isolated binary storage, and automatic reading progress & session time synchronization.
@@ -147,16 +169,16 @@ flowchart LR
 
 ---
 
-### Phase 22 (Final Hardening & Ongoing Backlog): Bundle Budget Optimization, ZIP Security Bounds & Accumulated Polish
+### Phase 23 (Final Hardening & Ongoing Backlog): Bundle Budget Optimization, ZIP Security Bounds & Accumulated Polish
 
 - **Status:** Living Hardening Backlog (Append incremental ideas discovered along the way)
-- **Primary Goal:** Consolidate non-blocking performance, security, and DX/UX refinements accumulated across Phases 19–21 into a final stabilization and hardening pass (aligned with `.agents/skills/periodic-project-hardening/SKILL.md`).
+- **Primary Goal:** Consolidate non-blocking performance, security, and DX/UX refinements accumulated across Phases 19–22 into a final stabilization and hardening pass (aligned with `.agents/skills/periodic-project-hardening/SKILL.md`).
 - **Core Deliverables:**
   1. **Initial Bundle Size Reduction & Angular Budget Alignment:**
      - Audit the initial production bundle (`~1.22 MB` raw / `214 kB` transfer as of `v2.5.1`, which triggers a non-blocking warning against the `1.10 MB` raw budget in `angular.json`).
      - Evaluate lazy-loading heavy non-critical startup modules (e.g., deferring secondary services/icons or trimming shared chunk imports) and recalibrate `angular.json` budgets so `ng build --configuration production` finishes with zero warnings.
   2. **ZIP Decompression Safety Bounds (`zip-archive.utils.ts`):**
-     - Enforce explicit per-entry and total uncompressed byte ceilings inside `inflateRawBytes()` (`src/app/features/settings/utils/zip-archive.utils.ts`) to guard client-side memory against malformed or excessively compressed `.ZIP` archives (and future `.EPUB` packages in Phase 21).
+     - Enforce explicit per-entry and total uncompressed byte ceilings inside `inflateRawBytes()` (`src/app/features/settings/utils/zip-archive.utils.ts`) to guard client-side memory against malformed or excessively compressed `.ZIP` archives (and future `.EPUB` packages in Phase 22).
      - Add dedicated unit/regression tests verifying oversized compressed streams abort cleanly with a typed error.
   3. **Accumulated Polish & Ideas Backlog (Rolling):**
-     - Dedicated slot to capture additional micro-improvements, accessibility refinements, performance tweaks, and security checks surfaced during Phases 20–21 before executing the final hardening sweep.
+     - Dedicated slot to capture additional micro-improvements, accessibility refinements, performance tweaks, and security checks surfaced during Phases 20–22 before executing the final hardening sweep.

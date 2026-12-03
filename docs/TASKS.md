@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None_ — Ready for **Phase 22** ([`docs/ROADMAP.md`](ROADMAP.md)) or next backlog item.
+- [ ] **[Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish (`v2.7.1`)](tasks/phase-21b-filters-modal-ux-polish/index.md)** — _Planned Branch: `fix/phase-21b-filters-modal-ux-polish`_ (Canonicalize `Ebook`/`E-Book` in `/books` filters, fix `<app-series-advanced-filters-modal>` fixed overlay positioning, add 4-side mobile margins to `<app-catalog-advanced-filters-modal>`, unify `/books` & `/series` `SlidersHorizontal` + `"Filtros"` trigger button, and mention `.zip` in `/settings` import copy).
 
 ---
 

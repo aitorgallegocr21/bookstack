@@ -278,4 +278,17 @@ describe('CatalogToolbarComponent', () => {
     expect(tablist.classList.contains('@[760px]:flex')).toBe(true);
     expect(tablist.classList.contains('overflow-x-auto')).toBe(false);
   });
+
+  it('should always show the filter button label without xs:inline hidden and use SlidersHorizontal icon', () => {
+    const filterBtn = fixture.debugElement.query(
+      By.css('button[aria-label="Abrir filtros avanzados"]')
+    ).nativeElement as HTMLButtonElement;
+    expect(filterBtn).toBeTruthy();
+
+    const labelSpan = filterBtn.querySelector('span');
+    expect(labelSpan).toBeTruthy();
+    expect(labelSpan!.textContent?.trim()).toBe('Filtros');
+    expect(labelSpan!.classList.contains('hidden')).toBe(false);
+    expect(labelSpan!.classList.contains('xs:inline')).toBe(false);
+  });
 });

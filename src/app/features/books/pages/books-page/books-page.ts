@@ -45,7 +45,7 @@ import { BooksService } from '../../services/books.service';
 import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '../../services/reading-log.service';
-import { normalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
+import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
 
 @Component({
   selector: 'app-books-page',
@@ -157,7 +157,7 @@ export class BooksPage {
     const formatsSet = new Set<string>(['Físico', 'Ebook', 'Audiolibro']);
     for (const book of this.booksService.books()) {
       if (book.format) {
-        formatsSet.add(normalizeBookFormat(book.format));
+        formatsSet.add(canonicalizeBookFormat(book.format));
       }
     }
     return Array.from(formatsSet);

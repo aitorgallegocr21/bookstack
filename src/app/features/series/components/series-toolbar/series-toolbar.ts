@@ -1,7 +1,26 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { LucideDynamicIcon, LucideRotateCcw, LucideSearch, LucideX } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  LucideDynamicIcon,
+  LucideRotateCcw,
+  LucideSearch,
+  LucideSlidersHorizontal,
+  LucideX,
+} from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { SagaFilterStatus, SagaSortOption, SagaStatusCounts } from '../../models/series.model';
+import { normalizeGenreKey } from '../../../books/utils/tag-normalization.utils';
+import {
+  DEFAULT_SAGA_FILTER_STATE,
+  SagaFilterState,
+  SagaFilterStatus,
+  SagaSortOption,
+  SagaStatusCounts,
+} from '../../models/series.model';
+
+export interface SeriesActiveFilterChip {
+  id: string;
+  label: string;
+  patch: Partial<SagaFilterState>;
+}
 
 export const SAGA_FILTER_STATUSES: readonly SagaFilterStatus[] = [
   'all',
@@ -37,18 +56,129 @@ export class SeriesToolbarComponent {
   readonly sortOption = input.required<SagaSortOption>();
   readonly statusCounts = input.required<SagaStatusCounts>();
   readonly hasActiveFilters = input<boolean>(false);
+  readonly filterState = input<SagaFilterState>(DEFAULT_SAGA_FILTER_STATE);
+  readonly activeAdvancedFilterCount = input<number>(0);
 
   readonly searchChange = output<string>();
   readonly statusChange = output<SagaFilterStatus>();
   readonly sortChange = output<SagaSortOption>();
   readonly resetFilters = output<void>();
+  readonly openAdvancedFilters = output<void>();
+  readonly patchFilters = output<Partial<SagaFilterState>>();
 
   protected readonly Search = LucideSearch;
   protected readonly X = LucideX;
   protected readonly RotateCcw = LucideRotateCcw;
+  protected readonly SlidersHorizontal = LucideSlidersHorizontal;
 
   protected readonly filterStatuses = SAGA_FILTER_STATUSES;
   protected readonly sortOptions = SAGA_SORT_OPTIONS;
+
+  protected readonly activeFilterChips = computed<readonly SeriesActiveFilterChip[]>(() => {
+    const state = this.filterState();
+    const adv = this.i18n.t().series.advancedFilters;
+    const pub = this.i18n.t().series.publicationStatus;
+    const formats = this.i18n.t().bookForm.formats;
+    const chips: SeriesActiveFilterChip[] = [];
+
+    if (state.publicationStatus !== 'all') {
+      const valueLabel =
+        state.publicationStatus === 'unset'
+          ? adv.publicationStatusUnset
+          : pub[state.publicationStatus];
+      chips.push({
+        id: 'publicationStatus',
+        label: `${adv.chipPublicationStatus}: ${valueLabel}`,
+        patch: { publicationStatus: 'all' },
+      });
+    }
+
+    if (state.volumeRange !== 'all') {
+      const valueLabel =
+        state.volumeRange === 'short'
+          ? adv.volumeRangeShort
+          : state.volumeRange === 'medium'
+            ? adv.volumeRangeMedium
+            : adv.volumeRangeEpic;
+      chips.push({
+        id: 'volumeRange',
+        label: `${adv.chipVolumeRange}: ${valueLabel}`,
+        patch: { volumeRange: 'all' },
+      });
+    }
+
+    if (state.ratingFilter !== 'all') {
+      const valueLabel =
+        state.ratingFilter === 'unrated'
+          ? adv.ratingUnrated
+          : state.ratingFilter === '3'
+            ? adv.rating3Plus
+            : state.ratingFilter === '4'
+              ? adv.rating4Plus
+              : adv.rating45Plus;
+      chips.push({
+        id: 'ratingFilter',
+        label: `${adv.chipRating}: ${valueLabel}`,
+        patch: { ratingFilter: 'all' },
+      });
+    }
+
+    if (state.format && state.format !== 'all') {
+      const lower = state.format.trim().toLowerCase();
+      const valueLabel =
+        lower === 'physical'
+          ? formats.physical
+          : lower === 'ebook'
+            ? formats.ebook
+            : lower === 'audiobook'
+              ? formats.audiobook
+              : state.format;
+      chips.push({
+        id: 'format',
+        label: `${adv.chipFormat}: ${valueLabel}`,
+        patch: { format: 'all' },
+      });
+    }
+
+    for (const genre of state.genres) {
+      const targetKey = normalizeGenreKey(genre);
+      chips.push({
+        id: `genre:${targetKey}`,
+        label: `${adv.chipGenre}: ${genre}`,
+        patch: {
+          genres: state.genres.filter((item) => normalizeGenreKey(item) !== targetKey),
+        },
+      });
+    }
+
+    if (state.author?.trim()) {
+      chips.push({
+        id: 'author',
+        label: `${adv.chipAuthor}: ${state.author.trim()}`,
+        patch: { author: undefined },
+      });
+    }
+
+    if (state.readingYear !== undefined) {
+      chips.push({
+        id: 'readingYear',
+        label: `${adv.chipReadingYear}: ${state.readingYear}`,
+        patch: { readingYear: undefined },
+      });
+    }
+
+    if (state.coverFilter !== 'all') {
+      const valueLabel =
+        state.coverFilter === 'complete-covers' ? adv.coverFilterComplete : adv.coverFilterMissing;
+      chips.push({
+        id: 'coverFilter',
+        label: `${adv.chipCover}: ${valueLabel}`,
+        patch: { coverFilter: 'all' },
+      });
+    }
+
+    return chips;
+  });
 
   protected onSearchInput(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
@@ -75,6 +205,27 @@ export class SeriesToolbarComponent {
 
   protected onResetFilters(): void {
     this.resetFilters.emit();
+  }
+
+  protected onOpenAdvancedFilters(): void {
+    this.openAdvancedFilters.emit();
+  }
+
+  protected removeChip(chip: SeriesActiveFilterChip): void {
+    this.patchFilters.emit(chip.patch);
+  }
+
+  protected clearAdvancedFilters(): void {
+    this.patchFilters.emit({
+      publicationStatus: DEFAULT_SAGA_FILTER_STATE.publicationStatus,
+      volumeRange: DEFAULT_SAGA_FILTER_STATE.volumeRange,
+      ratingFilter: DEFAULT_SAGA_FILTER_STATE.ratingFilter,
+      format: DEFAULT_SAGA_FILTER_STATE.format,
+      genres: [],
+      author: undefined,
+      readingYear: undefined,
+      coverFilter: DEFAULT_SAGA_FILTER_STATE.coverFilter,
+    });
   }
 
   protected getStatusLabel(status: SagaFilterStatus): string {

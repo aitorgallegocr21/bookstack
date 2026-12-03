@@ -38,12 +38,13 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     expect(catalogFilter.sortOption()).toBe('rating-desc');
   });
 
-  it('should toggle card visibility, book defaults, quick page step, and reading time tracking', () => {
+  it('should toggle card visibility, book defaults, and reading time tracking without retired quickPageStep control', () => {
     const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
     const appPreferences = TestBed.inject(AppPreferencesService);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-setting-id="pref-quick-page-step"]')).toBeNull();
 
     const actionsSwitch = root.querySelector(
       '[data-testid="toggle-card-actions"]'
@@ -73,12 +74,6 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     statusSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(appPreferences.defaultBookStatus()).toBe('reading');
-
-    const step25Btn = root.querySelector('[data-testid="quick-page-step-25"]') as HTMLButtonElement;
-    step25Btn.click();
-    fixture.detectChanges();
-    expect(appPreferences.quickPageStep()).toBe(25);
-    expect(step25Btn.getAttribute('aria-pressed')).toBe('true');
 
     const trackTimeSwitch = root.querySelector(
       '[data-testid="toggle-track-reading-time"]'

@@ -1,6 +1,7 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { DockPositionService } from '../../../core/services/dock-position.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -110,6 +111,7 @@ export class DataPortabilityService {
   private readonly themeService = inject(ThemeService);
   private readonly dockPositionService = inject(DockPositionService);
   private readonly appPreferencesService = inject(AppPreferencesService);
+  private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly i18n = inject(I18nService);
 
   // ==========================================
@@ -433,7 +435,10 @@ export class DataPortabilityService {
         throw new Error('Invalid JSON syntax in backup.json inside ZIP archive.');
       }
 
-      const hydratedJson = this.rehydrateZipCovers(parsedJson, entries);
+      const { data: hydratedJson, rehydratedCoversCount } = this.rehydrateZipCovers(
+        parsedJson,
+        entries
+      );
       const validation = parseBackupJson(hydratedJson);
       if (!validation.success) {
         throw new Error(validation.error);
@@ -457,6 +462,7 @@ export class DataPortabilityService {
         invalidSeriesMetadataCount: validation.data.invalidSeriesMetadataCount,
         duplicateBooksCount,
         newBooksCount,
+        rehydratedCoversCount,
       };
     }
 
@@ -464,9 +470,14 @@ export class DataPortabilityService {
     if (csvEntry) {
       const csvText = new TextDecoder('utf-8').decode(csvEntry);
       const csvResult = this.parseCsvCatalog(csvText);
-      const validBooks = csvResult.validBooks.map((book) =>
-        this.attachZipCoverToBook(book, entries)
-      );
+      let rehydratedCoversCount = 0;
+      const validBooks = csvResult.validBooks.map((book) => {
+        const hydrated = this.attachZipCoverToBook(book, entries);
+        if (!book.coverUrl?.trim() && hydrated.coverUrl?.trim()) {
+          rehydratedCoversCount++;
+        }
+        return hydrated;
+      });
       const { duplicateBooksCount, newBooksCount } = this.countBookConflicts(validBooks);
 
       return {
@@ -483,6 +494,7 @@ export class DataPortabilityService {
         invalidSeriesMetadataCount: 0,
         duplicateBooksCount,
         newBooksCount,
+        rehydratedCoversCount,
       };
     }
 
@@ -694,6 +706,7 @@ export class DataPortabilityService {
       catalogViewMode: this.catalogFilterService.viewMode(),
       catalogSort: this.catalogFilterService.sortOption(),
       appPreferences: { ...this.appPreferencesService.preferences() },
+      confirmSuppressions: [...this.confirmDialogService.suppressedKeys()],
     };
   }
 
@@ -744,6 +757,12 @@ export class DataPortabilityService {
     }
     if (preferences.appPreferences) {
       this.appPreferencesService.updatePreferences(preferences.appPreferences);
+    }
+    if (preferences.confirmSuppressions) {
+      this.confirmDialogService.resetSuppressed();
+      for (const key of preferences.confirmSuppressions) {
+        this.confirmDialogService.setSuppressed(key, true);
+      }
     }
   }
 
@@ -1207,27 +1226,48 @@ export class DataPortabilityService {
     return null;
   }
 
-  private rehydrateZipCovers(raw: unknown, entries: ReadonlyMap<string, Uint8Array>): unknown {
+  private rehydrateZipCovers(
+    raw: unknown,
+    entries: ReadonlyMap<string, Uint8Array>
+  ): { data: unknown; rehydratedCoversCount: number } {
+    let rehydratedCoversCount = 0;
+    const rehydrateItem = (item: unknown): unknown => {
+      const result = this.rehydrateZipBookRecord(item, entries);
+      if (result.rehydrated) {
+        rehydratedCoversCount++;
+      }
+      return result.record;
+    };
+
     if (Array.isArray(raw)) {
-      return raw.map((item) => this.rehydrateZipBookRecord(item, entries));
+      return {
+        data: raw.map(rehydrateItem),
+        rehydratedCoversCount,
+      };
     }
 
     if (raw !== null && typeof raw === 'object') {
       const obj = raw as Record<string, unknown>;
       if (Array.isArray(obj['books'])) {
         return {
-          ...obj,
-          books: obj['books'].map((item) => this.rehydrateZipBookRecord(item, entries)),
+          data: {
+            ...obj,
+            books: obj['books'].map(rehydrateItem),
+          },
+          rehydratedCoversCount,
         };
       }
     }
 
-    return raw;
+    return { data: raw, rehydratedCoversCount };
   }
 
-  private rehydrateZipBookRecord(raw: unknown, entries: ReadonlyMap<string, Uint8Array>): unknown {
+  private rehydrateZipBookRecord(
+    raw: unknown,
+    entries: ReadonlyMap<string, Uint8Array>
+  ): { record: unknown; rehydrated: boolean } {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-      return raw;
+      return { record: raw, rehydrated: false };
     }
 
     const record = raw as Record<string, unknown>;
@@ -1236,26 +1276,50 @@ export class DataPortabilityService {
 
     if (rawCover && !rawCover.startsWith('data:') && !rawCover.startsWith('https://')) {
       const normalizedPath = rawCover.replace(/\\/g, '/').replace(/^\.?\//, '');
-      const coverBytes = entries.get(normalizedPath);
+      const coverBytes = this.findZipEntryByRelativePath(entries, normalizedPath);
       if (coverBytes) {
         return {
-          ...record,
-          coverUrl: binaryToDataUrl(coverBytes, this.resolveCoverMimeType(normalizedPath)),
+          record: {
+            ...record,
+            coverUrl: binaryToDataUrl(coverBytes, this.resolveCoverMimeType(normalizedPath)),
+          },
+          rehydrated: true,
         };
       }
+
+      if (bookId) {
+        const matched = this.findCoverEntryByBookId(bookId, entries);
+        if (matched) {
+          return {
+            record: {
+              ...record,
+              coverUrl: matched,
+            },
+            rehydrated: true,
+          };
+        }
+      }
+
+      // Remove unresolved relative cover paths so BookSchema does not discard the whole book record.
+      const withoutInvalidCover = { ...record };
+      delete withoutInvalidCover['coverUrl'];
+      return { record: withoutInvalidCover, rehydrated: false };
     }
 
     if (!rawCover && bookId) {
       const matched = this.findCoverEntryByBookId(bookId, entries);
       if (matched) {
         return {
-          ...record,
-          coverUrl: matched,
+          record: {
+            ...record,
+            coverUrl: matched,
+          },
+          rehydrated: true,
         };
       }
     }
 
-    return record;
+    return { record, rehydrated: false };
   }
 
   private attachZipCoverToBook(book: Book, entries: ReadonlyMap<string, Uint8Array>): Book {
@@ -1266,13 +1330,36 @@ export class DataPortabilityService {
     return matched ? { ...book, coverUrl: matched } : book;
   }
 
+  private findZipEntryByRelativePath(
+    entries: ReadonlyMap<string, Uint8Array>,
+    relativePath: string
+  ): Uint8Array | null {
+    const exact = entries.get(relativePath);
+    if (exact) {
+      return exact;
+    }
+
+    const lowerTarget = relativePath.toLowerCase();
+    for (const [path, data] of entries.entries()) {
+      const normalizedEntry = path
+        .replace(/\\/g, '/')
+        .replace(/^\.?\//, '')
+        .toLowerCase();
+      if (normalizedEntry === lowerTarget || normalizedEntry.endsWith(`/${lowerTarget}`)) {
+        return data;
+      }
+    }
+
+    return null;
+  }
+
   private findCoverEntryByBookId(
     bookId: string,
     entries: ReadonlyMap<string, Uint8Array>
   ): string | null {
     for (const ext of ['webp', 'jpg', 'jpeg', 'png'] as const) {
       const path = `covers/${bookId}.${ext}`;
-      const bytes = entries.get(path);
+      const bytes = this.findZipEntryByRelativePath(entries, path);
       if (bytes) {
         return binaryToDataUrl(bytes, this.resolveCoverMimeType(path));
       }

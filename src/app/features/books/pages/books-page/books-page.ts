@@ -31,6 +31,7 @@ import { BookDetailModalComponent } from '../../components/book-detail-modal/boo
 import { BookDetailedCardComponent } from '../../components/book-detailed-card/book-detailed-card';
 import { BookEditModalComponent } from '../../components/book-edit-modal/book-edit-modal';
 import { BookGridCardComponent } from '../../components/book-grid-card/book-grid-card';
+import { CatalogAdvancedFiltersModalComponent } from '../../components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 import { CatalogToolbarComponent } from '../../components/catalog-toolbar/catalog-toolbar';
 import { ReadingLogEditorComponent } from '../../components/reading-log-editor/reading-log-editor';
 import {
@@ -57,6 +58,7 @@ import { normalizeBookFormat, translateBookFormat } from '../../utils/book-form.
     BookDetailModalComponent,
     ReadingLogEditorComponent,
     CatalogToolbarComponent,
+    CatalogAdvancedFiltersModalComponent,
     BookGridCardComponent,
     BookDetailedCardComponent,
     BookCompactRowComponent,
@@ -115,10 +117,11 @@ export class BooksPage {
 
   protected onCriteriaChange(partial: Partial<CatalogFilterCriteria>): void {
     this.catalogFilterService.setCriteria(partial);
-    if ('genre' in partial) {
+    if ('genres' in partial) {
+      const singleGenre = partial.genres && partial.genres.length === 1 ? partial.genres[0] : null;
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { genre: partial.genre || null },
+        queryParams: { genre: singleGenre },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -160,6 +163,20 @@ export class BooksPage {
     return Array.from(formatsSet);
   });
 
+  protected readonly publicationYearBounds = computed(() => {
+    let min: number | undefined;
+    let max: number | undefined;
+    for (const book of this.booksService.books()) {
+      const y = book.publicationYear;
+      if (typeof y === 'number' && Number.isFinite(y)) {
+        min = min === undefined ? y : Math.min(min, y);
+        max = max === undefined ? y : Math.max(max, y);
+      }
+    }
+    return { min, max };
+  });
+
+  protected readonly isAdvancedFiltersOpen = signal<boolean>(false);
   protected readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
 

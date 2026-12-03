@@ -200,44 +200,6 @@
       </div>
     </div>
 
-    <!-- Quick Page Step Segmented Control -->
-    <div
-      data-setting-id="pref-quick-page-step"
-      class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-    >
-      <div class="min-w-0 space-y-0.5">
-        <span id="settings-quick-page-step-label" class="block text-sm font-semibold text-ink">
-          {{ i18n.t().settings.catalogReading.quickPageStepLabel }}
-        </span>
-        <p class="text-xs text-ink-secondary">
-          {{ i18n.t().settings.catalogReading.quickPageStepDescription }}
-        </p>
-      </div>
-
-      <div
-        role="group"
-        aria-labelledby="settings-quick-page-step-label"
-        class="grid h-11 w-full grid-cols-4 gap-1 rounded-xl border border-subtle bg-surface-subtle p-1 sm:w-72 sm:shrink-0"
-      >
-        @for (step of quickPageSteps; track step) {
-          <button
-            type="button"
-            [attr.data-testid]="'quick-page-step-' + step"
-            [attr.aria-pressed]="appPreferences.quickPageStep() === step"
-            (click)="setQuickPageStep(step)"
-            [class]="
-              appPreferences.quickPageStep() === step
-                ? 'bg-surface-elevated text-ink shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            "
-            class="inline-flex h-full min-h-[36px] min-w-0 items-center justify-center rounded-lg px-2 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          >
-            +{{ step }}
-          </button>
-        }
-      </div>
-    </div>
-
     <!-- Track Reading Time Toggle -->
     <div data-setting-id="pref-track-time" class="flex items-center justify-between gap-4 pt-4">
       <div class="min-w-0 space-y-0.5">

@@ -14,7 +14,6 @@ import {
 import {
   DefaultBookFormat,
   DefaultBookStatus,
-  QuickPageStep,
 } from '../../../../core/models/app-preferences.model';
 import {
   CONFIRM_SUPPRESSION_KEYS,
@@ -51,7 +50,6 @@ export class SettingsCatalogReadingSectionComponent {
 
   protected readonly analyticsPresets = ANALYTICS_BUILTIN_PRESETS;
   protected readonly sortOptions = CATALOG_SORT_OPTIONS;
-  protected readonly quickPageSteps: readonly QuickPageStep[] = [1, 5, 10, 25];
   protected readonly formatOptions: readonly DefaultBookFormat[] = [
     'physical',
     'ebook',
@@ -120,10 +118,6 @@ export class SettingsCatalogReadingSectionComponent {
     const rawValue = (event.target as HTMLSelectElement | null)?.value;
     const nextStatus: DefaultBookStatus = rawValue === 'reading' ? 'reading' : 'pending';
     this.appPreferences.updatePreferences({ defaultBookStatus: nextStatus });
-  }
-
-  protected setQuickPageStep(step: QuickPageStep): void {
-    this.appPreferences.updatePreferences({ quickPageStep: step });
   }
 
   protected toggleTrackReadingTime(): void {

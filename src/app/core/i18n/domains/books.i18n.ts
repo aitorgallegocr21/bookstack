@@ -65,6 +65,69 @@ export interface BooksI18n {
       genreTitle: string;
       genreAll: string;
     };
+    advancedModal: {
+      title: string;
+      closeAria: string;
+      formatTitle: string;
+      formatAll: string;
+      ratingTitle: string;
+      ratingAny: string;
+      genresTitle: string;
+      genresAll: string;
+      genresSearchPlaceholder: string;
+      genresSearchAria: string;
+      genresNoMatch: string;
+      genresShowAll: string;
+      genresShowLess: string;
+      sagaScopeTitle: string;
+      sagaScopeAll: string;
+      sagaScopeInSaga: string;
+      sagaScopeStandalone: string;
+      seriesSelectLabel: string;
+      seriesSelectAll: string;
+      coverAndDataTitle: string;
+      coverAll: string;
+      coverHasCover: string;
+      coverMissingCover: string;
+      metadataLabel: string;
+      metadataAll: string;
+      metadataMissingIsbn: string;
+      metadataMissingPublisher: string;
+      metadataMissingYear: string;
+      metadataMissingPages: string;
+      metadataUnrated: string;
+      metadataHasNotes: string;
+      yearsTitle: string;
+      pubYearFromLabel: string;
+      pubYearToLabel: string;
+      readingYearLabel: string;
+      readingYearAll: string;
+      pagesAndPublisherTitle: string;
+      pagesMinLabel: string;
+      pagesMaxLabel: string;
+      pagesUnder200: string;
+      pages200To400: string;
+      pages400To600: string;
+      pagesOver600: string;
+      publisherLabel: string;
+      publisherAll: string;
+      clearAll: string;
+      showResults: string;
+      showResultsSingle: string;
+    };
+    activeChips: {
+      barAria: string;
+      removeAria: string;
+      clearAll: string;
+      formatPrefix: string;
+      ratingPrefix: string;
+      genrePrefix: string;
+      seriesPrefix: string;
+      publisherPrefix: string;
+      pubYearPrefix: string;
+      readingYearPrefix: string;
+      pagesPrefix: string;
+    };
   };
   bookForm: {
     libraryBadge: string;
@@ -304,7 +367,7 @@ export const ES_BOOKS: BooksI18n = {
       abandoned: 'Abandonados',
     },
     filterButton: 'Filtros',
-    filterButtonAria: 'Alternar panel de filtros secundarios',
+    filterButtonAria: 'Abrir filtros avanzados',
     activeFiltersBadgeAria: 'filtros activos',
     clearFilters: 'Limpiar filtros',
     resultsCount: 'Mostrando {count} de {total} libros',
@@ -323,6 +386,69 @@ export const ES_BOOKS: BooksI18n = {
       starsSuffix: 'o más',
       genreTitle: 'Género / etiqueta',
       genreAll: 'Todos los géneros',
+    },
+    advancedModal: {
+      title: 'Filtros avanzados',
+      closeAria: 'Cerrar filtros avanzados',
+      formatTitle: 'Formato',
+      formatAll: 'Todos',
+      ratingTitle: 'Valoración mínima',
+      ratingAny: 'Cualquiera',
+      genresTitle: 'Géneros y etiquetas',
+      genresAll: 'Todos',
+      genresSearchPlaceholder: 'Buscar género...',
+      genresSearchAria: 'Buscar género o etiqueta',
+      genresNoMatch: 'No hay géneros que coincidan',
+      genresShowAll: 'Ver todos ({count})',
+      genresShowLess: 'Mostrar menos',
+      sagaScopeTitle: 'Pertenencia a saga',
+      sagaScopeAll: 'Todos',
+      sagaScopeInSaga: 'En saga',
+      sagaScopeStandalone: 'Independientes',
+      seriesSelectLabel: 'Saga específica',
+      seriesSelectAll: 'Todas las sagas',
+      coverAndDataTitle: 'Portada y completitud de datos',
+      coverAll: 'Todas',
+      coverHasCover: 'Con portada',
+      coverMissingCover: 'Sin portada',
+      metadataLabel: 'Estado de metadatos',
+      metadataAll: 'Todos los libros',
+      metadataMissingIsbn: 'Sin ISBN',
+      metadataMissingPublisher: 'Sin editorial',
+      metadataMissingYear: 'Sin año de publicación',
+      metadataMissingPages: 'Sin número de páginas',
+      metadataUnrated: 'Sin valoración',
+      metadataHasNotes: 'Con notas',
+      yearsTitle: 'Año de publicación y lectura',
+      pubYearFromLabel: 'Publicación desde',
+      pubYearToLabel: 'Publicación hasta',
+      readingYearLabel: 'Año de lectura',
+      readingYearAll: 'Cualquier año',
+      pagesAndPublisherTitle: 'Extensión y editorial',
+      pagesMinLabel: 'Páginas mín.',
+      pagesMaxLabel: 'Páginas máx.',
+      pagesUnder200: '< 200',
+      pages200To400: '200–400',
+      pages400To600: '400–600',
+      pagesOver600: '600+',
+      publisherLabel: 'Editorial',
+      publisherAll: 'Todas las editoriales',
+      clearAll: 'Limpiar todo',
+      showResults: 'Ver {count} libros',
+      showResultsSingle: 'Ver 1 libro',
+    },
+    activeChips: {
+      barAria: 'Filtros activos',
+      removeAria: 'Quitar filtro {label}',
+      clearAll: 'Limpiar todo',
+      formatPrefix: 'Formato',
+      ratingPrefix: 'Valoración',
+      genrePrefix: 'Género',
+      seriesPrefix: 'Saga',
+      publisherPrefix: 'Editorial',
+      pubYearPrefix: 'Publicación',
+      readingYearPrefix: 'Año lectura',
+      pagesPrefix: 'Páginas',
     },
   },
   bookForm: {
@@ -568,7 +694,7 @@ export const EN_BOOKS: BooksI18n = {
       abandoned: 'Abandoned',
     },
     filterButton: 'Filters',
-    filterButtonAria: 'Toggle secondary filters panel',
+    filterButtonAria: 'Open advanced filters',
     activeFiltersBadgeAria: 'active filters',
     clearFilters: 'Clear filters',
     resultsCount: 'Showing {count} of {total} books',
@@ -586,6 +712,69 @@ export const EN_BOOKS: BooksI18n = {
       starsSuffix: 'or higher',
       genreTitle: 'Genre / tag',
       genreAll: 'All genres',
+    },
+    advancedModal: {
+      title: 'Advanced filters',
+      closeAria: 'Close advanced filters',
+      formatTitle: 'Format',
+      formatAll: 'All',
+      ratingTitle: 'Minimum rating',
+      ratingAny: 'Any',
+      genresTitle: 'Genres & tags',
+      genresAll: 'All',
+      genresSearchPlaceholder: 'Search genre...',
+      genresSearchAria: 'Search genre or tag',
+      genresNoMatch: 'No matching genres',
+      genresShowAll: 'Show all ({count})',
+      genresShowLess: 'Show less',
+      sagaScopeTitle: 'Saga membership',
+      sagaScopeAll: 'All',
+      sagaScopeInSaga: 'In saga',
+      sagaScopeStandalone: 'Standalone',
+      seriesSelectLabel: 'Specific series',
+      seriesSelectAll: 'All series',
+      coverAndDataTitle: 'Cover & data completeness',
+      coverAll: 'All',
+      coverHasCover: 'With cover',
+      coverMissingCover: 'Missing cover',
+      metadataLabel: 'Metadata status',
+      metadataAll: 'All books',
+      metadataMissingIsbn: 'Missing ISBN',
+      metadataMissingPublisher: 'Missing publisher',
+      metadataMissingYear: 'Missing publication year',
+      metadataMissingPages: 'Missing page count',
+      metadataUnrated: 'Unrated',
+      metadataHasNotes: 'Has notes',
+      yearsTitle: 'Publication & reading year',
+      pubYearFromLabel: 'Published from',
+      pubYearToLabel: 'Published to',
+      readingYearLabel: 'Reading year',
+      readingYearAll: 'Any year',
+      pagesAndPublisherTitle: 'Page length & publisher',
+      pagesMinLabel: 'Min pages',
+      pagesMaxLabel: 'Max pages',
+      pagesUnder200: '< 200',
+      pages200To400: '200–400',
+      pages400To600: '400–600',
+      pagesOver600: '600+',
+      publisherLabel: 'Publisher',
+      publisherAll: 'All publishers',
+      clearAll: 'Clear all',
+      showResults: 'Show {count} books',
+      showResultsSingle: 'Show 1 book',
+    },
+    activeChips: {
+      barAria: 'Active filters',
+      removeAria: 'Remove filter {label}',
+      clearAll: 'Clear all',
+      formatPrefix: 'Format',
+      ratingPrefix: 'Rating',
+      genrePrefix: 'Genre',
+      seriesPrefix: 'Series',
+      publisherPrefix: 'Publisher',
+      pubYearPrefix: 'Published',
+      readingYearPrefix: 'Read year',
+      pagesPrefix: 'Pages',
     },
   },
   bookForm: {

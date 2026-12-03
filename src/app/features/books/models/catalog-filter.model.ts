@@ -13,13 +13,35 @@ export type {
   CatalogViewMode,
 } from '../../../core/models/catalog-preferences.model';
 
+export type CatalogSagaScope = 'all' | 'in-saga' | 'standalone';
+
+export type CatalogCoverFilter = 'all' | 'has-cover' | 'missing-cover';
+
+export type CatalogMetadataFilter =
+  | 'all'
+  | 'missing-isbn'
+  | 'missing-publisher'
+  | 'missing-year'
+  | 'missing-pages'
+  | 'unrated'
+  | 'has-notes';
+
 export interface CatalogFilterCriteria {
   searchQuery: string;
   status: BookStatus | 'all';
   format: BookFormat['name'] | 'all';
   minRating: number;
   seriesId?: string;
-  genre?: string;
+  genres: string[];
+  publisher?: string;
+  publicationYearMin?: number;
+  publicationYearMax?: number;
+  readingYear?: number;
+  pagesMin?: number;
+  pagesMax?: number;
+  sagaScope: CatalogSagaScope;
+  coverFilter: CatalogCoverFilter;
+  metadataFilter: CatalogMetadataFilter;
 }
 
 export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = Object.freeze({
@@ -28,5 +50,14 @@ export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = 
   format: 'all',
   minRating: 0,
   seriesId: undefined,
-  genre: undefined,
+  genres: Object.freeze([]) as unknown as string[],
+  publisher: undefined,
+  publicationYearMin: undefined,
+  publicationYearMax: undefined,
+  readingYear: undefined,
+  pagesMin: undefined,
+  pagesMax: undefined,
+  sagaScope: 'all',
+  coverFilter: 'all',
+  metadataFilter: 'all',
 });

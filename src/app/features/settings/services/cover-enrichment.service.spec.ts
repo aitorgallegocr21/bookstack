@@ -514,6 +514,13 @@ describe('CoverEnrichmentService', () => {
 
     expect(result.coverChanged).toBe(true);
     expect(result.metadataChanged).toBe(true);
+    expect(result.updatedFields).toEqual([
+      'cover',
+      'totalPages',
+      'publicationYear',
+      'isbn',
+      'series',
+    ]);
     expect(result.updatedBook.coverUrl).toBe('data:image/webp;base64,optimized');
     expect(result.updatedBook.publisher).toBe('Nova');
     expect(result.updatedBook.publicationYear).toBe(2010);
@@ -614,6 +621,26 @@ describe('CoverEnrichmentService', () => {
     expect(state.downloadedCount).toBe(1);
     expect(state.metadataUpdatedCount).toBe(2);
     expect(state.skippedItems).toEqual([]);
+    expect(state.updatedItems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          bookId: 'int-1',
+          title: 'Dune',
+          updatedFields: expect.arrayContaining([
+            'cover',
+            'totalPages',
+            'publicationYear',
+            'publisher',
+            'series',
+          ]),
+        }),
+        expect.objectContaining({
+          bookId: 'int-2',
+          title: 'Elantris',
+          updatedFields: expect.arrayContaining(['totalPages', 'publicationYear', 'publisher']),
+        }),
+      ])
+    );
 
     const updatedBooks = booksSignal();
     const updatedDune = updatedBooks.find((b) => b.id === 'int-1');
@@ -630,6 +657,48 @@ describe('CoverEnrichmentService', () => {
     expect(updatedElantris?.publisher).toBe('Tor Books');
     expect(updatedElantris?.publicationYear).toBe(2005);
     expect(updatedElantris?.isbn).toBe('9780765311771');
+  });
+
+  it('resets updatedItems when a new enrichment run starts and tracks metadata-only updates on skipped-cover books', async () => {
+    const noCoverHit = makeBook({
+      id: 'meta-only-1',
+      title: 'Hyperion',
+      author: 'Dan Simmons',
+      isbn: '9780553283686',
+      totalPages: 0,
+    });
+    booksSignal.set([noCoverHit]);
+
+    mockMetadataService.lookupBatchByIsbns.mockResolvedValue(
+      new Map([
+        [
+          '9780553283686',
+          makeCandidate({
+            title: 'Hyperion',
+            author: 'Dan Simmons',
+            totalPages: 482,
+            publisher: 'Bantam Spectra',
+            coverUrl: undefined,
+          }),
+        ],
+      ])
+    );
+
+    await service.runIntegralEnrichment();
+    expect(service.state().updatedItems).toEqual([
+      {
+        bookId: 'meta-only-1',
+        title: 'Hyperion',
+        author: 'Dan Simmons',
+        isbn: '9780553283686',
+        updatedFields: ['totalPages', 'publisher'],
+      },
+    ]);
+    expect(service.state().skippedItems).toEqual([]);
+
+    booksSignal.set([]);
+    await service.runIntegralEnrichment();
+    expect(service.state().updatedItems).toEqual([]);
   });
 
   it('backfills totalPages, year, publisher, isbn, and series when selecting a candidate in the Visual Assistant', async () => {

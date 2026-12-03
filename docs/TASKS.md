@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase right now. Select the next milestone from Upcoming Phases below._
+- _None_ — Ready for **Phase 22** ([`docs/ROADMAP.md`](ROADMAP.md)) or next backlog item.
 
 ---
 
@@ -16,12 +16,14 @@ _No active phase right now. Select the next milestone from Upcoming Phases below
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 21: Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor)** — _Long-Term Milestone_ (Isolated IndexedDB `ebookFiles` binary store for `.EPUB`/`.PDF` uploads, 100% browser-native metadata/cover/TOC extraction, lazy-loaded `/reader/:id` view with customizable typography/themes/bookmarks, automatic `currentPage` & timed `ReadingLog` session tracking, and eBook quota manager in `/settings`).
-- [ ] **[Phase 22: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-22-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and rolling polish/hardening items accumulated along the way).
+- [ ] **[Phase 22: Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor](ROADMAP.md#phase-22-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor)** — _Long-Term Milestone_ (Isolated IndexedDB `ebookFiles` binary store for `.EPUB`/`.PDF` uploads, 100% browser-native metadata/cover/TOC extraction, lazy-loaded `/reader/:id` view with customizable typography/themes/bookmarks, automatic `currentPage` & timed `ReadingLog` session tracking, and eBook quota manager in `/settings`).
+- [ ] **[Phase 23: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-23-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and rolling polish/hardening items accumulated along the way).
 
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)](tasks/phase-21-advanced-filters-and-ux-fixes/index.md)** — _Completed 2026-12_ (Comprehensive `/books` and `/series` advanced filter modals with smart expandable top-8 genres + tag search + 1-click dismissible active filter chips, 100% lossless `.ZIP` backup export/import round-trip parity, direct `/books?bookId=` navigation from `/settings` enrichment reports, Dashboard annual page goal input fix preserving locale thousands separators, removal of `+10` quick-increment button + unused setting, and 124/124 multi-viewport Playwright E2E pass).
 
 - [x] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Completed 2026-12_ (Fixed `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; converted Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalanced default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; and added 4-sided multi-viewport Playwright E2E regressions).
 

@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideDynamicIcon,
@@ -16,7 +8,6 @@ import {
   LucideRotateCcw,
   LucideRows,
   LucideSearch,
-  LucideStar,
   LucideX,
 } from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -24,6 +15,7 @@ import { BookStatus } from '../../models/book.model';
 import {
   CATALOG_SORT_OPTIONS,
   CatalogFilterCriteria,
+  CatalogMetadataFilter,
   CatalogSortOption,
   CatalogViewMode,
 } from '../../models/catalog-filter.model';
@@ -32,10 +24,12 @@ import {
   countActiveSecondaryFilters,
 } from '../../services/catalog-filter.service';
 import { normalizeGenreKey } from '../../utils/tag-normalization.utils';
+import { SeriesFilterOption } from '../catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
-export interface RatingFilterOption {
-  value: number;
+export interface ActiveFilterChip {
+  id: string;
   label: string;
+  patch: Partial<CatalogFilterCriteria>;
 }
 
 @Component({
@@ -60,15 +54,14 @@ export class CatalogToolbarComponent {
   readonly filteredBooksCount = input<number>(0);
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
   readonly availableGenres = input<string[]>([]);
+  readonly availableSeriesOptions = input<SeriesFilterOption[]>([]);
 
   // Outputs
   readonly criteriaChange = output<Partial<CatalogFilterCriteria>>();
   readonly viewModeChange = output<CatalogViewMode>();
   readonly sortChange = output<CatalogSortOption>();
   readonly resetFilters = output<void>();
-
-  // Internal reactive state
-  readonly isFilterDrawerOpen = signal<boolean>(false);
+  readonly openAdvancedFilters = output<void>();
 
   // Icons
   protected readonly Search = LucideSearch;
@@ -77,7 +70,6 @@ export class CatalogToolbarComponent {
   protected readonly Detailed = LucideLayoutList;
   protected readonly Compact = LucideRows;
   protected readonly Filter = LucideFilter;
-  protected readonly Star = LucideStar;
   protected readonly RotateCcw = LucideRotateCcw;
 
   // Constants
@@ -96,14 +88,124 @@ export class CatalogToolbarComponent {
 
   protected readonly hasActiveFilters = computed(() => countActiveFilters(this.criteria()) > 0);
 
-  protected readonly ratingOptions: readonly RatingFilterOption[] = [
-    { value: 0, label: 'Todas' },
-    { value: 1, label: '1★+' },
-    { value: 2, label: '2★+' },
-    { value: 3, label: '3★+' },
-    { value: 4, label: '4★+' },
-    { value: 5, label: '5★' },
-  ];
+  protected readonly activeFilterChips = computed<ActiveFilterChip[]>(() => {
+    const c = this.criteria();
+    const t = this.i18n.t().catalog;
+    const chips: ActiveFilterChip[] = [];
+
+    if (c.format !== 'all') {
+      chips.push({
+        id: 'format',
+        label: `${t.activeChips.formatPrefix}: ${c.format}`,
+        patch: { format: 'all' },
+      });
+    }
+
+    if (c.minRating > 0) {
+      chips.push({
+        id: 'minRating',
+        label: `${t.activeChips.ratingPrefix}: ${c.minRating}★+`,
+        patch: { minRating: 0 },
+      });
+    }
+
+    for (const genre of c.genres) {
+      const targetKey = normalizeGenreKey(genre);
+      chips.push({
+        id: `genre:${targetKey}`,
+        label: `${t.activeChips.genrePrefix}: ${genre}`,
+        patch: {
+          genres: c.genres.filter((g) => normalizeGenreKey(g) !== targetKey),
+        },
+      });
+    }
+
+    if (c.sagaScope !== 'all') {
+      chips.push({
+        id: 'sagaScope',
+        label:
+          c.sagaScope === 'in-saga'
+            ? t.advancedModal.sagaScopeInSaga
+            : t.advancedModal.sagaScopeStandalone,
+        patch: { sagaScope: 'all' },
+      });
+    }
+
+    if (c.seriesId) {
+      const seriesName =
+        this.availableSeriesOptions().find((s) => s.id === c.seriesId)?.name ?? c.seriesId;
+      chips.push({
+        id: 'seriesId',
+        label: `${t.activeChips.seriesPrefix}: ${seriesName}`,
+        patch: { seriesId: undefined },
+      });
+    }
+
+    if (c.coverFilter !== 'all') {
+      chips.push({
+        id: 'coverFilter',
+        label:
+          c.coverFilter === 'missing-cover'
+            ? t.advancedModal.coverMissingCover
+            : t.advancedModal.coverHasCover,
+        patch: { coverFilter: 'all' },
+      });
+    }
+
+    if (c.metadataFilter !== 'all') {
+      chips.push({
+        id: 'metadataFilter',
+        label: this.getMetadataLabel(c.metadataFilter),
+        patch: { metadataFilter: 'all' },
+      });
+    }
+
+    if (c.publicationYearMin !== undefined || c.publicationYearMax !== undefined) {
+      const range =
+        c.publicationYearMin !== undefined && c.publicationYearMax !== undefined
+          ? `${c.publicationYearMin}–${c.publicationYearMax}`
+          : c.publicationYearMin !== undefined
+            ? `≥ ${c.publicationYearMin}`
+            : `≤ ${c.publicationYearMax}`;
+      chips.push({
+        id: 'pubYear',
+        label: `${t.activeChips.pubYearPrefix}: ${range}`,
+        patch: { publicationYearMin: undefined, publicationYearMax: undefined },
+      });
+    }
+
+    if (c.readingYear !== undefined) {
+      chips.push({
+        id: 'readingYear',
+        label: `${t.activeChips.readingYearPrefix}: ${c.readingYear}`,
+        patch: { readingYear: undefined },
+      });
+    }
+
+    if (c.pagesMin !== undefined || c.pagesMax !== undefined) {
+      const range =
+        c.pagesMin !== undefined && c.pagesMax !== undefined
+          ? `${c.pagesMin}–${c.pagesMax}`
+          : c.pagesMin !== undefined
+            ? `${c.pagesMin}+`
+            : `≤ ${c.pagesMax}`;
+      chips.push({
+        id: 'pages',
+        label: `${t.activeChips.pagesPrefix}: ${range}`,
+        patch: { pagesMin: undefined, pagesMax: undefined },
+      });
+    }
+
+    if (c.publisher?.trim()) {
+      chips.push({
+        id: 'publisher',
+        label: `${t.activeChips.publisherPrefix}: ${c.publisher.trim()}`,
+        patch: { publisher: undefined },
+      });
+    }
+
+    return chips;
+  });
 
   protected onSearchInput(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
@@ -123,37 +225,45 @@ export class CatalogToolbarComponent {
     this.onStatusSelect(selectElement.value as BookStatus | 'all');
   }
 
-  protected onFormatSelect(format: string): void {
-    this.criteriaChange.emit({ format });
-  }
-
-  protected onRatingSelect(minRating: number): void {
-    this.criteriaChange.emit({ minRating });
-  }
-
-  protected onGenreSelect(genre?: string): void {
-    this.criteriaChange.emit({ genre: genre || undefined });
-  }
-
-  protected isGenreSelected(genre: string): boolean {
-    const activeGenre = this.criteria().genre;
-    if (!activeGenre) {
-      return false;
-    }
-    return normalizeGenreKey(activeGenre) === normalizeGenreKey(genre);
-  }
-
   protected onSortChange(event: Event): void {
     const selectElement = event.target as HTMLSelectElement;
     this.sortChange.emit(selectElement.value as CatalogSortOption);
   }
 
-  protected toggleFilterDrawer(): void {
-    this.isFilterDrawerOpen.update((open) => !open);
+  protected onOpenAdvancedFilters(): void {
+    this.openAdvancedFilters.emit();
+  }
+
+  protected removeChip(chip: ActiveFilterChip): void {
+    this.criteriaChange.emit(chip.patch);
+  }
+
+  protected getRemoveChipAria(label: string): string {
+    return this.i18n.t().catalog.activeChips.removeAria.replace('{label}', label);
   }
 
   protected onResetFilters(): void {
     this.resetFilters.emit();
+  }
+
+  private getMetadataLabel(filter: CatalogMetadataFilter): string {
+    const m = this.i18n.t().catalog.advancedModal;
+    switch (filter) {
+      case 'missing-isbn':
+        return m.metadataMissingIsbn;
+      case 'missing-publisher':
+        return m.metadataMissingPublisher;
+      case 'missing-year':
+        return m.metadataMissingYear;
+      case 'missing-pages':
+        return m.metadataMissingPages;
+      case 'unrated':
+        return m.metadataUnrated;
+      case 'has-notes':
+        return m.metadataHasNotes;
+      case 'all':
+        return m.metadataAll;
+    }
   }
 
   protected getStatusLabel(status: BookStatus | 'all'): string {

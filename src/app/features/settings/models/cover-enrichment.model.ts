@@ -22,6 +22,23 @@ export type CoverEnrichmentFailureReason =
   | 'network_error';
 
 /**
+ * Bibliographic or visual fields that can be populated during automated enrichment.
+ */
+export type CoverEnrichmentUpdatedField =
+  'cover' | 'totalPages' | 'publicationYear' | 'publisher' | 'isbn' | 'series';
+
+/**
+ * Verification report entry for a book enriched with new cover or metadata fields.
+ */
+export interface CoverEnrichmentUpdatedItem {
+  bookId: string;
+  title: string;
+  author: string;
+  isbn?: string;
+  updatedFields: CoverEnrichmentUpdatedField[];
+}
+
+/**
  * Verification report entry for a book skipped during automated cover enrichment.
  */
 export interface CoverEnrichmentSkippedItem {
@@ -60,5 +77,6 @@ export interface CoverEnrichmentState {
   totalCount: number;
   downloadedCount: number;
   metadataUpdatedCount: number;
+  updatedItems: CoverEnrichmentUpdatedItem[];
   skippedItems: CoverEnrichmentSkippedItem[];
 }

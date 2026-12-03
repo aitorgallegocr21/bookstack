@@ -132,15 +132,12 @@ export class CatalogToolbarComponent {
   }
 
   protected onGenreSelect(genre?: string): void {
-    this.criteriaChange.emit({ genre: genre || undefined });
+    this.criteriaChange.emit({ genres: genre ? [genre] : [] });
   }
 
   protected isGenreSelected(genre: string): boolean {
-    const activeGenre = this.criteria().genre;
-    if (!activeGenre) {
-      return false;
-    }
-    return normalizeGenreKey(activeGenre) === normalizeGenreKey(genre);
+    const targetKey = normalizeGenreKey(genre);
+    return this.criteria().genres.some((g) => normalizeGenreKey(g) === targetKey);
   }
 
   protected onSortChange(event: Event): void {

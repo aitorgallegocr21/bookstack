@@ -115,10 +115,11 @@ export class BooksPage {
 
   protected onCriteriaChange(partial: Partial<CatalogFilterCriteria>): void {
     this.catalogFilterService.setCriteria(partial);
-    if ('genre' in partial) {
+    if ('genres' in partial) {
+      const singleGenre = partial.genres && partial.genres.length === 1 ? partial.genres[0] : null;
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { genre: partial.genre || null },
+        queryParams: { genre: singleGenre },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });

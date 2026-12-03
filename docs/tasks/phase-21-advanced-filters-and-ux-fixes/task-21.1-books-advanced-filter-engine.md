@@ -1,7 +1,7 @@
 # Task 21.1: Books Catalog Advanced Filter Engine & Facet Extractors
 
 - **Phase:** [Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Portability & UX Fixes](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Expand `CatalogFilterCriteria` and `CatalogFilterService` so users can filter `/books` by every meaningful attribute stored on `Book` (and linked `ReadingLog` years), with pure predicate functions, dynamic facet extractors, and removable active filter pill descriptors.
 
 ---

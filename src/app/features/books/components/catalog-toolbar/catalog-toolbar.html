@@ -290,7 +290,7 @@
         </div>
 
         <!-- Genre / Tag Selector -->
-        @if (availableGenres().length > 0 || criteria().genre) {
+        @if (availableGenres().length > 0 || criteria().genres.length > 0) {
           <div class="flex flex-col gap-1.5">
             <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
               {{ i18n.t().catalog.drawer.genreTitle }}
@@ -300,7 +300,7 @@
                 type="button"
                 (click)="onGenreSelect(undefined)"
                 [class]="
-                  !criteria().genre
+                  criteria().genres.length === 0
                     ? 'bg-accent text-white shadow-2xs'
                     : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
                 "

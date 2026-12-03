@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish (`v2.7.1`)](tasks/phase-21b-filters-modal-ux-polish/index.md)** — _Planned Branch: `fix/phase-21b-filters-modal-ux-polish`_ (Canonicalize `Ebook`/`E-Book` in `/books` filters, fix `<app-series-advanced-filters-modal>` fixed overlay positioning, add 4-side mobile margins to `<app-catalog-advanced-filters-modal>`, unify `/books` & `/series` `SlidersHorizontal` + `"Filtros"` trigger button, and mention `.zip` in `/settings` import copy).
+_No active phase — ready for next milestone._
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish (`v2.7.1`)](tasks/phase-21b-filters-modal-ux-polish/index.md)** — _Completed 2026-12_ (Canonicalized `Ebook`/`E-Book` in `/books` filters, fixed `<app-series-advanced-filters-modal>` centered fixed overlay positioning, added 4-side mobile margins to `<app-catalog-advanced-filters-modal>` & `<app-series-advanced-filters-modal>`, unified `/books` & `/series` `SlidersHorizontal` + `"Filtros"` trigger button, mentioned `.zip` in `/settings` import copy, and passed `verify:quiet` + 126/126 Playwright E2E).
 
 - [x] **[Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)](tasks/phase-21-advanced-filters-and-ux-fixes/index.md)** — _Completed 2026-12_ (Comprehensive `/books` and `/series` advanced filter modals with smart expandable top-8 genres + tag search + 1-click dismissible active filter chips, 100% lossless `.ZIP` backup export/import round-trip parity, direct `/books?bookId=` navigation from `/settings` enrichment reports, Dashboard annual page goal input fix preserving locale thousands separators, removal of `+10` quick-increment button + unused setting, and 124/124 multi-viewport Playwright E2E pass).
 

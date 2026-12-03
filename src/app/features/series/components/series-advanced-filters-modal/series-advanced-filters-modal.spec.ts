@@ -186,4 +186,19 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
       })
     );
   });
+
+  it('renders as a centered fixed overlay with backdrop blur, surface panel, and mobile outer margins', () => {
+    const backdrop = fixture.nativeElement.querySelector('.modal-backdrop') as HTMLElement;
+    const panel = fixture.nativeElement.querySelector('.modal-panel') as HTMLElement;
+
+    expect(backdrop.className).toContain('fixed');
+    expect(backdrop.className).toContain('inset-0');
+    expect(backdrop.className).toContain('z-50');
+    expect(backdrop.className).toContain('items-center');
+    expect(backdrop.className).toContain('p-3');
+    expect(backdrop.className).toContain('sm:p-4');
+    expect(panel.className).toContain('rounded-2xl');
+    expect(panel.className).toContain('bg-surface');
+    expect(panel.className).toContain('max-h-[90dvh]');
+  });
 });

@@ -1,7 +1,7 @@
 # Task 21B.2: Series Modal Overlay Fix, Mobile Modal Margins, E2E & `v2.7.1` Sync
 
 - **Phase:** [Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Fix `<app-series-advanced-filters-modal>` so it opens as a centered fixed overlay matching `<app-catalog-advanced-filters-modal>`, add proper mobile viewport margins to both advanced filter modals, verify with Playwright E2E across `320px`, `375px`, and `1280px`, bump to `v2.7.1`, and complete Tier 2 sync.
 
 ---

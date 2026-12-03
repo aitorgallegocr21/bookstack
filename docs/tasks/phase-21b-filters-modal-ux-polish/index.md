@@ -1,6 +1,6 @@
 # Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish (`v2.7.1`)
 
-- **Status:** Planned (2026-12)
+- **Status:** Completed (2026-12)
 - **Target Version:** `2.7.1` (Patch release on top of `v2.7.0`)
 - **Planned Branch:** `fix/phase-21b-filters-modal-ux-polish`
 - **Primary Objective:** Resolve 5 post-release UX/UI polish issues discovered after Phase 21 (`v2.7.0`): unify `Ebook` / `E-Book` format options in `/books` filters, fix `<app-series-advanced-filters-modal>` overlay positioning and styling, add mobile outer margins to `<app-catalog-advanced-filters-modal>`, unify `/books` and `/series` filter trigger buttons with the `SlidersHorizontal` icon + visible `"Filtros"` label, and mention `.zip` support in `/settings` import copy.
@@ -28,4 +28,4 @@
 ## Atomic Task Breakdown
 
 - [x] **[Task 21B.1: Format Alias Canonicalization, Unified Filter Trigger & `.zip` Import Copy](task-21b.1-format-unification-toolbar-and-import-copy.md)** — Canonicalize book format aliases (`E-Book`/`ebook` $\to$ `Ebook`, etc.) so `/books` filters never duplicate formats; update `CatalogToolbarComponent` to use `LucideSlidersHorizontal` + always-visible `"Filtros"` label matching `/series`; update `settings.i18n.ts` (`es`/`en`) import descriptions to include `.zip`; add unit tests.
-- [ ] **[Task 21B.2: Series Modal Overlay Fix, Mobile Modal Margins, E2E & `v2.7.1` Sync](task-21b.2-modal-overlay-mobile-margins-and-qa.md)** — Fix `<app-series-advanced-filters-modal>` fixed overlay + panel styling to match `<app-catalog-advanced-filters-modal>`; add responsive mobile outer margins (`p-3 sm:p-4`, `rounded-2xl`, `items-center`) to both advanced filter modals; add Vitest/Playwright E2E assertions; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.7.1` and complete Tier 2 sync.
+- [x] **[Task 21B.2: Series Modal Overlay Fix, Mobile Modal Margins, E2E & `v2.7.1` Sync](task-21b.2-modal-overlay-mobile-margins-and-qa.md)** — Fix `<app-series-advanced-filters-modal>` fixed overlay + panel styling to match `<app-catalog-advanced-filters-modal>`; add responsive mobile outer margins (`p-3 sm:p-4`, `rounded-2xl`, `items-center`) to both advanced filter modals; add Vitest/Playwright E2E assertions; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.7.1` and complete Tier 2 sync.

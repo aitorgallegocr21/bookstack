@@ -189,6 +189,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await seedLibrary(page, books, logs, 'data');
 
+    await expect(page.getByText(/\.zip/i).first()).toBeVisible();
     await expect(page.getByTestId('storage-total-used')).not.toHaveText(/^0 B$/);
     await expect(page.getByTestId('storage-card-metadata')).toContainText('1');
     await expect(page.getByTestId('storage-card-covers')).toContainText('1');

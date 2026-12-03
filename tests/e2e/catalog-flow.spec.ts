@@ -458,4 +458,66 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
 
     await expect(page.locator('app-book-detailed-card')).toHaveCount(10);
   });
+
+  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and keeps mobile modal margins', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const formatBooks: Book[] = [
+      {
+        id: 'fmt-1',
+        title: 'Libro E-Book',
+        author: 'Autor A',
+        totalPages: 200,
+        currentPage: 100,
+        status: 'reading',
+        format: 'E-Book',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-01T10:00:00.000Z',
+      },
+      {
+        id: 'fmt-2',
+        title: 'Libro Ebook',
+        author: 'Autor B',
+        totalPages: 220,
+        currentPage: 220,
+        status: 'completed',
+        format: 'Ebook',
+        createdAt: '2026-01-02T10:00:00.000Z',
+        updatedAt: '2026-01-02T10:00:00.000Z',
+      },
+    ];
+
+    await seedIndexedDbBooks(page, formatBooks);
+
+    const filterBtn = page.getByRole('button', { name: 'Abrir filtros avanzados' });
+    await expect(filterBtn).toBeVisible();
+    await expect(filterBtn).toContainText('Filtros');
+    await filterBtn.click();
+
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados' });
+    await expect(modal).toBeVisible();
+
+    const panel = modal.locator('.modal-panel');
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(11);
+    expect(box!.y).toBeGreaterThanOrEqual(11);
+    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
+    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+
+    // Unified Ebook chip (no duplicate E-Book chip)
+    await expect(modal.getByRole('button', { name: 'Ebook', exact: true })).toHaveCount(1);
+    await expect(modal.getByRole('button', { name: 'E-Book', exact: true })).toHaveCount(0);
+
+    await modal.getByRole('button', { name: 'Ebook', exact: true }).click();
+    await modal.getByRole('button', { name: 'Ver 2 libros' }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('app-book-detailed-card')).toHaveCount(2);
+  });
 });

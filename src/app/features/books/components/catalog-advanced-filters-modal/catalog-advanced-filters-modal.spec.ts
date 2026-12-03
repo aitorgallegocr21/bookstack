@@ -214,4 +214,18 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
 
     expect(host.closedCalled).toBe(true);
   });
+
+  it('uses centered fixed overlay with responsive mobile outer margins and rounded-2xl panel', () => {
+    const backdrop = fixture.debugElement.query(By.css('.modal-backdrop'))
+      .nativeElement as HTMLElement;
+    const panel = fixture.debugElement.query(By.css('.modal-panel')).nativeElement as HTMLElement;
+
+    expect(backdrop.className).toContain('fixed');
+    expect(backdrop.className).toContain('inset-0');
+    expect(backdrop.className).toContain('items-center');
+    expect(backdrop.className).toContain('p-3');
+    expect(backdrop.className).toContain('sm:p-4');
+    expect(panel.className).toContain('rounded-2xl');
+    expect(panel.className).not.toContain('rounded-t-2xl');
+  });
 });

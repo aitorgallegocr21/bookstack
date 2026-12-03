@@ -460,4 +460,42 @@ test.describe('Sagas, Series & Collections (/series)', () => {
 
     await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
   });
+
+  test('Scenario 6: Series Advanced Filters modal opens as centered fixed overlay with mobile margins', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSeriesLibrary(page, [
+      makeSeedBook({
+        id: 's6-b1',
+        title: 'El camino de los reyes',
+        author: 'Brandon Sanderson',
+        status: 'reading',
+        currentPage: 200,
+        totalPages: 1000,
+        series: { id: 's6-sa', name: 'El Archivo de las Tormentas', volumeNumber: 1 },
+      }),
+    ]);
+
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    const backdrop = page.locator('app-series-advanced-filters-modal .modal-backdrop');
+    const panel = page.locator('app-series-advanced-filters-modal .modal-panel');
+
+    await expect(panel).toBeVisible();
+
+    const position = await backdrop.evaluate((el) => getComputedStyle(el).position);
+    expect(position).toBe('fixed');
+
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(11);
+    expect(box!.y).toBeGreaterThanOrEqual(11);
+    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
+    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });

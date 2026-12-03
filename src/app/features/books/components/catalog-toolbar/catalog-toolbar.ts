@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { CommonModule } from '@angular/common';
 import {
   LucideDynamicIcon,
-  LucideFilter,
   LucideLayoutGrid,
   LucideLayoutList,
   LucideRotateCcw,
   LucideRows,
   LucideSearch,
+  LucideSlidersHorizontal,
   LucideX,
 } from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -69,7 +69,7 @@ export class CatalogToolbarComponent {
   protected readonly Grid = LucideLayoutGrid;
   protected readonly Detailed = LucideLayoutList;
   protected readonly Compact = LucideRows;
-  protected readonly Filter = LucideFilter;
+  protected readonly SlidersHorizontal = LucideSlidersHorizontal;
   protected readonly RotateCcw = LucideRotateCcw;
 
   // Constants

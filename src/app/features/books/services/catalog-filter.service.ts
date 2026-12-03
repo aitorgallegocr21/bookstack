@@ -14,7 +14,7 @@ import {
 } from '../models/catalog-filter.model';
 import { BooksService } from './books.service';
 import { ReadingLogService } from './reading-log.service';
-import { normalizeBookFormat } from '../utils/book-form.utils';
+import { canonicalizeBookFormat } from '../utils/book-form.utils';
 import { isValidIsbn } from '../utils/isbn.utils';
 import { normalizeGenreKey, normalizeGenreTag } from '../utils/tag-normalization.utils';
 import {
@@ -35,12 +35,6 @@ export function normalizeSearchText(text: string | null | undefined): string {
     .toLowerCase()
     .trim();
 }
-
-const FORMAT_ALIASES: Readonly<Record<'physical' | 'ebook' | 'audiobook', readonly string[]>> = {
-  physical: ['fisico', 'físico', 'physical', 'hardcover', 'paperback', 'tapa blanda', 'tapa dura'],
-  ebook: ['ebook', 'e-book', 'digital'],
-  audiobook: ['audiolibro', 'audiobook', 'audio'],
-};
 
 /**
  * Checks whether a book matches an already-normalized search query across title, author, and series.
@@ -82,20 +76,10 @@ export function matchesFormat(
     return true;
   }
 
-  const normalized = normalizeBookFormat(bookFormat).toLowerCase();
-  const target = filterFormat.trim().toLowerCase();
+  const canonicalBook = canonicalizeBookFormat(bookFormat).toLowerCase();
+  const canonicalTarget = canonicalizeBookFormat(filterFormat).toLowerCase();
 
-  if (normalized === target) {
-    return true;
-  }
-
-  for (const group of Object.values(FORMAT_ALIASES)) {
-    if (group.includes(target) && group.includes(normalized)) {
-      return true;
-    }
-  }
-
-  return false;
+  return canonicalBook === canonicalTarget;
 }
 
 /**

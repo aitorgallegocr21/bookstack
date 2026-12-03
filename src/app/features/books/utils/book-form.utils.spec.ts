@@ -5,6 +5,7 @@ import {
   BOOK_STATUS_VALUES,
   buildBookSeriesPayload,
   buildMetadataFormPatch,
+  canonicalizeBookFormat,
   getCompletedAutofillValues,
   normalizeBookFormat,
   normalizeBookRating,
@@ -46,6 +47,17 @@ describe('book-form.utils', () => {
     expect(normalizeBookFormat('  ')).toBe('Físico');
     expect(normalizeBookFormat('Audiolibro')).toBe('Audiolibro');
     expect(normalizeBookFormat({ id: 'digital', name: 'Digital' })).toBe('Digital');
+  });
+
+  it('should canonicalize known format aliases while preserving custom formats', () => {
+    expect(canonicalizeBookFormat('E-Book')).toBe('Ebook');
+    expect(canonicalizeBookFormat('e-book')).toBe('Ebook');
+    expect(canonicalizeBookFormat('ebook')).toBe('Ebook');
+    expect(canonicalizeBookFormat({ id: 'digital', name: 'Digital' })).toBe('Ebook');
+    expect(canonicalizeBookFormat('physical')).toBe('Físico');
+    expect(canonicalizeBookFormat('fisico')).toBe('Físico');
+    expect(canonicalizeBookFormat('audiobook')).toBe('Audiolibro');
+    expect(canonicalizeBookFormat('Edición Ilustrada')).toBe('Edición Ilustrada');
   });
 
   it('should translate standard stored book formats into active locale labels', () => {

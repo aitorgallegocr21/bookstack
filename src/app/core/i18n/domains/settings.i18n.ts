@@ -661,8 +661,8 @@ export const ES_SETTINGS: SettingsI18n = {
       exportErrorGeneric: 'No se pudo generar la copia de seguridad.',
       importTitle: 'Importar datos',
       importDescription:
-        'Selecciona un archivo .json o .csv para previsualizar y validar los registros antes de aplicar cambios.',
-      importDropzoneLabel: 'Selecciona un archivo de respaldo (.json o .csv)',
+        'Selecciona un archivo .json, .csv o .zip para previsualizar y validar los registros antes de aplicar cambios.',
+      importDropzoneLabel: 'Selecciona un archivo de respaldo (.json, .csv o .zip)',
       importFileHint: 'Tus datos actuales no se modificarán hasta confirmar la importación.',
       importSelectFileAction: 'Elegir archivo',
       importSelectedFileLabel: 'Archivo seleccionado',
@@ -1214,8 +1214,8 @@ export const EN_SETTINGS: SettingsI18n = {
       exportErrorGeneric: 'Could not generate the backup file.',
       importTitle: 'Import data',
       importDescription:
-        'Select a .json or .csv file to preview and validate records before applying changes.',
-      importDropzoneLabel: 'Select a backup file (.json or .csv)',
+        'Select a .json, .csv, or .zip file to preview and validate records before applying changes.',
+      importDropzoneLabel: 'Select a backup file (.json, .csv, or .zip)',
       importFileHint: 'Your current data will not be modified until you confirm the import.',
       importSelectFileAction: 'Choose file',
       importSelectedFileLabel: 'Selected file',

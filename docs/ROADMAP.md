@@ -130,7 +130,7 @@ flowchart LR
 
 ### Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)
 
-- **Status:** Planned / Active ([`docs/tasks/phase-21-advanced-filters-and-ux-fixes/index.md`](tasks/phase-21-advanced-filters-and-ux-fixes/index.md))
+- **Status:** Completed (`v2.7.0`, [`docs/tasks/phase-21-advanced-filters-and-ux-fixes/index.md`](tasks/phase-21-advanced-filters-and-ux-fixes/index.md))
 - **Primary Goal:** Deliver comprehensive, high-ergonomics advanced filtering across both `/books` and `/series` via dedicated filter modals + dismissible active filter chips, guarantee 100% lossless `.ZIP` backup export/import round-trip fidelity, add direct book navigation from `/settings` enrichment reports, and resolve targeted Dashboard UX defects.
 - **Core Deliverables:**
   1. **Books Catalog Advanced Filter Engine & Modal (`/books`):**

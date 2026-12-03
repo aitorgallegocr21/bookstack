@@ -94,7 +94,7 @@ src/
         │   │   ├── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
         │   │   └── tag-normalization.utils.ts # Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
+        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,catalog-advanced-filters-modal,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
@@ -108,7 +108,7 @@ src/
         │   ├── schemas/series.schema.ts       # Zod SeriesMetadataSchema runtime persistence validator
         │   ├── services/series.service.ts     # Normalized grouping, gap radar, filters/sorts & bulk link/unlink
         │   ├── utils/series.utils.ts          # Pure normalization, timeline slots, bento scale & aggregation helpers
-        │   ├── components/{series-toolbar,saga-bento-card,saga-detail-modal}/
+        │   ├── components/{series-toolbar,series-advanced-filters-modal,saga-bento-card,saga-detail-modal}/
         │   └── pages/series-page/             # Variable-scale Bento gallery (/series) & modal coordinator
         ├── settings/                          # Settings, Data Portability & Backup Engine (/settings)
         │   ├── models/cover-enrichment.model.ts       # CoverEnrichmentState, MissingCoverSummary & skipped report contracts

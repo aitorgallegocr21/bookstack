@@ -1,6 +1,6 @@
 # Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)
 
-- **Status:** In Progress (Planned 2026-12)
+- **Status:** Completed (2026-12)
 - **Target Version:** `2.7.0` (Minor release on top of `v2.6.2`)
 - **Active Branch:** `feature/phase-21-advanced-filters-and-ux-fixes`
 - **Primary Objective:** Expand `/books` and `/series` with comprehensive multi-dimensional filtering inside dedicated, accessible Advanced Filter Modals paired with smart expandable genres (top 8 + quick search + show all) and 1-click removable active filter chips, guarantee 100% lossless `.ZIP` backup export/import round-trip fidelity, add direct book navigation from `/settings` enrichment reports, and fix targeted Dashboard UX issues.
@@ -29,7 +29,7 @@
 - [x] **[Task 21.4: Full `.ZIP` Backup Export/Import Round-Trip Parity & Preview Hardening (`/settings`)](task-21.4-zip-backup-full-roundtrip-parity.md)** — Harden `DataPortabilityService`, `BackupPreferencesSchema`, and `DataPortabilitySectionComponent` so exported `.ZIP` bundles restore 100% of data (`books`, `covers/*`, `readingLogs`, `seriesMetadata`, `readingGoals`, `preferences`, `confirmSuppressions`), handle nested ZIP directories & missing covers safely, and surface full preview counters.
 - [x] **[Task 21.5: Enrichment Report Direct Book Navigation & Updated Books Tracking (`/settings`)](task-21.5-enrichment-report-book-links.md)** — Track `updatedItems` alongside `skippedItems` in `CoverEnrichmentService` and render accessible `[routerLink]="['/books']" [queryParams]="{ bookId }"` links across updated books, skipped books, and visual assistant not-found lists in `CoverEnrichmentSectionComponent`.
 - [x] **[Task 21.6: Dashboard Annual Page Goal Input Fix & `+10` Button Removal (`/`, `/settings`)](task-21.6-dashboard-goal-fix-and-quick-step-removal.md)** — Fix the annual page goal reset bug in `AnnualGoalCardComponent` (raw string input signals, locale thousands-separator parsing `5.000` $\to$ `5000`, remove broken `step="50"`), remove `+10 páginas` from `CurrentlyReadingHeroComponent`, and retire the unused `quickPageStep` UI control from `/settings?tab=catalog`.
-- [ ] **[Task 21.7: Multi-Viewport Playwright E2E Suite, `v2.7.0` Bump & Tier 2 Sync](task-21.7-qa-e2e-regression-and-release-sync.md)** — Add Playwright E2E tests covering `/books` & `/series` advanced filter modals + active chips, `.ZIP` round-trip, enrichment book navigation, and Dashboard goal/hero updates; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.7.0`; execute Tier 2 doc sync and merge into `develop`.
+- [x] **[Task 21.7: Multi-Viewport Playwright E2E Suite, `v2.7.0` Bump & Tier 2 Sync](task-21.7-qa-e2e-regression-and-release-sync.md)** — Add Playwright E2E tests covering `/books` & `/series` advanced filter modals + active chips, `.ZIP` round-trip, enrichment book navigation, and Dashboard goal/hero updates; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.7.0`; execute Tier 2 doc sync and merge into `develop`.
 
 ---
 

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)](tasks/phase-21-advanced-filters-and-ux-fixes/index.md)** — _Branch: `feature/phase-21-advanced-filters-and-ux-fixes`_ (Comprehensive `/books` and `/series` advanced filter modals with smart expandable top-8 genres + tag search + dismissible active filter chips, 100% lossless `.ZIP` backup export/import round-trip parity, direct `/books?bookId=` navigation from `/settings` enrichment reports, Dashboard annual page goal input fix, and removal of the `+10` quick-increment button + unused setting).
+- _None_ — Ready for **Phase 22** ([`docs/ROADMAP.md`](ROADMAP.md)) or next backlog item.
 
 ---
 
@@ -22,6 +22,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)](tasks/phase-21-advanced-filters-and-ux-fixes/index.md)** — _Completed 2026-12_ (Comprehensive `/books` and `/series` advanced filter modals with smart expandable top-8 genres + tag search + 1-click dismissible active filter chips, 100% lossless `.ZIP` backup export/import round-trip parity, direct `/books?bookId=` navigation from `/settings` enrichment reports, Dashboard annual page goal input fix preserving locale thousands separators, removal of `+10` quick-increment button + unused setting, and 124/124 multi-viewport Playwright E2E pass).
 
 - [x] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Completed 2026-12_ (Fixed `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; converted Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalanced default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; and added 4-sided multi-viewport Playwright E2E regressions).
 

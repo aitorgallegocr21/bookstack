@@ -97,4 +97,44 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     }));
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
   });
+
+  test('should persist annual page goal with thousands separators (5.000 / 8000) across reload and omit quick-page-increment-btn', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    // Create and start a reading book so hero + goal cards are both active
+    await page.getByRole('button', { name: 'Añadir mi primer libro' }).click();
+    await page.locator('#create-book-title').fill('El Nombre del Viento');
+    await page.locator('#create-book-author').fill('Patrick Rothfuss');
+    await page.locator('#create-book-total-pages').fill('700');
+    await page.locator('#create-book-status').selectOption('reading');
+    await page.getByRole('button', { name: 'Añadir libro', exact: true }).click();
+    await expect(page.locator('#create-modal-title')).toBeHidden();
+
+    // Quick page increment button must be removed from hero
+    await expect(page.getByTestId('quick-page-increment-btn')).toHaveCount(0);
+
+    // Update annual page goal using "5.000" (thousands dot) -> persists accurately as 5000
+    const goalsCard = page.locator('app-annual-goal-card');
+    await page.getByRole('button', { name: 'Editar metas' }).click();
+    await page.locator('#goal-pages-input').fill('5.000');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.locator('#goal-modal-title')).toBeHidden();
+    await expect(goalsCard.getByText('0 / 5000 (0%)')).toBeVisible();
+
+    await page.reload();
+    await expect(goalsCard.getByText('0 / 5000 (0%)')).toBeVisible();
+
+    // Update annual page goal to "8000" -> persists accurately as 8000 across reload
+    await page.getByRole('button', { name: 'Editar metas' }).click();
+    await page.locator('#goal-pages-input').fill('8000');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.locator('#goal-modal-title')).toBeHidden();
+    await expect(goalsCard.getByText('0 / 8000 (0%)')).toBeVisible();
+
+    await page.reload();
+    await expect(goalsCard.getByText('0 / 8000 (0%)')).toBeVisible();
+  });
 });

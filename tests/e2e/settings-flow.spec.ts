@@ -696,6 +696,12 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await page.getByTestId('visual-assistant-close-btn').click();
     await expect(page.getByTestId('visual-assistant-not-found-card')).toHaveCount(0);
+
+    // 4. Clicking a book in the skipped enrichment report navigates directly to /books?bookId=
+    const skippedBookLink = page.getByTestId('enrichment-skipped-report').locator('a').first();
+    await expect(skippedBookLink).toBeVisible();
+    await skippedBookLink.click();
+    await expect(page).toHaveURL(/\/books\?bookId=/);
   });
 
   test('imports flexible AI JSON missing id/totalPages/year/cover and auto-enriches metadata & cover on confirm', async ({
@@ -1072,6 +1078,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'reduce');
 
     await page.getByTestId('settings-tab-catalog').click();
+    await expect(page.locator('[data-setting-id="pref-quick-page-step"]')).toHaveCount(0);
     await page.locator('#settings-default-format').selectOption('Ebook');
     await page.locator('#settings-default-status').selectOption('reading');
 

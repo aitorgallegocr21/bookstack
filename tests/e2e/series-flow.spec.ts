@@ -439,5 +439,25 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await chipsBar.getByRole('button', { name: /Extensión: Épica/ }).click();
 
     await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+
+    // Filter by publication status, missing covers, and genre via Advanced Filters modal
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    await expect(modal).toBeVisible();
+
+    await modal.getByRole('button', { name: 'Finalizada', exact: true }).click();
+    await modal.getByRole('button', { name: 'Con portadas faltantes', exact: true }).click();
+    await modal.getByRole('button', { name: /^Fantasía\b/ }).click();
+    await modal.getByRole('button', { name: 'Ver 1 saga' }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeHidden();
+
+    await expect(chipsBar.getByRole('button', { name: /Publicación:/ })).toBeVisible();
+    await expect(chipsBar.getByRole('button', { name: /Portadas:/ })).toBeVisible();
+    await expect(chipsBar.getByRole('button', { name: /Género: Fantasía/ })).toBeVisible();
+    await chipsBar.getByRole('button', { name: 'Limpiar todo' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
   });
 });

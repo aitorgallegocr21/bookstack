@@ -1,12 +1,15 @@
 import { Book, BookCreateDto } from '../models/book.model';
 import {
+  EBOOK_MIME_TYPES,
   EbookExtractedMetadata,
   EbookExtractorError,
+  EbookFileRecord,
   EbookFormat,
   EbookMetadataDiffField,
   EbookMetadataFieldKey,
   EbookMetadataMergePlan,
   EbookMetadataMergePreferences,
+  EbookSummary,
 } from '../models/ebook.model';
 import { normalizeGenreKey } from './tag-normalization.utils';
 
@@ -351,4 +354,52 @@ export function applyEbookMetadataMergePlan(
   }
 
   return nextPatch;
+}
+
+/**
+ * Builds both the IndexedDB binary record and the lightweight `Book.ebook` summary
+ * for attaching an eBook file to a book.
+ */
+export function buildEbookAttachment(
+  bookId: string,
+  file: File,
+  extracted: EbookExtractedMetadata,
+  uploadedAt: string = new Date().toISOString()
+): { record: EbookFileRecord; summary: EbookSummary } {
+  const mimeType = file.type.trim() || EBOOK_MIME_TYPES[extracted.format];
+  const record: EbookFileRecord = {
+    bookId,
+    fileName: file.name,
+    mimeType,
+    format: extracted.format,
+    sizeBytes: file.size,
+    uploadedAt,
+    blob: file,
+  };
+  const summary: EbookSummary = {
+    format: extracted.format,
+    fileName: file.name,
+    sizeBytes: file.size,
+    uploadedAt,
+    ...(extracted.estimatedPages !== undefined ? { estimatedPages: extracted.estimatedPages } : {}),
+  };
+  return { record, summary };
+}
+
+/**
+ * Formats a byte count as a compact human-readable file size string.
+ */
+export function formatEbookFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return '0 B';
+  }
+  const units = ['B', 'KB', 'MB', 'GB'] as const;
+  let value = bytes;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex++;
+  }
+  const decimals = unitIndex === 0 ? 0 : value >= 10 ? 1 : 2;
+  return `${value.toFixed(decimals)} ${units[unitIndex]}`;
 }

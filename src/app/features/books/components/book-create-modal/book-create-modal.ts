@@ -22,6 +22,13 @@ import { normalizeSeriesKey } from '../../../series/utils/series.utils';
 import { BOOK_RATING_MAX, BOOK_RATING_MIN, Book, BookStatus } from '../../models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../models/book-metadata.model';
 import { BooksService } from '../../services/books.service';
+import { EbookStorageService } from '../../services/ebook-storage.service';
+import { EbookExtractedMetadata } from '../../models/ebook.model';
+import {
+  applyEbookMetadataMergePlan,
+  buildEbookAttachment,
+  formatEbookFileSize,
+} from '../../utils/ebook-metadata-merge.utils';
 import {
   BOOK_STATUS_VALUES,
   buildBookSeriesPayload,
@@ -39,6 +46,10 @@ import {
 } from '../../utils/temporal-bounds.utils';
 import { BookMetadataLookupComponent } from '../book-metadata-lookup/book-metadata-lookup';
 import { CoverPickerComponent } from '../cover-picker/cover-picker';
+import {
+  EbookAttachConfirmEvent,
+  EbookAttachModalComponent,
+} from '../ebook-attach-modal/ebook-attach-modal';
 import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
 import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
 import { normalizeGenreList } from '../../utils/tag-normalization.utils';
@@ -50,6 +61,7 @@ import { normalizeGenreList } from '../../utils/tag-normalization.utils';
     ReactiveFormsModule,
     CoverPickerComponent,
     BookMetadataLookupComponent,
+    EbookAttachModalComponent,
     IsbnScannerComponent,
     TagChipsInputComponent,
   ],
@@ -65,6 +77,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
+  private readonly ebookStorage = inject(EbookStorageService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
@@ -86,6 +99,11 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isSaving = signal<boolean>(false);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
+  protected readonly isEbookAttachOpen = signal<boolean>(false);
+  protected readonly stagedEbook = signal<{
+    file: File;
+    extracted: EbookExtractedMetadata;
+  } | null>(null);
   protected readonly selectedGenres = signal<string[]>([]);
   protected readonly statusValues = BOOK_STATUS_VALUES;
   protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
@@ -162,7 +180,11 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected handleEscape(): void {
-    if (this.confirmDialogService.activeDialog() !== null || this.isScannerOpen()) {
+    if (
+      this.confirmDialogService.activeDialog() !== null ||
+      this.isScannerOpen() ||
+      this.isEbookAttachOpen()
+    ) {
       return;
     }
     this.cancel();
@@ -225,6 +247,86 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
 
   protected openScanner(): void {
     this.isScannerOpen.set(true);
+  }
+
+  protected openEbookAttachModal(): void {
+    this.isEbookAttachOpen.set(true);
+  }
+
+  protected closeEbookAttachModal(): void {
+    this.isEbookAttachOpen.set(false);
+  }
+
+  protected clearStagedEbook(): void {
+    this.stagedEbook.set(null);
+  }
+
+  protected formatEbookSize(bytes: number): string {
+    return formatEbookFileSize(bytes);
+  }
+
+  protected onEbookAttachConfirmed(event: EbookAttachConfirmEvent): void {
+    this.isEbookAttachOpen.set(false);
+    this.stagedEbook.set({ file: event.file, extracted: event.extracted });
+
+    const merged = applyEbookMetadataMergePlan(
+      {},
+      event.plan,
+      event.selectedFields,
+      event.extracted
+    );
+
+    const formPatch: Record<string, unknown> = {};
+    if (merged.title !== undefined) formPatch['title'] = merged.title;
+    if (merged.author !== undefined) formPatch['author'] = merged.author;
+    if (merged.isbn !== undefined) formPatch['isbn'] = merged.isbn;
+    if (merged.publisher !== undefined) formPatch['publisher'] = merged.publisher;
+    if (merged.publicationYear !== undefined) {
+      formPatch['publicationYear'] = String(merged.publicationYear);
+      this.providerApprovedYear.set(merged.publicationYear);
+    }
+    if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
+    if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
+    if (merged.series) {
+      formPatch['seriesEnabled'] = true;
+      formPatch['seriesName'] = merged.series.name;
+      if (merged.series.volumeNumber !== undefined) {
+        formPatch['seriesVolumeNumber'] = String(merged.series.volumeNumber);
+      }
+    }
+    if (merged.genre !== undefined) {
+      this.selectedGenres.set(normalizeGenreList(merged.genre));
+    }
+
+    if (event.pageStrategy === 'manual-physical' && event.manualTotalPages) {
+      formPatch['totalPages'] = String(event.manualTotalPages);
+    } else if (merged.totalPages !== undefined) {
+      formPatch['totalPages'] = String(merged.totalPages);
+    }
+
+    formPatch['format'] = 'Ebook';
+
+    this.createForm.patchValue(formPatch);
+    for (const key of Object.keys(formPatch)) {
+      const control = this.createForm.get(key);
+      control?.markAsDirty();
+      control?.markAsTouched();
+    }
+
+    if (event.pageStrategy === 'metadata-lookup') {
+      const isbn = event.extracted.isbn?.trim();
+      if (isbn) {
+        void this.metadataLookup()?.triggerIsbnLookup(isbn);
+      } else {
+        const query = [event.extracted.title, event.extracted.author]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        if (query) {
+          void this.metadataLookup()?.triggerQueryLookup(query);
+        }
+      }
+    }
   }
 
   protected closeScanner(): void {
@@ -348,9 +450,14 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     });
     const normalizedRating = normalizeBookRating(val.rating);
     const normalizedGenres = normalizeGenreList(this.selectedGenres());
+    const bookId = crypto.randomUUID();
+    const staged = this.stagedEbook();
+    const ebookAttachment = staged
+      ? buildEbookAttachment(bookId, staged.file, staged.extracted, now)
+      : null;
 
     const newBook: Book = {
-      id: crypto.randomUUID(),
+      id: bookId,
       title: val.title!.trim(),
       author: val.author!.trim(),
       isbn: val.isbn?.trim() || undefined,
@@ -370,12 +477,16 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       startDate: val.startDate || undefined,
       endDate: val.endDate || undefined,
       notes: val.notes?.trim() || undefined,
+      ...(ebookAttachment ? { ebook: ebookAttachment.summary } : {}),
       createdAt: now,
       updatedAt: now,
     };
 
     try {
       await this.booksService.add(newBook);
+      if (ebookAttachment) {
+        await this.ebookStorage.saveFile(ebookAttachment.record);
+      }
       this.saved.emit(newBook);
       this.closed.emit();
     } catch (error) {

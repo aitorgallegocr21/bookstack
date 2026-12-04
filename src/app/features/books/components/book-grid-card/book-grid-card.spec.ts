@@ -178,4 +178,23 @@ describe('BookGridCardComponent', () => {
     expect(cardHost.classList.contains('h-full')).toBe(false);
     expect(article.classList.contains('h-full')).toBe(true);
   });
+
+  it('should render an eBook format pill when book.ebook is attached', () => {
+    expect(fixture.debugElement.query(By.css('[data-testid="grid-ebook-pill"]'))).toBeNull();
+
+    fixture.componentInstance.book.set({
+      ...fixture.componentInstance.book(),
+      ebook: {
+        format: 'epub',
+        fileName: 'solaris.epub',
+        sizeBytes: 120000,
+        uploadedAt: '2026-12-04T00:00:00.000Z',
+      },
+    });
+    fixture.detectChanges();
+
+    const pill = fixture.debugElement.query(By.css('[data-testid="grid-ebook-pill"]'));
+    expect(pill).not.toBeNull();
+    expect((pill.nativeElement as HTMLElement).textContent?.trim().toLowerCase()).toBe('epub');
+  });
 });

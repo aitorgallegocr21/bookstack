@@ -316,6 +316,72 @@ export interface BooksI18n {
     timeMinutes: string;
     notes: string;
   };
+  ebookAttach: {
+    badge: string;
+    createTitle: string;
+    attachTitle: string;
+    replaceTitle: string;
+    closeModalAria: string;
+    dropzoneTitle: string;
+    dropzoneSubtitle: string;
+    dropzoneFormats: string;
+    selectFileAction: string;
+    extractingLabel: string;
+    errorUnsupportedFormat: string;
+    errorDrmProtected: string;
+    errorExtractionFailed: string;
+    errorSaveFailed: string;
+    attachedSectionTitle: string;
+    formatLabel: string;
+    fileSizeLabel: string;
+    noFileAttached: string;
+    attachAction: string;
+    replaceAction: string;
+    removeAction: string;
+    importFromEbookAction: string;
+    stagedEbookPrefix: string;
+    clearStagedAria: string;
+    readSoonLabel: string;
+    confirmReplaceTitle: string;
+    confirmReplaceMessage: string;
+    confirmRemoveTitle: string;
+    confirmRemoveMessage: string;
+    diffSectionTitle: string;
+    diffSubtitle: string;
+    currentLabel: string;
+    fromEbookLabel: string;
+    emptyValue: string;
+    physicalPreservedBadge: string;
+    selectEmptyOnly: string;
+    selectAll: string;
+    attachFileOnly: string;
+    fieldLabels: {
+      coverUrl: string;
+      title: string;
+      author: string;
+      totalPages: string;
+      isbn: string;
+      publisher: string;
+      publicationYear: string;
+      genres: string;
+      series: string;
+      synopsis: string;
+    };
+    pageStrategyTitle: string;
+    pageStrategySubtitle: string;
+    strategyEstimateLabel: string;
+    strategyEstimateDesc: string;
+    strategyManualLabel: string;
+    strategyManualDesc: string;
+    strategyManualPlaceholder: string;
+    strategyLookupLabel: string;
+    strategyLookupDesc: string;
+    strategyLookupOfflineHint: string;
+    confirmCreateAction: string;
+    confirmAttachAction: string;
+    confirmReplaceAction: string;
+    catalogBadgeAria: string;
+  };
 }
 
 export const ES_BOOKS: BooksI18n = {
@@ -643,6 +709,78 @@ export const ES_BOOKS: BooksI18n = {
     timeMinutes: 'Tiempo (min)',
     notes: 'Notas',
   },
+  ebookAttach: {
+    badge: 'Archivo eBook',
+    createTitle: 'Importar libro desde eBook',
+    attachTitle: 'Adjuntar eBook al libro',
+    replaceTitle: 'Reemplazar archivo eBook',
+    closeModalAria: 'Cerrar modal de eBook',
+    dropzoneTitle: 'Arrastra tu archivo eBook aquí',
+    dropzoneSubtitle: 'o pulsa para elegir un archivo desde tu dispositivo',
+    dropzoneFormats: 'Formatos compatibles: EPUB, MOBI, AZW3, KF8, FB2 y CBZ',
+    selectFileAction: 'Seleccionar archivo',
+    extractingLabel: 'Analizando metadatos del eBook...',
+    errorUnsupportedFormat:
+      'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, FB2 o CBZ.',
+    errorDrmProtected:
+      'Este archivo tiene protección DRM y no puede leerse ni importarse en BookStack.',
+    errorExtractionFailed:
+      'No se pudieron extraer los metadatos de este archivo. Comprueba que no esté dañado.',
+    errorSaveFailed: 'No se pudo guardar el archivo eBook en el almacenamiento local.',
+    attachedSectionTitle: 'Archivo eBook vinculado',
+    formatLabel: 'Formato',
+    fileSizeLabel: 'Tamaño',
+    noFileAttached: 'No hay ningún archivo eBook vinculado a este libro.',
+    attachAction: 'Adjuntar eBook',
+    replaceAction: 'Reemplazar eBook',
+    removeAction: 'Quitar archivo eBook',
+    importFromEbookAction: 'Importar desde archivo eBook',
+    stagedEbookPrefix: 'eBook listo para vincular:',
+    clearStagedAria: 'Quitar eBook preparado',
+    readSoonLabel: 'Leer ahora (próximamente)',
+    confirmReplaceTitle: '¿Reemplazar archivo eBook?',
+    confirmReplaceMessage:
+      'El archivo eBook anterior se sustituirá por el nuevo archivo que selecciones.',
+    confirmRemoveTitle: '¿Quitar archivo eBook?',
+    confirmRemoveMessage:
+      'Se eliminará el archivo binario del eBook, pero la ficha del libro, su portada, tu progreso y las sesiones de lectura se conservarán intactos.',
+    diffSectionTitle: 'Comparativa de metadatos',
+    diffSubtitle: 'Marca los campos que quieras aplicar desde el archivo eBook:',
+    currentLabel: 'Actual',
+    fromEbookLabel: 'Desde eBook',
+    emptyValue: 'Vacío',
+    physicalPreservedBadge: 'Páginas físicas conservadas',
+    selectEmptyOnly: 'Solo campos vacíos',
+    selectAll: 'Seleccionar todo',
+    attachFileOnly: 'Solo adjuntar archivo (sin metadatos)',
+    fieldLabels: {
+      coverUrl: 'Portada',
+      title: 'Título',
+      author: 'Autor',
+      totalPages: 'Páginas totales',
+      isbn: 'ISBN',
+      publisher: 'Editorial',
+      publicationYear: 'Año',
+      genres: 'Géneros',
+      series: 'Saga / Serie',
+      synopsis: 'Sinopsis',
+    },
+    pageStrategyTitle: 'Estrategia de páginas totales',
+    pageStrategySubtitle: 'Elige cómo definir el número de páginas de este nuevo libro:',
+    strategyEstimateLabel: 'Usar estimación del eBook',
+    strategyEstimateDesc: 'Aplica la estimación calculada desde el archivo ({pages} págs.).',
+    strategyManualLabel: 'Introducir páginas de edición física',
+    strategyManualDesc: 'Escribe manualmente las páginas de tu edición en papel.',
+    strategyManualPlaceholder: 'Ej. 384',
+    strategyLookupLabel: 'Buscar edición física online',
+    strategyLookupDesc:
+      'Consulta las fuentes online con el ISBN o título extraído manteniendo el eBook adjunto.',
+    strategyLookupOfflineHint: 'No disponible en modo sin conexión.',
+    confirmCreateAction: 'Usar eBook en el formulario',
+    confirmAttachAction: 'Adjuntar eBook',
+    confirmReplaceAction: 'Reemplazar eBook',
+    catalogBadgeAria: 'Tiene archivo eBook adjunto:',
+  },
 };
 
 export const EN_BOOKS: BooksI18n = {
@@ -968,5 +1106,76 @@ export const EN_BOOKS: BooksI18n = {
     pagesRead: 'Pages read',
     timeMinutes: 'Time (min)',
     notes: 'Notes',
+  },
+  ebookAttach: {
+    badge: 'eBook File',
+    createTitle: 'Import book from eBook',
+    attachTitle: 'Attach eBook to book',
+    replaceTitle: 'Replace eBook file',
+    closeModalAria: 'Close eBook modal',
+    dropzoneTitle: 'Drop your eBook file here',
+    dropzoneSubtitle: 'or click to choose a file from your device',
+    dropzoneFormats: 'Supported formats: EPUB, MOBI, AZW3, KF8, FB2, and CBZ',
+    selectFileAction: 'Select file',
+    extractingLabel: 'Extracting eBook metadata...',
+    errorUnsupportedFormat:
+      'Unsupported format. Please use an EPUB, MOBI, AZW3, KF8, FB2, or CBZ file.',
+    errorDrmProtected: 'This file is DRM-protected and cannot be read or imported into BookStack.',
+    errorExtractionFailed:
+      'Could not extract metadata from this file. Please verify it is not corrupted.',
+    errorSaveFailed: 'Failed to save the eBook file to local storage.',
+    attachedSectionTitle: 'Linked eBook file',
+    formatLabel: 'Format',
+    fileSizeLabel: 'Size',
+    noFileAttached: 'No eBook file is currently linked to this book.',
+    attachAction: 'Attach eBook',
+    replaceAction: 'Replace eBook',
+    removeAction: 'Remove eBook file',
+    importFromEbookAction: 'Import from eBook file',
+    stagedEbookPrefix: 'eBook ready to attach:',
+    clearStagedAria: 'Clear staged eBook',
+    readSoonLabel: 'Read now (coming soon)',
+    confirmReplaceTitle: 'Replace eBook file?',
+    confirmReplaceMessage:
+      'The previous eBook binary will be replaced with the new file you select.',
+    confirmRemoveTitle: 'Remove eBook file?',
+    confirmRemoveMessage:
+      'The eBook binary will be deleted, while the book card, cover, reading progress, and reading logs will remain intact.',
+    diffSectionTitle: 'Metadata comparison',
+    diffSubtitle: 'Select the fields you want to apply from the eBook file:',
+    currentLabel: 'Current',
+    fromEbookLabel: 'From eBook',
+    emptyValue: 'Empty',
+    physicalPreservedBadge: 'Physical pages preserved',
+    selectEmptyOnly: 'Select empty fields only',
+    selectAll: 'Select all',
+    attachFileOnly: 'Attach file only (no metadata)',
+    fieldLabels: {
+      coverUrl: 'Cover',
+      title: 'Title',
+      author: 'Author',
+      totalPages: 'Total pages',
+      isbn: 'ISBN',
+      publisher: 'Publisher',
+      publicationYear: 'Year',
+      genres: 'Genres',
+      series: 'Series',
+      synopsis: 'Synopsis',
+    },
+    pageStrategyTitle: 'Total pages strategy',
+    pageStrategySubtitle: 'Choose how to set the page count for this new book:',
+    strategyEstimateLabel: 'Use eBook estimated pages',
+    strategyEstimateDesc: 'Uses the estimated count calculated from the file ({pages} pp.).',
+    strategyManualLabel: 'Enter physical edition pages',
+    strategyManualDesc: 'Manually enter the page count of your physical edition.',
+    strategyManualPlaceholder: 'e.g. 384',
+    strategyLookupLabel: 'Search physical edition online',
+    strategyLookupDesc:
+      'Search online sources using the extracted ISBN or title while keeping the eBook attached.',
+    strategyLookupOfflineHint: 'Unavailable while offline mode is enabled.',
+    confirmCreateAction: 'Apply to book form',
+    confirmAttachAction: 'Attach eBook',
+    confirmReplaceAction: 'Replace eBook',
+    catalogBadgeAria: 'Has attached eBook file:',
   },
 };

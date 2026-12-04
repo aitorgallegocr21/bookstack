@@ -1,0 +1,441 @@
+<div
+  class="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4"
+  [class.modal-backdrop--closing]="isClosing()"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="ebook-attach-modal-title"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="handleEscape()"
+>
+  <div
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+  >
+    <div
+      class="flex items-center justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-4 py-3.5 sm:px-6 sm:py-4"
+    >
+      <div class="min-w-0">
+        <p class="text-[10px] font-extrabold tracking-[0.2em] text-ink-muted uppercase">
+          {{ i18n.t().ebookAttach.badge }}
+        </p>
+        <h2
+          id="ebook-attach-modal-title"
+          class="truncate font-editorial text-lg font-bold text-ink sm:text-xl"
+        >
+          {{ modalTitle() }}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        (click)="cancel()"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [attr.aria-label]="i18n.t().ebookAttach.closeModalAria"
+        [title]="i18n.t().common.close"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+      <input
+        #fileInput
+        type="file"
+        accept=".epub,.mobi,.azw3,.kf8,.fb2,.cbz"
+        class="sr-only"
+        (change)="onFileInputChange($event)"
+      />
+
+      <!-- Drag & Drop / File Picker Zone -->
+      <div
+        data-testid="ebook-dropzone"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        [class]="
+          'rounded-2xl border-2 border-dashed p-5 text-center transition-colors ' +
+          (isDragOver() ? 'border-accent bg-accent-soft/50' : 'border-strong bg-surface-subtle/45')
+        "
+      >
+        <div class="mx-auto flex max-w-md flex-col items-center gap-2.5">
+          <div
+            class="flex h-11 w-11 items-center justify-center rounded-xl border border-subtle bg-surface text-accent shadow-xs"
+            aria-hidden="true"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1"
+              />
+            </svg>
+          </div>
+
+          <div class="min-w-0 space-y-1">
+            <p class="text-sm font-bold text-ink">
+              {{ i18n.t().ebookAttach.dropzoneTitle }}
+            </p>
+            <p class="text-xs text-ink-secondary">
+              {{ i18n.t().ebookAttach.dropzoneSubtitle }}
+            </p>
+            <p class="text-[11px] font-medium text-ink-muted">
+              {{ i18n.t().ebookAttach.dropzoneFormats }}
+            </p>
+          </div>
+
+          <button
+            #selectFileButton
+            type="button"
+            (click)="openFilePicker()"
+            [disabled]="isExtracting()"
+            class="mt-1 inline-flex min-h-[44px] items-center justify-center rounded-full border border-strong bg-surface-elevated px-5 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+          >
+            {{ i18n.t().ebookAttach.selectFileAction }}
+          </button>
+        </div>
+      </div>
+
+      @if (isExtracting()) {
+        <div
+          data-testid="ebook-extracting-state"
+          class="flex items-center justify-center gap-2.5 rounded-xl border border-subtle bg-surface-subtle/60 px-4 py-3 text-xs font-semibold text-ink-secondary"
+        >
+          <span class="h-2.5 w-2.5 rounded-full bg-accent"></span>
+          <span>{{ i18n.t().ebookAttach.extractingLabel }}</span>
+        </div>
+      }
+
+      @if (errorMessage(); as err) {
+        <div
+          role="alert"
+          data-testid="ebook-error-banner"
+          class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {{ err }}
+        </div>
+      }
+
+      @if (selectedFile(); as file) {
+        @if (extractedMetadata(); as extracted) {
+          <!-- Selected File Summary -->
+          <div
+            data-testid="ebook-selected-summary"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/50 px-4 py-3"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span
+                class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+              >
+                {{ extracted.format }}
+              </span>
+              <span class="truncate text-xs font-bold text-ink" [title]="file.name">
+                {{ file.name }}
+              </span>
+            </div>
+            <span class="shrink-0 text-xs font-medium text-ink-muted tabular-nums">
+              {{ formatSize(file.size) }}
+            </span>
+          </div>
+
+          <!-- New Book Page Count Strategy -->
+          @if (mode() === 'create') {
+            <section
+              data-testid="ebook-page-strategy"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/45 p-4"
+            >
+              <div>
+                <h3 class="text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+                  {{ i18n.t().ebookAttach.pageStrategyTitle }}
+                </h3>
+                <p class="mt-0.5 text-xs text-ink-muted">
+                  {{ i18n.t().ebookAttach.pageStrategySubtitle }}
+                </p>
+              </div>
+
+              <div class="space-y-2">
+                <!-- Option 1: eBook estimate -->
+                <button
+                  type="button"
+                  data-testid="strategy-ebook-estimate"
+                  (click)="setPageStrategy('ebook-estimate')"
+                  [class]="
+                    'flex min-h-[44px] w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ' +
+                    (pageStrategy() === 'ebook-estimate'
+                      ? 'border-accent bg-accent-soft/40'
+                      : 'border-subtle bg-surface hover:bg-surface-subtle/60')
+                  "
+                >
+                  <span
+                    [class]="
+                      'mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ' +
+                      (pageStrategy() === 'ebook-estimate'
+                        ? 'border-accent bg-accent'
+                        : 'border-strong bg-surface')
+                    "
+                  ></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-ink">
+                      {{ i18n.t().ebookAttach.strategyEstimateLabel }}
+                    </span>
+                    <span class="mt-0.5 block text-[11px] text-ink-secondary">
+                      {{
+                        i18n
+                          .t()
+                          .ebookAttach.strategyEstimateDesc.replace(
+                            '{pages}',
+                            '' + (extracted.estimatedPages ?? 0)
+                          )
+                      }}
+                    </span>
+                  </span>
+                </button>
+
+                <!-- Option 2: Manual physical pages -->
+                <div
+                  [class]="
+                    'rounded-xl border p-3 transition-colors ' +
+                    (pageStrategy() === 'manual-physical'
+                      ? 'border-accent bg-accent-soft/40'
+                      : 'border-subtle bg-surface hover:bg-surface-subtle/60')
+                  "
+                >
+                  <button
+                    type="button"
+                    data-testid="strategy-manual-physical"
+                    (click)="setPageStrategy('manual-physical')"
+                    class="flex min-h-[44px] w-full items-start gap-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    <span
+                      [class]="
+                        'mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ' +
+                        (pageStrategy() === 'manual-physical'
+                          ? 'border-accent bg-accent'
+                          : 'border-strong bg-surface')
+                      "
+                    ></span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-xs font-bold text-ink">
+                        {{ i18n.t().ebookAttach.strategyManualLabel }}
+                      </span>
+                      <span class="mt-0.5 block text-[11px] text-ink-secondary">
+                        {{ i18n.t().ebookAttach.strategyManualDesc }}
+                      </span>
+                    </span>
+                  </button>
+
+                  @if (pageStrategy() === 'manual-physical') {
+                    <div class="mt-2.5 pl-7">
+                      <input
+                        data-testid="manual-physical-pages-input"
+                        type="number"
+                        min="1"
+                        inputmode="numeric"
+                        [value]="manualTotalPages()"
+                        (input)="onManualTotalPagesInput($event)"
+                        [placeholder]="i18n.t().ebookAttach.strategyManualPlaceholder"
+                        class="field-input max-w-[180px]"
+                      />
+                    </div>
+                  }
+                </div>
+
+                <!-- Option 3: Online physical lookup -->
+                <button
+                  type="button"
+                  data-testid="strategy-metadata-lookup"
+                  [disabled]="appPreferences.offlineMode()"
+                  (click)="setPageStrategy('metadata-lookup')"
+                  [class]="
+                    'flex min-h-[44px] w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55 ' +
+                    (pageStrategy() === 'metadata-lookup'
+                      ? 'border-accent bg-accent-soft/40'
+                      : 'border-subtle bg-surface hover:bg-surface-subtle/60')
+                  "
+                >
+                  <span
+                    [class]="
+                      'mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ' +
+                      (pageStrategy() === 'metadata-lookup'
+                        ? 'border-accent bg-accent'
+                        : 'border-strong bg-surface')
+                    "
+                  ></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-ink">
+                      {{ i18n.t().ebookAttach.strategyLookupLabel }}
+                    </span>
+                    <span class="mt-0.5 block text-[11px] text-ink-secondary">
+                      {{
+                        appPreferences.offlineMode()
+                          ? i18n.t().ebookAttach.strategyLookupOfflineHint
+                          : i18n.t().ebookAttach.strategyLookupDesc
+                      }}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </section>
+          }
+
+          <!-- Metadata Diff & Selection Table -->
+          @if (visibleDiffFields().length > 0) {
+            <section
+              data-testid="ebook-diff-section"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/45 p-4"
+            >
+              <div class="space-y-1">
+                <h3 class="text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+                  {{ i18n.t().ebookAttach.diffSectionTitle }}
+                </h3>
+                <p class="text-xs text-ink-muted">
+                  {{ i18n.t().ebookAttach.diffSubtitle }}
+                </p>
+              </div>
+
+              <!-- Quick Toggle Buttons -->
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="diff-select-empty"
+                  (click)="selectEmptyFieldsOnly()"
+                  class="min-h-[44px] rounded-full border border-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{ i18n.t().ebookAttach.selectEmptyOnly }}
+                </button>
+                <button
+                  type="button"
+                  data-testid="diff-select-all"
+                  (click)="selectAllFields()"
+                  class="min-h-[44px] rounded-full border border-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{ i18n.t().ebookAttach.selectAll }}
+                </button>
+                <button
+                  type="button"
+                  data-testid="diff-attach-only"
+                  (click)="attachFileOnly()"
+                  class="min-h-[44px] rounded-full border border-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{ i18n.t().ebookAttach.attachFileOnly }}
+                </button>
+              </div>
+
+              <div class="space-y-2.5">
+                @for (field of visibleDiffFields(); track field.key) {
+                  <label
+                    [attr.data-testid]="'diff-field-' + field.key"
+                    class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-subtle bg-surface p-3 transition-colors hover:bg-surface-subtle/50"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="isFieldSelected(field.key)"
+                      (change)="toggleField(field.key)"
+                      class="mt-1 h-4 w-4 shrink-0 rounded border-strong text-accent focus:ring-accent"
+                    />
+                    <div class="min-w-0 flex-1 space-y-1.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-ink">
+                          {{ getFieldLabel(field.key) }}
+                        </span>
+                        @if (field.preservePhysicalPagesBadge) {
+                          <span
+                            class="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          >
+                            {{ i18n.t().ebookAttach.physicalPreservedBadge }}
+                          </span>
+                        }
+                      </div>
+
+                      @if (field.key === 'coverUrl') {
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                          <div class="space-y-1">
+                            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+                              {{ i18n.t().ebookAttach.currentLabel }}
+                            </span>
+                            @if (field.currentValue) {
+                              <img
+                                [src]="field.currentValue"
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                class="h-20 w-14 rounded-lg border border-subtle object-cover"
+                              />
+                            } @else {
+                              <span class="text-xs text-ink-muted italic">
+                                {{ i18n.t().ebookAttach.emptyValue }}
+                              </span>
+                            }
+                          </div>
+                          <div class="space-y-1">
+                            <span class="block text-[10px] font-bold text-accent uppercase">
+                              {{ i18n.t().ebookAttach.fromEbookLabel }}
+                            </span>
+                            <img
+                              [src]="field.ebookValue"
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              class="h-20 w-14 rounded-lg border border-accent/40 object-cover"
+                            />
+                          </div>
+                        </div>
+                      } @else {
+                        <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                          <div class="min-w-0 rounded-lg bg-surface-subtle/60 px-2.5 py-1.5">
+                            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+                              {{ i18n.t().ebookAttach.currentLabel }}
+                            </span>
+                            <span class="line-clamp-3 break-words text-ink-secondary">
+                              {{ formatFieldValue(field.currentValue) }}
+                            </span>
+                          </div>
+                          <div class="min-w-0 rounded-lg bg-accent-soft/45 px-2.5 py-1.5">
+                            <span class="block text-[10px] font-bold text-accent uppercase">
+                              {{ i18n.t().ebookAttach.fromEbookLabel }}
+                            </span>
+                            <span class="line-clamp-3 font-medium break-words text-ink">
+                              {{ formatFieldValue(field.ebookValue) }}
+                            </span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </label>
+                }
+              </div>
+            </section>
+          }
+        }
+      }
+    </div>
+
+    <div
+      class="flex flex-wrap items-center justify-end gap-2.5 border-t border-subtle bg-surface px-4 py-3.5 sm:px-6 sm:py-4"
+    >
+      <button
+        type="button"
+        (click)="cancel()"
+        class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-4 py-2 text-xs font-bold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        {{ i18n.t().common.cancel }}
+      </button>
+      <button
+        type="button"
+        data-testid="ebook-attach-confirm"
+        [disabled]="!canConfirm()"
+        (click)="confirmSelection()"
+        class="min-h-[44px] rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        {{ confirmButtonLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

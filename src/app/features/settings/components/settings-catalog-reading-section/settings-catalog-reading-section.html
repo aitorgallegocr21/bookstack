@@ -432,7 +432,12 @@
           (change)="onEbookMergePolicyChange($event)"
         >
           @for (policy of ebookMergePolicies; track policy) {
-            <option [value]="policy">{{ getEbookMergePolicyLabel(policy) }}</option>
+            <option
+              [value]="policy"
+              [selected]="appPreferences.ebookMetadataMergePolicy() === policy"
+            >
+              {{ getEbookMergePolicyLabel(policy) }}
+            </option>
           }
         </select>
       </div>

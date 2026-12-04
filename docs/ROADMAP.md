@@ -10,32 +10,24 @@
 
 ```mermaid
 flowchart LR
-  P22A["Phase 22A: eBook Storage, Metadata & .ZIP Portability"] --> P22B["Phase 22B: Integrated eBook Reader (/reader/:id)"]
-  P22B --> P23["Phase 23: Final Hardening, Bundle Budget & Ongoing Backlog"]
+  P22B["Phase 22B: Integrated eBook Reader (/reader/:id)"] --> P23["Phase 23: Final Hardening, Bundle Budget & Ongoing Backlog"]
 ```
 
-1. **Why eBook Storage, Metadata & Portability First (`Phase 22A`):** Establishes the isolated IndexedDB `ebookFiles` binary store (`1:1` per book), lazy-loaded `foliate-js` multi-format metadata/cover extraction, physical page-count preservation rules, `/settings` quota controls, and `.ZIP` export/import parity (both full backups and structured `<Author>/<Saga>/<Book>` archives) before building the interactive reader UI.
-2. **Why the Integrated eBook Reader Second (`Phase 22B`):** Builds the distraction-free lazy-loaded `/reader/:id` viewport on top of `Phase 22A` binaries and preferences, syncing reading progress (`CFI` + projected `Book.currentPage`) and active reading sessions (`ReadingLog`) directly into `/stats`.
-3. **Why Final Hardening & Ongoing Backlog Last (`Phase 23`):** Acts as the living consolidation and stabilization milestone after major feature arcs—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside deferred reader extensions and polish items.
+1. **Integrated eBook Reader (`Phase 22B` — `v3.0.0`):** Builds the distraction-free lazy-loaded `/reader/:id` viewport on top of `Phase 22A` (`v2.8.0`, completed) binaries and preferences, syncing reading progress (`CFI` + projected `Book.currentPage`) and active reading sessions (`ReadingLog`) directly into `/stats`.
+2. **Final Hardening & Ongoing Backlog (`Phase 23`):** Acts as the living consolidation and stabilization milestone after major feature arcs—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside deferred reader extensions and polish items.
 
 ---
 
 ## 2. Detailed Phase Specifications
 
-### Phase 22 (Long-Term Milestone): Integrated eBook Reader (`/reader/:id`) & Binary Metadata Engine (Split into 22A & 22B)
+### Phase 22B (Major Milestone `v3.0.0`): Integrated eBook Reader (`/reader/:id`) & Automatic Session Tracking
 
-- **Status:** Planned & Documented ([`Phase 22A`](tasks/phase-22a-ebook-storage-metadata-and-portability/index.md) & [`Phase 22B`](tasks/phase-22b-integrated-ebook-reader/index.md))
-- **Primary Goal:** Allow users to attach 1 eBook file per book (`.EPUB`, `.MOBI`, `.AZW3`/`KF8`, `.FB2`, `.CBZ` via lazy-loaded `foliate-js`), inspect and selectively merge embedded metadata while preserving physical edition page counts, export both full backups with eBooks and a clean Author/Saga structured eBook `.ZIP` archive, and read directly inside a distraction-free `/reader/:id` view with automatic progress and reading session synchronization.
+- **Status:** Planned & Documented ([`Phase 22B`](tasks/phase-22b-integrated-ebook-reader/index.md))
+- **Primary Goal:** Build a distraction-free `/reader/:id` viewport on top of the Phase 22A `ebookFiles` binary store (`v2.8.0`, completed), with automatic progress projection and reading session synchronization.
 - **Explicit Scope Boundaries (Deferred to Future Backlog):**
-  - `.PDF` rendering (`pdfjs-dist`) and text **highlights / inline annotations** are intentionally deferred so Phase 22 focuses on delivering a rock-solid, fast, multi-format `foliate-js` core experience first.
+  - `.PDF` rendering (`pdfjs-dist`) and text **highlights / inline annotations** are intentionally deferred so Phase 22B focuses on delivering a rock-solid, fast, multi-format `foliate-js` core experience first.
   - Strict **1:1 Book ↔ eBook file** relationship (attach, replace, or delete binary without losing book metadata or history).
-- **Phase 22A — Storage, Multi-Format Metadata, Settings & `.ZIP` Portability (`v2.8.0`):**
-  1. **Isolated IndexedDB Binary Storage (`ebookFiles` ObjectStore):** Store uploaded eBook binaries (`Blob`) keyed 1:1 by `bookId` in a dedicated store, keeping the primary `books` store lightweight.
-  2. **100% Client-Side Multi-Format Metadata & Cover Extractor (`foliate-js`):** Lazy-load `foliate-js` to inspect `.epub`, `.mobi`, `.azw3`, `.fb2`, and `.cbz` files natively in the browser, extract metadata/cover/TOC/estimated virtual pages, and detect DRM-protected files gracefully.
-  3. **Smart Metadata Diff & Physical Page Count Protection:** Provide a selectable field-by-field comparison modal when attaching an eBook to an existing book (preserving physical `totalPages` and existing fields by default) and an explicit page-count choice when creating a book from an eBook first (eBook estimate, manual physical pages, or 5-source metadata lookup).
-  4. **eBook Settings & Storage Quota Manager (`/settings`):** Expose merge policy (`ask` / `fill-empty` / `never`), physical-page preservation toggle, auto-session logging toggle, default reader typography/theme settings, and a per-book eBook binary size inspector with _"Delete eBook file only"_ actions.
-  5. **Full `.ZIP` Backup Parity + Structured Author/Saga eBook `.ZIP` Export:** Add an optional _"Include attached eBook files"_ toggle to full `.ZIP` backups (merge/overwrite + AES-GCM compatible) AND introduce a dedicated **Structured eBook Library `.ZIP` Export** organizing only eBook files cleanly from root as `<Author>/<Saga>/01 - <Title>.<ext>` and `<Author>/<Standalone Title>.<ext>`.
-- **Phase 22B — Integrated eBook Reader (`/reader/:id`) & Automatic Session Tracking (`v2.9.0`):**
+- **Phase 22B — Integrated eBook Reader (`/reader/:id`) & Automatic Session Tracking (`v3.0.0`):**
   1. **Distraction-Free Lazy-Loaded Reader (`/reader/:id`):** Dedicated route hiding the main navigation shell for full `100dvh` reading, powered by `foliate-js` with paginated (1- or 2-column) and continuous scroll modes, mobile swipe/tap zones, keyboard shortcuts, and `reducedMotion` compliance.
   2. **Auto-Hiding HUD, Interactive TOC, Full-Text Search & Simple Bookmarks:** Collapsible top/bottom bars with chapter scrubber, hierarchical TOC drawer, full-text in-book search with snippets, and lightweight CFI bookmarks.
   3. **Dedicated Reading Themes & Typography Controls:** 5 themes (`Follow App`, `Day Paper`, `Warm Sepia`, `Editorial Night`, `Pure OLED`), font families (`Editorial Serif`, `Clean Sans`, `Mono`, `OpenDyslexic`), font size, line height, margins, and alignment synced with `AppPreferencesService`.

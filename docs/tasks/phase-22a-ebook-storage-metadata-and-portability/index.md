@@ -1,6 +1,6 @@
 # Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability (`v2.8.0`)
 
-- **Status:** In Progress
+- **Status:** Completed
 - **Target Version:** `2.8.0` (Minor release on top of `v2.7.1`)
 - **Planned Branch:** `feature/phase-22a-ebook-storage-metadata-and-portability`
 - **Primary Objective:** Build the complete 100% Local-First eBook foundation for BookStack: isolated IndexedDB binary storage (`ebookFiles`, 1:1 per book), lazy-loaded multi-format metadata & cover extraction via `foliate-js` (`.EPUB`, `.MOBI`, `.AZW3`/`KF8`, `.FB2`, `.CBZ`), smart metadata diffing with physical page-count preservation, dedicated `/settings` preferences & quota management, full `.ZIP` backup eBook integration, and a brand-new structured `<Author>/<Saga>/<Book>` eBook `.ZIP` library export.
@@ -32,7 +32,7 @@
 - [x] **[Task 22A.3: eBook Upload/Link Flow, Metadata Diff Modal & Catalog Indicators](task-22a.3-ebook-upload-linking-and-metadata-diff-modal.md)** — Build `<app-ebook-attach-modal>` with drag & drop + selectable `Current vs. eBook` diff checkboxes and new-book Page Count Strategy; wire into `BookCreateModal`, `BookEditModal`, `BookDetailModal` (attach/replace/remove), and catalog card/row eBook badges.
 - [x] **[Task 22A.4: eBook Settings Controls, Reader Defaults & Storage Quota Manager (`/settings`)](task-22a.4-ebook-settings-and-storage-quota-inspector.md)** — Extend `AppPreferences` & `AppPreferencesSchema` with eBook metadata/page policies, auto-session logging, and reader appearance defaults; add controls to `/settings?tab=catalog`, register in `SETTINGS_SEARCH_ENTRIES`, upgrade `StorageQuotaInspector` with eBook binary breakdown + _"Delete eBook file only"_ manager, and add full `es`/`en` i18n.
 - [x] **[Task 22A.5: Full `.ZIP` Backup eBook Parity & Structured Author/Saga eBook `.ZIP` Export (`/settings`)](task-22a.5-ebook-zip-backup-integration-and-structured-library-export.md)** — Integrate optional eBook binaries into full `.ZIP` export/import (including AES-GCM encrypted bundles & preview summary), implement pure `ebook-export-tree.utils.ts`, and add the dedicated Structured eBook Library `.ZIP` export (`<Author>/<Saga>/01 - <Title>.<ext>` & `<Author>/<Standalone Title>.<ext>`).
-- [ ] **[Task 22A.6: Multi-Viewport Playwright E2E Suite, `v2.8.0` Bump & Tier 2 Sync](task-22a.6-qa-e2e-regression-and-release-sync.md)** — Add fixture-backed Playwright E2E specs for eBook upload, physical-page preservation, metadata diffing, `/settings` preferences & quota cleanup, full `.ZIP` round-trip, and structured Author/Saga `.ZIP` export; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.8.0`; execute Tier 2 doc sync and merge into `develop`.
+- [x] **[Task 22A.6: Multi-Viewport Playwright E2E Suite, `v2.8.0` Bump & Tier 2 Sync](task-22a.6-qa-e2e-regression-and-release-sync.md)** — Add fixture-backed Playwright E2E specs for eBook upload, physical-page preservation, metadata diffing, `/settings` preferences & quota cleanup, full `.ZIP` round-trip, and structured Author/Saga `.ZIP` export; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.8.0`; execute Tier 2 doc sync and merge into `develop`.
 
 ---
 

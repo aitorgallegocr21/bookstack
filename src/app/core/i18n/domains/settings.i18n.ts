@@ -277,6 +277,15 @@ export interface SettingsI18n {
       decryptingAction: string;
       decryptErrorInvalidPassword: string;
       decryptErrorUnsupportedFormat: string;
+      includeEbooksInZipLabel: string;
+      includeEbooksInZipEmptyHint: string;
+      exportEbookLibraryTitle: string;
+      exportEbookLibraryDescription: string;
+      exportEbookLibraryPreview: string;
+      exportEbookLibraryAction: string;
+      exportEbookLibraryEmptyHint: string;
+      exportSuccessEbookLibrary: string;
+      previewEbooksIncluded: string;
     };
     coverEnrichment: {
       sectionTitle: string;
@@ -826,6 +835,17 @@ export const ES_SETTINGS: SettingsI18n = {
         'Contraseña incorrecta o archivo cifrado alterado. Inténtalo de nuevo.',
       decryptErrorUnsupportedFormat:
         'El archivo cifrado tiene un formato no compatible o parámetros inválidos.',
+      includeEbooksInZipLabel: 'Incluir archivos eBook adjuntos ({count} archivos · {size})',
+      includeEbooksInZipEmptyHint: 'No hay archivos eBook adjuntos todavía.',
+      exportEbookLibraryTitle: 'Biblioteca de eBooks (.zip por Autor y Saga)',
+      exportEbookLibraryDescription:
+        'Exporta únicamente tus archivos eBook adjuntos organizados desde la raíz en carpetas limpias.',
+      exportEbookLibraryPreview: 'Autor/Saga/01 - Título.epub · Autor/Título.epub',
+      exportEbookLibraryAction: 'Exportar biblioteca eBooks (.ZIP)',
+      exportEbookLibraryEmptyHint:
+        'Adjunta al menos un archivo eBook para habilitar esta exportación.',
+      exportSuccessEbookLibrary: 'Biblioteca de eBooks exportada correctamente en formato .ZIP.',
+      previewEbooksIncluded: 'eBooks incluidos',
     },
     coverEnrichment: {
       sectionTitle: 'Enriquecimiento de portadas',
@@ -1428,6 +1448,17 @@ export const EN_SETTINGS: SettingsI18n = {
         'Incorrect password or tampered encrypted file. Please try again.',
       decryptErrorUnsupportedFormat:
         'The encrypted file has an unsupported format or invalid parameters.',
+      includeEbooksInZipLabel: 'Include attached eBook files ({count} files · {size})',
+      includeEbooksInZipEmptyHint: 'No attached eBook files yet.',
+      exportEbookLibraryTitle: 'eBook Library (.zip by Author & Saga)',
+      exportEbookLibraryDescription:
+        'Export only your attached eBook binaries organized from the archive root in clean folders.',
+      exportEbookLibraryPreview: 'Author/Saga/01 - Title.epub · Author/Title.epub',
+      exportEbookLibraryAction: 'Export eBook Library (.ZIP)',
+      exportEbookLibraryEmptyHint: 'Attach at least one eBook file to enable this export.',
+      exportSuccessEbookLibrary:
+        'eBook library exported successfully as a structured .ZIP archive.',
+      previewEbooksIncluded: 'eBooks included',
     },
     coverEnrichment: {
       sectionTitle: 'Cover enrichment',

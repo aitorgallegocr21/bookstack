@@ -1,7 +1,7 @@
 # Task 22A.5: Full `.ZIP` Backup eBook Parity & Structured Author/Saga eBook `.ZIP` Export (`/settings`)
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Incorporate attached eBook binaries into BookStack's full `.ZIP` backup/restore pipeline (including AES-GCM encrypted bundles) AND introduce a dedicated **Structured eBook Library `.ZIP` Export** that packages only eBook files into a clean `<Author>/<Saga>/<Book>` folder hierarchy from the archive root.
 
 ---

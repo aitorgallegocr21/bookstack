@@ -12,7 +12,7 @@ import { ReadingGoalsSchema } from '../../books/schemas/reading-goals.schema';
 import { AppPreferencesSchema } from '../../../core/schemas/app-preferences.schema';
 import { SeriesMetadata } from '../../series/models/series.model';
 import { SeriesMetadataSchema } from '../../series/schemas/series.schema';
-import { BackupPreferences } from '../models/data-portability.model';
+import { BackupEbookManifestEntry, BackupPreferences } from '../models/data-portability.model';
 
 export const BackupPreferencesSchema = z.object({
   locale: z.enum(['es', 'en']).optional(),
@@ -67,6 +67,16 @@ export function isEncryptedBackupPayload(raw: unknown): boolean {
 
 const MAX_BACKUP_RECORDS = 25_000;
 
+export const BackupEbookManifestEntrySchema = z.object({
+  bookId: z.string().min(1).max(200),
+  path: z.string().min(1).max(300),
+  fileName: z.string().min(1).max(300),
+  mimeType: z.string().min(1).max(160),
+  format: z.enum(['epub', 'mobi', 'azw3', 'fb2', 'cbz']),
+  sizeBytes: z.number().int().nonnegative(),
+  uploadedAt: z.string().min(1).max(64),
+});
+
 export const BackupEnvelopeSchema = z.object({
   schemaVersion: z.literal(1),
   app: z.literal('BookStack'),
@@ -79,6 +89,7 @@ export const BackupEnvelopeSchema = z.object({
   seriesMetadata: z.array(z.unknown()).max(MAX_BACKUP_RECORDS).default([]),
   readingGoals: ReadingGoalsSchema.nullable().optional(),
   preferences: BackupPreferencesSchema.optional(),
+  ebooks: z.array(BackupEbookManifestEntrySchema).max(MAX_BACKUP_RECORDS).optional(),
 });
 
 export interface ParsedBackupPayload {
@@ -87,6 +98,7 @@ export interface ParsedBackupPayload {
   validSeriesMetadata: SeriesMetadata[];
   readingGoals: ReadingGoals | null;
   preferences: BackupPreferences | null;
+  ebooksManifest?: BackupEbookManifestEntry[];
   invalidBooksCount: number;
   invalidLogsCount: number;
   invalidSeriesMetadataCount: number;
@@ -399,6 +411,7 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
       validSeriesMetadata,
       readingGoals: envelope.data.readingGoals ?? null,
       preferences: envelope.data.preferences ?? null,
+      ebooksManifest: envelope.data.ebooks ?? [],
       invalidBooksCount,
       invalidLogsCount,
       invalidSeriesMetadataCount,

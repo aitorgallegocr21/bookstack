@@ -18,6 +18,7 @@ import {
 } from '../../books/models/catalog-filter.model';
 import { BookSchema } from '../../books/schemas/book.schema';
 import { BooksService } from '../../books/services/books.service';
+import { EBOOK_MIME_TYPES, EbookFileRecord, EbookFormat } from '../../books/models/ebook.model';
 import { EbookStorageService } from '../../books/services/ebook-storage.service';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
 import { parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
@@ -27,12 +28,15 @@ import { ReadingStatsService } from '../../books/services/reading-stats.service'
 import { SeriesMetadata } from '../../series/models/series.model';
 import { SeriesService } from '../../series/services/series.service';
 import {
+  BackupEbookManifestEntry,
   BackupPreferences,
   BookstackBackupEnvelope,
+  ExportZipOptions,
   ImportConflictMode,
   ImportExecutionResult,
   ImportPreviewSummary,
   PersistentStorageRequestResult,
+  StagedZipEbook,
   StorageBreakdownSummary,
   StorageHealthStatus,
   StoragePersistenceStatus,
@@ -48,6 +52,7 @@ import {
   decryptBackupPayload,
   encryptBackupPayload,
 } from '../utils/backup-crypto.utils';
+import { buildStructuredEbookPath } from '../utils/ebook-export-tree.utils';
 import {
   binaryToDataUrl,
   createZipArchive,
@@ -178,7 +183,7 @@ export class DataPortabilityService {
     this.appPreferencesService.markBackupExported();
   }
 
-  async exportZipBundle(): Promise<Uint8Array> {
+  async exportZipBundle(options: ExportZipOptions = {}): Promise<Uint8Array> {
     const envelope = await this.buildJsonBackupEnvelope({ includeCovers: true });
     const coverEntries: ZipEntryInput[] = [];
 
@@ -198,25 +203,92 @@ export class DataPortabilityService {
       };
     });
 
+    const ebookEntries: ZipEntryInput[] = [];
+    const ebookManifest: BackupEbookManifestEntry[] = [];
+
+    if (options.includeEbooks) {
+      await this.ebookStorage.ensureInitialized();
+      const infos = Array.from(this.ebookStorage.ebookIndex().values());
+      for (const info of infos) {
+        const record = await this.ebookStorage.getFile(info.bookId);
+        if (!record?.blob) {
+          continue;
+        }
+        const bytes = new Uint8Array(await record.blob.arrayBuffer());
+        const relativePath = `ebooks/${record.bookId}.${record.format}`;
+        ebookEntries.push({ path: relativePath, data: bytes });
+        ebookManifest.push({
+          bookId: record.bookId,
+          path: relativePath,
+          fileName: record.fileName,
+          mimeType: record.mimeType,
+          format: record.format,
+          sizeBytes: bytes.byteLength,
+          uploadedAt: record.uploadedAt,
+        });
+      }
+    }
+
     const zipEnvelope: BookstackBackupEnvelope = {
       ...envelope,
       books: booksForZip,
+      ...(ebookManifest.length > 0 ? { ebooks: ebookManifest } : {}),
     };
 
     const entries: ZipEntryInput[] = [
       { path: 'backup.json', data: JSON.stringify(zipEnvelope, null, 2) },
       { path: 'catalog.csv', data: this.exportCsvCatalog() },
       ...coverEntries,
+      ...ebookEntries,
     ];
 
     return createZipArchive(entries);
   }
 
-  async downloadZipBundle(): Promise<void> {
-    const zipBytes = await this.exportZipBundle();
+  async downloadZipBundle(options: ExportZipOptions = {}): Promise<void> {
+    const zipBytes = await this.exportZipBundle(options);
     const dateStamp = this.formatDateStamp(new Date());
     this.triggerFileDownload(zipBytes, `bookstack-bundle-${dateStamp}.zip`, 'application/zip');
     this.appPreferencesService.markBackupExported();
+  }
+
+  async exportStructuredEbooksZip(): Promise<Uint8Array> {
+    await this.ebookStorage.ensureInitialized();
+    const infos = Array.from(this.ebookStorage.ebookIndex().values());
+    const booksById = new Map(this.booksService.books().map((book) => [book.id, book]));
+    const usedPaths = new Set<string>();
+    const unknownAuthorLabel = this.i18n.locale() === 'en' ? 'Unknown Author' : 'Sin autor';
+    const untitledBookLabel = this.i18n.locale() === 'en' ? 'Untitled' : 'Sin título';
+    const entries: ZipEntryInput[] = [];
+
+    for (const info of infos) {
+      const record = await this.ebookStorage.getFile(info.bookId);
+      if (!record?.blob) {
+        continue;
+      }
+      const bytes = new Uint8Array(await record.blob.arrayBuffer());
+      const book = booksById.get(info.bookId) ?? {
+        title: info.fileName.replace(/\.[^.]+$/, ''),
+        author: '',
+      };
+      const archivePath = buildStructuredEbookPath(book, record.format, usedPaths, {
+        unknownAuthorLabel,
+        untitledBookLabel,
+      });
+      entries.push({ path: archivePath, data: bytes });
+    }
+
+    return createZipArchive(entries);
+  }
+
+  async downloadStructuredEbooksZip(): Promise<void> {
+    const zipBytes = await this.exportStructuredEbooksZip();
+    const dateStamp = this.formatDateStamp(new Date());
+    this.triggerFileDownload(
+      zipBytes,
+      `bookstack-ebooks-library-${dateStamp}.zip`,
+      'application/zip'
+    );
   }
 
   async exportEncryptedJsonBackup(
@@ -242,14 +314,20 @@ export class DataPortabilityService {
     this.appPreferencesService.markBackupExported();
   }
 
-  async exportEncryptedZipBackup(password: string): Promise<string> {
-    const zipBytes = await this.exportZipBundle();
+  async exportEncryptedZipBackup(
+    password: string,
+    options: ExportZipOptions = {}
+  ): Promise<string> {
+    const zipBytes = await this.exportZipBundle(options);
     const envelope = await encryptBackupPayload(zipBytes, password, 'zip');
     return JSON.stringify(envelope, null, 2);
   }
 
-  async downloadEncryptedZipBackup(password: string): Promise<void> {
-    const encryptedJson = await this.exportEncryptedZipBackup(password);
+  async downloadEncryptedZipBackup(
+    password: string,
+    options: ExportZipOptions = {}
+  ): Promise<void> {
+    const encryptedJson = await this.exportEncryptedZipBackup(password, options);
     const dateStamp = this.formatDateStamp(new Date());
     this.triggerFileDownload(
       encryptedJson,
@@ -449,6 +527,12 @@ export class DataPortabilityService {
       const { duplicateBooksCount, newBooksCount } = this.countBookConflicts(
         validation.data.validBooks
       );
+      const stagedEbooks = this.extractZipEbooks(
+        entries,
+        validation.data.ebooksManifest ?? [],
+        validation.data.validBooks
+      );
+      const ebookTotalBytes = stagedEbooks.reduce((sum, item) => sum + item.bytes.byteLength, 0);
 
       return {
         format: 'zip',
@@ -465,6 +549,9 @@ export class DataPortabilityService {
         duplicateBooksCount,
         newBooksCount,
         rehydratedCoversCount,
+        ebookFilesCount: stagedEbooks.length,
+        ebookTotalBytes,
+        stagedEbooks,
       };
     }
 
@@ -512,25 +599,33 @@ export class DataPortabilityService {
     const shouldApplyPreferences = options.applyPreferences ?? true;
 
     try {
+      let idRemap = new Map<string, string>();
       if (mode === 'overwrite') {
         await this.booksService.replaceAll(preview.validBooks);
         await this.readingLogService.replaceAll(preview.validReadingLogs);
         await this.seriesService.replaceAllMetadata(preview.validSeriesMetadata);
       } else {
-        const { mergedBooks, mergedLogs } = this.buildMergedCollections(
+        const merged = this.buildMergedCollections(
           snapshot.books,
           snapshot.readingLogs,
           preview.validBooks,
           preview.validReadingLogs
         );
+        idRemap = merged.idRemap;
         const mergedSeriesMetadata = this.mergeSeriesMetadata(
           snapshot.seriesMetadata,
           preview.validSeriesMetadata
         );
-        await this.booksService.replaceAll(mergedBooks);
-        await this.readingLogService.replaceAll(mergedLogs);
+        await this.booksService.replaceAll(merged.mergedBooks);
+        await this.readingLogService.replaceAll(merged.mergedLogs);
         await this.seriesService.replaceAllMetadata(mergedSeriesMetadata);
       }
+
+      const ebooksImported = await this.restoreStagedEbooks(
+        preview.stagedEbooks ?? [],
+        mode,
+        idRemap
+      );
 
       let goalsRestored = false;
       if (preview.readingGoals) {
@@ -570,6 +665,7 @@ export class DataPortabilityService {
         missingCoversCount: booksWithoutCovers.length,
         missingCoversWithIsbnCount,
         incompleteMetadataCount,
+        ebooksImported,
       };
     } catch (error) {
       await this.restoreSnapshot(snapshot);
@@ -827,7 +923,7 @@ export class DataPortabilityService {
     existingLogs: readonly ReadingLog[],
     incomingBooks: readonly Book[],
     incomingLogs: readonly ReadingLog[]
-  ): { mergedBooks: Book[]; mergedLogs: ReadingLog[] } {
+  ): { mergedBooks: Book[]; mergedLogs: ReadingLog[]; idRemap: Map<string, string> } {
     const mergedBooks = [...existingBooks];
     const indexById = new Map<string, number>();
     const indexByTitleAuthor = new Map<string, number>();
@@ -852,6 +948,7 @@ export class DataPortabilityService {
           ...incoming,
           id: preservedId,
           coverUrl: incoming.coverUrl ?? existing.coverUrl,
+          ebook: existing.ebook ?? incoming.ebook,
         };
       } else {
         const newIdx = mergedBooks.length;
@@ -882,7 +979,106 @@ export class DataPortabilityService {
       }
     }
 
-    return { mergedBooks, mergedLogs };
+    return { mergedBooks, mergedLogs, idRemap };
+  }
+
+  private extractZipEbooks(
+    entries: Map<string, Uint8Array>,
+    manifest: readonly BackupEbookManifestEntry[],
+    validBooks: readonly Book[]
+  ): StagedZipEbook[] {
+    const staged: StagedZipEbook[] = [];
+    const seenBookIds = new Set<string>();
+    const entryLookup = new Map<string, Uint8Array>();
+
+    for (const [path, bytes] of entries.entries()) {
+      entryLookup.set(path.toLowerCase(), bytes);
+    }
+
+    for (const item of manifest) {
+      const bytes = entries.get(item.path) ?? entryLookup.get(item.path.toLowerCase());
+      if (!bytes || seenBookIds.has(item.bookId)) {
+        continue;
+      }
+      seenBookIds.add(item.bookId);
+      staged.push({
+        bookId: item.bookId,
+        fileName: item.fileName,
+        mimeType: item.mimeType,
+        format: item.format,
+        sizeBytes: bytes.byteLength,
+        uploadedAt: item.uploadedAt,
+        bytes,
+      });
+    }
+
+    const booksById = new Map(validBooks.map((book) => [book.id, book]));
+    const supportedFormats = new Set<EbookFormat>(['epub', 'mobi', 'azw3', 'fb2', 'cbz']);
+    const fallbackTimestamp = new Date().toISOString();
+
+    for (const [path, bytes] of entries.entries()) {
+      const match = /^ebooks\/([^/]+)\.(epub|mobi|azw3|fb2|cbz)$/i.exec(path);
+      if (!match) {
+        continue;
+      }
+      const bookId = match[1];
+      const format = match[2].toLowerCase() as EbookFormat;
+      if (seenBookIds.has(bookId) || !supportedFormats.has(format)) {
+        continue;
+      }
+      seenBookIds.add(bookId);
+      const book = booksById.get(bookId);
+      staged.push({
+        bookId,
+        fileName: book?.ebook?.fileName ?? `${bookId}.${format}`,
+        mimeType: EBOOK_MIME_TYPES[format],
+        format,
+        sizeBytes: bytes.byteLength,
+        uploadedAt: book?.ebook?.uploadedAt ?? fallbackTimestamp,
+        bytes,
+      });
+    }
+
+    return staged;
+  }
+
+  private async restoreStagedEbooks(
+    stagedEbooks: readonly StagedZipEbook[],
+    mode: ImportConflictMode,
+    idRemap: ReadonlyMap<string, string>
+  ): Promise<number> {
+    if (mode === 'overwrite') {
+      await this.ebookStorage.clearAll();
+    }
+
+    if (stagedEbooks.length === 0) {
+      return 0;
+    }
+
+    await this.ebookStorage.ensureInitialized();
+    let importedCount = 0;
+
+    for (const item of stagedEbooks) {
+      const targetBookId =
+        mode === 'merge' ? (idRemap.get(item.bookId) ?? item.bookId) : item.bookId;
+      if (mode === 'merge' && this.ebookStorage.hasFile(targetBookId)) {
+        continue;
+      }
+      const bufferCopy = new Uint8Array(item.bytes);
+      const record: EbookFileRecord = {
+        bookId: targetBookId,
+        fileName: item.fileName,
+        mimeType: item.mimeType,
+        format: item.format,
+        sizeBytes: item.bytes.byteLength,
+        uploadedAt: item.uploadedAt,
+        blob: new Blob([bufferCopy], { type: item.mimeType }),
+      };
+      await this.ebookStorage.saveFile(record);
+      importedCount++;
+    }
+
+    return importedCount;
   }
 
   private mergeSeriesMetadata(

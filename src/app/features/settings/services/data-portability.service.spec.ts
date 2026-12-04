@@ -20,11 +20,14 @@ import {
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../books/models/catalog-filter.model';
 import { BooksService } from '../../books/services/books.service';
+import { EbookFileRecord } from '../../books/models/ebook.model';
+import { EbookStorageService } from '../../books/services/ebook-storage.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import { ReadingStatsService } from '../../books/services/reading-stats.service';
 import { SeriesMetadata } from '../../series/models/series.model';
 import { SeriesService } from '../../series/services/series.service';
+import { readZipArchive } from '../utils/zip-archive.utils';
 import { DataPortabilityService } from './data-portability.service';
 
 const makeBook = (overrides: Partial<Book> = {}): Book => ({
@@ -81,6 +84,7 @@ describe('DataPortabilityService', () => {
     setSortOption: ReturnType<typeof vi.fn>;
   };
   let seriesMetadataSignal: ReturnType<typeof signal<SeriesMetadata[]>>;
+  let ebookFilesState: Map<string, EbookFileRecord>;
   let seriesServiceMock: {
     metadata: ReturnType<typeof signal<SeriesMetadata[]>>;
     ensureInitialized: ReturnType<typeof vi.fn>;
@@ -99,6 +103,11 @@ describe('DataPortabilityService', () => {
     getSuppressedConfirms: ReturnType<typeof vi.fn>;
     setConfirmSuppressed: ReturnType<typeof vi.fn>;
     resetSuppressedConfirms: ReturnType<typeof vi.fn>;
+    listEbookFileInfos: ReturnType<typeof vi.fn>;
+    getEbookFile: ReturnType<typeof vi.fn>;
+    putEbookFile: ReturnType<typeof vi.fn>;
+    deleteEbookFile: ReturnType<typeof vi.fn>;
+    clearEbookFiles: ReturnType<typeof vi.fn>;
   };
   let themeServiceMock: {
     getTheme: ReturnType<typeof vi.fn>;
@@ -113,6 +122,7 @@ describe('DataPortabilityService', () => {
   };
 
   beforeEach(() => {
+    ebookFilesState = new Map<string, EbookFileRecord>();
     booksSignal = signal<Book[]>([makeBook()]);
     logsSignal = signal<ReadingLog[]>([makeLog()]);
     goalsSignal = signal<ReadingGoals>({ year: 2026, targetBooks: 24, targetPages: 6000 });
@@ -196,6 +206,19 @@ describe('DataPortabilityService', () => {
       }),
       resetSuppressedConfirms: vi.fn(() => {
         suppressedConfirmsState = [];
+      }),
+      listEbookFileInfos: vi.fn(async () =>
+        Array.from(ebookFilesState.values()).map(({ blob: _blob, ...info }) => info)
+      ),
+      getEbookFile: vi.fn(async (bookId: string) => ebookFilesState.get(bookId) ?? null),
+      putEbookFile: vi.fn(async (record: EbookFileRecord) => {
+        ebookFilesState.set(record.bookId, record);
+      }),
+      deleteEbookFile: vi.fn(async (bookId: string) => {
+        ebookFilesState.delete(bookId);
+      }),
+      clearEbookFiles: vi.fn(async () => {
+        ebookFilesState.clear();
       }),
     };
 
@@ -1027,6 +1050,145 @@ describe('DataPortabilityService', () => {
       const missingCoverBook = preview.validBooks.find((b) => b.id === 'missing-cover-1');
       expect(nestedBook?.coverUrl).toMatch(/^data:image\/png;base64,/);
       expect(missingCoverBook?.coverUrl).toBeUndefined();
+    });
+  });
+
+  describe('Phase 22A.5: eBook ZIP Backup Parity & Structured Library Export', () => {
+    it('exports eBook binaries in full .ZIP bundle when includeEbooks is true and round-trips in overwrite and merge modes', async () => {
+      const ebookStorage = TestBed.inject(EbookStorageService);
+      const book1 = makeBook({
+        id: 'book-epub-1',
+        title: 'El camino de los reyes',
+        author: 'Brandon Sanderson',
+        ebook: {
+          format: 'epub',
+          fileName: 'camino.epub',
+          sizeBytes: 4,
+          uploadedAt: '2026-12-01T10:00:00.000Z',
+        },
+      });
+      booksSignal.set([book1]);
+
+      const epubBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x01, 0x02]);
+      await ebookStorage.saveFile({
+        bookId: 'book-epub-1',
+        fileName: 'camino.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: epubBytes.byteLength,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([epubBytes], { type: 'application/epub+zip' }),
+      });
+
+      const zipBytes = await service.exportZipBundle({ includeEbooks: true });
+      const entries = await readZipArchive(zipBytes);
+      expect(entries.has('ebooks/book-epub-1.epub')).toBe(true);
+      expect(entries.get('ebooks/book-epub-1.epub')).toEqual(epubBytes);
+
+      // Clear local state before overwrite restore
+      booksSignal.set([]);
+      await ebookStorage.clearAll();
+      expect(ebookStorage.fileCount()).toBe(0);
+
+      const preview = await service.analyzeImportZipFile('bundle-with-ebooks.zip', zipBytes);
+      expect(preview.ebookFilesCount).toBe(1);
+      expect(preview.ebookTotalBytes).toBe(epubBytes.byteLength);
+
+      const overwriteResult = await service.executeImport(preview, 'overwrite');
+      expect(overwriteResult.ebooksImported).toBe(1);
+      expect(ebookStorage.fileCount()).toBe(1);
+      const restored = await ebookStorage.getFile('book-epub-1');
+      expect(restored?.fileName).toBe('camino.epub');
+
+      // Merge mode preserves existing local binary if already attached
+      const customLocalBytes = new Uint8Array([9, 9, 9]);
+      await ebookStorage.saveFile({
+        bookId: 'book-epub-1',
+        fileName: 'local-custom.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: customLocalBytes.byteLength,
+        uploadedAt: '2026-12-02T10:00:00.000Z',
+        blob: new Blob([customLocalBytes], { type: 'application/epub+zip' }),
+      });
+
+      const mergeResult = await service.executeImport(preview, 'merge');
+      expect(mergeResult.ebooksImported).toBe(0);
+      expect((await ebookStorage.getFile('book-epub-1'))?.fileName).toBe('local-custom.epub');
+    });
+
+    it('exports encrypted .ZIP backup with eBook binaries and decrypts through analyzeImportFile', async () => {
+      const ebookStorage = TestBed.inject(EbookStorageService);
+      booksSignal.set([
+        makeBook({ id: 'enc-ebook-1', title: 'Elantris', author: 'Brandon Sanderson' }),
+      ]);
+      await ebookStorage.saveFile({
+        bookId: 'enc-ebook-1',
+        fileName: 'elantris.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 3,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'application/epub+zip' }),
+      });
+
+      const encryptedJson = await service.exportEncryptedZipBackup('Secret!1234', {
+        includeEbooks: true,
+      });
+      const preview = await service.decryptBackupFile(
+        'encrypted-with-ebooks.enc.json',
+        encryptedJson,
+        'Secret!1234'
+      );
+
+      expect(preview.format).toBe('zip');
+      expect(preview.ebookFilesCount).toBe(1);
+      expect(preview.ebookTotalBytes).toBe(3);
+    });
+
+    it('exports structured eBook library ZIP organized by Author and Saga without JSON noise', async () => {
+      const ebookStorage = TestBed.inject(EbookStorageService);
+      booksSignal.set([
+        makeBook({
+          id: 'saga-1',
+          title: 'El camino de los reyes',
+          author: 'Brandon Sanderson',
+          series: { id: 's1', name: 'El Archivo de las Tormentas', volumeNumber: 1 },
+        }),
+        makeBook({
+          id: 'standalone-1',
+          title: 'Elantris',
+          author: 'Brandon Sanderson',
+        }),
+      ]);
+
+      await ebookStorage.saveFile({
+        bookId: 'saga-1',
+        fileName: 'way.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 2,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([new Uint8Array([11, 22])], { type: 'application/epub+zip' }),
+      });
+      await ebookStorage.saveFile({
+        bookId: 'standalone-1',
+        fileName: 'elantris.azw3',
+        mimeType: 'application/vnd.amazon.ebook',
+        format: 'azw3',
+        sizeBytes: 2,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([new Uint8Array([33, 44])], { type: 'application/vnd.amazon.ebook' }),
+      });
+
+      const libraryZip = await service.exportStructuredEbooksZip();
+      const entries = await readZipArchive(libraryZip);
+
+      expect(Array.from(entries.keys()).sort()).toEqual([
+        'Brandon Sanderson/El Archivo de las Tormentas/01 - El camino de los reyes.epub',
+        'Brandon Sanderson/Elantris.azw3',
+      ]);
+      expect(entries.has('backup.json')).toBe(false);
     });
   });
 });

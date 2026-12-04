@@ -84,7 +84,9 @@ export class EbookStorageService {
 
   async clearAll(): Promise<void> {
     await this.ensureInitialized();
-    await this.storage.clearEbookFiles();
+    if (typeof this.storage.clearEbookFiles === 'function') {
+      await this.storage.clearEbookFiles();
+    }
     this.ebookIndex.set(new Map());
   }
 

@@ -4,6 +4,7 @@ import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model
 import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
 import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
+import { EbookFormat } from '../../books/models/ebook.model';
 import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-filter.model';
 import { SeriesMetadata } from '../../series/models/series.model';
 
@@ -50,6 +51,30 @@ export interface BackupPreferences {
   confirmSuppressions?: ConfirmSuppressionKey[];
 }
 
+export interface ExportZipOptions {
+  includeEbooks?: boolean;
+}
+
+export interface BackupEbookManifestEntry {
+  bookId: string;
+  path: string;
+  fileName: string;
+  mimeType: string;
+  format: EbookFormat;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface StagedZipEbook {
+  bookId: string;
+  fileName: string;
+  mimeType: string;
+  format: EbookFormat;
+  sizeBytes: number;
+  uploadedAt: string;
+  bytes: Uint8Array;
+}
+
 export interface BookstackBackupEnvelope {
   schemaVersion: 1;
   app: 'BookStack';
@@ -59,6 +84,7 @@ export interface BookstackBackupEnvelope {
   seriesMetadata?: SeriesMetadata[];
   readingGoals?: ReadingGoals | null;
   preferences?: BackupPreferences;
+  ebooks?: BackupEbookManifestEntry[];
 }
 
 export interface ImportPreviewSummary {
@@ -76,6 +102,9 @@ export interface ImportPreviewSummary {
   duplicateBooksCount: number;
   newBooksCount: number;
   rehydratedCoversCount?: number;
+  ebookFilesCount?: number;
+  ebookTotalBytes?: number;
+  stagedEbooks?: StagedZipEbook[];
 }
 
 export interface ImportExecutionResult {
@@ -90,6 +119,7 @@ export interface ImportExecutionResult {
   missingCoversCount: number;
   missingCoversWithIsbnCount: number;
   incompleteMetadataCount: number;
+  ebooksImported?: number;
 }
 
 export interface StorageBreakdownSummary {

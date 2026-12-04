@@ -23,7 +23,15 @@ describe('BooksService', () => {
   let storedRecords: unknown[];
   let storageMock: Pick<
     StorageAdapterService,
-    'getAll' | 'set' | 'putMany' | 'remove' | 'replaceStore' | 'clearStore'
+    | 'getAll'
+    | 'set'
+    | 'putMany'
+    | 'remove'
+    | 'replaceStore'
+    | 'clearStore'
+    | 'listEbookFileInfos'
+    | 'deleteEbookFile'
+    | 'clearEbookFiles'
   >;
 
   beforeEach(() => {
@@ -36,6 +44,9 @@ describe('BooksService', () => {
       remove: vi.fn(async () => undefined),
       replaceStore: vi.fn(async () => true),
       clearStore: vi.fn(async () => undefined),
+      listEbookFileInfos: vi.fn(async () => []),
+      deleteEbookFile: vi.fn(async () => undefined),
+      clearEbookFiles: vi.fn(async () => undefined),
     };
 
     TestBed.configureTestingModule({

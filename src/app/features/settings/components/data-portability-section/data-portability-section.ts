@@ -12,6 +12,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
 import {
   ImportConflictMode,
@@ -48,6 +49,7 @@ export class DataPortabilitySectionComponent {
   private readonly coverEnrichmentService = inject(CoverEnrichmentService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly booksService = inject(BooksService);
+  private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
@@ -76,6 +78,17 @@ export class DataPortabilitySectionComponent {
   readonly showExportPassword = signal<boolean>(false);
   readonly showExportConfirmPassword = signal<boolean>(false);
   readonly isExporting = signal<boolean>(false);
+  readonly includeEbooksInZip = signal<boolean>(false);
+
+  readonly ebookCount = this.ebookStorage.fileCount;
+  readonly ebookTotalBytes = this.ebookStorage.totalBytes;
+  readonly formattedEbookSize = computed(() => this.formatBytesLabel(this.ebookTotalBytes()));
+  readonly includeEbooksLabel = computed(() =>
+    this.i18n
+      .t()
+      .settings.portability.includeEbooksInZipLabel.replace('{count}', String(this.ebookCount()))
+      .replace('{size}', this.formattedEbookSize())
+  );
 
   readonly webCryptoSupported = isWebCryptoAvailable();
   readonly minPasswordLength = BACKUP_MIN_PASSWORD_LENGTH;
@@ -169,14 +182,45 @@ export class DataPortabilitySectionComponent {
     this.showDecryptPassword.update((v) => !v);
   }
 
+  toggleIncludeEbooksInZip(): void {
+    this.includeEbooksInZip.update((v) => !v);
+  }
+
   async onExportZip(): Promise<void> {
+    const includeEbooks = this.includeEbooksInZip() && this.ebookCount() > 0;
     await this.runExport({
       encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedZip,
       plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessZip,
       encryptedExport: (password) =>
-        this.dataPortabilityService.downloadEncryptedZipBackup(password),
-      plainExport: () => this.dataPortabilityService.downloadZipBundle(),
+        includeEbooks
+          ? this.dataPortabilityService.downloadEncryptedZipBackup(password, {
+              includeEbooks: true,
+            })
+          : this.dataPortabilityService.downloadEncryptedZipBackup(password),
+      plainExport: () =>
+        includeEbooks
+          ? this.dataPortabilityService.downloadZipBundle({ includeEbooks: true })
+          : this.dataPortabilityService.downloadZipBundle(),
     });
+  }
+
+  async onExportStructuredEbooksZip(): Promise<void> {
+    if (this.ebookCount() === 0 || this.isExporting()) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.statusMessage.set(null);
+    this.isExporting.set(true);
+
+    try {
+      await this.dataPortabilityService.downloadStructuredEbooksZip();
+      this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessEbookLibrary);
+    } catch {
+      this.errorMessage.set(this.i18n.t().settings.portability.exportErrorGeneric);
+    } finally {
+      this.isExporting.set(false);
+    }
   }
 
   async onExportJson(): Promise<void> {
@@ -512,6 +556,19 @@ export class DataPortabilitySectionComponent {
     }
 
     return false;
+  }
+
+  formatBytesLabel(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+      return '0 B';
+    }
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
   private async readFileAsArrayBuffer(file: Blob): Promise<ArrayBuffer> {

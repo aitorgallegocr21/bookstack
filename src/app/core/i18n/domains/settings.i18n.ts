@@ -106,6 +106,38 @@ export interface SettingsI18n {
       analyticsPresetCustom: string;
       analyticsResetLayoutAction: string;
       analyticsOpenStudioLink: string;
+      ebookReaderCardTitle: string;
+      ebookReaderCardDescription: string;
+      ebookMergePolicyLabel: string;
+      ebookMergePolicyDescription: string;
+      ebookMergePolicyAsk: string;
+      ebookMergePolicyFillEmpty: string;
+      ebookMergePolicyNever: string;
+      ebookPreservePhysicalPagesLabel: string;
+      ebookPreservePhysicalPagesDescription: string;
+      ebookAutoLogSessionsLabel: string;
+      ebookAutoLogSessionsDescription: string;
+      readerDefaultsHeading: string;
+      readerThemeLabel: string;
+      readerThemePaper: string;
+      readerThemeSepia: string;
+      readerThemeNight: string;
+      readerThemeMidnight: string;
+      readerLayoutLabel: string;
+      readerLayoutPaginated: string;
+      readerLayoutScrolled: string;
+      readerFontFamilyLabel: string;
+      readerFontSerif: string;
+      readerFontSans: string;
+      readerFontMono: string;
+      readerFontDyslexic: string;
+      readerFontSizeLabel: string;
+      readerLineHeightLabel: string;
+      readerMarginLabel: string;
+      readerAlignLabel: string;
+      readerAlignLeft: string;
+      readerAlignJustify: string;
+      readerResetDefaultsAction: string;
     };
     storage: {
       sectionTitle: string;
@@ -122,11 +154,23 @@ export interface SettingsI18n {
       quotaUnavailable: string;
       categoryBooksMetadata: string;
       categoryCoversBase64: string;
+      categoryEbookFiles: string;
       categoryReadingLogs: string;
       categoryPreferences: string;
       booksCountLabel: string;
       coversCountLabel: string;
+      ebookFilesCountLabel: string;
       logsCountLabel: string;
+      ebookManagerTitle: string;
+      ebookManagerToggleExpand: string;
+      ebookManagerToggleCollapse: string;
+      ebookManagerEmpty: string;
+      ebookDeleteFileOnlyAction: string;
+      ebookDeleteConfirmTitle: string;
+      ebookDeleteConfirmMessage: string;
+      ebookDeleteConfirmAction: string;
+      ebookDeletedFeedback: string;
+      ebookUnknownBookTitle: string;
       refreshAction: string;
       persistenceLabel: string;
       persistencePersisted: string;
@@ -233,6 +277,15 @@ export interface SettingsI18n {
       decryptingAction: string;
       decryptErrorInvalidPassword: string;
       decryptErrorUnsupportedFormat: string;
+      includeEbooksInZipLabel: string;
+      includeEbooksInZipEmptyHint: string;
+      exportEbookLibraryTitle: string;
+      exportEbookLibraryDescription: string;
+      exportEbookLibraryPreview: string;
+      exportEbookLibraryAction: string;
+      exportEbookLibraryEmptyHint: string;
+      exportSuccessEbookLibrary: string;
+      previewEbooksIncluded: string;
     };
     coverEnrichment: {
       sectionTitle: string;
@@ -582,6 +635,42 @@ export const ES_SETTINGS: SettingsI18n = {
       analyticsPresetCustom: 'Personalizado',
       analyticsResetLayoutAction: 'Restablecer diseño',
       analyticsOpenStudioLink: 'Abrir Estudio en /stats',
+      ebookReaderCardTitle: 'eBooks y Lector',
+      ebookReaderCardDescription:
+        'Configura cómo se fusionan los metadatos al adjuntar archivos digitales y la apariencia por defecto del lector.',
+      ebookMergePolicyLabel: 'Política de fusión de metadatos',
+      ebookMergePolicyDescription:
+        'Define qué hacer con título, autor, sinopsis o portada al adjuntar un EPUB/PDF.',
+      ebookMergePolicyAsk: 'Preguntar cada vez',
+      ebookMergePolicyFillEmpty: 'Completar solo campos vacíos',
+      ebookMergePolicyNever: 'No sobrescribir metadatos',
+      ebookPreservePhysicalPagesLabel: 'Conservar siempre las páginas físicas existentes',
+      ebookPreservePhysicalPagesDescription:
+        'Evita que el conteo estimado del eBook reemplace las páginas de tu edición en papel.',
+      ebookAutoLogSessionsLabel: 'Registrar sesiones de lectura automáticamente desde el lector',
+      ebookAutoLogSessionsDescription:
+        'Guarda el tiempo y páginas leídas en tu historial al cerrar o pausar el lector integrado.',
+      readerDefaultsHeading: 'Apariencia predeterminada del lector',
+      readerThemeLabel: 'Tema del lector',
+      readerThemePaper: 'Papel',
+      readerThemeSepia: 'Sepia',
+      readerThemeNight: 'Noche',
+      readerThemeMidnight: 'Medianoche',
+      readerLayoutLabel: 'Modo de lectura',
+      readerLayoutPaginated: 'Paginado',
+      readerLayoutScrolled: 'Desplazamiento vertical',
+      readerFontFamilyLabel: 'Tipografía',
+      readerFontSerif: 'Serif editorial',
+      readerFontSans: 'Sans moderna',
+      readerFontMono: 'Monoespaciada',
+      readerFontDyslexic: 'Alta legibilidad (OpenDyslexic)',
+      readerFontSizeLabel: 'Tamaño de fuente',
+      readerLineHeightLabel: 'Interlineado',
+      readerMarginLabel: 'Márgenes laterales',
+      readerAlignLabel: 'Alineación',
+      readerAlignLeft: 'Izquierda',
+      readerAlignJustify: 'Justificado',
+      readerResetDefaultsAction: 'Restablecer apariencia del lector',
     },
     storage: {
       sectionTitle: 'Inspector de almacenamiento local',
@@ -599,11 +688,24 @@ export const ES_SETTINGS: SettingsI18n = {
       quotaUnavailable: 'No disponible',
       categoryBooksMetadata: 'Metadatos de libros',
       categoryCoversBase64: 'Portadas locales (Base64)',
+      categoryEbookFiles: 'Archivos eBook (IndexedDB)',
       categoryReadingLogs: 'Sesiones de lectura',
       categoryPreferences: 'Ajustes y metas',
       booksCountLabel: 'Libros',
       coversCountLabel: 'Portadas locales',
+      ebookFilesCountLabel: 'eBooks',
       logsCountLabel: 'Sesiones',
+      ebookManagerTitle: 'Gestión de archivos eBook locales',
+      ebookManagerToggleExpand: 'Ver archivos',
+      ebookManagerToggleCollapse: 'Ocultar archivos',
+      ebookManagerEmpty: 'No hay archivos eBook almacenados localmente.',
+      ebookDeleteFileOnlyAction: 'Eliminar solo archivo eBook',
+      ebookDeleteConfirmTitle: '¿Eliminar archivo eBook local?',
+      ebookDeleteConfirmMessage:
+        'Se eliminará el binario de IndexedDB para liberar espacio. La ficha del libro, portada, notas y sesiones de lectura se conservarán intactas.',
+      ebookDeleteConfirmAction: 'Eliminar archivo',
+      ebookDeletedFeedback: 'Archivo eBook eliminado. Metadatos y sesiones conservados.',
+      ebookUnknownBookTitle: 'Libro sin título',
       refreshAction: 'Actualizar',
       persistenceLabel: 'Persistencia',
       persistencePersisted: 'Protegido contra borrado',
@@ -733,6 +835,17 @@ export const ES_SETTINGS: SettingsI18n = {
         'Contraseña incorrecta o archivo cifrado alterado. Inténtalo de nuevo.',
       decryptErrorUnsupportedFormat:
         'El archivo cifrado tiene un formato no compatible o parámetros inválidos.',
+      includeEbooksInZipLabel: 'Incluir archivos eBook adjuntos ({count} archivos · {size})',
+      includeEbooksInZipEmptyHint: 'No hay archivos eBook adjuntos todavía.',
+      exportEbookLibraryTitle: 'Biblioteca de eBooks (.zip por Autor y Saga)',
+      exportEbookLibraryDescription:
+        'Exporta únicamente tus archivos eBook adjuntos organizados desde la raíz en carpetas limpias.',
+      exportEbookLibraryPreview: 'Autor/Saga/01 - Título.epub · Autor/Título.epub',
+      exportEbookLibraryAction: 'Exportar biblioteca eBooks (.ZIP)',
+      exportEbookLibraryEmptyHint:
+        'Adjunta al menos un archivo eBook para habilitar esta exportación.',
+      exportSuccessEbookLibrary: 'Biblioteca de eBooks exportada correctamente en formato .ZIP.',
+      previewEbooksIncluded: 'eBooks incluidos',
     },
     coverEnrichment: {
       sectionTitle: 'Enriquecimiento de portadas',
@@ -1139,6 +1252,42 @@ export const EN_SETTINGS: SettingsI18n = {
       analyticsPresetCustom: 'Custom',
       analyticsResetLayoutAction: 'Reset layout',
       analyticsOpenStudioLink: 'Open Studio at /stats',
+      ebookReaderCardTitle: 'eBooks & Reader',
+      ebookReaderCardDescription:
+        'Configure how metadata is merged when attaching digital files and your default reader appearance.',
+      ebookMergePolicyLabel: 'Metadata merge policy',
+      ebookMergePolicyDescription:
+        'Choose how to handle title, author, synopsis, or cover when attaching an EPUB/PDF.',
+      ebookMergePolicyAsk: 'Ask every time',
+      ebookMergePolicyFillEmpty: 'Auto-fill empty fields only',
+      ebookMergePolicyNever: 'Never overwrite metadata',
+      ebookPreservePhysicalPagesLabel: 'Always preserve existing physical page count',
+      ebookPreservePhysicalPagesDescription:
+        'Prevents estimated eBook page counts from replacing your physical edition page count.',
+      ebookAutoLogSessionsLabel: 'Automatically log reading sessions from the reader',
+      ebookAutoLogSessionsDescription:
+        'Saves reading time and pages read to your log when closing or pausing the built-in reader.',
+      readerDefaultsHeading: 'Default reader appearance',
+      readerThemeLabel: 'Reader theme',
+      readerThemePaper: 'Paper',
+      readerThemeSepia: 'Sepia',
+      readerThemeNight: 'Night',
+      readerThemeMidnight: 'Midnight',
+      readerLayoutLabel: 'Layout mode',
+      readerLayoutPaginated: 'Paginated',
+      readerLayoutScrolled: 'Scrolled',
+      readerFontFamilyLabel: 'Font family',
+      readerFontSerif: 'Editorial serif',
+      readerFontSans: 'Modern sans',
+      readerFontMono: 'Monospace',
+      readerFontDyslexic: 'High legibility (OpenDyslexic)',
+      readerFontSizeLabel: 'Font size',
+      readerLineHeightLabel: 'Line height',
+      readerMarginLabel: 'Side margins',
+      readerAlignLabel: 'Text alignment',
+      readerAlignLeft: 'Left',
+      readerAlignJustify: 'Justified',
+      readerResetDefaultsAction: 'Reset reader appearance',
     },
     storage: {
       sectionTitle: 'Local storage inspector',
@@ -1156,11 +1305,24 @@ export const EN_SETTINGS: SettingsI18n = {
       quotaUnavailable: 'Unavailable',
       categoryBooksMetadata: 'Book metadata',
       categoryCoversBase64: 'Local covers (Base64)',
+      categoryEbookFiles: 'eBook files (IndexedDB)',
       categoryReadingLogs: 'Reading sessions',
       categoryPreferences: 'Settings & goals',
       booksCountLabel: 'Books',
       coversCountLabel: 'Local covers',
+      ebookFilesCountLabel: 'eBooks',
       logsCountLabel: 'Sessions',
+      ebookManagerTitle: 'Local eBook files manager',
+      ebookManagerToggleExpand: 'View files',
+      ebookManagerToggleCollapse: 'Hide files',
+      ebookManagerEmpty: 'No eBook files stored locally.',
+      ebookDeleteFileOnlyAction: 'Delete eBook file only',
+      ebookDeleteConfirmTitle: 'Delete local eBook file?',
+      ebookDeleteConfirmMessage:
+        'The binary file will be removed from IndexedDB to free up space. Book metadata, cover, notes, and reading sessions will remain intact.',
+      ebookDeleteConfirmAction: 'Delete file',
+      ebookDeletedFeedback: 'eBook file deleted. Metadata and reading sessions preserved.',
+      ebookUnknownBookTitle: 'Untitled book',
       refreshAction: 'Refresh',
       persistenceLabel: 'Persistence',
       persistencePersisted: 'Protected from eviction',
@@ -1286,6 +1448,17 @@ export const EN_SETTINGS: SettingsI18n = {
         'Incorrect password or tampered encrypted file. Please try again.',
       decryptErrorUnsupportedFormat:
         'The encrypted file has an unsupported format or invalid parameters.',
+      includeEbooksInZipLabel: 'Include attached eBook files ({count} files · {size})',
+      includeEbooksInZipEmptyHint: 'No attached eBook files yet.',
+      exportEbookLibraryTitle: 'eBook Library (.zip by Author & Saga)',
+      exportEbookLibraryDescription:
+        'Export only your attached eBook binaries organized from the archive root in clean folders.',
+      exportEbookLibraryPreview: 'Author/Saga/01 - Title.epub · Author/Title.epub',
+      exportEbookLibraryAction: 'Export eBook Library (.ZIP)',
+      exportEbookLibraryEmptyHint: 'Attach at least one eBook file to enable this export.',
+      exportSuccessEbookLibrary:
+        'eBook library exported successfully as a structured .ZIP archive.',
+      previewEbooksIncluded: 'eBooks included',
     },
     coverEnrichment: {
       sectionTitle: 'Cover enrichment',

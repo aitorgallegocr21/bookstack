@@ -1,7 +1,7 @@
 # Task 22A.6: Multi-Viewport Playwright E2E Suite, `v2.8.0` Bump & Tier 2 Sync
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Verify every Phase 22A user flow end-to-end across mobile (`375px`) and desktop (`1280px`) viewports using a lightweight valid `.epub` test fixture, pass all quality gates, bump BookStack to `v2.8.0`, execute Tier 2 documentation synchronization, and merge into `develop`.
 
 ---

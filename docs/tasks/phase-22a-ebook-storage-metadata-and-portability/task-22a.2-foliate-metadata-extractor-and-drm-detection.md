@@ -1,7 +1,7 @@
 # Task 22A.2: Lazy-Loaded `foliate-js` Metadata/Cover Extractor, DRM Guard & Merge Planner
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Integrate `foliate-js` as a strictly lazy-loaded ES module to extract rich metadata, embedded covers, TOC summaries, and estimated virtual page counts from `.epub`, `.mobi`, `.azw3`/`kf8`, `.fb2`, and `.cbz` files 100% locally in the browser, paired with friendly DRM detection and a pure metadata merge planner.
 
 ---

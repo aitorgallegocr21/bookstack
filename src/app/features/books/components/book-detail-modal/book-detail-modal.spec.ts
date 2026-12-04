@@ -133,4 +133,14 @@ describe('BookDetailModalComponent', () => {
     await deletePromise;
     expect(readingLogService.remove).toHaveBeenCalledWith('log-a');
   });
+
+  it('should render attach eBook button when no eBook is attached', () => {
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-attach-ebook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-read-ebook-cta"]')).toBeNull();
+  });
 });

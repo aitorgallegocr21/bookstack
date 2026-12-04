@@ -213,6 +213,7 @@ describe('StorageAdapterService', () => {
     });
 
     it('should provision the seriesMetadata object store on IndexedDB v2', async () => {
+      await service.clearStore('seriesMetadata');
       const metadataRecord: TestRecord = { id: 'series-1', label: 'Cosmere' };
 
       const persisted = await service.set('seriesMetadata', metadataRecord);
@@ -271,6 +272,76 @@ describe('StorageAdapterService', () => {
         id: 'reopen-1',
         label: 'Before close',
       });
+    });
+
+    it('should report version 3 with 4 object stores including ebookFiles', async () => {
+      const diagnostics = service.getDatabaseDiagnostics();
+      expect(diagnostics.version).toBe(3);
+      expect(diagnostics.objectStoresCount).toBe(4);
+    });
+
+    it('should store, read, list info without blob, delete, and clear eBook files in IndexedDB only', async () => {
+      const blob = new Blob(['fake-epub-content'], { type: 'application/epub+zip' });
+      await service.putEbookFile({
+        bookId: 'ebook-1',
+        fileName: 'dune.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: blob.size,
+        uploadedAt: '2026-12-04T10:00:00.000Z',
+        blob,
+      });
+
+      expect(localStorage.getItem('ebookFiles_ebook-1')).toBeNull();
+
+      const loaded = await service.getEbookFile('ebook-1');
+      expect(loaded?.bookId).toBe('ebook-1');
+      expect(loaded?.fileName).toBe('dune.epub');
+      expect(loaded?.sizeBytes).toBe(blob.size);
+      expect(loaded?.blob).toBeDefined();
+
+      const infos = await service.listEbookFileInfos();
+      expect(infos).toHaveLength(1);
+      expect(infos[0]).not.toHaveProperty('blob');
+      expect(infos[0].bookId).toBe('ebook-1');
+
+      await service.deleteEbookFile('ebook-1');
+      expect(await service.getEbookFile('ebook-1')).toBeNull();
+
+      await service.putEbookFile({
+        bookId: 'ebook-2',
+        fileName: 'foundation.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: blob.size,
+        uploadedAt: '2026-12-04T10:00:00.000Z',
+        blob,
+      });
+      await service.clearEbookFiles();
+      expect(await service.listEbookFileInfos()).toEqual([]);
+    });
+
+    it('should throw INDEXEDDB_UNAVAILABLE when putEbookFile is called without IndexedDB', async () => {
+      Object.defineProperty(globalThis, 'indexedDB', {
+        writable: true,
+        configurable: true,
+        value: undefined,
+      });
+      const fallbackService = TestBed.resetTestingModule().inject(StorageAdapterService);
+      const blob = new Blob(['test'], { type: 'application/epub+zip' });
+
+      await expect(
+        fallbackService.putEbookFile({
+          bookId: 'ebook-unavail',
+          fileName: 'test.epub',
+          mimeType: 'application/epub+zip',
+          format: 'epub',
+          sizeBytes: blob.size,
+          uploadedAt: '2026-12-04T10:00:00.000Z',
+          blob,
+        })
+      ).rejects.toMatchObject({ code: 'INDEXEDDB_UNAVAILABLE' });
+      expect(localStorage.length).toBe(0);
     });
   });
 });

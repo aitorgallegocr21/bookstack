@@ -1,7 +1,7 @@
 # Task 22A.3: eBook Upload/Link Flow, Metadata Diff Modal & Catalog Indicators
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Provide seamless, ergonomic UI flows to attach an eBook to an existing book or create a new book directly from an eBook file, with a clear field-by-field metadata diff selector, physical vs. eBook page-count choice, and clean catalog/detail indicators.
 
 ---

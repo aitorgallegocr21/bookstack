@@ -1,7 +1,7 @@
 # Task 22A.1: eBook Domain Models, Zod Schemas & Isolated IndexedDB `ebookFiles` Store
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Establish strict TypeScript domain contracts, Zod runtime validation schemas, and an isolated IndexedDB `ebookFiles` ObjectStore (1:1 per `bookId`) so binary eBook payloads remain completely decoupled from the lightweight `books` catalog store.
 
 ---

@@ -64,7 +64,18 @@
   </div>
 
   <!-- Center/Right: Status, Format, Progress -->
-  <div class="flex items-center gap-3 sm:gap-4">
+  <div class="flex shrink-0 items-center gap-2 sm:gap-4">
+    <!-- eBook Pill -->
+    @if (book().ebook; as ebook) {
+      <span
+        data-testid="compact-ebook-pill"
+        class="shrink-0 rounded border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-accent-soft-text uppercase"
+        [attr.aria-label]="i18n.t().ebookAttach.catalogBadgeAria + ' ' + ebook.format.toUpperCase()"
+      >
+        {{ ebook.format }}
+      </span>
+    }
+
     <!-- Format Badge -->
     <span class="hidden text-xs text-ink-muted md:inline">
       {{ formatLabel() }}

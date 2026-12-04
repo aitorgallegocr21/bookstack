@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
 import { ImportPreviewSummary } from '../../models/data-portability.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
@@ -64,6 +65,7 @@ describe('DataPortabilitySectionComponent', () => {
     downloadLightweightJsonBackup: vi.fn().mockResolvedValue(undefined),
     downloadEncryptedZipBackup: vi.fn().mockResolvedValue(undefined),
     downloadEncryptedJsonBackup: vi.fn().mockResolvedValue(undefined),
+    downloadStructuredEbooksZip: vi.fn().mockResolvedValue(undefined),
     downloadCsvCatalog: vi.fn(),
     detectEncryptedBackup: vi.fn().mockReturnValue(false),
     decryptBackupFile: vi.fn(),
@@ -690,5 +692,45 @@ describe('DataPortabilitySectionComponent', () => {
     expect(component.pendingEncryptedBackup()).toBeNull();
     expect(component.decryptPassword()).toBe('');
     expect(component.previewSummary()).toEqual(expectedPreview);
+  });
+
+  it('disables eBook ZIP options when no eBooks are attached and enables them when eBooks exist', async () => {
+    const checkbox = fixture.nativeElement.querySelector(
+      '[data-testid="include-ebooks-in-zip-checkbox"]'
+    ) as HTMLInputElement;
+    const libraryBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-ebook-library-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(checkbox.disabled).toBe(true);
+    expect(libraryBtn.disabled).toBe(true);
+
+    const ebookStorage = TestBed.inject(EbookStorageService);
+    await ebookStorage.saveFile({
+      bookId: 'ui-ebook-1',
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 2048,
+      uploadedAt: '2026-12-01T10:00:00.000Z',
+      blob: new Blob([new Uint8Array(2048)], { type: 'application/epub+zip' }),
+    });
+    fixture.detectChanges();
+
+    expect(checkbox.disabled).toBe(false);
+    expect(libraryBtn.disabled).toBe(false);
+
+    checkbox.click();
+    fixture.detectChanges();
+    await component.onExportZip();
+    expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledWith({ includeEbooks: true });
+
+    libraryBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(mockPortabilityService.downloadStructuredEbooksZip).toHaveBeenCalledTimes(1);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
+    ).toContain(i18n.t().settings.portability.exportSuccessEbookLibrary);
   });
 });

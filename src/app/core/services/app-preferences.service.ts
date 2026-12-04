@@ -11,6 +11,8 @@ import {
   AppPreferences,
   ConfigurableMetadataProvider,
   DEFAULT_APP_PREFERENCES,
+  DEFAULT_EBOOK_READER_PREFERENCES,
+  EbookReaderPreferences,
 } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { StorageAdapterService } from './storage-adapter.service';
@@ -51,6 +53,12 @@ export class AppPreferencesService {
   );
   readonly lastBackupExportedAt = computed(() => this._preferences().lastBackupExportedAt);
   readonly analyticsLayout = computed(() => this._preferences().analyticsLayout);
+  readonly ebookMetadataMergePolicy = computed(() => this._preferences().ebookMetadataMergePolicy);
+  readonly ebookPreservePhysicalPages = computed(
+    () => this._preferences().ebookPreservePhysicalPages
+  );
+  readonly ebookAutoLogSessions = computed(() => this._preferences().ebookAutoLogSessions);
+  readonly readerPreferences = computed(() => this._preferences().readerPreferences);
 
   readonly isBackupOverdue = computed(() => {
     const exportedAt = this._preferences().lastBackupExportedAt;
@@ -188,6 +196,21 @@ export class AppPreferencesService {
 
   resetAnalyticsLayout(): void {
     this.applyAnalyticsPreset('editorial');
+  }
+
+  updateReaderPreferences(patch: Partial<EbookReaderPreferences>): void {
+    this.updatePreferences({
+      readerPreferences: {
+        ...this._preferences().readerPreferences,
+        ...patch,
+      },
+    });
+  }
+
+  resetReaderPreferences(): void {
+    this.updatePreferences({
+      readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
+    });
   }
 
   resetToDefaults(): void {

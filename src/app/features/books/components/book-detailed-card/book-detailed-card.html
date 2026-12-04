@@ -74,8 +74,19 @@
       }
 
       <!-- Format, Total Pages, Rating Badge -->
-      <div class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-ink-secondary">
+      <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
         <span class="truncate">{{ formatLabel() }}</span>
+        @if (book().ebook; as ebook) {
+          <span
+            data-testid="detailed-ebook-pill"
+            class="shrink-0 rounded border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-accent-soft-text uppercase"
+            [attr.aria-label]="
+              i18n.t().ebookAttach.catalogBadgeAria + ' ' + ebook.format.toUpperCase()
+            "
+          >
+            {{ ebook.format }}
+          </span>
+        }
         <span class="tabular-nums">{{ book().totalPages }} {{ i18n.t().books.pagesUnit }}</span>
         @if (displayRating(); as rating) {
           <span class="font-semibold text-amber-600 tabular-nums dark:text-amber-300">

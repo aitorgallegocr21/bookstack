@@ -63,6 +63,8 @@ describe('EbookAttachModalComponent', () => {
           provide: AppPreferencesService,
           useValue: {
             offlineMode: () => offlineModeValue,
+            ebookMetadataMergePolicy: () => 'ask',
+            ebookPreservePhysicalPages: () => true,
           },
         },
       ],

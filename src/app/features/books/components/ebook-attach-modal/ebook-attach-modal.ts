@@ -186,8 +186,8 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
     try {
       const extracted = await this.extractor.extract(file);
       const plan = buildEbookMetadataMergePlan(this.existingBook(), extracted, {
-        ebookMetadataMergePolicy: 'ask',
-        ebookPreservePhysicalPages: true,
+        ebookMetadataMergePolicy: this.appPreferences.ebookMetadataMergePolicy(),
+        ebookPreservePhysicalPages: this.appPreferences.ebookPreservePhysicalPages(),
       });
 
       this.extractedMetadata.set(extracted);

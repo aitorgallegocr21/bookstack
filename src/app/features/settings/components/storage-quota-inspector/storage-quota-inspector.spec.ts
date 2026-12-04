@@ -1,5 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { EbookFileInfo } from '../../../books/models/ebook.model';
+import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { StorageQuotaInspectorComponent } from './storage-quota-inspector';
@@ -191,5 +195,114 @@ describe('StorageQuotaInspectorComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('[data-testid="request-persistent-storage-btn"]')).toBeNull();
     expect(badge.textContent).toContain('Protegido contra borrado');
+  });
+
+  it('should list stored eBooks sorted by size descending and delete file only on confirmation', async () => {
+    const ebookEntries = new Map<string, EbookFileInfo>([
+      [
+        'book-small',
+        {
+          bookId: 'book-small',
+          format: 'epub',
+          fileName: 'small.epub',
+          mimeType: 'application/epub+zip',
+          sizeBytes: 1024,
+          uploadedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      [
+        'book-large',
+        {
+          bookId: 'book-large',
+          format: 'cbz',
+          fileName: 'large.cbz',
+          mimeType: 'application/vnd.comicbook+zip',
+          sizeBytes: 5 * 1024 * 1024,
+          uploadedAt: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+    ]);
+
+    const ebookStorage = TestBed.inject(EbookStorageService);
+    vi.spyOn(ebookStorage, 'ensureInitialized').mockResolvedValue(undefined);
+    ebookStorage.ebookIndex.set(ebookEntries);
+
+    const detachSpy = vi
+      .spyOn(ebookStorage, 'detachFromBook')
+      .mockImplementation(async (bookId) => {
+        const next = new Map(ebookStorage.ebookIndex());
+        next.delete(bookId);
+        ebookStorage.ebookIndex.set(next);
+      });
+
+    const booksService = TestBed.inject(BooksService);
+    vi.spyOn(booksService, 'books').mockReturnValue([
+      {
+        id: 'book-small',
+        title: 'Small Novel',
+        author: 'Author A',
+        status: 'reading',
+        format: 'ebook',
+        currentPage: 10,
+        totalPages: 100,
+        notes: '',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'book-large',
+        title: 'Large Monograph',
+        author: 'Author B',
+        status: 'pending',
+        format: 'ebook',
+        currentPage: 0,
+        totalPages: 500,
+        notes: '',
+        createdAt: '2026-01-02T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+      },
+    ]);
+
+    const confirmService = TestBed.inject(ConfirmDialogService);
+    const confirmSpy = vi.spyOn(confirmService, 'confirm').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(StorageQuotaInspectorComponent);
+    fixture.componentRef.setInput('breakdown', makeSummary());
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="storage-card-ebooks"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="ebook-manager-count"]')?.textContent?.trim()).toBe(
+      '2'
+    );
+
+    const toggleBtn = root.querySelector(
+      '[data-testid="toggle-ebook-manager-btn"]'
+    ) as HTMLButtonElement;
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    const rows = Array.from(root.querySelectorAll('[data-testid^="ebook-storage-row-"]'));
+    expect(rows).toHaveLength(2);
+    expect(rows[0].getAttribute('data-testid')).toBe('ebook-storage-row-book-large');
+    expect(rows[1].getAttribute('data-testid')).toBe('ebook-storage-row-book-small');
+
+    let refreshCount = 0;
+    fixture.componentInstance.refreshRequested.subscribe(() => {
+      refreshCount++;
+    });
+
+    const deleteLargeBtn = root.querySelector(
+      '[data-testid="delete-ebook-file-book-large"]'
+    ) as HTMLButtonElement;
+    deleteLargeBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(detachSpy).toHaveBeenCalledWith('book-large');
+    expect(refreshCount).toBe(1);
+    expect(root.querySelector('[data-testid="ebook-delete-feedback"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid^="ebook-storage-row-"]')).toHaveLength(1);
   });
 });

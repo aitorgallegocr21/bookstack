@@ -99,10 +99,12 @@ export interface StorageBreakdownSummary {
   totalBookstackBytes: number;
   booksMetadataBytes: number;
   coversBase64Bytes: number;
+  ebookFilesBytes?: number;
   readingLogsBytes: number;
   preferencesBytes: number;
   booksCount: number;
   coversCount: number;
+  ebookFilesCount?: number;
   readingLogsCount: number;
   browserUsageBytes: number | null;
   browserQuotaBytes: number | null;

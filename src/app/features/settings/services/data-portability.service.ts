@@ -18,6 +18,7 @@ import {
 } from '../../books/models/catalog-filter.model';
 import { BookSchema } from '../../books/schemas/book.schema';
 import { BooksService } from '../../books/services/books.service';
+import { EbookStorageService } from '../../books/services/ebook-storage.service';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
 import { parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
@@ -103,6 +104,7 @@ interface DataSnapshot {
 export class DataPortabilityService {
   private readonly document = inject(DOCUMENT);
   private readonly booksService = inject(BooksService);
+  private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly readingStatsService = inject(ReadingStatsService);
   private readonly seriesService = inject(SeriesService);
@@ -618,12 +620,17 @@ export class DataPortabilityService {
   }
 
   async computeStorageBreakdown(): Promise<StorageBreakdownSummary> {
-    await this.seriesService.ensureInitialized();
+    await Promise.all([
+      this.seriesService.ensureInitialized(),
+      this.ebookStorage.ensureInitialized(),
+    ]);
     const books = this.booksService.books();
     const readingLogs = this.readingLogService.readingLogs();
     const seriesMetadata = this.seriesService.metadata();
     const readingGoals = this.readingStatsService.goals();
     const preferences = this.captureCurrentPreferences();
+    const ebookFilesBytes = this.ebookStorage.totalBytes();
+    const ebookFilesCount = this.ebookStorage.fileCount();
 
     let coversBase64Bytes = 0;
     let coversCount = 0;
@@ -644,7 +651,11 @@ export class DataPortabilityService {
       JSON.stringify({ readingGoals, ...preferences })
     );
     const totalBookstackBytes =
-      booksMetadataBytes + coversBase64Bytes + readingLogsBytes + preferencesBytes;
+      booksMetadataBytes +
+      coversBase64Bytes +
+      ebookFilesBytes +
+      readingLogsBytes +
+      preferencesBytes;
 
     const usingIndexedDb = await this.storageAdapter.isUsingIndexedDb();
     const quotaEstimate = await this.storageAdapter.estimateBrowserQuota();
@@ -664,10 +675,12 @@ export class DataPortabilityService {
       totalBookstackBytes,
       booksMetadataBytes,
       coversBase64Bytes,
+      ebookFilesBytes,
       readingLogsBytes,
       preferencesBytes,
       booksCount: books.length,
       coversCount,
+      ebookFilesCount,
       readingLogsCount: readingLogs.length,
       browserUsageBytes: quotaEstimate.usageBytes,
       browserQuotaBytes: quotaEstimate.quotaBytes,

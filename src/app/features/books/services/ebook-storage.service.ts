@@ -28,6 +28,10 @@ export class EbookStorageService {
   }
 
   ensureInitialized(): Promise<void> {
+    if (typeof this.storage.listEbookFileInfos !== 'function') {
+      this.initPromise ??= Promise.resolve();
+      return this.initPromise;
+    }
     this.initPromise ??= this.storage
       .listEbookFileInfos()
       .then((infos) => {

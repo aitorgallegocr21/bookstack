@@ -1,7 +1,7 @@
 # Task 22A.4: eBook Settings Controls, Reader Defaults & Storage Quota Manager (`/settings`)
 
 - **Phase:** [Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Expose comprehensive user controls in `/settings` for eBook metadata import behavior, physical page-count preservation, automatic reading session logging, default reader typography/themes, and per-book IndexedDB eBook storage management.
 
 ---

@@ -74,14 +74,17 @@ src/
         │   ├── models/
         │   │   ├── book.model.ts              # L1-185: Book, BookSeries, ReadingLog, ReadingStats, ReadingGoals, StreakInfo
         │   │   ├── book-metadata.model.ts     # L1-28: Metadata lookup result & duplicate check models
+        │   │   ├── ebook.model.ts             # EbookFormat, EbookSummary, EbookBookmark, EbookFileRecord, EbookStorageError
         │   │   └── catalog-filter.model.ts    # L1-51: CatalogViewMode, CatalogSortOption, CatalogFilterState, StatusCounts
         │   ├── schemas/
         │   │   ├── book.schema.ts             # L1-119: BookSchema, ReadingLogSchema, isSafeCoverUrl
         │   │   ├── book-metadata.schema.ts    # Open Library (Bibkey/Search/Editions), Google Books, Wikidata, Apple Books, Internet Archive & Crossref Zod parsers
+        │   │   ├── ebook.schema.ts            # EbookFormatSchema, EbookBookmarkSchema, EbookSummarySchema
         │   │   └── reading-goals.schema.ts    # L1-28: ReadingGoalsSchema
         │   ├── services/
         │   │   ├── barcode-decoder.service.ts # Hybrid native BarcodeDetector + lazy local ZXing-WASM ponyfill
         │   │   ├── books.service.ts           # L1-133: CRUD + persistence orchestration
+        │   │   ├── ebook-storage.service.ts   # Isolated IndexedDB ebookFiles binary CRUD, reactive ebookIndex & cascade cleanup
         │   │   ├── camera-stream.service.ts   # Native getUserMedia, preferred rear deviceId memory, progressive autofocus & torch
         │   │   ├── reading-log.service.ts     # L1-98: Session logs + bidirectional page delta sync
         │   │   ├── reading-stats.service.ts   # L1-324: Computed stats, streaks & annual goals progress

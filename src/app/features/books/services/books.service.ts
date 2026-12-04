@@ -1,8 +1,9 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
 import { Book } from '../models/book.model';
 import { parseStoredBooks } from '../schemas/book.schema';
+import { EbookStorageService } from './ebook-storage.service';
 
 export type { CreateBookPrefill } from '../../../core/services/ui-state.service';
 
@@ -10,6 +11,7 @@ export type { CreateBookPrefill } from '../../../core/services/ui-state.service'
 export class BooksService {
   private readonly storage = inject(StorageAdapterService);
   private readonly uiState = inject(UiStateService);
+  private readonly injector = inject(Injector);
   private readonly storeName = 'books';
   private initPromise: Promise<void> | null = null;
 
@@ -118,6 +120,7 @@ export class BooksService {
   async remove(id: string): Promise<void> {
     await this.ensureInitialized();
     await this.storage.remove(this.storeName, id);
+    await this.injector.get(EbookStorageService).deleteFile(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
   }
 
@@ -133,6 +136,7 @@ export class BooksService {
   async clearAll(): Promise<void> {
     await this.ensureInitialized();
     await this.storage.clearStore(this.storeName);
+    await this.injector.get(EbookStorageService).clearAll();
     this.books.set([]);
   }
 

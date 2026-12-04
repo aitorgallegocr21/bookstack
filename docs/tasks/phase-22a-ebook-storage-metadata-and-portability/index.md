@@ -1,6 +1,6 @@
 # Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability (`v2.8.0`)
 
-- **Status:** Planned
+- **Status:** In Progress
 - **Target Version:** `2.8.0` (Minor release on top of `v2.7.1`)
 - **Planned Branch:** `feature/phase-22a-ebook-storage-metadata-and-portability`
 - **Primary Objective:** Build the complete 100% Local-First eBook foundation for BookStack: isolated IndexedDB binary storage (`ebookFiles`, 1:1 per book), lazy-loaded multi-format metadata & cover extraction via `foliate-js` (`.EPUB`, `.MOBI`, `.AZW3`/`KF8`, `.FB2`, `.CBZ`), smart metadata diffing with physical page-count preservation, dedicated `/settings` preferences & quota management, full `.ZIP` backup eBook integration, and a brand-new structured `<Author>/<Saga>/<Book>` eBook `.ZIP` library export.
@@ -27,7 +27,7 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 22A.1: eBook Domain Models, Zod Schemas & Isolated IndexedDB `ebookFiles` Store](task-22a.1-ebook-models-schemas-and-indexeddb-store.md)** — Define `EbookFormat`, `EbookFileRecord`, `EbookSummary`, `EbookBookmark`, and Zod schemas; extend `Book` with optional lightweight `ebook?: EbookSummary`; upgrade IndexedDB schema in `StorageAdapterService` with an isolated `ebookFiles` store and build `EbookStorageService` (CRUD, quota accounting, cascade cleanup on book delete).
+- [x] **[Task 22A.1: eBook Domain Models, Zod Schemas & Isolated IndexedDB `ebookFiles` Store](task-22a.1-ebook-models-schemas-and-indexeddb-store.md)** — Define `EbookFormat`, `EbookFileRecord`, `EbookSummary`, `EbookBookmark`, and Zod schemas; extend `Book` with optional lightweight `ebook?: EbookSummary`; upgrade IndexedDB schema in `StorageAdapterService` with an isolated `ebookFiles` store and build `EbookStorageService` (CRUD, quota accounting, cascade cleanup on book delete).
 - [ ] **[Task 22A.2: Lazy-Loaded `foliate-js` Metadata/Cover Extractor, DRM Guard & Merge Planner](task-22a.2-foliate-metadata-extractor-and-drm-detection.md)** — Install `foliate-js`, build lazy-loaded `EbookMetadataExtractorService` extracting title, authors, ISBN, publisher, year, language, synopsis, cover (`ImageOptimizerService`), TOC summary, and virtual page count across EPUB/MOBI/AZW3/FB2/CBZ with friendly DRM detection, plus pure `buildEbookMetadataMergePlan()` honoring user preferences.
 - [ ] **[Task 22A.3: eBook Upload/Link Flow, Metadata Diff Modal & Catalog Indicators](task-22a.3-ebook-upload-linking-and-metadata-diff-modal.md)** — Build `<app-ebook-attach-modal>` with drag & drop + selectable `Current vs. eBook` diff checkboxes and new-book Page Count Strategy; wire into `BookCreateModal`, `BookEditModal`, `BookDetailModal` (attach/replace/remove), and catalog card/row eBook badges.
 - [ ] **[Task 22A.4: eBook Settings Controls, Reader Defaults & Storage Quota Manager (`/settings`)](task-22a.4-ebook-settings-and-storage-quota-inspector.md)** — Extend `AppPreferences` & `AppPreferencesSchema` with eBook metadata/page policies, auto-session logging, and reader appearance defaults; add controls to `/settings?tab=catalog`, register in `SETTINGS_SEARCH_ENTRIES`, upgrade `StorageQuotaInspector` with eBook binary breakdown + _"Delete eBook file only"_ manager, and add full `es`/`en` i18n.

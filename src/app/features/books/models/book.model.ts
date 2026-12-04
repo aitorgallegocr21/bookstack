@@ -1,3 +1,5 @@
+import { EbookSummary } from './ebook.model';
+
 // ==========================================
 // Book Domain Model
 // ==========================================
@@ -54,6 +56,7 @@ export interface Book {
   startDate?: string;
   endDate?: string;
   notes?: string;
+  ebook?: EbookSummary;
 
   createdAt: string;
   updatedAt: string;
@@ -79,6 +82,7 @@ export interface BookCreateDto {
   startDate?: string;
   endDate?: string;
   notes?: string;
+  ebook?: EbookSummary;
 }
 
 export interface BookUpdateDto extends Partial<BookCreateDto> {

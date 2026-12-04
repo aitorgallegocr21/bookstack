@@ -90,10 +90,14 @@ src/
         │   │   ├── reading-stats.service.ts   # L1-324: Computed stats, streaks & annual goals progress
         │   │   ├── catalog-filter.service.ts  # L1-377: Omni-search, status/format/rating filters, 7 sorts & view mode state
         │   │   ├── image-optimizer.service.ts # L1-132: Canvas WebP/JPEG compression & remote cover fetch
-        │   │   └── book-metadata.service.ts   # 5-source metadata waterfall, cross-edition fusion, balanced 8-result quota & duplicate detector
+        │   │   ├── book-metadata.service.ts   # 5-source metadata waterfall, cross-edition fusion, balanced 8-result quota & duplicate detector
+        │   │   └── ebook-metadata-extractor.service.ts # Lazy-loaded foliate-js metadata/cover extractor & DRM detector (EPUB/MOBI/AZW3/FB2/CBZ)
+        │   ├── types/
+        │   │   └── foliate-js.d.ts            # Typed ES module declarations for lazy-loaded foliate-js & zip.js
         │   ├── utils/
         │   │   ├── book-form.utils.ts         # Shared status/autofill/format/rating/series & metadata form-patch helpers
         │   │   ├── camera-selection.utils.ts  # Pure camera facing classification, auxiliary lens filtering & switcher plan builder
+        │   │   ├── ebook-metadata-merge.utils.ts # Pure eBook format detection, virtual page estimator & metadata merge planner
         │   │   ├── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
         │   │   └── tag-normalization.utils.ts # Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state

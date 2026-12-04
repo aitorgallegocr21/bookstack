@@ -55,6 +55,9 @@ export interface EbookExtractedMetadata {
   isbn?: string;
   language?: string;
   description?: string;
+  genres?: string[];
+  seriesName?: string;
+  seriesVolume?: number;
   coverDataUrl?: string;
   estimatedPages?: number;
   totalChapters?: number;
@@ -69,18 +72,46 @@ export type EbookMetadataFieldKey =
   | 'isbn'
   | 'totalPages'
   | 'coverUrl'
+  | 'genre'
+  | 'series'
   | 'notes';
+
+export type EbookMetadataMergePolicy = 'ask' | 'fill-empty' | 'never';
+
+export type EbookTotalPagesSource = 'ebook-estimate' | 'manual-physical' | 'metadata-lookup';
+
+export interface EbookMetadataMergePreferences {
+  ebookMetadataMergePolicy: EbookMetadataMergePolicy;
+  ebookPreservePhysicalPages: boolean;
+}
 
 export interface EbookMetadataDiffField {
   key: EbookMetadataFieldKey;
-  currentValue: string | number | undefined;
-  ebookValue: string | number | undefined;
+  currentValue: string | number | string[] | undefined;
+  ebookValue: string | number | string[] | undefined;
   selectedByDefault: boolean;
+  preservePhysicalPagesBadge?: boolean;
+  totalPagesSource?: EbookTotalPagesSource;
 }
 
 export interface EbookMetadataMergePlan {
   fields: EbookMetadataDiffField[];
   hasDifferences: boolean;
+  mode: 'new-book' | EbookMetadataMergePolicy;
+  shouldPromptModal: boolean;
+  shouldAutoApply: boolean;
+}
+
+export type EbookExtractorErrorCode = 'UNSUPPORTED_FORMAT' | 'DRM_PROTECTED' | 'EXTRACTION_FAILED';
+
+export class EbookExtractorError extends Error {
+  readonly code: EbookExtractorErrorCode;
+
+  constructor(code: EbookExtractorErrorCode, message: string) {
+    super(message);
+    this.name = 'EbookExtractorError';
+    this.code = code;
+  }
 }
 
 export type EbookStorageErrorCode = 'STORAGE_QUOTA_EXCEEDED' | 'INDEXEDDB_UNAVAILABLE';

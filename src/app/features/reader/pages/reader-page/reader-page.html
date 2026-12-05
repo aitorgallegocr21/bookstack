@@ -1,201 +1,154 @@
-<div
-  class="flex h-[100dvh] w-full flex-col overflow-hidden bg-canvas text-ink"
-  style="
-    padding-top: env(safe-area-inset-top);
-    padding-right: env(safe-area-inset-right);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-  "
->
-  <!-- Minimalist Top Bar -->
-  <header
-    class="flex shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface/90 px-3 py-2 backdrop-blur-md sm:px-5"
-  >
-    <div class="flex min-w-0 items-center gap-2.5">
-      <button
-        type="button"
-        data-testid="reader-back-btn"
-        (click)="backToLibrary()"
-        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().reader.backToLibraryAria"
-      >
-        <svg [lucideIcon]="ArrowLeft" size="16" stroke-width="2" aria-hidden="true"></svg>
-        <span class="hidden sm:inline">{{ i18n.t().reader.backToLibrary }}</span>
-      </button>
-
-      @if (book(); as currentBook) {
-        <div class="min-w-0">
-          <h1 class="truncate font-editorial text-sm font-bold text-ink sm:text-base">
-            {{ currentBook.title }}
-          </h1>
-          @if (location().chapterLabel; as chapter) {
-            <p class="truncate text-[11px] text-ink-secondary">{{ chapter }}</p>
-          }
-        </div>
-      }
-    </div>
-
-    @if (ebookFile() && !errorState()) {
-      <div class="flex shrink-0 items-center gap-2">
-        @if (isFixedLayout()) {
-          <button
-            type="button"
-            data-testid="reader-comic-zoom-btn"
-            (click)="toggleComicZoom()"
-            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          >
-            <svg [lucideIcon]="Maximize2" size="15" stroke-width="2" aria-hidden="true"></svg>
-            <span class="hidden sm:inline">
-              {{
-                comicZoom() === 'fit-page'
-                  ? i18n.t().reader.comicFitWidth
-                  : i18n.t().reader.comicFitPage
-              }}
-            </span>
-          </button>
-        }
-
-        <span
-          data-testid="reader-progress-badge"
-          class="rounded-lg border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-bold text-ink-secondary tabular-nums"
-          [attr.aria-label]="i18n.t().reader.progressLabel + ': ' + progressPercent() + '%'"
-        >
-          {{ progressPercent() }}%
-        </span>
-      </div>
-    }
-  </header>
-
-  <!-- Main Viewport / Recovery Surface -->
-  <div class="relative min-h-0 flex-1 overflow-hidden">
-    @if (isLoading() || isAttaching()) {
+<div class="relative h-[100dvh] w-full overflow-hidden bg-canvas text-ink">
+  <!-- Fullscreen / Edge-to-Edge Viewport Surface -->
+  @if (isLoading() || isAttaching()) {
+    <div
+      data-testid="reader-loading-state"
+      class="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center"
+    >
       <div
-        data-testid="reader-loading-state"
-        class="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center"
+        class="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent-soft-text"
+      >
+        <svg [lucideIcon]="BookOpen" size="26" stroke-width="1.8" aria-hidden="true"></svg>
+      </div>
+      <p class="text-sm font-semibold text-ink-secondary">
+        {{ isAttaching() ? i18n.t().reader.loadingFile : i18n.t().reader.loadingBook }}
+      </p>
+    </div>
+  } @else if (errorState(); as err) {
+    <div
+      data-testid="reader-error-state"
+      class="flex h-full w-full flex-col items-center justify-center p-6 text-center"
+    >
+      <div
+        class="max-w-md space-y-4 rounded-3xl border border-subtle bg-surface p-6 shadow-sm sm:p-8"
       >
         <div
-          class="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent-soft-text"
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-subtle bg-surface-subtle text-ink-secondary"
         >
           <svg [lucideIcon]="BookOpen" size="26" stroke-width="1.8" aria-hidden="true"></svg>
         </div>
-        <p class="text-sm font-semibold text-ink-secondary">
-          {{ isAttaching() ? i18n.t().reader.loadingFile : i18n.t().reader.loadingBook }}
-        </p>
-      </div>
-    } @else if (errorState(); as err) {
-      <div
-        data-testid="reader-error-state"
-        class="flex h-full w-full flex-col items-center justify-center p-6 text-center"
-      >
-        <div
-          class="max-w-md space-y-4 rounded-3xl border border-subtle bg-surface p-6 shadow-sm sm:p-8"
-        >
-          <div
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-subtle bg-surface-subtle text-ink-secondary"
-          >
-            <svg [lucideIcon]="BookOpen" size="26" stroke-width="1.8" aria-hidden="true"></svg>
-          </div>
 
-          @switch (err.code) {
-            @case ('BOOK_NOT_FOUND') {
-              <h2 class="font-editorial text-xl font-bold text-ink">
-                {{ i18n.t().reader.errorBookNotFoundTitle }}
-              </h2>
-              <p class="text-sm text-ink-secondary">
-                {{ i18n.t().reader.errorBookNotFoundDesc }}
-              </p>
-            }
-            @case ('FILE_MISSING') {
-              <h2 class="font-editorial text-xl font-bold text-ink">
-                {{ i18n.t().reader.errorFileMissingTitle }}
-              </h2>
-              <p class="text-sm text-ink-secondary">
-                {{ i18n.t().reader.errorFileMissingDesc }}
-              </p>
-            }
-            @default {
-              <h2 class="font-editorial text-xl font-bold text-ink">
-                {{ i18n.t().reader.errorLoadFailedTitle }}
-              </h2>
-              <p class="text-sm text-ink-secondary">
-                {{ i18n.t().reader.errorLoadFailedDesc }}
-              </p>
-            }
+        @switch (err.code) {
+          @case ('BOOK_NOT_FOUND') {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorBookNotFoundTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorBookNotFoundDesc }}
+            </p>
           }
+          @case ('FILE_MISSING') {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorFileMissingTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorFileMissingDesc }}
+            </p>
+          }
+          @default {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorLoadFailedTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorLoadFailedDesc }}
+            </p>
+          }
+        }
 
-          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            @if (err.code === 'FILE_MISSING' && book()) {
-              <button
-                type="button"
-                data-testid="reader-attach-ebook-btn"
-                (click)="openAttachModal()"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              >
-                <svg [lucideIcon]="Upload" size="16" stroke-width="2" aria-hidden="true"></svg>
-                {{ i18n.t().reader.attachEbookAction }}
-              </button>
-            } @else if (err.code !== 'BOOK_NOT_FOUND') {
-              <button
-                type="button"
-                data-testid="reader-retry-btn"
-                (click)="retryLoad()"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              >
-                {{ i18n.t().reader.retryAction }}
-              </button>
-            }
-
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          @if (err.code === 'FILE_MISSING' && book()) {
             <button
               type="button"
-              data-testid="reader-error-back-btn"
-              (click)="backToLibrary()"
-              class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-strong bg-surface px-5 py-2.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              data-testid="reader-attach-ebook-btn"
+              (click)="openAttachModal()"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             >
-              {{ i18n.t().reader.backToLibrary }}
+              <svg [lucideIcon]="Upload" size="16" stroke-width="2" aria-hidden="true"></svg>
+              {{ i18n.t().reader.attachEbookAction }}
             </button>
-          </div>
+          } @else if (err.code !== 'BOOK_NOT_FOUND') {
+            <button
+              type="button"
+              data-testid="reader-retry-btn"
+              (click)="retryLoad()"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              {{ i18n.t().reader.retryAction }}
+            </button>
+          }
+
+          <button
+            type="button"
+            data-testid="reader-error-back-btn"
+            (click)="backToLibrary()"
+            class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-strong bg-surface px-5 py-2.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {{ i18n.t().reader.backToLibrary }}
+          </button>
         </div>
       </div>
-    } @else if (ebookFile(); as file) {
-      <app-ebook-reader-viewport
-        [file]="file"
-        [fileName]="ebookFileName()"
-        [comicZoom]="comicZoom()"
-        (locationChanged)="onViewportLocationChanged($event)"
-        (loadFailed)="onViewportLoadFailed($event)"
-      />
-    }
-  </div>
+    </div>
+  } @else if (ebookFile(); as file) {
+    <app-ebook-reader-viewport
+      [file]="file"
+      [fileName]="ebookFileName()"
+      [comicZoom]="comicZoom()"
+      [layoutMode]="layoutMode()"
+      [maxColumnCount]="columnSpread()"
+      [reducedMotion]="reducedMotion()"
+      (locationChanged)="onViewportLocationChanged($event)"
+      (tocLoaded)="onViewportTocLoaded($event)"
+      (loadFailed)="onViewportLoadFailed($event)"
+      (centerTapped)="toggleHud()"
+      (iframeKeyDown)="onKeyDown($event)"
+    />
 
-  <!-- Minimalist Bottom Navigation Strip -->
-  @if (ebookFile() && !errorState()) {
-    <footer
-      class="flex shrink-0 items-center justify-between gap-3 border-t border-subtle bg-surface/90 px-4 py-2 backdrop-blur-md"
-    >
-      <button
-        type="button"
-        data-testid="reader-prev-btn"
-        [disabled]="!isViewportReady()"
-        (click)="goPrev()"
-        class="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
-        [attr.aria-label]="i18n.t().reader.previousPage"
-      >
-        <svg [lucideIcon]="ChevronLeft" size="16" stroke-width="2" aria-hidden="true"></svg>
-        <span>{{ i18n.t().reader.previousPage }}</span>
-      </button>
+    <!-- Auto-Hiding Collapsible HUD -->
+    <app-reader-hud
+      [visible]="hudVisible()"
+      [bookTitle]="book()?.title ?? ''"
+      [chapterLabel]="location().chapterLabel"
+      [fraction]="location().fraction"
+      [totalPages]="book()?.totalPages ?? 0"
+      [pagesPerHour]="averagePagesPerHour()"
+      [isFixedLayout]="isFixedLayout()"
+      [isReady]="isViewportReady()"
+      [comicZoom]="comicZoom()"
+      [layoutMode]="layoutMode()"
+      [columnSpread]="columnSpread()"
+      [activeDrawer]="activeDrawer()"
+      [isFullscreen]="isFullscreen()"
+      [supportsFullscreen]="supportsFullscreen()"
+      [toc]="toc()"
+      (backClicked)="backToLibrary()"
+      (drawerToggled)="toggleDrawer($event)"
+      (fullscreenToggled)="toggleFullscreen()"
+      (comicZoomToggled)="toggleComicZoom()"
+      (layoutModeToggled)="toggleLayoutMode()"
+      (columnSpreadToggled)="toggleColumnSpread()"
+      (prevClicked)="goPrev()"
+      (nextClicked)="goNext()"
+      (scrubCommitted)="onScrubCommitted($event)"
+    />
 
-      <button
-        type="button"
-        data-testid="reader-next-btn"
-        [disabled]="!isViewportReady()"
-        (click)="goNext()"
-        class="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
-        [attr.aria-label]="i18n.t().reader.nextPage"
-      >
-        <span>{{ i18n.t().reader.nextPage }}</span>
-        <svg [lucideIcon]="ChevronRight" size="16" stroke-width="2" aria-hidden="true"></svg>
-      </button>
-    </footer>
+    <!-- Hierarchical Table of Contents Drawer -->
+    <app-reader-toc-drawer
+      [isOpen]="activeDrawer() === 'toc'"
+      [toc]="toc()"
+      [activeHref]="location().chapterHref"
+      [activeLabel]="location().chapterLabel"
+      (chapterSelected)="onTocChapterSelected($event)"
+      (closed)="closeDrawer()"
+    />
+
+    <!-- Full-Text In-Book Search Drawer -->
+    <app-reader-search-drawer
+      [isOpen]="activeDrawer() === 'search'"
+      [searchFn]="searchStreamFn"
+      (matchSelected)="onSearchMatchSelected($event)"
+      (searchCleared)="onSearchCleared()"
+      (closed)="closeDrawer()"
+    />
   }
 </div>
 

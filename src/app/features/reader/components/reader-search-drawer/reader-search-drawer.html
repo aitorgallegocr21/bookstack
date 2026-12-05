@@ -1,0 +1,130 @@
+@if (isOpen()) {
+  <div
+    data-testid="reader-search-backdrop"
+    class="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]"
+    (click)="closed.emit()"
+    aria-hidden="true"
+  ></div>
+}
+
+<aside
+  data-testid="reader-search-drawer"
+  role="dialog"
+  [attr.aria-modal]="isOpen()"
+  [attr.aria-hidden]="!isOpen()"
+  [attr.aria-label]="i18n.t().reader.searchTitle"
+  [class.translate-x-full]="!isOpen()"
+  [class.pointer-events-none]="!isOpen()"
+  class="reader-drawer-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-subtle bg-surface shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none"
+  style="
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-right: env(safe-area-inset-right);
+  "
+>
+  <div class="flex items-center justify-between gap-3 border-b border-subtle px-4 py-3">
+    <h2 class="font-editorial text-base font-bold text-ink">
+      {{ i18n.t().reader.searchTitle }}
+    </h2>
+    <button
+      type="button"
+      data-testid="reader-search-close-btn"
+      (click)="closed.emit()"
+      [attr.aria-label]="i18n.t().reader.searchCloseAria"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <svg [lucideIcon]="CloseIcon" size="18" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <form class="border-b border-subtle px-4 py-3" (submit)="onSubmit($event)">
+    <div class="relative flex items-center">
+      <svg
+        [lucideIcon]="SearchIcon"
+        size="16"
+        stroke-width="2"
+        class="pointer-events-none absolute left-3 text-ink-secondary"
+        aria-hidden="true"
+      ></svg>
+      <input
+        #searchInput
+        type="search"
+        data-testid="reader-search-input"
+        [value]="query()"
+        (input)="onQueryInput($event)"
+        [placeholder]="i18n.t().reader.searchPlaceholder"
+        [attr.aria-label]="i18n.t().reader.searchInputAria"
+        class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface-subtle/60 py-2 pr-11 pl-9 text-sm text-ink placeholder:text-ink-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      />
+      @if (query()) {
+        <button
+          type="button"
+          data-testid="reader-search-clear-btn"
+          (click)="clearQuery()"
+          [attr.aria-label]="i18n.t().reader.searchClearAria"
+          class="absolute right-0.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="CloseIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      }
+    </div>
+
+    @if (hasSearched() || isSearching()) {
+      <div class="mt-2 flex items-center justify-between text-xs text-ink-secondary">
+        <span data-testid="reader-search-count" class="font-semibold tabular-nums">
+          {{ resultsCountLabel() }}
+        </span>
+        @if (isSearching()) {
+          <span data-testid="reader-search-loading">{{ i18n.t().reader.searchSearching }}</span>
+        }
+      </div>
+    }
+  </form>
+
+  <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+    @if (!hasSearched() && !isSearching()) {
+      <p
+        data-testid="reader-search-prompt"
+        class="px-3 py-10 text-center text-sm text-ink-secondary"
+      >
+        {{ i18n.t().reader.searchEmptyPrompt }}
+      </p>
+    } @else if (!isSearching() && results().length === 0) {
+      <p
+        data-testid="reader-search-empty"
+        class="px-3 py-10 text-center text-sm text-ink-secondary"
+      >
+        {{ i18n.t().reader.searchNoResults }}
+      </p>
+    } @else {
+      <ul class="space-y-1.5">
+        @for (item of results(); track item.cfi + '-' + $index) {
+          <li>
+            <button
+              type="button"
+              data-testid="reader-search-item"
+              (click)="selectMatch(item.cfi)"
+              class="w-full rounded-xl border border-subtle/60 bg-surface-subtle/40 px-3 py-2.5 text-left transition-colors hover:border-accent/40 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              @if (item.chapterLabel) {
+                <p class="mb-1 truncate text-[11px] font-semibold text-accent-soft-text">
+                  {{ item.chapterLabel }}
+                </p>
+              }
+              @let parts = splitExcerpt(item.excerpt);
+              <p class="line-clamp-3 text-xs leading-relaxed text-ink-secondary">
+                {{ parts.before }}
+                @if (parts.match) {
+                  <mark class="rounded-xs bg-accent/20 px-0.5 font-semibold text-ink">{{
+                    parts.match
+                  }}</mark>
+                }
+                {{ parts.after }}
+              </p>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</aside>

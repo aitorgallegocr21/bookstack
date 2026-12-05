@@ -11,10 +11,18 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import type { FoliateRelocateDetail, FoliateTocItem, FoliateViewElement } from 'foliate-js/view.js';
+import type {
+  FoliateExcerpt,
+  FoliateLoadDetail,
+  FoliateRelocateDetail,
+  FoliateTocItem,
+  FoliateViewElement,
+} from 'foliate-js/view.js';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   ComicZoomMode,
+  ReaderColumnSpread,
+  ReaderLayoutMode,
   ReaderLoadError,
   ReaderLocationState,
   ReaderSearchMatch,
@@ -41,11 +49,16 @@ export class EbookReaderViewportComponent {
   readonly fileName = input<string>('book.epub');
   readonly initialLocation = input<string | null>(null);
   readonly comicZoom = input<ComicZoomMode>('fit-page');
+  readonly layoutMode = input<ReaderLayoutMode>('paginated');
+  readonly maxColumnCount = input<ReaderColumnSpread>(2);
+  readonly reducedMotion = input<boolean>(false);
 
   readonly locationChanged = output<ReaderLocationState>();
   readonly tocLoaded = output<ReaderTocItem[]>();
   readonly loadFailed = output<ReaderLoadError>();
   readonly readyChanged = output<boolean>();
+  readonly centerTapped = output<void>();
+  readonly iframeKeyDown = output<KeyboardEvent>();
 
   readonly isReady = signal<boolean>(false);
   readonly isFixedLayout = signal<boolean>(false);
@@ -55,6 +68,9 @@ export class EbookReaderViewportComponent {
 
   private viewElement: FoliateViewElement | null = null;
   private relocateHandler: ((event: Event) => void) | null = null;
+  private loadHandler: ((event: Event) => void) | null = null;
+  private docCleanups: Array<() => void> = [];
+  private lastWheelTurnAt = 0;
   private loadSequence = 0;
 
   constructor() {
@@ -78,6 +94,15 @@ export class EbookReaderViewportComponent {
       const zoom = this.comicZoom();
       if (this.isFixedLayout() && this.viewElement?.renderer) {
         this.viewElement.renderer.setAttribute('zoom', zoom);
+      }
+    });
+
+    effect(() => {
+      const mode = this.layoutMode();
+      const cols = this.maxColumnCount();
+      const reduceMotion = this.reducedMotion();
+      if (this.isReady() && !this.isFixedLayout()) {
+        this.applyLayoutAttributes(mode, cols, reduceMotion);
       }
     });
 
@@ -113,34 +138,51 @@ export class EbookReaderViewportComponent {
   }
 
   async search(query: string): Promise<ReaderSearchMatch[]> {
+    const matches: ReaderSearchMatch[] = [];
+    for await (const batch of this.searchStream(query)) {
+      matches.push(...batch);
+    }
+    return matches;
+  }
+
+  async *searchStream(query: string, signal?: AbortSignal): AsyncGenerator<ReaderSearchMatch[]> {
     const view = this.viewElement;
     const trimmed = query.trim();
     if (!view || !trimmed) {
       view?.clearSearch();
-      return [];
+      return;
     }
 
-    const matches: ReaderSearchMatch[] = [];
     for await (const item of view.search({ query: trimmed })) {
+      if (signal?.aborted) {
+        break;
+      }
       if (item === 'done') {
         break;
       }
+      const batch: ReaderSearchMatch[] = [];
       if (item.subitems?.length) {
         for (const sub of item.subitems) {
-          matches.push({
+          batch.push({
             cfi: sub.cfi,
-            excerpt: sub.excerpt,
+            excerpt: this.formatExcerpt(sub.excerpt),
             ...(item.label ? { chapterLabel: item.label } : {}),
           });
         }
       } else if (item.cfi && item.excerpt) {
-        matches.push({
+        batch.push({
           cfi: item.cfi,
-          excerpt: item.excerpt,
+          excerpt: this.formatExcerpt(item.excerpt),
         });
       }
+      if (batch.length > 0) {
+        yield batch;
+      }
     }
-    return matches;
+  }
+
+  clearSearch(): void {
+    this.viewElement?.clearSearch();
   }
 
   applyStyles(prefs: Partial<ReaderStylePrefs>): void {
@@ -158,6 +200,9 @@ export class EbookReaderViewportComponent {
 
     if (prefs.layoutMode) {
       renderer.setAttribute('flow', prefs.layoutMode === 'scrolled' ? 'scrolled' : 'paginated');
+    }
+    if (prefs.maxColumnCount !== undefined) {
+      renderer.setAttribute('max-column-count', String(prefs.maxColumnCount));
     }
     if (prefs.marginPx !== undefined) {
       renderer.setAttribute('margin', `${prefs.marginPx}px`);
@@ -220,11 +265,20 @@ export class EbookReaderViewportComponent {
         this.locationChanged.emit(nextState);
       };
 
+      const onLoad = (event: Event): void => {
+        const detail = (event as CustomEvent<FoliateLoadDetail>).detail;
+        if (detail?.doc) {
+          this.bindIframeDocumentEvents(detail.doc);
+        }
+      };
+
       view.addEventListener('relocate', onRelocate);
+      view.addEventListener('load', onLoad);
       hostEl.replaceChildren(view);
 
       this.viewElement = view;
       this.relocateHandler = onRelocate;
+      this.loadHandler = onLoad;
 
       await view.open(normalizedFile);
       if (seq !== this.loadSequence) {
@@ -255,6 +309,14 @@ export class EbookReaderViewportComponent {
         return;
       }
 
+      if (!fixed) {
+        this.applyLayoutAttributes(
+          untracked(() => this.layoutMode()),
+          untracked(() => this.maxColumnCount()),
+          untracked(() => this.reducedMotion())
+        );
+      }
+
       this.isReady.set(true);
       this.readyChanged.emit(true);
     } catch (err: unknown) {
@@ -275,10 +337,18 @@ export class EbookReaderViewportComponent {
   }
 
   private teardownView(emitReady = true): void {
+    for (const cleanup of this.docCleanups) {
+      cleanup();
+    }
+    this.docCleanups = [];
+
     const view = this.viewElement;
     if (view) {
       if (this.relocateHandler) {
         view.removeEventListener('relocate', this.relocateHandler);
+      }
+      if (this.loadHandler) {
+        view.removeEventListener('load', this.loadHandler);
       }
       try {
         view.close();
@@ -295,6 +365,7 @@ export class EbookReaderViewportComponent {
 
     this.viewElement = null;
     this.relocateHandler = null;
+    this.loadHandler = null;
     this.isReady.set(false);
     this.isFixedLayout.set(false);
     if (emitReady) {
@@ -332,5 +403,123 @@ export class EbookReaderViewportComponent {
       return '';
     }
     return `body, p, div, li, blockquote { ${rules.join(' ')} }`;
+  }
+
+  private applyLayoutAttributes(
+    mode: ReaderLayoutMode,
+    maxCols: ReaderColumnSpread,
+    reduceMotion: boolean
+  ): void {
+    const renderer = this.viewElement?.renderer;
+    if (!renderer) {
+      return;
+    }
+    renderer.setAttribute('flow', mode === 'scrolled' ? 'scrolled' : 'paginated');
+    renderer.setAttribute('max-column-count', String(maxCols));
+    if (reduceMotion || mode === 'scrolled') {
+      renderer.removeAttribute('animated');
+    } else {
+      renderer.setAttribute('animated', '');
+    }
+  }
+
+  private bindIframeDocumentEvents(doc: Document): void {
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      this.iframeKeyDown.emit(event);
+    };
+
+    const onWheel = (event: WheelEvent): void => {
+      if (this.layoutMode() === 'scrolled' || this.isFixedLayout()) {
+        return;
+      }
+      const dominantDelta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(dominantDelta) < 12) {
+        return;
+      }
+      const now = Date.now();
+      if (now - this.lastWheelTurnAt < 220) {
+        return;
+      }
+      this.lastWheelTurnAt = now;
+      if (dominantDelta > 0) {
+        void this.next();
+      } else {
+        void this.prev();
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent): void => {
+      const touch = event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    };
+
+    const onTouchEnd = (event: TouchEvent): void => {
+      if (this.layoutMode() === 'scrolled' && !this.isFixedLayout()) {
+        return;
+      }
+      const touch = event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) {
+          void this.next();
+        } else {
+          void this.prev();
+        }
+      }
+    };
+
+    const onClick = (event: MouseEvent): void => {
+      const selection = doc.getSelection()?.toString().trim() ?? '';
+      if (selection.length > 0) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('a, button, input, textarea, select, [role="button"]')) {
+        return;
+      }
+      const win = doc.defaultView;
+      const width = win?.innerWidth || this.viewportHost()?.nativeElement.clientWidth || 1;
+      const ratio = event.clientX / width;
+      if (ratio < 0.3) {
+        void this.prev();
+      } else if (ratio > 0.7) {
+        void this.next();
+      } else {
+        this.centerTapped.emit();
+      }
+    };
+
+    doc.addEventListener('keydown', onKeyDown);
+    doc.addEventListener('wheel', onWheel, { passive: true });
+    doc.addEventListener('touchstart', onTouchStart, { passive: true });
+    doc.addEventListener('touchend', onTouchEnd, { passive: true });
+    doc.addEventListener('click', onClick);
+
+    this.docCleanups.push(() => {
+      doc.removeEventListener('keydown', onKeyDown);
+      doc.removeEventListener('wheel', onWheel);
+      doc.removeEventListener('touchstart', onTouchStart);
+      doc.removeEventListener('touchend', onTouchEnd);
+      doc.removeEventListener('click', onClick);
+    });
+  }
+
+  private formatExcerpt(raw: string | FoliateExcerpt): string {
+    if (typeof raw === 'string') {
+      return raw.trim();
+    }
+    return `${raw.pre ?? ''}${raw.match ?? ''}${raw.post ?? ''}`.trim();
   }
 }

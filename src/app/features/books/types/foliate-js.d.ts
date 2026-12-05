@@ -71,12 +71,23 @@ declare module 'foliate-js/view.js' {
     cfi?: string;
   }
 
+  export interface FoliateExcerpt {
+    pre?: string;
+    match?: string;
+    post?: string;
+  }
+
   export interface FoliateSearchYield {
     progress?: number;
     cfi?: string;
-    excerpt?: string;
+    excerpt?: string | FoliateExcerpt;
     label?: string;
-    subitems?: Array<{ cfi: string; excerpt: string }>;
+    subitems?: Array<{ cfi: string; excerpt: string | FoliateExcerpt }>;
+  }
+
+  export interface FoliateLoadDetail {
+    doc?: Document;
+    index?: number;
   }
 
   export interface FoliateRenderer extends HTMLElement {

@@ -19,6 +19,12 @@ export interface ReaderSearchMatch {
   chapterLabel?: string;
 }
 
+export type ReaderLayoutMode = 'paginated' | 'scrolled';
+
+export type ReaderColumnSpread = 1 | 2;
+
+export type ReaderDrawerTab = 'toc' | 'search' | 'bookmarks' | 'appearance';
+
 export type ReaderErrorCode =
   'BOOK_NOT_FOUND' | 'FILE_MISSING' | 'DRM_PROTECTED' | 'UNSUPPORTED_FORMAT' | 'RENDER_FAILED';
 
@@ -35,7 +41,8 @@ export interface ReaderStylePrefs {
   fontSizePx: number;
   lineHeight: number;
   marginPx: number;
-  layoutMode: 'paginated' | 'scrolled';
+  layoutMode: ReaderLayoutMode;
+  maxColumnCount?: ReaderColumnSpread;
   comicZoom: ComicZoomMode;
 }
 

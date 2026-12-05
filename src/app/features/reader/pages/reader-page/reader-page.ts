@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,17 +10,10 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  LucideArrowLeft,
-  LucideBookOpen,
-  LucideChevronLeft,
-  LucideChevronRight,
-  LucideDynamicIcon,
-  LucideMaximize2,
-  LucideUpload,
-} from '@lucide/angular';
+import { LucideBookOpen, LucideDynamicIcon, LucideUpload } from '@lucide/angular';
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
@@ -27,38 +21,58 @@ import {
 import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { EbookStorageService } from '../../../books/services/ebook-storage.service';
+import { ReadingLogService } from '../../../books/services/reading-log.service';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
 } from '../../../books/utils/ebook-metadata-merge.utils';
 import { EbookReaderViewportComponent } from '../../components/ebook-reader-viewport/ebook-reader-viewport';
-import { ComicZoomMode, ReaderLoadError, ReaderLocationState } from '../../models/reader.model';
+import { ReaderHudComponent } from '../../components/reader-hud/reader-hud';
+import { ReaderSearchDrawerComponent } from '../../components/reader-search-drawer/reader-search-drawer';
+import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
+import {
+  ComicZoomMode,
+  ReaderColumnSpread,
+  ReaderDrawerTab,
+  ReaderLayoutMode,
+  ReaderLoadError,
+  ReaderLocationState,
+  ReaderSearchMatch,
+  ReaderTocItem,
+} from '../../models/reader.model';
 
 @Component({
   selector: 'app-reader-page',
   standalone: true,
-  imports: [EbookReaderViewportComponent, EbookAttachModalComponent, LucideDynamicIcon],
+  imports: [
+    EbookReaderViewportComponent,
+    EbookAttachModalComponent,
+    ReaderHudComponent,
+    ReaderTocDrawerComponent,
+    ReaderSearchDrawerComponent,
+    LucideDynamicIcon,
+  ],
   templateUrl: './reader-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block h-[100dvh] w-full overflow-hidden bg-canvas text-ink',
+    class: 'relative block h-[100dvh] w-full overflow-hidden bg-canvas text-ink',
     '(document:keydown)': 'onKeyDown($event)',
+    '(document:fullscreenchange)': 'onFullscreenChange()',
   },
 })
 export class ReaderPageComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly readingLogService = inject(ReadingLogService);
+  private readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
   private readonly viewport = viewChild(EbookReaderViewportComponent);
 
-  protected readonly ArrowLeft = LucideArrowLeft;
   protected readonly BookOpen = LucideBookOpen;
-  protected readonly ChevronLeft = LucideChevronLeft;
-  protected readonly ChevronRight = LucideChevronRight;
-  protected readonly Maximize2 = LucideMaximize2;
   protected readonly Upload = LucideUpload;
 
   private readonly routeBookId = toSignal(
@@ -72,13 +86,35 @@ export class ReaderPageComponent {
   protected readonly ebookFileName = signal<string>('book.epub');
   protected readonly errorState = signal<ReaderLoadError | null>(null);
   protected readonly location = signal<ReaderLocationState>({ fraction: 0 });
+  protected readonly toc = signal<ReaderTocItem[]>([]);
   protected readonly comicZoom = signal<ComicZoomMode>('fit-page');
+  protected readonly layoutMode = signal<ReaderLayoutMode>('paginated');
+  protected readonly columnSpread = signal<ReaderColumnSpread>(2);
+  protected readonly hudVisible = signal<boolean>(true);
+  protected readonly activeDrawer = signal<ReaderDrawerTab | null>(null);
+  protected readonly isFullscreen = signal<boolean>(false);
   protected readonly isAttachModalOpen = signal<boolean>(false);
   protected readonly isAttaching = signal<boolean>(false);
 
-  protected readonly progressPercent = computed<number>(() => {
-    const frac = this.location().fraction;
-    return Math.min(100, Math.max(0, Math.round(frac * 100)));
+  protected readonly reducedMotion = computed<boolean>(
+    () => this.appPreferences.reducedMotion() === 'reduce'
+  );
+
+  protected readonly supportsFullscreen = computed<boolean>(() =>
+    Boolean(this.document?.documentElement?.requestFullscreen)
+  );
+
+  protected readonly averagePagesPerHour = computed<number>(() => {
+    let timedPages = 0;
+    let timedMinutes = 0;
+    for (const log of this.readingLogService.readingLogs()) {
+      const minutes = Math.max(log.timeSpentMinutes ?? 0, 0);
+      if (minutes > 0 && log.pagesRead > 0) {
+        timedPages += log.pagesRead;
+        timedMinutes += minutes;
+      }
+    }
+    return timedMinutes > 0 ? Math.round((timedPages / timedMinutes) * 60) : 0;
   });
 
   protected readonly isFixedLayout = computed<boolean>(() => {
@@ -88,6 +124,21 @@ export class ReaderPageComponent {
   protected readonly isViewportReady = computed<boolean>(() => {
     return this.viewport()?.isReady() ?? false;
   });
+
+  protected readonly searchStreamFn = (
+    query: string,
+    abortSignal?: AbortSignal
+  ): AsyncIterable<ReaderSearchMatch[]> => {
+    const vp = this.viewport();
+    if (!vp) {
+      return {
+        async *[Symbol.asyncIterator]() {
+          // Viewport not mounted
+        },
+      };
+    }
+    return vp.searchStream(query, abortSignal);
+  };
 
   private loadToken = 0;
 
@@ -103,6 +154,8 @@ export class ReaderPageComponent {
     this.isLoading.set(true);
     this.errorState.set(null);
     this.ebookFile.set(null);
+    this.toc.set([]);
+    this.activeDrawer.set(null);
 
     if (!bookId) {
       this.book.set(null);
@@ -166,8 +219,56 @@ export class ReaderPageComponent {
     this.location.set(nextLocation);
   }
 
+  protected onViewportTocLoaded(items: ReaderTocItem[]): void {
+    this.toc.set(items);
+  }
+
   protected onViewportLoadFailed(error: ReaderLoadError): void {
     this.errorState.set(error);
+  }
+
+  protected toggleHud(): void {
+    this.hudVisible.update((prev) => !prev);
+  }
+
+  protected toggleDrawer(tab: ReaderDrawerTab): void {
+    const current = this.activeDrawer();
+    if (current === tab) {
+      this.closeDrawer();
+      return;
+    }
+    if (current === 'search') {
+      this.viewport()?.clearSearch();
+    }
+    this.hudVisible.set(true);
+    this.activeDrawer.set(tab);
+  }
+
+  protected closeDrawer(): void {
+    if (this.activeDrawer() === 'search') {
+      this.viewport()?.clearSearch();
+    }
+    this.activeDrawer.set(null);
+  }
+
+  protected async onTocChapterSelected(href: string): Promise<void> {
+    await this.viewport()?.goTo(href);
+    this.closeDrawer();
+  }
+
+  protected async onSearchMatchSelected(cfi: string): Promise<void> {
+    await this.viewport()?.goTo(cfi);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      this.activeDrawer.set(null);
+    }
+  }
+
+  protected onSearchCleared(): void {
+    this.viewport()?.clearSearch();
+  }
+
+  protected async onScrubCommitted(fraction: number): Promise<void> {
+    await this.viewport()?.goToFraction(fraction);
   }
 
   protected async goPrev(): Promise<void> {
@@ -183,7 +284,40 @@ export class ReaderPageComponent {
     this.comicZoom.set(next);
   }
 
+  protected toggleLayoutMode(): void {
+    const next: ReaderLayoutMode = this.layoutMode() === 'paginated' ? 'scrolled' : 'paginated';
+    this.layoutMode.set(next);
+  }
+
+  protected toggleColumnSpread(): void {
+    const next: ReaderColumnSpread = this.columnSpread() === 2 ? 1 : 2;
+    this.columnSpread.set(next);
+  }
+
+  protected async toggleFullscreen(): Promise<void> {
+    const doc = this.document;
+    if (!doc) {
+      return;
+    }
+    try {
+      if (doc.fullscreenElement) {
+        await doc.exitFullscreen?.();
+      } else {
+        await doc.documentElement?.requestFullscreen?.();
+      }
+    } catch {
+      // Ignore fullscreen permission errors
+    }
+  }
+
+  protected onFullscreenChange(): void {
+    this.isFullscreen.set(Boolean(this.document?.fullscreenElement));
+  }
+
   protected backToLibrary(): void {
+    if (this.document?.fullscreenElement) {
+      void this.document.exitFullscreen?.().catch(() => undefined);
+    }
     void this.router.navigate(['/books']);
   }
 
@@ -241,18 +375,63 @@ export class ReaderPageComponent {
     if (this.isAttachModalOpen() || this.errorState()) {
       return;
     }
+
+    if (event.key === 'Escape') {
+      if (this.activeDrawer() !== null) {
+        event.preventDefault();
+        this.closeDrawer();
+        return;
+      }
+      if (this.hudVisible()) {
+        event.preventDefault();
+        this.hudVisible.set(false);
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      this.hudVisible.set(true);
+      this.activeDrawer.set('search');
+      return;
+    }
+
     const target = event.target as HTMLElement | null;
     if (
       target &&
-      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
     ) {
       return;
     }
 
-    if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+    const lowerKey = event.key.toLowerCase();
+    if (lowerKey === 'm') {
+      event.preventDefault();
+      this.toggleHud();
+    } else if (lowerKey === 't') {
+      event.preventDefault();
+      this.toggleDrawer('toc');
+    } else if (lowerKey === 'b') {
+      event.preventDefault();
+      this.toggleDrawer('bookmarks');
+    } else if (lowerKey === 'f' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      void this.toggleFullscreen();
+    } else if (
+      event.key === 'ArrowRight' ||
+      event.key === 'PageDown' ||
+      (event.key === ' ' && !event.shiftKey)
+    ) {
       event.preventDefault();
       void this.goNext();
-    } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+    } else if (
+      event.key === 'ArrowLeft' ||
+      event.key === 'PageUp' ||
+      (event.key === ' ' && event.shiftKey)
+    ) {
       event.preventDefault();
       void this.goPrev();
     }

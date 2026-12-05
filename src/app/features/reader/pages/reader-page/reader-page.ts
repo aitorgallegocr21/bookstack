@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -15,6 +16,7 @@ import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ThemeService } from '../../../../core/services/theme.service';
+import { UiStateService } from '../../../../core/services/ui-state.service';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
@@ -44,6 +46,15 @@ import {
   ReaderSearchMatch,
   ReaderTocItem,
 } from '../../models/reader.model';
+import {
+  ReaderSessionLogSummary,
+  ReaderSessionTrackerService,
+} from '../../services/reader-session-tracker.service';
+import {
+  projectFractionToPage,
+  resolveInitialReaderFraction,
+  resolveReaderBookStatus,
+} from '../../utils/reader-progress.utils';
 import { resolveReaderThemePalette } from '../../utils/reader-stylesheet.utils';
 
 @Component({
@@ -65,18 +76,28 @@ import { resolveReaderThemePalette } from '../../utils/reader-stylesheet.utils';
     class: 'relative block h-[100dvh] w-full overflow-hidden bg-canvas text-ink',
     '(document:keydown)': 'onKeyDown($event)',
     '(document:fullscreenchange)': 'onFullscreenChange()',
+    '(pointerdown)': 'onUserPointerActivity()',
   },
 })
 export class ReaderPageComponent {
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
+  private readonly uiState = inject(UiStateService);
+  private readonly sessionTracker = inject(ReaderSessionTrackerService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly themeService = inject(ThemeService);
   protected readonly i18n = inject(I18nService);
+
+  protected readonly initialReaderLocation = computed(() => this.book()?.ebook?.lastCfi ?? null);
+  protected readonly initialReaderFraction = computed(() => {
+    const currentBook = this.book();
+    return currentBook ? resolveInitialReaderFraction(currentBook) : null;
+  });
 
   private readonly viewport = viewChild(EbookReaderViewportComponent);
 
@@ -160,16 +181,32 @@ export class ReaderPageComponent {
   };
 
   private loadToken = 0;
+  private hasSeenInitialRelocate = false;
+  private progressDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingProgress: {
+    bookId: string;
+    location: ReaderLocationState;
+    allowPendingToReading: boolean;
+  } | null = null;
 
   constructor() {
     effect(() => {
       const id = this.routeBookId();
       void this.loadReaderContext(id);
     });
+
+    this.destroyRef.onDestroy(() => {
+      void this.finalizeCurrentSession();
+    });
   }
 
   protected async loadReaderContext(bookId: string): Promise<void> {
     const token = ++this.loadToken;
+    await this.finalizeCurrentSession();
+    if (token !== this.loadToken) {
+      return;
+    }
+
     this.isLoading.set(true);
     this.errorState.set(null);
     this.ebookFile.set(null);
@@ -217,6 +254,8 @@ export class ReaderPageComponent {
         return;
       }
 
+      this.hasSeenInitialRelocate = false;
+      this.sessionTracker.startSession(foundBook.id, foundBook.currentPage);
       this.ebookFileName.set(record.fileName || foundBook.ebook?.fileName || 'book.epub');
       this.ebookFile.set(record.blob);
     } catch (error: unknown) {
@@ -236,6 +275,114 @@ export class ReaderPageComponent {
 
   protected onViewportLocationChanged(nextLocation: ReaderLocationState): void {
     this.location.set(nextLocation);
+    const currentBook = this.book();
+    if (!currentBook) {
+      return;
+    }
+
+    const projectedPage = projectFractionToPage(nextLocation.fraction, currentBook.totalPages);
+    this.sessionTracker.updateCurrentPage(projectedPage);
+
+    const allowPendingToReading = this.hasSeenInitialRelocate;
+    this.hasSeenInitialRelocate = true;
+    this.scheduleProgressPersist(currentBook.id, nextLocation, allowPendingToReading);
+  }
+
+  protected onUserPointerActivity(): void {
+    this.sessionTracker.recordInteraction();
+  }
+
+  private scheduleProgressPersist(
+    bookId: string,
+    location: ReaderLocationState,
+    allowPendingToReading: boolean
+  ): void {
+    this.pendingProgress = {
+      bookId,
+      location,
+      allowPendingToReading:
+        allowPendingToReading || (this.pendingProgress?.allowPendingToReading ?? false),
+    };
+    if (this.progressDebounceTimer !== null) {
+      clearTimeout(this.progressDebounceTimer);
+    }
+    this.progressDebounceTimer = setTimeout(() => {
+      this.progressDebounceTimer = null;
+      void this.flushPendingProgress();
+    }, 800);
+  }
+
+  private async flushPendingProgress(): Promise<void> {
+    if (this.progressDebounceTimer !== null) {
+      clearTimeout(this.progressDebounceTimer);
+      this.progressDebounceTimer = null;
+    }
+
+    const pending = this.pendingProgress;
+    this.pendingProgress = null;
+    if (!pending) {
+      return;
+    }
+
+    const currentBook =
+      this.book()?.id === pending.bookId
+        ? this.book()
+        : await this.booksService.getById(pending.bookId);
+    if (!currentBook?.ebook) {
+      return;
+    }
+
+    const projectedPage = projectFractionToPage(pending.location.fraction, currentBook.totalPages);
+    const nextStatus = pending.allowPendingToReading
+      ? resolveReaderBookStatus(
+          currentBook.status,
+          pending.location.fraction,
+          projectedPage,
+          currentBook.totalPages
+        )
+      : currentBook.status;
+    const today = new Date().toLocaleDateString('sv');
+    const now = new Date().toISOString();
+
+    const updatedBook: Book = {
+      ...currentBook,
+      currentPage: projectedPage,
+      status: nextStatus,
+      startDate: nextStatus === 'reading' && !currentBook.startDate ? today : currentBook.startDate,
+      endDate: nextStatus === 'completed' ? currentBook.endDate || today : currentBook.endDate,
+      ebook: {
+        ...currentBook.ebook,
+        ...(pending.location.cfi ? { lastCfi: pending.location.cfi } : {}),
+        progressFraction: pending.location.fraction,
+      },
+      updatedAt: now,
+    };
+
+    await this.booksService.update(currentBook.id, updatedBook);
+    if (this.book()?.id === currentBook.id) {
+      this.book.set(updatedBook);
+    }
+  }
+
+  private async finalizeCurrentSession(): Promise<void> {
+    await this.flushPendingProgress();
+    const summary = await this.sessionTracker.stopSession();
+    if (summary) {
+      this.uiState.showToast(this.formatSessionToast(summary));
+    }
+  }
+
+  private formatSessionToast(summary: ReaderSessionLogSummary): string {
+    const t = this.i18n.t().reader;
+    if (summary.pagesRead > 0 && summary.timeSpentMinutes > 0) {
+      return t.sessionSavedToast
+        .replace('{pages}', String(summary.pagesRead))
+        .replace('{minutes}', String(summary.timeSpentMinutes));
+    }
+    if (summary.pagesRead > 0) {
+      return t.sessionSavedPagesOnly.replace('{pages}', String(summary.pagesRead));
+    }
+    return t.sessionSavedMinutesOnly.replace('{minutes}', String(summary.timeSpentMinutes));
   }
 
   protected onViewportTocLoaded(items: ReaderTocItem[]): void {
@@ -402,7 +549,10 @@ export class ReaderPageComponent {
     this.isFullscreen.set(Boolean(this.document?.fullscreenElement));
   }
 
-  protected backToLibrary(): void {
+  protected async backToLibrary(): Promise<void> {
+    if (this.pendingProgress || this.sessionTracker.isTracking()) {
+      await this.finalizeCurrentSession();
+    }
     if (this.document?.fullscreenElement) {
       void this.document.exitFullscreen?.().catch(() => undefined);
     }
@@ -460,6 +610,7 @@ export class ReaderPageComponent {
   }
 
   protected onKeyDown(event: KeyboardEvent): void {
+    this.sessionTracker.recordInteraction();
     if (this.isAttachModalOpen() || this.errorState()) {
       return;
     }

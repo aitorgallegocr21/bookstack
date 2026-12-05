@@ -135,6 +135,8 @@ src/
         ├── about/pages/about-page/            # Project info & Local-First manifesto (/about)
         └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
             ├── models/reader.model.ts         # ReaderLocationState, ReaderTocItem, ReaderSearchMatch, ReaderLoadError, ReaderStylePrefs
+            ├── services/reader-session-tracker.service.ts # Active reading session timer, visibility/inactivity pause & daily ReadingLog merge
+            ├── utils/reader-progress.utils.ts # Physical page projection, initial fraction fallback & status transition helpers
             ├── components/ebook-reader-viewport/ # Lazy foliate-js <foliate-view> Signal bridge & teardown
             └── pages/reader-page/             # Full-100dvh reader coordinator & missing-book/file recovery states
 

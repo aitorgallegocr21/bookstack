@@ -90,6 +90,9 @@ export interface ReaderI18n {
     bookmarksEmptyHint: string;
     bookmarksJumpAria: string;
     bookmarksDeleteAria: string;
+    sessionSavedToast: string;
+    sessionSavedPagesOnly: string;
+    sessionSavedMinutesOnly: string;
   };
 }
 
@@ -189,6 +192,9 @@ export const ES_READER: ReaderI18n = {
       'Pulsa «Marcar página» para guardar tu posición exacta y volver cuando quieras.',
     bookmarksJumpAria: 'Ir al marcador',
     bookmarksDeleteAria: 'Eliminar marcador',
+    sessionSavedToast: 'Sesión guardada: +{pages} págs · {minutes} min',
+    sessionSavedPagesOnly: 'Sesión guardada: +{pages} págs',
+    sessionSavedMinutesOnly: 'Sesión guardada: {minutes} min',
   },
 };
 
@@ -287,5 +293,8 @@ export const EN_READER: ReaderI18n = {
     bookmarksEmptyHint: 'Tap "Bookmark page" to save your exact spot and jump back anytime.',
     bookmarksJumpAria: 'Jump to bookmark',
     bookmarksDeleteAria: 'Delete bookmark',
+    sessionSavedToast: 'Session saved: +{pages} pages · {minutes} min',
+    sessionSavedPagesOnly: 'Session saved: +{pages} pages',
+    sessionSavedMinutesOnly: 'Session saved: {minutes} min',
   },
 };

@@ -148,4 +148,73 @@ describe('ReaderPageComponent', () => {
     nextBtn.click();
     expect(viewEl.next).toHaveBeenCalledTimes(1);
   });
+
+  it('should project currentPage, persist CFI, transition pending -> reading, and flush on backToLibrary', async () => {
+    const pendingBook: Book = {
+      ...SAMPLE_BOOK,
+      status: 'pending',
+      currentPage: 0,
+      totalPages: 200,
+      ebook: {
+        fileName: 'pragmatic.epub',
+        format: 'epub',
+        sizeBytes: 128,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+      },
+    };
+    getByIdMock.mockResolvedValue(pendingBook);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      mimeType: 'application/epub+zip',
+      sizeBytes: 128,
+      blob: new Blob(['epub-data'], { type: 'application/epub+zip' }),
+      addedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup('book-123');
+    const booksService = TestBed.inject(BooksService);
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate');
+
+    await vi.waitFor(() => {
+      expect(fixture.nativeElement.querySelector('foliate-view')).toBeTruthy();
+    });
+
+    const viewEl = fixture.nativeElement.querySelector('foliate-view') as StubFoliateView;
+    // Initial mount relocate keeps pending until user navigates
+    viewEl.dispatchEvent(
+      new CustomEvent('relocate', {
+        detail: { fraction: 0, cfi: 'epubcfi(/6/2!/4/2/1:0)' },
+      })
+    );
+    // Subsequent page turn transitions pending -> reading and projects currentPage = 50
+    viewEl.dispatchEvent(
+      new CustomEvent('relocate', {
+        detail: { fraction: 0.25, cfi: 'epubcfi(/6/4!/4/2/1:12)' },
+      })
+    );
+
+    const backBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-back-btn"]'
+    ) as HTMLButtonElement;
+    backBtn.click();
+
+    await vi.waitFor(() => {
+      expect(booksService.update).toHaveBeenCalledWith(
+        'book-123',
+        expect.objectContaining({
+          currentPage: 50,
+          totalPages: 200,
+          status: 'reading',
+          ebook: expect.objectContaining({
+            lastCfi: 'epubcfi(/6/4!/4/2/1:12)',
+            progressFraction: 0.25,
+          }),
+        })
+      );
+      expect(navSpy).toHaveBeenCalledWith(['/books']);
+    });
+  });
 });

@@ -53,6 +53,7 @@ export class EbookReaderViewportComponent {
   readonly file = input<File | Blob | null>(null);
   readonly fileName = input<string>('book.epub');
   readonly initialLocation = input<string | null>(null);
+  readonly initialFraction = input<number | null>(null);
   readonly comicZoom = input<ComicZoomMode>('fit-page');
   readonly layoutMode = input<ReaderLayoutMode>('paginated');
   readonly maxColumnCount = input<ReaderColumnSpread>(2);
@@ -310,6 +311,7 @@ export class EbookReaderViewportComponent {
       this.tocLoaded.emit(normalizedToc);
 
       const startLocation = untracked(() => this.initialLocation());
+      const startFraction = untracked(() => this.initialFraction());
       await view.init({
         ...(startLocation ? { lastLocation: startLocation } : { showTextStart: true }),
       });
@@ -317,6 +319,20 @@ export class EbookReaderViewportComponent {
       if (seq !== this.loadSequence) {
         this.teardownView();
         return;
+      }
+
+      if (
+        !startLocation &&
+        typeof startFraction === 'number' &&
+        Number.isFinite(startFraction) &&
+        startFraction > 0 &&
+        typeof view.goToFraction === 'function'
+      ) {
+        await view.goToFraction(Math.max(0, Math.min(1, startFraction)));
+        if (seq !== this.loadSequence) {
+          this.teardownView();
+          return;
+        }
       }
 
       if (!fixed) {

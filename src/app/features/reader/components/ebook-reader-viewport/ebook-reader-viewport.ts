@@ -20,6 +20,10 @@ import type {
 } from 'foliate-js/view.js';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  DEFAULT_EBOOK_READER_PREFERENCES,
+  EbookReaderPreferences,
+} from '../../../../core/models/app-preferences.model';
+import {
   ComicZoomMode,
   ReaderColumnSpread,
   ReaderLayoutMode,
@@ -29,6 +33,7 @@ import {
   ReaderStylePrefs,
   ReaderTocItem,
 } from '../../models/reader.model';
+import { buildReaderDocumentCss } from '../../utils/reader-stylesheet.utils';
 
 @Component({
   selector: 'app-ebook-reader-viewport',
@@ -52,6 +57,8 @@ export class EbookReaderViewportComponent {
   readonly layoutMode = input<ReaderLayoutMode>('paginated');
   readonly maxColumnCount = input<ReaderColumnSpread>(2);
   readonly reducedMotion = input<boolean>(false);
+  readonly readerPreferences = input<EbookReaderPreferences>(DEFAULT_EBOOK_READER_PREFERENCES);
+  readonly appIsDark = input<boolean>(false);
 
   readonly locationChanged = output<ReaderLocationState>();
   readonly tocLoaded = output<ReaderTocItem[]>();
@@ -101,8 +108,11 @@ export class EbookReaderViewportComponent {
       const mode = this.layoutMode();
       const cols = this.maxColumnCount();
       const reduceMotion = this.reducedMotion();
+      const prefs = this.readerPreferences();
+      const appIsDark = this.appIsDark();
       if (this.isReady() && !this.isFixedLayout()) {
         this.applyLayoutAttributes(mode, cols, reduceMotion);
+        this.applyReaderTypography(prefs, appIsDark, reduceMotion);
       }
     });
 
@@ -310,10 +320,16 @@ export class EbookReaderViewportComponent {
       }
 
       if (!fixed) {
+        const reduceMotion = untracked(() => this.reducedMotion());
         this.applyLayoutAttributes(
           untracked(() => this.layoutMode()),
           untracked(() => this.maxColumnCount()),
-          untracked(() => this.reducedMotion())
+          reduceMotion
+        );
+        this.applyReaderTypography(
+          untracked(() => this.readerPreferences()),
+          untracked(() => this.appIsDark()),
+          reduceMotion
         );
       }
 
@@ -403,6 +419,21 @@ export class EbookReaderViewportComponent {
       return '';
     }
     return `body, p, div, li, blockquote { ${rules.join(' ')} }`;
+  }
+
+  private applyReaderTypography(
+    prefs: EbookReaderPreferences,
+    appIsDark: boolean,
+    reducedMotion: boolean
+  ): void {
+    const renderer = this.viewElement?.renderer;
+    if (!renderer) {
+      return;
+    }
+    renderer.setAttribute('margin', `${prefs.marginPx}px`);
+    if (typeof renderer.setStyles === 'function') {
+      renderer.setStyles(buildReaderDocumentCss(prefs, { appIsDark, reducedMotion }));
+    }
   }
 
   private applyLayoutAttributes(

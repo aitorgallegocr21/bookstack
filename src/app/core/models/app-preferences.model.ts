@@ -3,7 +3,7 @@ import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytic
 
 export type { EbookMetadataMergePolicy } from '../../features/books/models/ebook.model';
 
-export type EbookReaderTheme = 'paper' | 'sepia' | 'night' | 'midnight';
+export type EbookReaderTheme = 'auto' | 'paper' | 'sepia' | 'night' | 'midnight';
 
 export type EbookReaderLayout = 'paginated' | 'scrolled';
 

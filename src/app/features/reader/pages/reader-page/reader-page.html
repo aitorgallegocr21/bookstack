@@ -89,19 +89,27 @@
       </div>
     </div>
   } @else if (ebookFile(); as file) {
-    <app-ebook-reader-viewport
-      [file]="file"
-      [fileName]="ebookFileName()"
-      [comicZoom]="comicZoom()"
-      [layoutMode]="layoutMode()"
-      [maxColumnCount]="columnSpread()"
-      [reducedMotion]="reducedMotion()"
-      (locationChanged)="onViewportLocationChanged($event)"
-      (tocLoaded)="onViewportTocLoaded($event)"
-      (loadFailed)="onViewportLoadFailed($event)"
-      (centerTapped)="toggleHud()"
-      (iframeKeyDown)="onKeyDown($event)"
-    />
+    <div
+      class="relative h-full w-full"
+      [style.background-color]="activeThemePalette().background"
+      [style.color]="activeThemePalette().foreground"
+    >
+      <app-ebook-reader-viewport
+        [file]="file"
+        [fileName]="ebookFileName()"
+        [comicZoom]="comicZoom()"
+        [layoutMode]="layoutMode()"
+        [maxColumnCount]="columnSpread()"
+        [reducedMotion]="reducedMotion()"
+        [readerPreferences]="appPreferences.readerPreferences()"
+        [appIsDark]="themeService.isDark()"
+        (locationChanged)="onViewportLocationChanged($event)"
+        (tocLoaded)="onViewportTocLoaded($event)"
+        (loadFailed)="onViewportLoadFailed($event)"
+        (centerTapped)="toggleHud()"
+        (iframeKeyDown)="onKeyDown($event)"
+      />
+    </div>
 
     <!-- Auto-Hiding Collapsible HUD -->
     <app-reader-hud
@@ -148,6 +156,27 @@
       (matchSelected)="onSearchMatchSelected($event)"
       (searchCleared)="onSearchCleared()"
       (closed)="closeDrawer()"
+    />
+
+    <!-- Lightweight CFI Bookmarks Drawer -->
+    <app-reader-bookmarks-drawer
+      [isOpen]="activeDrawer() === 'bookmarks'"
+      [bookmarks]="bookmarks()"
+      [currentCfi]="location().cfi ?? null"
+      [canBookmarkCurrent]="!!location().cfi"
+      (toggleCurrentRequested)="toggleCurrentBookmark()"
+      (bookmarkSelected)="jumpToBookmark($event)"
+      (bookmarkDeleted)="deleteBookmark($event)"
+      (closed)="closeDrawer()"
+    />
+
+    <!-- Reading Appearance & Typography Panel -->
+    <app-reader-appearance-panel
+      [isOpen]="activeDrawer() === 'appearance'"
+      [maxColumnCount]="columnSpread()"
+      [isFixedLayout]="isFixedLayout()"
+      (maxColumnCountChange)="onColumnSpreadSelected($event)"
+      (closeRequested)="closeDrawer()"
     />
   }
 </div>

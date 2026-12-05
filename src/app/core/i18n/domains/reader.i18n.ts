@@ -53,6 +53,43 @@ export interface ReaderI18n {
     remainingHoursMinutes: string;
     remainingLessThanMinute: string;
     previousChapter: string;
+    appearanceTitle: string;
+    appearanceCloseAria: string;
+    appearanceThemeLabel: string;
+    themeAuto: string;
+    themePaper: string;
+    themeSepia: string;
+    themeNight: string;
+    themeMidnight: string;
+    appearanceLayoutLabel: string;
+    appearanceSpreadLabel: string;
+    appearanceFontLabel: string;
+    fontSerif: string;
+    fontSans: string;
+    fontMono: string;
+    fontDyslexic: string;
+    appearanceFontSizeLabel: string;
+    appearanceDecreaseFontAria: string;
+    appearanceIncreaseFontAria: string;
+    appearanceLineHeightLabel: string;
+    appearanceDecreaseLineHeightAria: string;
+    appearanceIncreaseLineHeightAria: string;
+    appearanceMarginsLabel: string;
+    marginCompact: string;
+    marginBalanced: string;
+    marginWide: string;
+    appearanceAlignLabel: string;
+    alignJustify: string;
+    alignLeft: string;
+    appearanceResetAction: string;
+    bookmarksTitle: string;
+    bookmarksCloseAria: string;
+    bookmarksAddCurrent: string;
+    bookmarksRemoveCurrent: string;
+    bookmarksEmpty: string;
+    bookmarksEmptyHint: string;
+    bookmarksJumpAria: string;
+    bookmarksDeleteAria: string;
   };
 }
 
@@ -114,6 +151,44 @@ export const ES_READER: ReaderI18n = {
     remainingHoursMinutes: '~{hours} h {minutes} min restantes',
     remainingLessThanMinute: '< 1 min restante',
     previousChapter: 'Capítulo',
+    appearanceTitle: 'Apariencia de lectura',
+    appearanceCloseAria: 'Cerrar panel de apariencia',
+    appearanceThemeLabel: 'Tema',
+    themeAuto: 'Seguir a BookStack',
+    themePaper: 'Papel',
+    themeSepia: 'Sepia',
+    themeNight: 'Noche',
+    themeMidnight: 'OLED puro',
+    appearanceLayoutLabel: 'Diseño',
+    appearanceSpreadLabel: 'Columnas en escritorio',
+    appearanceFontLabel: 'Tipografía',
+    fontSerif: 'Serif editorial',
+    fontSans: 'Sans limpia',
+    fontMono: 'Monoespaciada',
+    fontDyslexic: 'OpenDyslexic',
+    appearanceFontSizeLabel: 'Tamaño de letra',
+    appearanceDecreaseFontAria: 'Reducir tamaño de letra',
+    appearanceIncreaseFontAria: 'Aumentar tamaño de letra',
+    appearanceLineHeightLabel: 'Interlineado',
+    appearanceDecreaseLineHeightAria: 'Reducir interlineado',
+    appearanceIncreaseLineHeightAria: 'Aumentar interlineado',
+    appearanceMarginsLabel: 'Márgenes / Ancho de lectura',
+    marginCompact: 'Compacto',
+    marginBalanced: 'Equilibrado',
+    marginWide: 'Amplio',
+    appearanceAlignLabel: 'Alineación del texto',
+    alignJustify: 'Justificado',
+    alignLeft: 'Izquierda',
+    appearanceResetAction: 'Restablecer valores',
+    bookmarksTitle: 'Marcadores',
+    bookmarksCloseAria: 'Cerrar marcadores',
+    bookmarksAddCurrent: 'Marcar página',
+    bookmarksRemoveCurrent: 'Quitar marcador',
+    bookmarksEmpty: 'Aún no tienes marcadores guardados en este libro.',
+    bookmarksEmptyHint:
+      'Pulsa «Marcar página» para guardar tu posición exacta y volver cuando quieras.',
+    bookmarksJumpAria: 'Ir al marcador',
+    bookmarksDeleteAria: 'Eliminar marcador',
   },
 };
 
@@ -175,5 +250,42 @@ export const EN_READER: ReaderI18n = {
     remainingHoursMinutes: '~{hours}h {minutes}m left',
     remainingLessThanMinute: '< 1 min left',
     previousChapter: 'Chapter',
+    appearanceTitle: 'Reading appearance',
+    appearanceCloseAria: 'Close appearance panel',
+    appearanceThemeLabel: 'Theme',
+    themeAuto: 'Follow BookStack',
+    themePaper: 'Day Paper',
+    themeSepia: 'Warm Sepia',
+    themeNight: 'Editorial Night',
+    themeMidnight: 'Pure OLED',
+    appearanceLayoutLabel: 'Layout',
+    appearanceSpreadLabel: 'Desktop columns',
+    appearanceFontLabel: 'Font family',
+    fontSerif: 'Editorial Serif',
+    fontSans: 'Clean Sans',
+    fontMono: 'Monospace',
+    fontDyslexic: 'OpenDyslexic',
+    appearanceFontSizeLabel: 'Font size',
+    appearanceDecreaseFontAria: 'Decrease font size',
+    appearanceIncreaseFontAria: 'Increase font size',
+    appearanceLineHeightLabel: 'Line height',
+    appearanceDecreaseLineHeightAria: 'Decrease line height',
+    appearanceIncreaseLineHeightAria: 'Increase line height',
+    appearanceMarginsLabel: 'Margins / Reading width',
+    marginCompact: 'Compact',
+    marginBalanced: 'Balanced',
+    marginWide: 'Wide',
+    appearanceAlignLabel: 'Text alignment',
+    alignJustify: 'Justify',
+    alignLeft: 'Left',
+    appearanceResetAction: 'Reset to defaults',
+    bookmarksTitle: 'Bookmarks',
+    bookmarksCloseAria: 'Close bookmarks',
+    bookmarksAddCurrent: 'Bookmark page',
+    bookmarksRemoveCurrent: 'Remove bookmark',
+    bookmarksEmpty: 'No bookmarks saved for this book yet.',
+    bookmarksEmptyHint: 'Tap "Bookmark page" to save your exact spot and jump back anytime.',
+    bookmarksJumpAria: 'Jump to bookmark',
+    bookmarksDeleteAria: 'Delete bookmark',
   },
 };

@@ -14,11 +14,13 @@ import { LucideBookOpen, LucideDynamicIcon, LucideUpload } from '@lucide/angular
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { ThemeService } from '../../../../core/services/theme.service';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '../../../books/components/ebook-attach-modal/ebook-attach-modal';
 import { Book } from '../../../books/models/book.model';
+import { EbookBookmark } from '../../../books/models/ebook.model';
 import { BooksService } from '../../../books/services/books.service';
 import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
@@ -27,6 +29,8 @@ import {
   buildEbookAttachment,
 } from '../../../books/utils/ebook-metadata-merge.utils';
 import { EbookReaderViewportComponent } from '../../components/ebook-reader-viewport/ebook-reader-viewport';
+import { ReaderAppearancePanelComponent } from '../../components/reader-appearance-panel/reader-appearance-panel';
+import { ReaderBookmarksDrawerComponent } from '../../components/reader-bookmarks-drawer/reader-bookmarks-drawer';
 import { ReaderHudComponent } from '../../components/reader-hud/reader-hud';
 import { ReaderSearchDrawerComponent } from '../../components/reader-search-drawer/reader-search-drawer';
 import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
@@ -40,6 +44,7 @@ import {
   ReaderSearchMatch,
   ReaderTocItem,
 } from '../../models/reader.model';
+import { resolveReaderThemePalette } from '../../utils/reader-stylesheet.utils';
 
 @Component({
   selector: 'app-reader-page',
@@ -50,6 +55,8 @@ import {
     ReaderHudComponent,
     ReaderTocDrawerComponent,
     ReaderSearchDrawerComponent,
+    ReaderAppearancePanelComponent,
+    ReaderBookmarksDrawerComponent,
     LucideDynamicIcon,
   ],
   templateUrl: './reader-page.html',
@@ -67,7 +74,8 @@ export class ReaderPageComponent {
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
-  private readonly appPreferences = inject(AppPreferencesService);
+  protected readonly appPreferences = inject(AppPreferencesService);
+  protected readonly themeService = inject(ThemeService);
   protected readonly i18n = inject(I18nService);
 
   private readonly viewport = viewChild(EbookReaderViewportComponent);
@@ -88,8 +96,19 @@ export class ReaderPageComponent {
   protected readonly location = signal<ReaderLocationState>({ fraction: 0 });
   protected readonly toc = signal<ReaderTocItem[]>([]);
   protected readonly comicZoom = signal<ComicZoomMode>('fit-page');
-  protected readonly layoutMode = signal<ReaderLayoutMode>('paginated');
+  protected readonly layoutMode = computed<ReaderLayoutMode>(
+    () => this.appPreferences.readerPreferences().layout
+  );
   protected readonly columnSpread = signal<ReaderColumnSpread>(2);
+  protected readonly activeThemePalette = computed(() =>
+    resolveReaderThemePalette(
+      this.appPreferences.readerPreferences().theme,
+      this.themeService.isDark()
+    )
+  );
+  protected readonly bookmarks = computed<readonly EbookBookmark[]>(
+    () => this.book()?.ebook?.bookmarks ?? []
+  );
   protected readonly hudVisible = signal<boolean>(true);
   protected readonly activeDrawer = signal<ReaderDrawerTab | null>(null);
   protected readonly isFullscreen = signal<boolean>(false);
@@ -286,12 +305,81 @@ export class ReaderPageComponent {
 
   protected toggleLayoutMode(): void {
     const next: ReaderLayoutMode = this.layoutMode() === 'paginated' ? 'scrolled' : 'paginated';
-    this.layoutMode.set(next);
+    this.appPreferences.updateReaderPreferences({ layout: next });
   }
 
   protected toggleColumnSpread(): void {
     const next: ReaderColumnSpread = this.columnSpread() === 2 ? 1 : 2;
     this.columnSpread.set(next);
+  }
+
+  protected onColumnSpreadSelected(cols: ReaderColumnSpread): void {
+    this.columnSpread.set(cols);
+  }
+
+  protected async toggleCurrentBookmark(): Promise<void> {
+    const currentBook = this.book();
+    const loc = this.location();
+    if (!currentBook?.ebook || !loc.cfi) {
+      return;
+    }
+
+    const existing = currentBook.ebook.bookmarks ?? [];
+    const matchIndex = existing.findIndex((item) => item.cfi === loc.cfi);
+    const nextBookmarks: EbookBookmark[] =
+      matchIndex >= 0
+        ? existing.filter((item) => item.cfi !== loc.cfi)
+        : [
+            {
+              id:
+                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                  ? crypto.randomUUID()
+                  : `bm-${Date.now()}`,
+              cfi: loc.cfi,
+              label: loc.chapterLabel || currentBook.title,
+              createdAt: new Date().toISOString(),
+              progressFraction: loc.fraction,
+            },
+            ...existing,
+          ];
+
+    const updatedBook: Book = {
+      ...currentBook,
+      ebook: {
+        ...currentBook.ebook,
+        bookmarks: nextBookmarks,
+      },
+    };
+    await this.booksService.update(currentBook.id, updatedBook);
+    this.book.set(updatedBook);
+  }
+
+  protected async jumpToBookmark(cfi: string): Promise<void> {
+    await this.viewport()?.goTo(cfi);
+    this.closeDrawer();
+  }
+
+  protected async deleteBookmark(id: string): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook?.ebook) {
+      return;
+    }
+
+    const existing = currentBook.ebook.bookmarks ?? [];
+    const nextBookmarks = existing.filter((item) => item.id !== id);
+    if (nextBookmarks.length === existing.length) {
+      return;
+    }
+
+    const updatedBook: Book = {
+      ...currentBook,
+      ebook: {
+        ...currentBook.ebook,
+        bookmarks: nextBookmarks,
+      },
+    };
+    await this.booksService.update(currentBook.id, updatedBook);
+    this.book.set(updatedBook);
   }
 
   protected async toggleFullscreen(): Promise<void> {

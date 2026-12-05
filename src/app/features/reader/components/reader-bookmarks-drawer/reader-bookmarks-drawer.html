@@ -1,0 +1,136 @@
+@if (isOpen()) {
+  <div
+    data-testid="reader-bookmarks-backdrop"
+    class="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]"
+    (click)="closed.emit()"
+    aria-hidden="true"
+  ></div>
+}
+
+<aside
+  data-testid="reader-bookmarks-drawer"
+  role="dialog"
+  [attr.aria-modal]="isOpen()"
+  [attr.aria-hidden]="!isOpen()"
+  [attr.aria-label]="i18n.t().reader.bookmarksTitle"
+  [class.translate-x-full]="!isOpen()"
+  [class.pointer-events-none]="!isOpen()"
+  class="reader-drawer-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-subtle bg-surface text-ink shadow-2xl transition-transform duration-200 ease-out"
+  style="
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-right: env(safe-area-inset-right);
+  "
+>
+  <div class="flex items-center justify-between gap-2 border-b border-subtle px-4 py-3">
+    <div class="flex min-w-0 items-center gap-2">
+      <h2 class="truncate font-editorial text-base font-bold text-ink">
+        {{ i18n.t().reader.bookmarksTitle }}
+      </h2>
+      <span
+        data-testid="reader-bookmarks-count"
+        class="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-secondary"
+      >
+        {{ bookmarks().length }}
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        data-testid="reader-bookmark-toggle-btn"
+        [disabled]="!canBookmarkCurrent()"
+        (click)="toggleCurrentRequested.emit()"
+        [attr.aria-pressed]="isCurrentBookmarked()"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+        [class.border-accent]="isCurrentBookmarked()"
+        [class.bg-accent-soft]="isCurrentBookmarked()"
+        [class.text-accent-soft-text]="isCurrentBookmarked()"
+        [class.border-subtle]="!isCurrentBookmarked()"
+        [class.bg-surface-subtle/70]="!isCurrentBookmarked()"
+        [class.text-ink]="!isCurrentBookmarked()"
+      >
+        <svg
+          [lucideIcon]="isCurrentBookmarked() ? BookmarkCheck : Bookmark"
+          size="15"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+        <span>
+          {{
+            isCurrentBookmarked()
+              ? i18n.t().reader.bookmarksRemoveCurrent
+              : i18n.t().reader.bookmarksAddCurrent
+          }}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="reader-bookmarks-close-btn"
+        (click)="closed.emit()"
+        [attr.aria-label]="i18n.t().reader.bookmarksCloseAria"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <svg [lucideIcon]="CloseIcon" size="18" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+    @if (sortedBookmarks().length === 0) {
+      <div
+        data-testid="reader-bookmarks-empty"
+        class="flex flex-col items-center justify-center px-4 py-12 text-center"
+      >
+        <svg
+          [lucideIcon]="Bookmark"
+          size="28"
+          stroke-width="1.6"
+          class="mb-3 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+        <p class="text-sm font-semibold text-ink">{{ i18n.t().reader.bookmarksEmpty }}</p>
+        <p class="mt-1 text-xs text-ink-secondary">{{ i18n.t().reader.bookmarksEmptyHint }}</p>
+      </div>
+    } @else {
+      <ul class="space-y-2">
+        @for (item of sortedBookmarks(); track item.id) {
+          <li
+            [attr.data-testid]="'reader-bookmark-item-' + item.id"
+            class="flex items-stretch gap-1 rounded-xl border border-subtle bg-surface-subtle/40 p-1.5 transition-colors hover:bg-surface-subtle/80"
+          >
+            <button
+              type="button"
+              [attr.data-testid]="'reader-bookmark-jump-' + item.id"
+              (click)="bookmarkSelected.emit(item.cfi)"
+              [attr.aria-label]="i18n.t().reader.bookmarksJumpAria + ': ' + item.label"
+              class="flex min-h-[44px] min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-2.5 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span class="w-full truncate text-sm font-semibold text-ink">
+                {{ item.label }}
+              </span>
+              <span class="mt-0.5 flex items-center gap-2 text-xs text-ink-secondary">
+                <span class="font-bold text-accent">{{
+                  formatProgress(item.progressFraction)
+                }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="truncate">{{ formatTimestamp(item.createdAt) }}</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              [attr.data-testid]="'reader-bookmark-delete-' + item.id"
+              (click)="bookmarkDeleted.emit(item.id)"
+              [attr.aria-label]="i18n.t().reader.bookmarksDeleteAria + ': ' + item.label"
+              class="hover:bg-danger/10 hover:text-danger inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="Trash2" size="16" stroke-width="2" aria-hidden="true"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</aside>

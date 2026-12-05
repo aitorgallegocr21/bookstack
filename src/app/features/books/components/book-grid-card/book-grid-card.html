@@ -127,6 +127,19 @@
       </button>
 
       <div class="flex shrink-0 items-center gap-0.5 @[165px]:gap-1">
+        @if (book().ebook) {
+          <button
+            type="button"
+            data-testid="grid-read-ebook-btn"
+            (click)="readBook.emit(book().id)"
+            class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
+            [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + book().title"
+            [title]="i18n.t().reader.readNowAction"
+          >
+            <svg [lucideIcon]="BookOpen" size="16" stroke-width="2"></svg>
+          </button>
+        }
+
         <button
           type="button"
           (click)="viewDetails.emit(book().id)"

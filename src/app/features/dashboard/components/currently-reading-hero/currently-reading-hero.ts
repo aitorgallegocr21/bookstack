@@ -37,6 +37,7 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
   readonly bookSelected = output<Book>();
   readonly startReading = output<Book>();
   readonly openFullLog = output<Book>();
+  readonly readBook = output<Book>();
   readonly openCreateModal = output<void>();
 
   protected readonly pageInputValue = signal<number>(0);

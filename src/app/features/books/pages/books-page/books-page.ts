@@ -239,6 +239,10 @@ export class BooksPage {
     this.selectedBookForDetailId.set(bookId);
   }
 
+  protected openReader(bookId: string): void {
+    void this.router.navigate(['/reader', bookId]);
+  }
+
   protected closeDetailModal(): void {
     this.selectedBookForDetailId.set(null);
     if (this.queryParams().has('bookId')) {

@@ -143,12 +143,13 @@
                 @if (currentBook.ebook) {
                   <button
                     type="button"
-                    disabled
+                    (click)="openReader(currentBook.id)"
                     data-testid="detail-read-ebook-cta"
-                    class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-4 py-2 text-xs font-bold text-accent-soft-text opacity-80"
-                    [title]="i18n.t().ebookAttach.readSoonLabel"
+                    class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                    [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + currentBook.title"
+                    [title]="i18n.t().reader.readNowAction"
                   >
-                    {{ i18n.t().ebookAttach.readSoonLabel }}
+                    {{ i18n.t().reader.readNowAction }}
                   </button>
                 }
 

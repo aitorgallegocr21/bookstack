@@ -98,6 +98,7 @@
               <app-book-grid-card
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"
@@ -116,6 +117,7 @@
               <app-book-detailed-card
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"
@@ -134,6 +136,7 @@
               <app-book-compact-row
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"

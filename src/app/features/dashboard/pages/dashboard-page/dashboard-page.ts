@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   formatLocalizedMonth,
@@ -35,6 +35,7 @@ import { BookDetailModalComponent } from '../../../books/components/book-detail-
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPage {
+  private readonly router = inject(Router);
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly readingStatsService = inject(ReadingStatsService);
@@ -157,6 +158,10 @@ export class DashboardPage {
 
   protected handleOpenFullLog(book: Book): void {
     this.selectedBookForLog.set(book);
+  }
+
+  protected handleReadBook(book: Book): void {
+    void this.router.navigate(['/reader', book.id]);
   }
 
   protected handleCloseFullLog(): void {

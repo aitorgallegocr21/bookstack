@@ -1,0 +1,363 @@
+@if (isOpen()) {
+  <div
+    class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]"
+    (click)="closeRequested.emit()"
+    aria-hidden="true"
+  ></div>
+
+  <div
+    class="pointer-events-none fixed inset-0 z-50 flex items-end justify-center sm:items-start sm:justify-end sm:p-4 sm:pt-16"
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="i18n.t().reader.appearanceTitle"
+      data-testid="reader-appearance-panel"
+      class="reader-appearance-sheet border-line pointer-events-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border bg-surface p-4 text-ink shadow-2xl sm:max-h-[calc(100dvh-5rem)] sm:w-96 sm:rounded-2xl"
+    >
+      <div class="border-line mb-4 flex items-center justify-between gap-2 border-b pb-3">
+        <h2 class="text-sm font-bold tracking-tight text-ink">
+          {{ i18n.t().reader.appearanceTitle }}
+        </h2>
+        <button
+          type="button"
+          data-testid="reader-appearance-close"
+          (click)="closeRequested.emit()"
+          [attr.aria-label]="i18n.t().reader.appearanceCloseAria"
+          class="hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary hover:text-ink"
+        >
+          <svg [lucideIcon]="X" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="space-y-5">
+        <!-- Theme swatches -->
+        <div>
+          <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+            {{ i18n.t().reader.appearanceThemeLabel }}
+          </p>
+          <div class="grid grid-cols-5 gap-2">
+            @for (item of themeOptions; track item.id) {
+              <button
+                type="button"
+                [attr.data-testid]="'reader-theme-' + item.id"
+                [attr.aria-label]="getThemeLabel(item.id)"
+                [attr.aria-pressed]="prefs().theme === item.id"
+                [title]="getThemeLabel(item.id)"
+                (click)="selectTheme(item.id)"
+                class="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-[10px] font-medium transition-colors"
+                [class.border-accent]="prefs().theme === item.id"
+                [class.bg-accent-soft]="prefs().theme === item.id"
+                [class.text-accent-soft-text]="prefs().theme === item.id"
+                [class.border-line]="prefs().theme !== item.id"
+                [class.text-ink-secondary]="prefs().theme !== item.id"
+              >
+                <span
+                  class="flex h-6 w-6 items-center justify-center rounded-full border border-black/15 shadow-inner"
+                  [style.background]="item.swatchBg"
+                  [style.color]="item.swatchFg"
+                >
+                  @if (prefs().theme === item.id) {
+                    <svg [lucideIcon]="Check" size="14" stroke-width="2.5" aria-hidden="true"></svg>
+                  }
+                </span>
+                <span class="w-full truncate text-center leading-tight">
+                  {{ getThemeLabel(item.id) }}
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (!isFixedLayout()) {
+          <!-- Layout & Desktop columns -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                {{ i18n.t().reader.appearanceLayoutLabel }}
+              </p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  data-testid="reader-layout-paginated"
+                  [attr.aria-pressed]="prefs().layout === 'paginated'"
+                  (click)="selectLayout('paginated')"
+                  class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold"
+                  [class.border-accent]="prefs().layout === 'paginated'"
+                  [class.bg-accent-soft]="prefs().layout === 'paginated'"
+                  [class.text-accent-soft-text]="prefs().layout === 'paginated'"
+                  [class.border-line]="prefs().layout !== 'paginated'"
+                  [class.text-ink-secondary]="prefs().layout !== 'paginated'"
+                >
+                  <svg [lucideIcon]="BookOpen" size="14" stroke-width="2" aria-hidden="true"></svg>
+                  <span>{{ i18n.t().reader.layoutPaginated }}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="reader-layout-scrolled"
+                  [attr.aria-pressed]="prefs().layout === 'scrolled'"
+                  (click)="selectLayout('scrolled')"
+                  class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold"
+                  [class.border-accent]="prefs().layout === 'scrolled'"
+                  [class.bg-accent-soft]="prefs().layout === 'scrolled'"
+                  [class.text-accent-soft-text]="prefs().layout === 'scrolled'"
+                  [class.border-line]="prefs().layout !== 'scrolled'"
+                  [class.text-ink-secondary]="prefs().layout !== 'scrolled'"
+                >
+                  <svg
+                    [lucideIcon]="ScrollText"
+                    size="14"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ i18n.t().reader.layoutScrolled }}</span>
+                </button>
+              </div>
+            </div>
+
+            @if (prefs().layout === 'paginated') {
+              <div>
+                <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                  {{ i18n.t().reader.appearanceSpreadLabel }}
+                </p>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="reader-columns-1"
+                    [attr.aria-pressed]="maxColumnCount() === 1"
+                    (click)="toggleColumns(1)"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-2 text-xs font-semibold"
+                    [class.border-accent]="maxColumnCount() === 1"
+                    [class.bg-accent-soft]="maxColumnCount() === 1"
+                    [class.text-accent-soft-text]="maxColumnCount() === 1"
+                    [class.border-line]="maxColumnCount() !== 1"
+                    [class.text-ink-secondary]="maxColumnCount() !== 1"
+                  >
+                    {{ i18n.t().reader.columnsSingle }}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="reader-columns-2"
+                    [attr.aria-pressed]="maxColumnCount() === 2"
+                    (click)="toggleColumns(2)"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-semibold"
+                    [class.border-accent]="maxColumnCount() === 2"
+                    [class.bg-accent-soft]="maxColumnCount() === 2"
+                    [class.text-accent-soft-text]="maxColumnCount() === 2"
+                    [class.border-line]="maxColumnCount() !== 2"
+                    [class.text-ink-secondary]="maxColumnCount() !== 2"
+                  >
+                    <svg
+                      [lucideIcon]="Columns2"
+                      size="14"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                    <span>{{ i18n.t().reader.columnsSpread }}</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Font family -->
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().reader.appearanceFontLabel }}
+            </p>
+            <div class="grid grid-cols-2 gap-1.5">
+              @for (font of fontOptions; track font) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'reader-font-' + font"
+                  [attr.aria-pressed]="prefs().fontFamily === font"
+                  (click)="selectFontFamily(font)"
+                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-3 text-xs font-semibold"
+                  [class.border-accent]="prefs().fontFamily === font"
+                  [class.bg-accent-soft]="prefs().fontFamily === font"
+                  [class.text-accent-soft-text]="prefs().fontFamily === font"
+                  [class.border-line]="prefs().fontFamily !== font"
+                  [class.text-ink-secondary]="prefs().fontFamily !== font"
+                >
+                  {{ getFontLabel(font) }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Font size -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-semibold tracking-wider text-ink-secondary uppercase">
+                {{ i18n.t().reader.appearanceFontSizeLabel }}
+              </span>
+              <span data-testid="reader-font-size-value" class="font-bold text-ink">
+                {{ fontSizePercent() }}% ({{ prefs().fontSizePx }}px)
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="reader-font-decrease"
+                (click)="stepFontSize(-1)"
+                [disabled]="prefs().fontSizePx <= fontSizeBounds.min"
+                [attr.aria-label]="i18n.t().reader.appearanceDecreaseFontAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Minus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+              <input
+                type="range"
+                data-testid="reader-font-slider"
+                [min]="fontSizeBounds.min"
+                [max]="fontSizeBounds.max"
+                [step]="fontSizeBounds.step"
+                [value]="prefs().fontSizePx"
+                (input)="onFontSizeInput($event)"
+                [attr.aria-label]="i18n.t().reader.appearanceFontSizeLabel"
+                class="h-2 flex-1 cursor-pointer accent-accent"
+              />
+              <button
+                type="button"
+                data-testid="reader-font-increase"
+                (click)="stepFontSize(1)"
+                [disabled]="prefs().fontSizePx >= fontSizeBounds.max"
+                [attr.aria-label]="i18n.t().reader.appearanceIncreaseFontAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Plus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Line height -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-semibold tracking-wider text-ink-secondary uppercase">
+                {{ i18n.t().reader.appearanceLineHeightLabel }}
+              </span>
+              <span data-testid="reader-line-height-value" class="font-bold text-ink">
+                {{ lineHeightFormatted() }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="reader-line-height-decrease"
+                (click)="stepLineHeight(-0.1)"
+                [disabled]="prefs().lineHeight <= lineHeightBounds.min"
+                [attr.aria-label]="i18n.t().reader.appearanceDecreaseLineHeightAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Minus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+              <input
+                type="range"
+                data-testid="reader-line-height-slider"
+                [min]="lineHeightBounds.min"
+                [max]="lineHeightBounds.max"
+                [step]="lineHeightBounds.step"
+                [value]="prefs().lineHeight"
+                (input)="onLineHeightInput($event)"
+                [attr.aria-label]="i18n.t().reader.appearanceLineHeightLabel"
+                class="h-2 flex-1 cursor-pointer accent-accent"
+              />
+              <button
+                type="button"
+                data-testid="reader-line-height-increase"
+                (click)="stepLineHeight(0.1)"
+                [disabled]="prefs().lineHeight >= lineHeightBounds.max"
+                [attr.aria-label]="i18n.t().reader.appearanceIncreaseLineHeightAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Plus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Margins -->
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().reader.appearanceMarginsLabel }}
+            </p>
+            <div class="grid grid-cols-3 gap-1.5">
+              @for (preset of marginPresets; track preset) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'reader-margin-' + preset"
+                  [attr.aria-pressed]="activeMarginPreset() === preset"
+                  (click)="selectMarginPreset(preset)"
+                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-2 text-xs font-semibold"
+                  [class.border-accent]="activeMarginPreset() === preset"
+                  [class.bg-accent-soft]="activeMarginPreset() === preset"
+                  [class.text-accent-soft-text]="activeMarginPreset() === preset"
+                  [class.border-line]="activeMarginPreset() !== preset"
+                  [class.text-ink-secondary]="activeMarginPreset() !== preset"
+                >
+                  {{ getMarginLabel(preset) }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Text align -->
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().reader.appearanceAlignLabel }}
+            </p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                data-testid="reader-align-justify"
+                [attr.aria-pressed]="prefs().textAlign === 'justify'"
+                (click)="selectTextAlign('justify')"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold"
+                [class.border-accent]="prefs().textAlign === 'justify'"
+                [class.bg-accent-soft]="prefs().textAlign === 'justify'"
+                [class.text-accent-soft-text]="prefs().textAlign === 'justify'"
+                [class.border-line]="prefs().textAlign !== 'justify'"
+                [class.text-ink-secondary]="prefs().textAlign !== 'justify'"
+              >
+                <svg
+                  [lucideIcon]="AlignJustify"
+                  size="14"
+                  stroke-width="2"
+                  aria-hidden="true"
+                ></svg>
+                <span>{{ i18n.t().reader.alignJustify }}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="reader-align-left"
+                [attr.aria-pressed]="prefs().textAlign === 'left'"
+                (click)="selectTextAlign('left')"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold"
+                [class.border-accent]="prefs().textAlign === 'left'"
+                [class.bg-accent-soft]="prefs().textAlign === 'left'"
+                [class.text-accent-soft-text]="prefs().textAlign === 'left'"
+                [class.border-line]="prefs().textAlign !== 'left'"
+                [class.text-ink-secondary]="prefs().textAlign !== 'left'"
+              >
+                <svg [lucideIcon]="AlignLeft" size="14" stroke-width="2" aria-hidden="true"></svg>
+                <span>{{ i18n.t().reader.alignLeft }}</span>
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Reset -->
+        <div class="border-line border-t pt-3">
+          <button
+            type="button"
+            data-testid="reader-appearance-reset"
+            (click)="resetDefaults()"
+            class="border-line bg-surface-alt inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold text-ink hover:bg-surface"
+          >
+            <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().reader.appearanceResetAction }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}

@@ -1,0 +1,195 @@
+<div class="relative h-[100dvh] w-full overflow-hidden bg-canvas text-ink">
+  <!-- Fullscreen / Edge-to-Edge Viewport Surface -->
+  @if (isLoading() || isAttaching()) {
+    <div
+      data-testid="reader-loading-state"
+      class="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center"
+    >
+      <div
+        class="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent-soft-text"
+      >
+        <svg [lucideIcon]="BookOpen" size="26" stroke-width="1.8" aria-hidden="true"></svg>
+      </div>
+      <p class="text-sm font-semibold text-ink-secondary">
+        {{ isAttaching() ? i18n.t().reader.loadingFile : i18n.t().reader.loadingBook }}
+      </p>
+    </div>
+  } @else if (errorState(); as err) {
+    <div
+      data-testid="reader-error-state"
+      class="flex h-full w-full flex-col items-center justify-center p-6 text-center"
+    >
+      <div
+        class="max-w-md space-y-4 rounded-3xl border border-subtle bg-surface p-6 shadow-sm sm:p-8"
+      >
+        <div
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-subtle bg-surface-subtle text-ink-secondary"
+        >
+          <svg [lucideIcon]="BookOpen" size="26" stroke-width="1.8" aria-hidden="true"></svg>
+        </div>
+
+        @switch (err.code) {
+          @case ('BOOK_NOT_FOUND') {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorBookNotFoundTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorBookNotFoundDesc }}
+            </p>
+          }
+          @case ('FILE_MISSING') {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorFileMissingTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorFileMissingDesc }}
+            </p>
+          }
+          @default {
+            <h2 class="font-editorial text-xl font-bold text-ink">
+              {{ i18n.t().reader.errorLoadFailedTitle }}
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().reader.errorLoadFailedDesc }}
+            </p>
+          }
+        }
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          @if (err.code === 'FILE_MISSING' && book()) {
+            <button
+              type="button"
+              data-testid="reader-attach-ebook-btn"
+              (click)="openAttachModal()"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="Upload" size="16" stroke-width="2" aria-hidden="true"></svg>
+              {{ i18n.t().reader.attachEbookAction }}
+            </button>
+          } @else if (err.code !== 'BOOK_NOT_FOUND') {
+            <button
+              type="button"
+              data-testid="reader-retry-btn"
+              (click)="retryLoad()"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              {{ i18n.t().reader.retryAction }}
+            </button>
+          }
+
+          <button
+            type="button"
+            data-testid="reader-error-back-btn"
+            (click)="backToLibrary()"
+            class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-strong bg-surface px-5 py-2.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {{ i18n.t().reader.backToLibrary }}
+          </button>
+        </div>
+      </div>
+    </div>
+  } @else if (ebookFile(); as file) {
+    <div
+      class="relative h-full w-full"
+      [style.background-color]="activeThemePalette().background"
+      [style.color]="activeThemePalette().foreground"
+    >
+      <app-ebook-reader-viewport
+        [file]="file"
+        [fileName]="ebookFileName()"
+        [initialLocation]="initialReaderLocation()"
+        [initialFraction]="initialReaderFraction()"
+        [comicZoom]="comicZoom()"
+        [layoutMode]="layoutMode()"
+        [maxColumnCount]="columnSpread()"
+        [reducedMotion]="reducedMotion()"
+        [readerPreferences]="appPreferences.readerPreferences()"
+        [appIsDark]="themeService.isDark()"
+        (locationChanged)="onViewportLocationChanged($event)"
+        (tocLoaded)="onViewportTocLoaded($event)"
+        (loadFailed)="onViewportLoadFailed($event)"
+        (centerTapped)="toggleHud()"
+        (iframeKeyDown)="onKeyDown($event)"
+      />
+    </div>
+
+    <!-- Auto-Hiding Collapsible HUD -->
+    <app-reader-hud
+      [visible]="hudVisible()"
+      [bookTitle]="book()?.title ?? ''"
+      [chapterLabel]="location().chapterLabel"
+      [fraction]="location().fraction"
+      [totalPages]="book()?.totalPages ?? 0"
+      [pagesPerHour]="averagePagesPerHour()"
+      [isFixedLayout]="isFixedLayout()"
+      [isReady]="isViewportReady()"
+      [comicZoom]="comicZoom()"
+      [layoutMode]="layoutMode()"
+      [columnSpread]="columnSpread()"
+      [activeDrawer]="activeDrawer()"
+      [isFullscreen]="isFullscreen()"
+      [supportsFullscreen]="supportsFullscreen()"
+      [toc]="toc()"
+      (backClicked)="backToLibrary()"
+      (drawerToggled)="toggleDrawer($event)"
+      (fullscreenToggled)="toggleFullscreen()"
+      (comicZoomToggled)="toggleComicZoom()"
+      (layoutModeToggled)="toggleLayoutMode()"
+      (columnSpreadToggled)="toggleColumnSpread()"
+      (prevClicked)="goPrev()"
+      (nextClicked)="goNext()"
+      (scrubCommitted)="onScrubCommitted($event)"
+    />
+
+    <!-- Hierarchical Table of Contents Drawer -->
+    <app-reader-toc-drawer
+      [isOpen]="activeDrawer() === 'toc'"
+      [toc]="toc()"
+      [activeHref]="location().chapterHref"
+      [activeLabel]="location().chapterLabel"
+      (chapterSelected)="onTocChapterSelected($event)"
+      (closed)="closeDrawer()"
+    />
+
+    <!-- Full-Text In-Book Search Drawer -->
+    <app-reader-search-drawer
+      [isOpen]="activeDrawer() === 'search'"
+      [searchFn]="searchStreamFn"
+      (matchSelected)="onSearchMatchSelected($event)"
+      (searchCleared)="onSearchCleared()"
+      (closed)="closeDrawer()"
+    />
+
+    <!-- Lightweight CFI Bookmarks Drawer -->
+    <app-reader-bookmarks-drawer
+      [isOpen]="activeDrawer() === 'bookmarks'"
+      [bookmarks]="bookmarks()"
+      [currentCfi]="location().cfi ?? null"
+      [canBookmarkCurrent]="!!location().cfi"
+      (toggleCurrentRequested)="toggleCurrentBookmark()"
+      (bookmarkSelected)="jumpToBookmark($event)"
+      (bookmarkDeleted)="deleteBookmark($event)"
+      (closed)="closeDrawer()"
+    />
+
+    <!-- Reading Appearance & Typography Panel -->
+    <app-reader-appearance-panel
+      [isOpen]="activeDrawer() === 'appearance'"
+      [maxColumnCount]="columnSpread()"
+      [isFixedLayout]="isFixedLayout()"
+      (maxColumnCountChange)="onColumnSpreadSelected($event)"
+      (closeRequested)="closeDrawer()"
+    />
+  }
+</div>
+
+@defer (when isAttachModalOpen()) {
+  @if (isAttachModalOpen() && book(); as currentBook) {
+    <app-ebook-attach-modal
+      [mode]="'attach'"
+      [existingBook]="currentBook"
+      (confirmed)="onEbookAttachConfirmed($event)"
+      (closed)="closeAttachModal()"
+    />
+  }
+}

@@ -45,20 +45,26 @@ export class ReadingLogService {
     return this.readingLogs().filter((log) => log.bookId === bookId);
   }
 
-  async add(log: ReadingLog): Promise<void> {
+  async add(log: ReadingLog, options?: { skipBookProgressSync?: boolean }): Promise<void> {
     await this.ensureInitialized();
     await this.storage.set(this.storeName, log);
     this.readingLogs.update((current) => [...current, log]);
-    await this.booksService.applyReadingDelta(log.bookId, log.pagesRead);
+    if (!options?.skipBookProgressSync) {
+      await this.booksService.applyReadingDelta(log.bookId, log.pagesRead);
+    }
   }
 
-  async update(id: string, updatedLog: ReadingLog): Promise<void> {
+  async update(
+    id: string,
+    updatedLog: ReadingLog,
+    options?: { skipBookProgressSync?: boolean }
+  ): Promise<void> {
     await this.ensureInitialized();
     const previousLog = this.readingLogs().find((log) => log.id === id);
     await this.storage.set(this.storeName, updatedLog);
     this.readingLogs.update((current) => current.map((log) => (log.id === id ? updatedLog : log)));
 
-    if (previousLog) {
+    if (previousLog && !options?.skipBookProgressSync) {
       if (previousLog.bookId === updatedLog.bookId) {
         await this.booksService.applyReadingDelta(
           updatedLog.bookId,

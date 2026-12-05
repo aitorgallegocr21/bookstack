@@ -261,6 +261,11 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected readonly getStatusBadgeClass = getStatusBadgeClass;
 
+  protected openReader(bookId: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/reader', bookId]);
+  }
+
   protected cancel(): void {
     if (this.isClosing()) {
       return;

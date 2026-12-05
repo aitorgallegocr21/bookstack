@@ -119,6 +119,7 @@ export interface SettingsI18n {
       ebookAutoLogSessionsDescription: string;
       readerDefaultsHeading: string;
       readerThemeLabel: string;
+      readerThemeAuto: string;
       readerThemePaper: string;
       readerThemeSepia: string;
       readerThemeNight: string;
@@ -652,6 +653,7 @@ export const ES_SETTINGS: SettingsI18n = {
         'Guarda el tiempo y páginas leídas en tu historial al cerrar o pausar el lector integrado.',
       readerDefaultsHeading: 'Apariencia predeterminada del lector',
       readerThemeLabel: 'Tema del lector',
+      readerThemeAuto: 'Seguir a BookStack',
       readerThemePaper: 'Papel',
       readerThemeSepia: 'Sepia',
       readerThemeNight: 'Noche',
@@ -1269,6 +1271,7 @@ export const EN_SETTINGS: SettingsI18n = {
         'Saves reading time and pages read to your log when closing or pausing the built-in reader.',
       readerDefaultsHeading: 'Default reader appearance',
       readerThemeLabel: 'Reader theme',
+      readerThemeAuto: 'Follow BookStack',
       readerThemePaper: 'Paper',
       readerThemeSepia: 'Sepia',
       readerThemeNight: 'Night',

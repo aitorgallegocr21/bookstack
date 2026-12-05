@@ -1,16 +1,20 @@
+import { Component } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { BooksService } from './features/books/services/books.service';
+
+@Component({ standalone: true, template: '' })
+class DummyReaderRouteComponent {}
 
 describe('App', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: 'reader/:id', component: DummyReaderRouteComponent }])],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
   });
@@ -167,5 +171,21 @@ describe('App', () => {
       });
       window.requestAnimationFrame = originalRaf;
     }
+  });
+
+  it('should hide desktop sidebar, mobile bottom nav, and shell offsets on /reader/:id routes', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    await router.navigate(['/reader', 'book-1']);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const main = root.querySelector('main') as HTMLElement;
+    expect(root.querySelector('app-sidebar')).toBeNull();
+    expect(root.querySelector('app-bottom-nav')).toBeNull();
+    expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
+    expect(main.className).not.toContain('pb-24');
   });
 });

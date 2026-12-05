@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
+  LucideBookOpen,
   LucideDynamicIcon,
   LucideEdit2,
   LucideEye,
@@ -32,10 +33,12 @@ export class BookGridCardComponent {
   readonly book = input.required<Book>();
 
   readonly viewDetails = output<string>();
+  readonly readBook = output<string>();
   readonly logReading = output<string>();
   readonly editBook = output<string>();
   readonly deleteBook = output<string>();
 
+  protected readonly BookOpen = LucideBookOpen;
   protected readonly Plus = LucidePlus;
   protected readonly Eye = LucideEye;
   protected readonly Edit2 = LucideEdit2;

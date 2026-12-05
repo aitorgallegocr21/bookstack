@@ -68,6 +68,7 @@ export class SettingsCatalogReadingSectionComponent {
     'never',
   ];
   protected readonly readerThemes: readonly EbookReaderTheme[] = [
+    'auto',
     'paper',
     'sepia',
     'night',
@@ -226,6 +227,7 @@ export class SettingsCatalogReadingSectionComponent {
   protected onReaderThemeChange(event: Event): void {
     const rawValue = (event.target as HTMLSelectElement | null)?.value;
     if (
+      rawValue === 'auto' ||
       rawValue === 'paper' ||
       rawValue === 'sepia' ||
       rawValue === 'night' ||
@@ -238,6 +240,7 @@ export class SettingsCatalogReadingSectionComponent {
   protected getReaderThemeLabel(theme: EbookReaderTheme): string {
     const copy = this.i18n.t().settings.catalogReading;
     const map: Record<EbookReaderTheme, string> = {
+      auto: copy.readerThemeAuto,
       paper: copy.readerThemePaper,
       sepia: copy.readerThemeSepia,
       night: copy.readerThemeNight,

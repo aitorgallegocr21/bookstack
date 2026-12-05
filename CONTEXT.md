@@ -39,12 +39,12 @@ src/
 ├── test-setup.ts                              # Global Vitest setup (fake-indexeddb + matchMedia mock)
 ├── styles.css                                 # Tailwind CSS v4 entry, dark variant & shared modal/form styles
 └── app/
-    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /stats, /settings, /about)
+    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /stats, /settings, /about, /reader/:id)
     ├── app.ts / app.html / app.spec.ts        # Root shell (<app-sidebar>, <main>, <app-bottom-nav>, snap preview, @defer modal)
     ├── core/
     │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog}/  # 4-edge desktop dock, 2-edge mobile dock, brand logo & <app-confirm-dialog>
     │   ├── i18n/                              # i18n.types.ts (L1-18), es.ts (L1-18), en.ts (L1-18), i18n.service.ts (L1-49)
-    │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about
+    │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about, reader
     │   ├── models/
     │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
@@ -132,9 +132,16 @@ src/
         │   │   └── zip-archive.utils.ts          # Zero-dependency browser-native .ZIP reader/writer (CompressionStream/DecompressionStream)
         │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,cover-enrichment-section,data-health-section,danger-zone-section}/
         │   └── pages/settings-page/                   # 5-tab Master-Detail /settings coordinator, ?tab= sync, search & 30-day backup reminder
-        └── about/pages/about-page/            # Project info & Local-First manifesto (/about)
+        ├── about/pages/about-page/            # Project info & Local-First manifesto (/about)
+        └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
+            ├── models/reader.model.ts         # ReaderLocationState, ReaderTocItem, ReaderSearchMatch, ReaderLoadError, ReaderStylePrefs
+            ├── services/reader-session-tracker.service.ts # Active reading session timer, visibility/inactivity pause & daily ReadingLog merge
+            ├── utils/reader-progress.utils.ts # Physical page projection, initial fraction fallback & status transition helpers
+            ├── utils/reader-stylesheet.utils.ts # 5 reader theme palettes, 4 font families & CSS stylesheet builder for foliate-js
+            ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel
+            └── pages/reader-page/             # Full-100dvh reader coordinator & missing-book/file recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow (+ fixtures/sample-book.epub)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 ```
 

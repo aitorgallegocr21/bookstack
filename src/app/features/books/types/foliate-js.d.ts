@@ -45,8 +45,77 @@ declare module 'foliate-js/view.js' {
     toc?: FoliateTocItem[] | null;
     pageList?: unknown[] | null;
     sections?: Array<FoliateSection | null> | null;
+    rendition?: {
+      layout?: string;
+    };
+    dir?: string;
     getCover?: () => Promise<Blob | null>;
     destroy?: () => void;
+  }
+
+  export interface FoliateRelocateDetail {
+    fraction?: number;
+    section?: {
+      current?: number;
+      total?: number;
+    };
+    location?: {
+      current?: number;
+      next?: number;
+      total?: number;
+    };
+    tocItem?: FoliateTocItem | null;
+    pageItem?: {
+      label?: string;
+    } | null;
+    cfi?: string;
+  }
+
+  export interface FoliateExcerpt {
+    pre?: string;
+    match?: string;
+    post?: string;
+  }
+
+  export interface FoliateSearchYield {
+    progress?: number;
+    cfi?: string;
+    excerpt?: string | FoliateExcerpt;
+    label?: string;
+    subitems?: Array<{ cfi: string; excerpt: string | FoliateExcerpt }>;
+  }
+
+  export interface FoliateLoadDetail {
+    doc?: Document;
+    index?: number;
+  }
+
+  export interface FoliateRenderer extends HTMLElement {
+    setStyles?: (styles: string) => void;
+    destroy?: () => void;
+  }
+
+  export interface FoliateViewElement extends HTMLElement {
+    book?: FoliateBook;
+    renderer?: FoliateRenderer;
+    isFixedLayout: boolean;
+    lastLocation?: FoliateRelocateDetail | null;
+    open(book: File | Blob | FoliateBook | string): Promise<void>;
+    close(): void;
+    init(options: { lastLocation?: string | null; showTextStart?: boolean }): Promise<void>;
+    prev(distance?: number): Promise<void>;
+    next(distance?: number): Promise<void>;
+    goLeft(): Promise<void>;
+    goRight(): Promise<void>;
+    goTo(target: string | number | { fraction: number }): Promise<unknown>;
+    goToFraction(fraction: number): Promise<void>;
+    search(opts: {
+      query: string;
+      index?: number;
+      wholeWords?: boolean;
+      matchCase?: boolean;
+    }): AsyncGenerator<FoliateSearchYield | 'done', void, unknown>;
+    clearSearch(): void;
   }
 
   export function makeBook(file: File | Blob | string): Promise<FoliateBook>;

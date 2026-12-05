@@ -14,11 +14,13 @@ export class UiStateService {
   private readonly document = inject(DOCUMENT);
   private readonly STORAGE_KEY = 'bookstack_sidebar_collapsed';
   private scrollLockCount = 0;
+  private toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   // Expanded by default on desktop/tablet unless a saved preference exists
   readonly isSidebarCollapsed = signal<boolean>(this.getInitialValue());
   readonly isCreateModalOpen = signal<boolean>(false);
   readonly createModalPrefill = signal<CreateBookPrefill | null>(null);
+  readonly toastMessage = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -64,5 +66,27 @@ export class UiStateService {
     if (this.scrollLockCount === 0) {
       this.document.body?.classList.remove('overflow-hidden');
     }
+  }
+
+  showToast(message: string, durationMs = 4000): void {
+    if (this.toastTimeoutId !== null) {
+      clearTimeout(this.toastTimeoutId);
+      this.toastTimeoutId = null;
+    }
+    this.toastMessage.set(message);
+    if (durationMs > 0) {
+      this.toastTimeoutId = setTimeout(() => {
+        this.toastMessage.set(null);
+        this.toastTimeoutId = null;
+      }, durationMs);
+    }
+  }
+
+  dismissToast(): void {
+    if (this.toastTimeoutId !== null) {
+      clearTimeout(this.toastTimeoutId);
+      this.toastTimeoutId = null;
+    }
+    this.toastMessage.set(null);
   }
 }

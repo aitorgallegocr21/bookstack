@@ -1,7 +1,7 @@
 # Task 22B.5: Multi-Viewport Playwright E2E Suite, `v2.9.0` Bump & Tier 2 Sync
 
 - **Phase:** [Phase 22B: Integrated eBook Reader (`/reader/:id`), Typography/Themes & Automatic Session Tracking](index.md)
-- **Status:** Pending
+- **Status:** Completed
 - **Goal:** Validate the complete `/reader/:id` experience across mobile (`375px`) and desktop (`1280px`) viewports, verify zero horizontal overflow and strict preference persistence, pass all quality gates, bump BookStack to `v2.9.0`, execute Tier 2 documentation sync, and merge into `develop`.
 
 ---

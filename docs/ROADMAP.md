@@ -1,4 +1,4 @@
-# BookStack Product & Architecture Roadmap (Phases 22–23)
+# BookStack Product & Architecture Roadmap (Phase 23)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision, architectural boundaries, and functional requirements for **upcoming phases only**. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md) and `docs/tasks/phase-XX-*/`.
 >
@@ -10,30 +10,14 @@
 
 ```mermaid
 flowchart LR
-  P22B["Phase 22B: Integrated eBook Reader (/reader/:id)"] --> P23["Phase 23: Final Hardening, Bundle Budget & Ongoing Backlog"]
+  P23["Phase 23: Final Hardening, Bundle Budget & Ongoing Backlog"]
 ```
 
-1. **Integrated eBook Reader (`Phase 22B` — `v3.0.0`):** Builds the distraction-free lazy-loaded `/reader/:id` viewport on top of `Phase 22A` (`v2.8.0`, completed) binaries and preferences, syncing reading progress (`CFI` + projected `Book.currentPage`) and active reading sessions (`ReadingLog`) directly into `/stats`.
-2. **Final Hardening & Ongoing Backlog (`Phase 23`):** Acts as the living consolidation and stabilization milestone after major feature arcs—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside deferred reader extensions and polish items.
+1. **Final Hardening & Ongoing Backlog (`Phase 23`):** Acts as the living consolidation and stabilization milestone after major feature arcs (`Phase 22A` `v2.8.0` & `Phase 22B` `v2.9.0` completed)—capturing non-blocking performance/security improvements identified during pre-release audits (initial bundle budget tuning, ZIP decompression byte caps) alongside deferred reader extensions and polish items.
 
 ---
 
 ## 2. Detailed Phase Specifications
-
-### Phase 22B (Major Milestone `v3.0.0`): Integrated eBook Reader (`/reader/:id`) & Automatic Session Tracking
-
-- **Status:** Planned & Documented ([`Phase 22B`](tasks/phase-22b-integrated-ebook-reader/index.md))
-- **Primary Goal:** Build a distraction-free `/reader/:id` viewport on top of the Phase 22A `ebookFiles` binary store (`v2.8.0`, completed), with automatic progress projection and reading session synchronization.
-- **Explicit Scope Boundaries (Deferred to Future Backlog):**
-  - `.PDF` rendering (`pdfjs-dist`) and text **highlights / inline annotations** are intentionally deferred so Phase 22B focuses on delivering a rock-solid, fast, multi-format `foliate-js` core experience first.
-  - Strict **1:1 Book ↔ eBook file** relationship (attach, replace, or delete binary without losing book metadata or history).
-- **Phase 22B — Integrated eBook Reader (`/reader/:id`) & Automatic Session Tracking (`v3.0.0`):**
-  1. **Distraction-Free Lazy-Loaded Reader (`/reader/:id`):** Dedicated route hiding the main navigation shell for full `100dvh` reading, powered by `foliate-js` with paginated (1- or 2-column) and continuous scroll modes, mobile swipe/tap zones, keyboard shortcuts, and `reducedMotion` compliance.
-  2. **Auto-Hiding HUD, Interactive TOC, Full-Text Search & Simple Bookmarks:** Collapsible top/bottom bars with chapter scrubber, hierarchical TOC drawer, full-text in-book search with snippets, and lightweight CFI bookmarks.
-  3. **Dedicated Reading Themes & Typography Controls:** 5 themes (`Follow App`, `Day Paper`, `Warm Sepia`, `Editorial Night`, `Pure OLED`), font families (`Editorial Serif`, `Clean Sans`, `Mono`, `OpenDyslexic`), font size, line height, margins, and alignment synced with `AppPreferencesService`.
-  4. **Bidirectional Progress Projection & Automatic `ReadingLog` Timer:** Persist exact CFI + `progressFraction`, project `%` cleanly onto `Book.currentPage` (honoring physical `totalPages`), and automatically track active reading time (pausing on tab hide/inactivity) to log/merge `ReadingLog` sessions feeding `/stats`.
-
----
 
 ### Phase 23 (Final Hardening & Ongoing Backlog): Bundle Budget Optimization, ZIP Security Bounds & Accumulated Polish
 

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { ComicZoomMode } from '../../models/reader.model';
 import { EbookReaderViewportComponent } from './ebook-reader-viewport';
 
@@ -9,19 +9,44 @@ class MockFoliateRenderer extends HTMLElement {
   destroy = vi.fn();
 }
 
+function createMockFoliateViewProps() {
+  return {
+    isFixedLayout: false,
+    book: {
+      toc: [
+        { label: 'Chapter 1', href: 'ch1.xhtml' },
+        {
+          label: 'Chapter 2',
+          href: 'ch2.xhtml',
+          subitems: [{ label: 'Section 2.1', href: 'ch2.xhtml#s1' }],
+        },
+      ],
+      destroy: vi.fn(),
+    },
+    renderer: new MockFoliateRenderer(),
+    open: vi.fn().mockResolvedValue(undefined),
+    init: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn(),
+    prev: vi.fn().mockResolvedValue(undefined),
+    next: vi.fn().mockResolvedValue(undefined),
+    goLeft: vi.fn().mockResolvedValue(undefined),
+    goRight: vi.fn().mockResolvedValue(undefined),
+    goTo: vi.fn().mockResolvedValue(undefined),
+    goToFraction: vi.fn().mockResolvedValue(undefined),
+    clearSearch: vi.fn(),
+    async *search() {
+      yield {
+        label: 'Chapter 1',
+        subitems: [{ cfi: 'epubcfi(/6/2!/4/2)', excerpt: 'matched excerpt' }],
+      };
+      yield 'done';
+    },
+  };
+}
+
 class MockFoliateView extends HTMLElement {
   isFixedLayout = false;
-  book = {
-    toc: [
-      { label: 'Chapter 1', href: 'ch1.xhtml' },
-      {
-        label: 'Chapter 2',
-        href: 'ch2.xhtml',
-        subitems: [{ label: 'Section 2.1', href: 'ch2.xhtml#s1' }],
-      },
-    ],
-    destroy: vi.fn(),
-  };
+  book = createMockFoliateViewProps().book;
   renderer = new MockFoliateRenderer();
   open = vi.fn().mockResolvedValue(undefined);
   init = vi.fn().mockResolvedValue(undefined);
@@ -33,13 +58,7 @@ class MockFoliateView extends HTMLElement {
   goTo = vi.fn().mockResolvedValue(undefined);
   goToFraction = vi.fn().mockResolvedValue(undefined);
   clearSearch = vi.fn();
-  async *search() {
-    yield {
-      label: 'Chapter 1',
-      subitems: [{ cfi: 'epubcfi(/6/2!/4/2)', excerpt: 'matched excerpt' }],
-    };
-    yield 'done';
-  }
+  search = createMockFoliateViewProps().search;
 }
 
 if (!customElements.get('foliate-renderer-mock')) {
@@ -69,9 +88,25 @@ class TestHostComponent {
 
 describe('EbookReaderViewportComponent', () => {
   beforeEach(async () => {
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation(((
+      tagName: string,
+      options?: ElementCreationOptions
+    ) => {
+      const el = origCreateElement(tagName, options);
+      if (tagName.toLowerCase() === 'foliate-view') {
+        Object.assign(el, createMockFoliateViewProps());
+      }
+      return el;
+    }) as typeof document.createElement);
+
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
     }).compileComponents();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('should mount foliate-view, load TOC, and emit location on relocate', async () => {

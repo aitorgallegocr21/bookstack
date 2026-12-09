@@ -16,6 +16,7 @@ _No active phase — ready for next milestone._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
+- [ ] **[Phase 22C: Reader HUD Ergonomics, Tap-Zone Coordinate Fix & Mobile Immersion (`v2.9.1`)](tasks/phase-22c-reader-hud-ergonomics-and-mobile-immersion/index.md)** — _Planned Patch_ (Viewport-normalized `30%/40%/30%` tap zones fixing paginated `foliate-js` center-tap & mobile swipe bounce, explicit Hide HUD + discreet floating Show HUD corner pill, configurable `autoHideHud` on page turn/scroll + safe vertical margins, mobile Bookmarks button parity with zero overflow down to `320px`, `2px` hairline progress indicator when hidden, one-time tap-zone onboarding hint, and multi-viewport Playwright E2E regressions).
 - [ ] **[Phase 23: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-23-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and deferred reader enhancements like `.PDF` & highlights/notes).
 
 ---

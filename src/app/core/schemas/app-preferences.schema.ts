@@ -97,6 +97,7 @@ const EbookReaderPreferencesSchema = z.object({
       )
     ),
   textAlign: EbookReaderTextAlignSchema.catch(DEFAULT_EBOOK_READER_PREFERENCES.textAlign),
+  autoHideHud: z.boolean().catch(DEFAULT_EBOOK_READER_PREFERENCES.autoHideHud),
 });
 
 function parseEbookReaderPreferences(raw: unknown): EbookReaderPreferences {

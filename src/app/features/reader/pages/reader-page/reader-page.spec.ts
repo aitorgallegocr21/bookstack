@@ -3,6 +3,7 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { EbookStorageService } from '../../../books/services/ebook-storage.service';
@@ -216,5 +217,68 @@ describe('ReaderPageComponent', () => {
       );
       expect(navSpy).toHaveBeenCalledWith(['/books']);
     });
+  });
+
+  it('auto-hides HUD on page turn when autoHideHud is enabled and keeps it visible when disabled', async () => {
+    getByIdMock.mockResolvedValue(SAMPLE_BOOK);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      mimeType: 'application/epub+zip',
+      sizeBytes: 128,
+      blob: new Blob(['epub-data'], { type: 'application/epub+zip' }),
+      addedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup('book-123');
+    const prefs = TestBed.inject(AppPreferencesService);
+    prefs.updateReaderPreferences({ autoHideHud: true });
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      const nextBtn = fixture.nativeElement.querySelector(
+        '[data-testid="reader-next-btn"]'
+      ) as HTMLButtonElement | null;
+      expect(nextBtn).toBeTruthy();
+      expect(nextBtn?.disabled).toBe(false);
+    });
+
+    const topBar = fixture.nativeElement.querySelector(
+      '[data-testid="reader-hud-top"]'
+    ) as HTMLElement;
+    expect(topBar.getAttribute('aria-hidden')).toBe('false');
+
+    const nextBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-next-btn"]'
+    ) as HTMLButtonElement;
+    nextBtn.click();
+    fixture.detectChanges();
+
+    expect(topBar.getAttribute('aria-hidden')).toBe('true');
+
+    // Now disable autoHideHud and verify HUD stays visible on page turn
+    prefs.updateReaderPreferences({ autoHideHud: false });
+    const viewportEl = fixture.nativeElement.querySelector(
+      '[data-testid="reader-viewport-host"]'
+    ) as HTMLElement;
+    vi.spyOn(viewportEl, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    viewportEl.dispatchEvent(new MouseEvent('click', { clientX: 500, bubbles: true }));
+    fixture.detectChanges();
+    expect(topBar.getAttribute('aria-hidden')).toBe('false');
+
+    nextBtn.click();
+    fixture.detectChanges();
+    expect(topBar.getAttribute('aria-hidden')).toBe('false');
   });
 });

@@ -317,6 +317,11 @@ export class SettingsCatalogReadingSectionComponent {
     return align === 'left' ? copy.readerAlignLeft : copy.readerAlignJustify;
   }
 
+  protected toggleReaderAutoHideHud(): void {
+    const current = this.appPreferences.readerPreferences().autoHideHud;
+    this.appPreferences.updateReaderPreferences({ autoHideHud: !current });
+  }
+
   protected resetReaderPreferences(): void {
     this.appPreferences.resetReaderPreferences();
   }

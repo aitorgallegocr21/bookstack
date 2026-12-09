@@ -192,4 +192,57 @@ describe('EbookReaderViewportComponent', () => {
 
     fixture.destroy();
   });
+
+  it('enforces >= 24px vertical margin and handles outer host center tap', async () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    const host = fixture.componentInstance;
+    host.fileName.set('novel.epub');
+    host.file.set(new File(['epub-bytes'], 'novel.epub', { type: 'application/epub+zip' }));
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      const viewportEl = fixture.debugElement.children[0]
+        .componentInstance as EbookReaderViewportComponent;
+      expect(viewportEl.isReady()).toBe(true);
+    });
+
+    const viewport = fixture.debugElement.children[0]
+      .componentInstance as EbookReaderViewportComponent;
+    const viewEl = fixture.nativeElement.querySelector('foliate-view') as MockFoliateView;
+
+    const setAttrSpy = vi.spyOn(viewEl.renderer, 'setAttribute');
+    viewport.applyStyles({ fontSizePx: 18, lineHeight: 1.6, marginPx: 8 });
+    expect(setAttrSpy).toHaveBeenCalledWith('margin', '24px');
+
+    let centerTapCount = 0;
+    viewport.centerTapped.subscribe(() => {
+      centerTapCount += 1;
+    });
+
+    const hostEl = fixture.nativeElement.querySelector(
+      '[data-testid="reader-viewport-host"]'
+    ) as HTMLElement;
+    vi.spyOn(hostEl, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 1000,
+      bottom: 800,
+      width: 1000,
+      height: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    hostEl.dispatchEvent(new MouseEvent('click', { clientX: 500, bubbles: true }));
+    expect(centerTapCount).toBe(1);
+
+    hostEl.dispatchEvent(new MouseEvent('click', { clientX: 100, bubbles: true }));
+    expect(viewEl.prev).toHaveBeenCalledTimes(1);
+
+    hostEl.dispatchEvent(new MouseEvent('click', { clientX: 900, bubbles: true }));
+    expect(viewEl.next).toHaveBeenCalledTimes(1);
+
+    fixture.destroy();
+  });
 });

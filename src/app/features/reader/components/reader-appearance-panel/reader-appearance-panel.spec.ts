@@ -74,4 +74,28 @@ describe('ReaderAppearancePanelComponent', () => {
     fixture.detectChanges();
     expect(prefs.readerPreferences().layout).toBe('scrolled');
   });
+
+  it('toggles autoHideHud preference and resets it back to true', () => {
+    TestBed.configureTestingModule({ imports: [HostComponent] });
+    const fixture = TestBed.createComponent(HostComponent);
+    const prefs = TestBed.inject(AppPreferencesService);
+    prefs.resetReaderPreferences();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const toggleBtn = root.querySelector(
+      '[data-testid="reader-auto-hide-hud-toggle"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn).not.toBeNull();
+    expect(prefs.readerPreferences().autoHideHud).toBe(true);
+
+    toggleBtn.click();
+    fixture.detectChanges();
+    expect(prefs.readerPreferences().autoHideHud).toBe(false);
+    expect(toggleBtn.getAttribute('aria-checked')).toBe('false');
+
+    (root.querySelector('[data-testid="reader-appearance-reset"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(prefs.readerPreferences().autoHideHud).toBe(true);
+  });
 });

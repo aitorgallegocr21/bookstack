@@ -19,6 +19,7 @@ export interface EbookReaderPreferences {
   lineHeight: number;
   marginPx: number;
   textAlign: EbookReaderTextAlign;
+  autoHideHud: boolean;
 }
 
 export const DEFAULT_EBOOK_READER_PREFERENCES: EbookReaderPreferences = {
@@ -29,6 +30,7 @@ export const DEFAULT_EBOOK_READER_PREFERENCES: EbookReaderPreferences = {
   lineHeight: 1.6,
   marginPx: 40,
   textAlign: 'justify',
+  autoHideHud: true,
 };
 
 export type ConfigurableMetadataProvider =

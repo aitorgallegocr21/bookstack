@@ -90,7 +90,7 @@
     </div>
   } @else if (ebookFile(); as file) {
     <div
-      class="relative h-full w-full"
+      class="relative h-full w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       [style.background-color]="activeThemePalette().background"
       [style.color]="activeThemePalette().foreground"
     >
@@ -109,6 +109,7 @@
         (tocLoaded)="onViewportTocLoaded($event)"
         (loadFailed)="onViewportLoadFailed($event)"
         (centerTapped)="toggleHud()"
+        (userScrolled)="onViewportUserScrolled()"
         (iframeKeyDown)="onKeyDown($event)"
       />
     </div>

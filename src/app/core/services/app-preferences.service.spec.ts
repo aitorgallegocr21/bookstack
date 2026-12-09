@@ -212,6 +212,7 @@ describe('AppPreferencesService', () => {
       lineHeight: 0.5,
       marginPx: 200,
       textAlign: 'left',
+      autoHideHud: false,
     });
 
     expect(service.readerPreferences()).toEqual({
@@ -222,6 +223,7 @@ describe('AppPreferencesService', () => {
       lineHeight: 1.1,
       marginPx: 96,
       textAlign: 'left',
+      autoHideHud: false,
     });
 
     service.resetReaderPreferences();

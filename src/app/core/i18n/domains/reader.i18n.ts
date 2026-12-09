@@ -81,6 +81,8 @@ export interface ReaderI18n {
     appearanceAlignLabel: string;
     alignJustify: string;
     alignLeft: string;
+    appearanceAutoHideHudLabel: string;
+    appearanceAutoHideHudHint: string;
     appearanceResetAction: string;
     bookmarksTitle: string;
     bookmarksCloseAria: string;
@@ -182,6 +184,8 @@ export const ES_READER: ReaderI18n = {
     appearanceAlignLabel: 'Alineación del texto',
     alignJustify: 'Justificado',
     alignLeft: 'Izquierda',
+    appearanceAutoHideHudLabel: 'Ocultar controles al leer',
+    appearanceAutoHideHudHint: 'Oculta las barras al pasar de página o desplazarte.',
     appearanceResetAction: 'Restablecer valores',
     bookmarksTitle: 'Marcadores',
     bookmarksCloseAria: 'Cerrar marcadores',
@@ -284,6 +288,8 @@ export const EN_READER: ReaderI18n = {
     appearanceAlignLabel: 'Text alignment',
     alignJustify: 'Justify',
     alignLeft: 'Left',
+    appearanceAutoHideHudLabel: 'Auto-hide controls while reading',
+    appearanceAutoHideHudHint: 'Hides the toolbars when turning pages or scrolling.',
     appearanceResetAction: 'Reset to defaults',
     bookmarksTitle: 'Bookmarks',
     bookmarksCloseAria: 'Close bookmarks',

@@ -34,6 +34,7 @@ import {
   ReaderTocItem,
 } from '../../models/reader.model';
 import { buildReaderDocumentCss } from '../../utils/reader-stylesheet.utils';
+import { resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
 
 @Component({
   selector: 'app-ebook-reader-viewport',
@@ -66,6 +67,7 @@ export class EbookReaderViewportComponent {
   readonly loadFailed = output<ReaderLoadError>();
   readonly readyChanged = output<boolean>();
   readonly centerTapped = output<void>();
+  readonly userScrolled = output<void>();
   readonly iframeKeyDown = output<KeyboardEvent>();
 
   readonly isReady = signal<boolean>(false);
@@ -79,6 +81,8 @@ export class EbookReaderViewportComponent {
   private loadHandler: ((event: Event) => void) | null = null;
   private docCleanups: Array<() => void> = [];
   private lastWheelTurnAt = 0;
+  private lastSwipeAt = 0;
+  private lastScrollEmitAt = 0;
   private loadSequence = 0;
 
   constructor() {
@@ -216,7 +220,7 @@ export class EbookReaderViewportComponent {
       renderer.setAttribute('max-column-count', String(prefs.maxColumnCount));
     }
     if (prefs.marginPx !== undefined) {
-      renderer.setAttribute('margin', `${prefs.marginPx}px`);
+      renderer.setAttribute('margin', `${Math.max(24, prefs.marginPx)}px`);
     }
 
     const css = this.buildReaderCss(prefs);
@@ -446,7 +450,7 @@ export class EbookReaderViewportComponent {
     if (!renderer) {
       return;
     }
-    renderer.setAttribute('margin', `${prefs.marginPx}px`);
+    renderer.setAttribute('margin', `${Math.max(24, prefs.marginPx)}px`);
     if (typeof renderer.setStyles === 'function') {
       renderer.setStyles(buildReaderDocumentCss(prefs, { appIsDark, reducedMotion }));
     }
@@ -519,6 +523,7 @@ export class EbookReaderViewportComponent {
       const dx = touch.clientX - touchStartX;
       const dy = touch.clientY - touchStartY;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        this.lastSwipeAt = Date.now();
         if (dx < 0) {
           void this.next();
         } else {
@@ -528,6 +533,9 @@ export class EbookReaderViewportComponent {
     };
 
     const onClick = (event: MouseEvent): void => {
+      if (Date.now() - this.lastSwipeAt < 350) {
+        return;
+      }
       const selection = doc.getSelection()?.toString().trim() ?? '';
       if (selection.length > 0) {
         return;
@@ -536,16 +544,20 @@ export class EbookReaderViewportComponent {
       if (target?.closest('a, button, input, textarea, select, [role="button"]')) {
         return;
       }
-      const win = doc.defaultView;
-      const width = win?.innerWidth || this.viewportHost()?.nativeElement.clientWidth || 1;
-      const ratio = event.clientX / width;
-      if (ratio < 0.3) {
-        void this.prev();
-      } else if (ratio > 0.7) {
-        void this.next();
-      } else {
-        this.centerTapped.emit();
+      const iframeRect = doc.defaultView?.frameElement?.getBoundingClientRect();
+      this.handleTapAtPoint(event.clientX, iframeRect ? iframeRect.left : null);
+    };
+
+    const onScroll = (): void => {
+      if (this.layoutMode() !== 'scrolled' || this.isFixedLayout()) {
+        return;
       }
+      const now = Date.now();
+      if (now - this.lastScrollEmitAt < 400) {
+        return;
+      }
+      this.lastScrollEmitAt = now;
+      this.userScrolled.emit();
     };
 
     doc.addEventListener('keydown', onKeyDown);
@@ -553,6 +565,7 @@ export class EbookReaderViewportComponent {
     doc.addEventListener('touchstart', onTouchStart, { passive: true });
     doc.addEventListener('touchend', onTouchEnd, { passive: true });
     doc.addEventListener('click', onClick);
+    doc.addEventListener('scroll', onScroll, { passive: true });
 
     this.docCleanups.push(() => {
       doc.removeEventListener('keydown', onKeyDown);
@@ -560,7 +573,42 @@ export class EbookReaderViewportComponent {
       doc.removeEventListener('touchstart', onTouchStart);
       doc.removeEventListener('touchend', onTouchEnd);
       doc.removeEventListener('click', onClick);
+      doc.removeEventListener('scroll', onScroll);
     });
+  }
+
+  protected onHostClick(event: MouseEvent): void {
+    if (Date.now() - this.lastSwipeAt < 350) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a, button, input, textarea, select, [role="button"]')) {
+      return;
+    }
+    this.handleTapAtPoint(event.clientX, null);
+  }
+
+  private handleTapAtPoint(clientX: number, iframeLeft: number | null): void {
+    const hostEl = this.viewportHost()?.nativeElement;
+    if (!hostEl) {
+      return;
+    }
+    const hostRect = hostEl.getBoundingClientRect();
+    const zone = resolveReaderTapZone({
+      clientX,
+      viewportLeft: hostRect.left,
+      viewportWidth: hostRect.width || hostEl.clientWidth || 1,
+      iframeLeft,
+      layoutMode: this.layoutMode(),
+      isFixedLayout: this.isFixedLayout(),
+    });
+    if (zone === 'prev') {
+      void this.prev();
+    } else if (zone === 'next') {
+      void this.next();
+    } else {
+      this.centerTapped.emit();
+    }
   }
 
   private formatExcerpt(raw: string | FoliateExcerpt): string {

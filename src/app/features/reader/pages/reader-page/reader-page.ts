@@ -285,7 +285,14 @@ export class ReaderPageComponent {
 
     const allowPendingToReading = this.hasSeenInitialRelocate;
     this.hasSeenInitialRelocate = true;
+    if (allowPendingToReading) {
+      this.hideHudIfAutoHideEnabled();
+    }
     this.scheduleProgressPersist(currentBook.id, nextLocation, allowPendingToReading);
+  }
+
+  protected onViewportUserScrolled(): void {
+    this.hideHudIfAutoHideEnabled();
   }
 
   protected onUserPointerActivity(): void {
@@ -438,11 +445,25 @@ export class ReaderPageComponent {
   }
 
   protected async goPrev(): Promise<void> {
+    this.hideHudIfAutoHideEnabled();
     await this.viewport()?.prev();
   }
 
   protected async goNext(): Promise<void> {
+    this.hideHudIfAutoHideEnabled();
     await this.viewport()?.next();
+  }
+
+  private hideHudIfAutoHideEnabled(): void {
+    if (!this.appPreferences.readerPreferences().autoHideHud) {
+      return;
+    }
+    if (this.activeDrawer() !== null) {
+      return;
+    }
+    if (this.hudVisible()) {
+      this.hudVisible.set(false);
+    }
   }
 
   protected toggleComicZoom(): void {

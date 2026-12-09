@@ -137,9 +137,10 @@ src/
             ├── models/reader.model.ts         # ReaderLocationState, ReaderTocItem, ReaderSearchMatch, ReaderLoadError, ReaderStylePrefs
             ├── services/reader-session-tracker.service.ts # Active reading session timer, visibility/inactivity pause & daily ReadingLog merge
             ├── utils/reader-progress.utils.ts # Physical page projection, initial fraction fallback & status transition helpers
-            ├── utils/reader-stylesheet.utils.ts # 5 reader theme palettes, 4 font families & CSS stylesheet builder for foliate-js
+            ├── utils/reader-stylesheet.utils.ts # 5 reader theme palettes, 4 font families, safe vertical margins & CSS builder for foliate-js
+            ├── utils/reader-tap-zone.utils.ts # Viewport-normalized 30%/40%/30% paginated & 100% scrolled tap-zone resolver
             ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel
-            └── pages/reader-page/             # Full-100dvh reader coordinator & missing-book/file recovery states
+            └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
 tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow (+ fixtures/sample-book.epub)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate

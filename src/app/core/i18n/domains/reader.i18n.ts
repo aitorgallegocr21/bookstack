@@ -41,6 +41,12 @@ export interface ReaderI18n {
     appearanceOpenAria: string;
     fullscreenEnterAria: string;
     fullscreenExitAria: string;
+    hideHudAria: string;
+    showHudAria: string;
+    minimalProgressAria: string;
+    tapHintPaginated: string;
+    tapHintScrolled: string;
+    tapHintDismissAria: string;
     layoutPaginated: string;
     layoutScrolled: string;
     layoutToggleAria: string;
@@ -81,6 +87,8 @@ export interface ReaderI18n {
     appearanceAlignLabel: string;
     alignJustify: string;
     alignLeft: string;
+    appearanceAutoHideHudLabel: string;
+    appearanceAutoHideHudHint: string;
     appearanceResetAction: string;
     bookmarksTitle: string;
     bookmarksCloseAria: string;
@@ -142,6 +150,12 @@ export const ES_READER: ReaderI18n = {
     appearanceOpenAria: 'Apariencia y tipografía',
     fullscreenEnterAria: 'Entrar en pantalla completa',
     fullscreenExitAria: 'Salir de pantalla completa',
+    hideHudAria: 'Ocultar menú',
+    showHudAria: 'Mostrar menú',
+    minimalProgressAria: 'Progreso de lectura',
+    tapHintPaginated: 'Toca los bordes para pasar página · Toca el centro para el menú',
+    tapHintScrolled: 'Toca la pantalla para mostrar u ocultar el menú',
+    tapHintDismissAria: 'Cerrar ayuda rápida',
     layoutPaginated: 'Paginado',
     layoutScrolled: 'Scroll',
     layoutToggleAria: 'Cambiar entre lectura paginada y scroll continuo',
@@ -182,6 +196,8 @@ export const ES_READER: ReaderI18n = {
     appearanceAlignLabel: 'Alineación del texto',
     alignJustify: 'Justificado',
     alignLeft: 'Izquierda',
+    appearanceAutoHideHudLabel: 'Ocultar controles al leer',
+    appearanceAutoHideHudHint: 'Oculta las barras al pasar de página o desplazarte.',
     appearanceResetAction: 'Restablecer valores',
     bookmarksTitle: 'Marcadores',
     bookmarksCloseAria: 'Cerrar marcadores',
@@ -244,6 +260,12 @@ export const EN_READER: ReaderI18n = {
     appearanceOpenAria: 'Appearance and typography',
     fullscreenEnterAria: 'Enter fullscreen',
     fullscreenExitAria: 'Exit fullscreen',
+    hideHudAria: 'Hide menu',
+    showHudAria: 'Show menu',
+    minimalProgressAria: 'Reading progress',
+    tapHintPaginated: 'Tap edges to turn pages · Tap center for menu',
+    tapHintScrolled: 'Tap screen to show or hide menu',
+    tapHintDismissAria: 'Dismiss quick tip',
     layoutPaginated: 'Paginated',
     layoutScrolled: 'Scroll',
     layoutToggleAria: 'Switch between paginated and continuous scroll mode',
@@ -284,6 +306,8 @@ export const EN_READER: ReaderI18n = {
     appearanceAlignLabel: 'Text alignment',
     alignJustify: 'Justify',
     alignLeft: 'Left',
+    appearanceAutoHideHudLabel: 'Auto-hide controls while reading',
+    appearanceAutoHideHudHint: 'Hides the toolbars when turning pages or scrolling.',
     appearanceResetAction: 'Reset to defaults',
     bookmarksTitle: 'Bookmarks',
     bookmarksCloseAria: 'Close bookmarks',

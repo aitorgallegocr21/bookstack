@@ -170,6 +170,11 @@ export class ReaderAppearancePanelComponent {
     this.appPreferences.updateReaderPreferences({ textAlign });
   }
 
+  protected toggleAutoHideHud(): void {
+    const current = this.prefs().autoHideHud;
+    this.appPreferences.updateReaderPreferences({ autoHideHud: !current });
+  }
+
   protected resetDefaults(): void {
     this.appPreferences.resetReaderPreferences();
   }

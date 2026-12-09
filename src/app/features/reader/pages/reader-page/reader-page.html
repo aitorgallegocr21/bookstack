@@ -90,7 +90,7 @@
     </div>
   } @else if (ebookFile(); as file) {
     <div
-      class="relative h-full w-full"
+      class="relative h-full w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       [style.background-color]="activeThemePalette().background"
       [style.color]="activeThemePalette().foreground"
     >
@@ -109,9 +109,35 @@
         (tocLoaded)="onViewportTocLoaded($event)"
         (loadFailed)="onViewportLoadFailed($event)"
         (centerTapped)="toggleHud()"
+        (pageTurned)="onViewportPageTurned()"
+        (userScrolled)="onViewportUserScrolled()"
         (iframeKeyDown)="onKeyDown($event)"
       />
     </div>
+
+    @if (showTapHint()) {
+      <div
+        data-testid="reader-tap-hint"
+        role="status"
+        aria-live="polite"
+        class="pointer-events-none absolute inset-x-4 bottom-24 z-25 flex justify-center"
+      >
+        <button
+          type="button"
+          (click)="dismissTapHint()"
+          [attr.aria-label]="i18n.t().reader.tapHintDismissAria"
+          class="reader-tap-hint-pill pointer-events-auto inline-flex min-h-[44px] max-w-md items-center gap-2 rounded-full border border-subtle bg-surface/92 px-4 py-2 text-center text-xs font-medium text-ink shadow-md backdrop-blur-md transition-opacity duration-200 hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          <span>
+            {{
+              layoutMode() === 'scrolled'
+                ? i18n.t().reader.tapHintScrolled
+                : i18n.t().reader.tapHintPaginated
+            }}
+          </span>
+        </button>
+      </div>
+    }
 
     <!-- Auto-Hiding Collapsible HUD -->
     <app-reader-hud
@@ -131,6 +157,7 @@
       [supportsFullscreen]="supportsFullscreen()"
       [toc]="toc()"
       (backClicked)="backToLibrary()"
+      (hudToggleRequested)="toggleHud()"
       (drawerToggled)="toggleDrawer($event)"
       (fullscreenToggled)="toggleFullscreen()"
       (comicZoomToggled)="toggleComicZoom()"

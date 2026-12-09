@@ -57,6 +57,9 @@ import {
 } from '../../utils/reader-progress.utils';
 import { resolveReaderThemePalette } from '../../utils/reader-stylesheet.utils';
 
+const READER_TAP_HINT_STORAGE_KEY = 'bookstack:reader-tap-hint-seen';
+const READER_TAP_HINT_AUTO_DISMISS_MS = 3500;
+
 @Component({
   selector: 'app-reader-page',
   standalone: true,
@@ -72,6 +75,13 @@ import { resolveReaderThemePalette } from '../../utils/reader-stylesheet.utils';
   ],
   templateUrl: './reader-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      :host-context(html[data-reduced-motion='reduce']) .reader-tap-hint-pill {
+        transition: none !important;
+      }
+    `,
+  ],
   host: {
     class: 'relative block h-[100dvh] w-full overflow-hidden bg-canvas text-ink',
     '(document:keydown)': 'onKeyDown($event)',
@@ -131,6 +141,7 @@ export class ReaderPageComponent {
     () => this.book()?.ebook?.bookmarks ?? []
   );
   protected readonly hudVisible = signal<boolean>(true);
+  protected readonly showTapHint = signal<boolean>(false);
   protected readonly activeDrawer = signal<ReaderDrawerTab | null>(null);
   protected readonly isFullscreen = signal<boolean>(false);
   protected readonly isAttachModalOpen = signal<boolean>(false);
@@ -182,6 +193,8 @@ export class ReaderPageComponent {
 
   private loadToken = 0;
   private hasSeenInitialRelocate = false;
+  private hasCheckedTapHint = false;
+  private tapHintTimer: ReturnType<typeof setTimeout> | null = null;
   private progressDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingProgress: {
     bookId: string;
@@ -195,7 +208,18 @@ export class ReaderPageComponent {
       void this.loadReaderContext(id);
     });
 
+    effect(() => {
+      if (this.isViewportReady() && !this.hasCheckedTapHint) {
+        this.hasCheckedTapHint = true;
+        this.maybeShowTapHint();
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
+      if (this.tapHintTimer !== null) {
+        clearTimeout(this.tapHintTimer);
+        this.tapHintTimer = null;
+      }
       void this.finalizeCurrentSession();
     });
   }
@@ -286,6 +310,16 @@ export class ReaderPageComponent {
     const allowPendingToReading = this.hasSeenInitialRelocate;
     this.hasSeenInitialRelocate = true;
     this.scheduleProgressPersist(currentBook.id, nextLocation, allowPendingToReading);
+  }
+
+  protected onViewportPageTurned(): void {
+    this.dismissTapHint();
+    this.hideHudIfAutoHideEnabled();
+  }
+
+  protected onViewportUserScrolled(): void {
+    this.dismissTapHint();
+    this.hideHudIfAutoHideEnabled();
   }
 
   protected onUserPointerActivity(): void {
@@ -394,7 +428,39 @@ export class ReaderPageComponent {
   }
 
   protected toggleHud(): void {
+    this.dismissTapHint();
     this.hudVisible.update((prev) => !prev);
+  }
+
+  protected dismissTapHint(): void {
+    if (this.tapHintTimer !== null) {
+      clearTimeout(this.tapHintTimer);
+      this.tapHintTimer = null;
+    }
+    if (this.showTapHint()) {
+      this.showTapHint.set(false);
+    }
+    try {
+      this.document?.defaultView?.localStorage?.setItem(READER_TAP_HINT_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage write errors in restricted contexts
+    }
+  }
+
+  private maybeShowTapHint(): void {
+    let seen = false;
+    try {
+      seen = this.document?.defaultView?.localStorage?.getItem(READER_TAP_HINT_STORAGE_KEY) === '1';
+    } catch {
+      seen = true;
+    }
+    if (seen) {
+      return;
+    }
+    this.showTapHint.set(true);
+    this.tapHintTimer = setTimeout(() => {
+      this.dismissTapHint();
+    }, READER_TAP_HINT_AUTO_DISMISS_MS);
   }
 
   protected toggleDrawer(tab: ReaderDrawerTab): void {
@@ -438,11 +504,27 @@ export class ReaderPageComponent {
   }
 
   protected async goPrev(): Promise<void> {
+    this.dismissTapHint();
+    this.hideHudIfAutoHideEnabled();
     await this.viewport()?.prev();
   }
 
   protected async goNext(): Promise<void> {
+    this.dismissTapHint();
+    this.hideHudIfAutoHideEnabled();
     await this.viewport()?.next();
+  }
+
+  private hideHudIfAutoHideEnabled(): void {
+    if (!this.appPreferences.readerPreferences().autoHideHud) {
+      return;
+    }
+    if (this.activeDrawer() !== null) {
+      return;
+    }
+    if (this.hudVisible()) {
+      this.hudVisible.set(false);
+    }
   }
 
   protected toggleComicZoom(): void {
@@ -611,6 +693,7 @@ export class ReaderPageComponent {
 
   protected onKeyDown(event: KeyboardEvent): void {
     this.sessionTracker.recordInteraction();
+    this.dismissTapHint();
     if (this.isAttachModalOpen() || this.errorState()) {
       return;
     }

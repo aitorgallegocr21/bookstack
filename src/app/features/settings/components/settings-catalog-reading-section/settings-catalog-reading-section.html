@@ -687,6 +687,45 @@
           />
         </div>
       </div>
+
+      <!-- Auto-hide HUD Toggle -->
+      <div class="border-line flex items-center justify-between gap-4 border-t pt-4">
+        <div class="min-w-0 space-y-0.5">
+          <span
+            id="settings-reader-auto-hide-hud-label"
+            class="block text-sm font-semibold text-ink"
+          >
+            {{ i18n.t().settings.catalogReading.readerAutoHideHudLabel }}
+          </span>
+          <p class="text-xs text-ink-secondary">
+            {{ i18n.t().settings.catalogReading.readerAutoHideHudDescription }}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          data-testid="toggle-reader-auto-hide-hud"
+          aria-labelledby="settings-reader-auto-hide-hud-label"
+          [attr.aria-checked]="appPreferences.readerPreferences().autoHideHud"
+          (click)="toggleReaderAutoHideHud()"
+          [class]="
+            appPreferences.readerPreferences().autoHideHud
+              ? 'border-accent bg-accent'
+              : 'border-strong bg-surface-subtle'
+          "
+          class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <span class="sr-only">{{ i18n.t().settings.catalogReading.readerAutoHideHudLabel }}</span>
+          <span
+            [class]="
+              appPreferences.readerPreferences().autoHideHud
+                ? 'translate-x-5 bg-white'
+                : 'translate-x-0 bg-ink-muted'
+            "
+            class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+          ></span>
+        </button>
+      </div>
     </div>
   </div>
 </section>

@@ -14,9 +14,11 @@ import {
   LucideChevronRight,
   LucideColumns2,
   LucideDynamicIcon,
+  LucideEyeOff,
   LucideList,
   LucideMaximize,
   LucideMaximize2,
+  LucideMenu,
   LucideMinimize,
   LucideScrollText,
   LucideSearch,
@@ -41,7 +43,9 @@ const DEFAULT_FALLBACK_PAGES_PER_HOUR = 40;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
-      :host-context(html[data-reduced-motion='reduce']) .reader-hud-bar {
+      :host-context(html[data-reduced-motion='reduce']) .reader-hud-bar,
+      :host-context(html[data-reduced-motion='reduce']) .reader-floating-toggle,
+      :host-context(html[data-reduced-motion='reduce']) .reader-minimal-progress {
         transition: none !important;
       }
     `,
@@ -67,6 +71,7 @@ export class ReaderHudComponent {
   readonly toc = input<ReaderTocItem[]>([]);
 
   readonly backClicked = output<void>();
+  readonly hudToggleRequested = output<void>();
   readonly drawerToggled = output<ReaderDrawerTab>();
   readonly fullscreenToggled = output<void>();
   readonly comicZoomToggled = output<void>();
@@ -81,9 +86,11 @@ export class ReaderHudComponent {
   protected readonly ChevronLeft = LucideChevronLeft;
   protected readonly ChevronRight = LucideChevronRight;
   protected readonly Columns2 = LucideColumns2;
+  protected readonly EyeOff = LucideEyeOff;
   protected readonly List = LucideList;
   protected readonly Maximize = LucideMaximize;
   protected readonly Maximize2 = LucideMaximize2;
+  protected readonly Menu = LucideMenu;
   protected readonly Minimize = LucideMinimize;
   protected readonly ScrollText = LucideScrollText;
   protected readonly Search = LucideSearch;

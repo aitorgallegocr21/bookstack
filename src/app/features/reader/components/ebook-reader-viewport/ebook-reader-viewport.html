@@ -4,4 +4,6 @@
   class="h-full w-full"
   role="region"
   [attr.aria-label]="i18n.t().reader.viewportAria"
+  (click)="onHostClick($event)"
+  (keydown)="iframeKeyDown.emit($event)"
 ></div>

@@ -138,6 +138,8 @@ export interface SettingsI18n {
       readerAlignLabel: string;
       readerAlignLeft: string;
       readerAlignJustify: string;
+      readerAutoHideHudLabel: string;
+      readerAutoHideHudDescription: string;
       readerResetDefaultsAction: string;
     };
     storage: {
@@ -672,6 +674,9 @@ export const ES_SETTINGS: SettingsI18n = {
       readerAlignLabel: 'Alineación',
       readerAlignLeft: 'Izquierda',
       readerAlignJustify: 'Justificado',
+      readerAutoHideHudLabel: 'Ocultar controles al leer',
+      readerAutoHideHudDescription:
+        'Oculta automáticamente las barras superior e inferior al pasar de página o hacer scroll.',
       readerResetDefaultsAction: 'Restablecer apariencia del lector',
     },
     storage: {
@@ -1290,6 +1295,9 @@ export const EN_SETTINGS: SettingsI18n = {
       readerAlignLabel: 'Text alignment',
       readerAlignLeft: 'Left',
       readerAlignJustify: 'Justified',
+      readerAutoHideHudLabel: 'Auto-hide controls while reading',
+      readerAutoHideHudDescription:
+        'Automatically hides the top and bottom reader toolbars when turning pages or scrolling.',
       readerResetDefaultsAction: 'Reset reader appearance',
     },
     storage: {

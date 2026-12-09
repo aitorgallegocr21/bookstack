@@ -173,6 +173,12 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
       'sessions',
       'margenes',
       'margins',
+      'hud',
+      'barra',
+      'toolbar',
+      'ocultar',
+      'auto-hide',
+      'inmersivo',
     ],
   },
   {

@@ -245,4 +245,38 @@ describe('EbookReaderViewportComponent', () => {
 
     fixture.destroy();
   });
+
+  it('detaches renderer, iframes, and host children cleanly during teardownView', async () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    const host = fixture.componentInstance;
+    host.fileName.set('novel.epub');
+    host.file.set(new File(['epub-bytes'], 'novel.epub', { type: 'application/epub+zip' }));
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      const viewportEl = fixture.debugElement.children[0]
+        .componentInstance as EbookReaderViewportComponent;
+      expect(viewportEl.isReady()).toBe(true);
+    });
+
+    const viewport = fixture.debugElement.children[0]
+      .componentInstance as EbookReaderViewportComponent;
+    const hostEl = fixture.nativeElement.querySelector(
+      '[data-testid="reader-viewport-host"]'
+    ) as HTMLElement;
+    const viewEl = hostEl.querySelector('foliate-view') as MockFoliateView;
+    const iframe = document.createElement('iframe');
+    viewEl.appendChild(iframe);
+    const rendererRemoveSpy = vi.spyOn(viewEl.renderer, 'remove');
+
+    fixture.destroy();
+
+    expect(viewEl.close).toHaveBeenCalledTimes(1);
+    expect(viewEl.renderer.destroy).toHaveBeenCalledTimes(1);
+    expect(rendererRemoveSpy).toHaveBeenCalledTimes(1);
+    expect(viewEl.book.destroy).toHaveBeenCalledTimes(1);
+    expect(iframe.src).toContain('about:blank');
+    expect(hostEl.children.length).toBe(0);
+    expect(viewport.isReady()).toBe(false);
+  });
 });

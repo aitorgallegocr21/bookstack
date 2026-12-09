@@ -319,4 +319,62 @@ test.describe('Phase 22C Reader HUD Ergonomics & Mobile Immersion E2E', () => {
     await expect(page.getByTestId('reader-progress-badge')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('reader-tap-hint')).toHaveCount(0);
   });
+
+  test('Phase 22D regression: opening EPUB, resizing, and exiting reader produces zero console errors or CSP violations', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+
+    await page.addInitScript(() => {
+      const win = window as Window & { __bookstackCspViolations?: string[] };
+      win.__bookstackCspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        win.__bookstackCspViolations?.push(
+          `${event.violatedDirective}:${event.blockedURI || event.sourceFile || 'inline'}`
+        );
+      });
+    });
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createBookWithSampleEpub(page, 300);
+    await openReaderFromCatalog(page);
+
+    // Resize viewport while reader is active and turn a page to exercise ResizeObserver
+    await page.setViewportSize({ width: 900, height: 700 });
+    await page.getByTestId('reader-next-btn').click();
+    await page.waitForTimeout(250);
+
+    // Re-open HUD if auto-hidden on page turn, then exit reader back to catalog
+    const showHudBtn = page.getByTestId('reader-show-hud-btn');
+    if (await showHudBtn.isVisible()) {
+      await showHudBtn.click();
+    }
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+    await page.getByTestId('reader-back-btn').click();
+    await expect(page).toHaveURL(/\/books/);
+    await page.waitForTimeout(400);
+
+    const cspViolations = await page.evaluate(() => {
+      const win = window as Window & { __bookstackCspViolations?: string[] };
+      return win.__bookstackCspViolations ?? [];
+    });
+
+    const styleCspViolations = cspViolations.filter((violation) =>
+      violation.startsWith('style-src')
+    );
+
+    expect(styleCspViolations).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });

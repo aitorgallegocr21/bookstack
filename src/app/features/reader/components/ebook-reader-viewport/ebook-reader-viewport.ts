@@ -387,19 +387,44 @@ export class EbookReaderViewportComponent {
       if (this.loadHandler) {
         view.removeEventListener('load', this.loadHandler);
       }
+
+      const renderer = view.renderer as
+        { destroy?: () => void; remove?: () => void } | null | undefined;
+
       try {
         view.close();
       } catch {
         // Ignore teardown errors from partially initialized views
       }
       try {
+        renderer?.destroy?.();
+      } catch {
+        // Ignore renderer destroy errors if already torn down by view.close()
+      }
+      try {
+        renderer?.remove?.();
+      } catch {
+        // Ignore renderer DOM removal errors
+      }
+      for (const root of [view, view.shadowRoot]) {
+        if (!root) {
+          continue;
+        }
+        for (const iframe of Array.from(root.querySelectorAll('iframe'))) {
+          iframe.src = 'about:blank';
+          iframe.remove();
+        }
+      }
+      try {
         view.book?.destroy?.();
       } catch {
         // Ignore book cleanup errors
       }
+      view.replaceChildren?.();
       view.remove();
     }
 
+    this.viewportHost()?.nativeElement?.replaceChildren?.();
     this.viewElement = null;
     this.relocateHandler = null;
     this.loadHandler = null;

@@ -43,6 +43,8 @@ src/
     ├── app.ts / app.html / app.spec.ts        # Root shell (<app-sidebar>, <main>, <app-bottom-nav>, snap preview, @defer modal)
     ├── core/
     │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog}/  # 4-edge desktop dock, 2-edge mobile dock, brand logo & <app-confirm-dialog>
+    │   ├── errors/
+    │   │   └── global-error-handler.ts        # GlobalErrorHandler filtering benign ResizeObserver loop ErrorEvents
     │   ├── i18n/                              # i18n.types.ts (L1-18), es.ts (L1-18), en.ts (L1-18), i18n.service.ts (L1-49)
     │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about, reader
     │   ├── models/

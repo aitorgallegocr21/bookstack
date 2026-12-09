@@ -41,6 +41,12 @@ export interface ReaderI18n {
     appearanceOpenAria: string;
     fullscreenEnterAria: string;
     fullscreenExitAria: string;
+    hideHudAria: string;
+    showHudAria: string;
+    minimalProgressAria: string;
+    tapHintPaginated: string;
+    tapHintScrolled: string;
+    tapHintDismissAria: string;
     layoutPaginated: string;
     layoutScrolled: string;
     layoutToggleAria: string;
@@ -144,6 +150,12 @@ export const ES_READER: ReaderI18n = {
     appearanceOpenAria: 'Apariencia y tipografía',
     fullscreenEnterAria: 'Entrar en pantalla completa',
     fullscreenExitAria: 'Salir de pantalla completa',
+    hideHudAria: 'Ocultar menú',
+    showHudAria: 'Mostrar menú',
+    minimalProgressAria: 'Progreso de lectura',
+    tapHintPaginated: 'Toca los bordes para pasar página · Toca el centro para el menú',
+    tapHintScrolled: 'Toca la pantalla para mostrar u ocultar el menú',
+    tapHintDismissAria: 'Cerrar ayuda rápida',
     layoutPaginated: 'Paginado',
     layoutScrolled: 'Scroll',
     layoutToggleAria: 'Cambiar entre lectura paginada y scroll continuo',
@@ -248,6 +260,12 @@ export const EN_READER: ReaderI18n = {
     appearanceOpenAria: 'Appearance and typography',
     fullscreenEnterAria: 'Enter fullscreen',
     fullscreenExitAria: 'Exit fullscreen',
+    hideHudAria: 'Hide menu',
+    showHudAria: 'Show menu',
+    minimalProgressAria: 'Reading progress',
+    tapHintPaginated: 'Tap edges to turn pages · Tap center for menu',
+    tapHintScrolled: 'Tap screen to show or hide menu',
+    tapHintDismissAria: 'Dismiss quick tip',
     layoutPaginated: 'Paginated',
     layoutScrolled: 'Scroll',
     layoutToggleAria: 'Switch between paginated and continuous scroll mode',

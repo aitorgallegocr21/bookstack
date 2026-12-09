@@ -92,12 +92,14 @@ test.describe('Phase 22B Integrated eBook Reader (/reader/:id) E2E', () => {
       })
       .toBeGreaterThan(0);
 
-    // Keyboard navigation backward/forward
+    // Keyboard navigation backward/forward (auto-hides HUD)
     const beforeArrowLeft = await page.getByTestId('reader-progress-badge').textContent();
     await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(300);
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(300);
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await page.getByTestId('reader-show-hud-btn').click();
     await expect(page.getByTestId('reader-progress-badge')).toBeVisible();
     expect(beforeArrowLeft).toBeTruthy();
 

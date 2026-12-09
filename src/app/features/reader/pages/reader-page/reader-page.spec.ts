@@ -281,4 +281,49 @@ describe('ReaderPageComponent', () => {
     fixture.detectChanges();
     expect(topBar.getAttribute('aria-hidden')).toBe('false');
   });
+
+  it('shows one-time tap-zone hint when ready, dismisses on interaction or timeout, and persists in localStorage', async () => {
+    window.localStorage.removeItem('bookstack:reader-tap-hint-seen');
+    getByIdMock.mockResolvedValue(SAMPLE_BOOK);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      blob: new Blob(['epub'], { type: 'application/epub+zip' }),
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      sizeBytes: 4,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    vi.useFakeTimers();
+    try {
+      const fixture = await setup();
+      await vi.advanceTimersByTimeAsync(50);
+      fixture.detectChanges();
+
+      const hint = fixture.nativeElement.querySelector(
+        '[data-testid="reader-tap-hint"]'
+      ) as HTMLElement | null;
+      expect(hint).not.toBeNull();
+
+      // Auto-dismisses after 3500ms and persists in localStorage
+      await vi.advanceTimersByTimeAsync(3600);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="reader-tap-hint"]')).toBeNull();
+      expect(window.localStorage.getItem('bookstack:reader-tap-hint-seen')).toBe('1');
+
+      // Second mount should not show the hint again
+      const secondFixture = TestBed.createComponent(ReaderPageComponent);
+      secondFixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(50);
+      secondFixture.detectChanges();
+
+      expect(
+        secondFixture.nativeElement.querySelector('[data-testid="reader-tap-hint"]')
+      ).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      window.localStorage.removeItem('bookstack:reader-tap-hint-seen');
+    }
+  });
 });

@@ -109,4 +109,67 @@ describe('ReaderHudComponent', () => {
     expect(layoutSpy).toHaveBeenCalledTimes(1);
     expect(columnsSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('emits hudToggleRequested from hide-hud button and renders floating show-hud button when hidden', () => {
+    const toggleSpy = vi.fn();
+    fixture.componentInstance.hudToggleRequested.subscribe(toggleSpy);
+
+    const hideBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-hide-hud-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(hideBtn).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="reader-show-hud-btn"]')).toBeNull();
+
+    hideBtn?.click();
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('visible', false);
+    fixture.detectChanges();
+
+    const showBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-show-hud-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(showBtn).not.toBeNull();
+
+    showBtn?.click();
+    expect(toggleSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps bookmarks button visible on mobile viewports without hidden sm:inline-flex', () => {
+    const bookmarksBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-bookmarks-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(bookmarksBtn).not.toBeNull();
+    expect(bookmarksBtn?.className).not.toContain('hidden');
+    expect(bookmarksBtn?.className).toContain('inline-flex');
+  });
+
+  it('renders minimal hairline progress bar and percentage label only when !visible() && isReady()', () => {
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="reader-minimal-progress-bar"]')
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="reader-minimal-progress-label"]')
+    ).toBeNull();
+
+    fixture.componentRef.setInput('visible', false);
+    fixture.componentRef.setInput('isReady', false);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="reader-minimal-progress-bar"]')
+    ).toBeNull();
+
+    fixture.componentRef.setInput('isReady', true);
+    fixture.detectChanges();
+
+    const bar = fixture.nativeElement.querySelector(
+      '[data-testid="reader-minimal-progress-bar"]'
+    ) as HTMLElement | null;
+    const label = fixture.nativeElement.querySelector(
+      '[data-testid="reader-minimal-progress-label"]'
+    ) as HTMLElement | null;
+    expect(bar).not.toBeNull();
+    expect(bar?.getAttribute('aria-valuenow')).toBe('25');
+    expect(label?.textContent?.trim()).toBe('25%');
+  });
 });

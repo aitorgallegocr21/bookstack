@@ -67,6 +67,7 @@ export class EbookReaderViewportComponent {
   readonly loadFailed = output<ReaderLoadError>();
   readonly readyChanged = output<boolean>();
   readonly centerTapped = output<void>();
+  readonly pageTurned = output<void>();
   readonly userScrolled = output<void>();
   readonly iframeKeyDown = output<KeyboardEvent>();
 
@@ -497,8 +498,10 @@ export class EbookReaderViewportComponent {
       }
       this.lastWheelTurnAt = now;
       if (dominantDelta > 0) {
+        this.pageTurned.emit();
         void this.next();
       } else {
+        this.pageTurned.emit();
         void this.prev();
       }
     };
@@ -524,6 +527,7 @@ export class EbookReaderViewportComponent {
       const dy = touch.clientY - touchStartY;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         this.lastSwipeAt = Date.now();
+        this.pageTurned.emit();
         if (dx < 0) {
           void this.next();
         } else {
@@ -603,8 +607,10 @@ export class EbookReaderViewportComponent {
       isFixedLayout: this.isFixedLayout(),
     });
     if (zone === 'prev') {
+      this.pageTurned.emit();
       void this.prev();
     } else if (zone === 'next') {
+      this.pageTurned.emit();
       void this.next();
     } else {
       this.centerTapped.emit();

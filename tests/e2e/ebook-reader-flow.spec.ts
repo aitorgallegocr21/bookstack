@@ -201,3 +201,122 @@ test.describe('Phase 22B Integrated eBook Reader (/reader/:id) E2E', () => {
     await expect(page.getByText('300').first()).toBeVisible();
   });
 });
+
+test.describe('Phase 22C Reader HUD Ergonomics & Mobile Immersion E2E', () => {
+  test('toggles HUD via visual buttons and center tap across pages, preserves mobile bookmarks parity, and respects autoHideHud', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await createBookWithSampleEpub(page, 300);
+    await openReaderFromCatalog(page);
+
+    // 1. Visual Hide / Show HUD buttons & hairline progress
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+    await page.getByTestId('reader-hide-hud-btn').click();
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await expect(page.getByTestId('reader-minimal-progress-bar')).toBeVisible();
+
+    await page.getByTestId('reader-show-hud-btn').click();
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeHidden();
+
+    // 2. Advance 2 pages (autoHideHud defaults to true, so HUD collapses on each turn)
+    await page.getByTestId('reader-next-btn').click();
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await page.getByTestId('reader-show-hud-btn').click();
+
+    await page.getByTestId('reader-next-btn').click();
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await page.getByTestId('reader-show-hud-btn').click();
+    await expect(page.getByTestId('reader-progress-badge')).toBeVisible();
+
+    // 3. Center tap toggles HUD without turning the page
+    const progressBeforeCenterTap = (
+      await page.getByTestId('reader-progress-badge').textContent()
+    )?.trim();
+    expect(progressBeforeCenterTap).toBeTruthy();
+
+    const desktopBox = await page.getByTestId('reader-viewport-host').boundingBox();
+    expect(desktopBox).not.toBeNull();
+    if (!desktopBox) return;
+
+    await page.mouse.click(
+      desktopBox.x + desktopBox.width / 2,
+      desktopBox.y + desktopBox.height / 2
+    );
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await expect(page.getByTestId('reader-minimal-progress-label')).toHaveText(
+      progressBeforeCenterTap ?? ''
+    );
+
+    await page.mouse.click(
+      desktopBox.x + desktopBox.width / 2,
+      desktopBox.y + desktopBox.height / 2
+    );
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.getByTestId('reader-progress-badge')).toHaveText(
+      progressBeforeCenterTap ?? ''
+    );
+
+    // 4. Mobile viewport (375x812): Bookmarks parity, zero overflow & center-tap reopen
+    await page.setViewportSize({ width: 375, height: 812 });
+    await assertNoHorizontalOverflow(page);
+
+    await expect(page.getByTestId('reader-bookmarks-btn')).toBeVisible();
+    await page.getByTestId('reader-bookmarks-btn').click();
+    await expect(page.getByTestId('reader-bookmarks-drawer')).toBeVisible();
+    await page.getByTestId('reader-bookmarks-close-btn').click();
+    await expect(page.getByTestId('reader-bookmarks-drawer')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+
+    await page.getByTestId('reader-hide-hud-btn').click();
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+
+    const mobileBox = await page.getByTestId('reader-viewport-host').boundingBox();
+    expect(mobileBox).not.toBeNull();
+    if (!mobileBox) return;
+    await page.mouse.click(mobileBox.x + mobileBox.width / 2, mobileBox.y + mobileBox.height / 2);
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+
+    // 5. Disabling autoHideHud keeps HUD open when turning pages
+    await page.getByTestId('reader-appearance-btn').click();
+    await page.getByTestId('reader-auto-hide-hud-toggle').click();
+    await expect(page.getByTestId('reader-auto-hide-hud-toggle')).toHaveAttribute(
+      'aria-checked',
+      'false'
+    );
+    await page.getByTestId('reader-appearance-close').click();
+
+    await page.getByTestId('reader-next-btn').click();
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId('reader-hud-top')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.getByTestId('reader-show-hud-btn')).toBeHidden();
+  });
+
+  test('shows one-time tap-zone hint on first open and persists dismissal across reload', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await createBookWithSampleEpub(page, 300);
+    await openReaderFromCatalog(page);
+
+    const tapHint = page.getByTestId('reader-tap-hint');
+    await expect(tapHint).toBeVisible();
+    await tapHint.click();
+    await expect(tapHint).toHaveCount(0);
+
+    const storedFlag = await page.evaluate(() =>
+      window.localStorage.getItem('bookstack:reader-tap-hint-seen')
+    );
+    expect(storedFlag).toBe('1');
+
+    await page.reload();
+    await expect(page.getByTestId('reader-viewport-host')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('reader-progress-badge')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('reader-tap-hint')).toHaveCount(0);
+  });
+});

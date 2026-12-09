@@ -1,6 +1,6 @@
 # Phase 22C: Reader HUD Ergonomics, Tap-Zone Coordinate Fix & Mobile Immersion (`v2.9.1`)
 
-- **Status:** Planned (2026-12, Patch on top of [Phase 22B](../phase-22b-integrated-ebook-reader/index.md))
+- **Status:** Completed (2026-12, Patch on top of [Phase 22B](../phase-22b-integrated-ebook-reader/index.md))
 - **Target Version:** `2.9.1` (Patch release on top of `v2.9.0`)
 - **Planned Branch:** `fix/phase-22c-reader-hud-ergonomics`
 - **Primary Objective:** Fix broken center-tap HUD toggling on paginated `foliate-js` viewports (especially on mobile), eliminate HUD overlap/clipping over book text via safe vertical margins and configurable HUD auto-hide, add explicit visual HUD hide/show controls (including a discreet floating corner button when hidden), restore mobile Bookmarks parity, and introduce a subtle bottom hairline progress indicator plus a one-time tap-zone onboarding hint.
@@ -45,7 +45,7 @@
 
 - [x] **[Task 22C.1: Viewport-Normalized Tap Zones, Safe Vertical Margins & HUD Auto-Hide Engine](task-22c.1-tap-zones-margins-and-auto-hide.md)** — Extract pure `resolveReaderTapZone()` helper, fix `foliate-js` iframe coordinate projection + outer host tap fallback + swipe-click debounce, enforce safe vertical reading margins, add `autoHideHud` preference (model, Zod schema, `/settings`, Appearance panel, `SETTINGS_SEARCH_ENTRIES`, `es`/`en` i18n), and wire auto-hide on page turn/scroll in `ReaderPageComponent` with unit tests.
 - [x] **[Task 22C.2: Visual HUD Toggle Pill, Mobile Bookmarks Parity, Hairline Progress & One-Time Tap Hint](task-22c.2-visual-hud-toggle-mobile-parity-and-hints.md)** — Add explicit Hide HUD + Focus/Fullscreen controls in `ReaderHudComponent`, discreet floating Show HUD corner pill when hidden, mobile (`< 640px`) Bookmarks button parity with zero overflow down to `320px`, `2px` hairline progress bar + subtle `%` chip when HUD is hidden, one-time tap-zone onboarding hint, strict `reducedMotion` compliance, and component unit tests.
-- [ ] **[Task 22C.3: Multi-Viewport Playwright E2E Regressions, `v2.9.1` Bump & Tier 2 Sync](task-22c.3-e2e-regression-and-release-sync.md)** — Add mobile (`375px`) and desktop (`1280px`) Playwright E2E tests covering center-tap HUD toggle across pages, floating corner pill, mobile Bookmarks visibility & zero overflow, `autoHideHud` behavior, and one-time tap hint persistence; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.9.1`; execute Tier 2 doc sync and merge into `develop`.
+- [x] **[Task 22C.3: Multi-Viewport Playwright E2E Regressions, `v2.9.1` Bump & Tier 2 Sync](task-22c.3-e2e-regression-and-release-sync.md)** — Add mobile (`375px`) and desktop (`1280px`) Playwright E2E tests covering center-tap HUD toggle across pages, floating corner pill, mobile Bookmarks visibility & zero overflow, `autoHideHud` behavior, and one-time tap hint persistence; pass `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.9.1`; execute Tier 2 doc sync and merge into `develop`.
 
 ---
 

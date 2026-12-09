@@ -1,21 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
-import { Book } from '../models/book.model';
+import { Book, ReadingLog } from '../models/book.model';
 import {
   CatalogFilterCriteria,
   CatalogSortOption,
   DEFAULT_CATALOG_FILTER_CRITERIA,
 } from '../models/catalog-filter.model';
 import { BooksService } from './books.service';
+import { ReadingLogService } from './reading-log.service';
 import {
   CatalogFilterService,
   computeStatusCounts,
   countActiveFilters,
   countActiveSecondaryFilters,
   filterBooks,
+  matchesCoverFilter,
   matchesFormat,
+  matchesGenres,
+  matchesMetadataFilter,
+  matchesPageRange,
+  matchesPublicationYearRange,
+  matchesPublisher,
   matchesRating,
+  matchesReadingYear,
+  matchesSagaScope,
   matchesSearch,
   matchesSeries,
   normalizeSearchText,
@@ -226,6 +235,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
 
     it('should combine multiple criteria: format, search query, and minRating', () => {
       const criteria: CatalogFilterCriteria = {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
         searchQuery: 'soledad',
         status: 'all',
         format: 'Ebook',
@@ -317,6 +327,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
 
     it('should dynamically reflect search and format filters across status counts', () => {
       const counts = computeStatusCounts(sampleBooks, {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
         searchQuery: '',
         format: 'Ebook',
         minRating: 0,
@@ -338,6 +349,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
 
     it('should count secondary filters (format, minRating, seriesId)', () => {
       const criteria: CatalogFilterCriteria = {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
         searchQuery: '',
         status: 'all',
         format: 'Ebook',
@@ -350,6 +362,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
 
     it('should include status and search in countActiveFilters', () => {
       const criteria: CatalogFilterCriteria = {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
         searchQuery: 'Dune',
         status: 'reading',
         format: 'all',
@@ -357,6 +370,124 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       };
       expect(countActiveSecondaryFilters(criteria)).toBe(0);
       expect(countActiveFilters(criteria)).toBe(2);
+    });
+
+    it('should count all new secondary filters including deduplicated multi-genres', () => {
+      const criteria: CatalogFilterCriteria = {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        genres: ['Fantasía', 'fantasia', 'Ciencia ficción'],
+        publisher: 'Minotauro',
+        publicationYearMin: 1965,
+        readingYear: 2026,
+        pagesMin: 200,
+        pagesMax: 400,
+        sagaScope: 'in-saga',
+        coverFilter: 'missing-cover',
+        metadataFilter: 'missing-isbn',
+      };
+      // 2 unique genres + publisher + pubYearRange + readingYear + pageRange + sagaScope + cover + metadata = 9
+      expect(countActiveSecondaryFilters(criteria)).toBe(9);
+    });
+  });
+
+  describe('Advanced Pure Filter Predicates', () => {
+    const richBook: Book = {
+      ...sampleBooks[0],
+      id: 'rich-1',
+      isbn: '978-0-306-40615-7',
+      publisher: 'Ediciones Cátedra',
+      publicationYear: 1605,
+      totalPages: 800,
+      genre: ['Clásico', 'Aventura'],
+      coverUrl: 'https://example.com/quijote.jpg',
+      startDate: '2025-04-10',
+      endDate: '2026-01-15',
+      notes: 'Great classic.',
+    };
+
+    const sparseBook: Book = {
+      ...sampleBooks[2],
+      id: 'sparse-1',
+      isbn: 'not-an-isbn',
+      publisher: '   ',
+      publicationYear: undefined,
+      totalPages: 1,
+      rating: 0,
+      series: undefined,
+      seriesInfo: undefined,
+      genre: undefined,
+      coverUrl: '',
+      notes: '   ',
+    };
+
+    it('matchesGenres should apply OR semantics case- and diacritic-insensitively', () => {
+      expect(matchesGenres(richBook, [])).toBe(true);
+      expect(matchesGenres(richBook, ['clasico'])).toBe(true);
+      expect(matchesGenres(richBook, ['Ciencia ficción', 'aventura'])).toBe(true);
+      expect(matchesGenres(richBook, ['Terror'])).toBe(false);
+      expect(matchesGenres(sparseBook, ['Clásico'])).toBe(false);
+    });
+
+    it('matchesPublisher should match trimmed publisher case- and diacritic-insensitively', () => {
+      expect(matchesPublisher(richBook, undefined)).toBe(true);
+      expect(matchesPublisher(richBook, 'ediciones catedra')).toBe(true);
+      expect(matchesPublisher(richBook, 'Minotauro')).toBe(false);
+      expect(matchesPublisher(sparseBook, 'Ediciones Cátedra')).toBe(false);
+    });
+
+    it('matchesPublicationYearRange should enforce inclusive bounds and exclude missing years', () => {
+      expect(matchesPublicationYearRange(richBook, undefined, undefined)).toBe(true);
+      expect(matchesPublicationYearRange(richBook, 1605, 1605)).toBe(true);
+      expect(matchesPublicationYearRange(richBook, 1600, 1700)).toBe(true);
+      expect(matchesPublicationYearRange(richBook, 1606, undefined)).toBe(false);
+      expect(matchesPublicationYearRange(richBook, undefined, 1604)).toBe(false);
+      expect(matchesPublicationYearRange(sparseBook, 1900, undefined)).toBe(false);
+    });
+
+    it('matchesReadingYear should match startDate, endDate, or ReadingLog years', () => {
+      expect(matchesReadingYear(richBook, undefined)).toBe(true);
+      expect(matchesReadingYear(richBook, 2025)).toBe(true);
+      expect(matchesReadingYear(richBook, 2026)).toBe(true);
+      expect(matchesReadingYear(richBook, 2024)).toBe(false);
+      expect(matchesReadingYear(sparseBook, 2024, new Set([2024]))).toBe(true);
+    });
+
+    it('matchesPageRange should enforce inclusive totalPages bounds', () => {
+      expect(matchesPageRange(richBook, undefined, undefined)).toBe(true);
+      expect(matchesPageRange(richBook, 800, 800)).toBe(true);
+      expect(matchesPageRange(richBook, 600, undefined)).toBe(true);
+      expect(matchesPageRange(richBook, undefined, 799)).toBe(false);
+      expect(matchesPageRange(sparseBook, undefined, 199)).toBe(true);
+    });
+
+    it('matchesSagaScope should distinguish in-saga, standalone, and specific seriesId', () => {
+      expect(matchesSagaScope(richBook, 'all')).toBe(true);
+      expect(matchesSagaScope(richBook, 'in-saga')).toBe(true);
+      expect(matchesSagaScope(richBook, 'standalone')).toBe(false);
+      expect(matchesSagaScope(sparseBook, 'standalone')).toBe(true);
+      expect(matchesSagaScope(sparseBook, 'in-saga')).toBe(false);
+      expect(matchesSagaScope(richBook, 'standalone', 'classics')).toBe(true);
+    });
+
+    it('matchesCoverFilter should distinguish has-cover and missing-cover', () => {
+      expect(matchesCoverFilter(richBook, 'all')).toBe(true);
+      expect(matchesCoverFilter(richBook, 'has-cover')).toBe(true);
+      expect(matchesCoverFilter(richBook, 'missing-cover')).toBe(false);
+      expect(matchesCoverFilter(sparseBook, 'missing-cover')).toBe(true);
+      expect(matchesCoverFilter(sparseBook, 'has-cover')).toBe(false);
+    });
+
+    it('matchesMetadataFilter should detect every metadata completeness condition', () => {
+      expect(matchesMetadataFilter(richBook, 'all')).toBe(true);
+      expect(matchesMetadataFilter(richBook, 'missing-isbn')).toBe(false);
+      expect(matchesMetadataFilter(sparseBook, 'missing-isbn')).toBe(true);
+      expect(matchesMetadataFilter(sparseBook, 'missing-publisher')).toBe(true);
+      expect(matchesMetadataFilter(sparseBook, 'missing-year')).toBe(true);
+      expect(matchesMetadataFilter(sparseBook, 'missing-pages')).toBe(true);
+      expect(matchesMetadataFilter(sparseBook, 'unrated')).toBe(true);
+      expect(matchesMetadataFilter(richBook, 'unrated')).toBe(false);
+      expect(matchesMetadataFilter(richBook, 'has-notes')).toBe(true);
+      expect(matchesMetadataFilter(sparseBook, 'has-notes')).toBe(false);
     });
   });
 
@@ -369,8 +500,11 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       setCatalogSort: (val: string) => boolean;
     };
     const mockBooksSignal = signal<Book[]>(sampleBooks);
+    const mockReadingLogsSignal = signal<ReadingLog[]>([]);
 
     beforeEach(() => {
+      mockBooksSignal.set(sampleBooks);
+      mockReadingLogsSignal.set([]);
       mockStorageAdapter = {
         getCatalogViewMode: vi.fn().mockReturnValue('detailed'),
         setCatalogViewMode: vi.fn().mockReturnValue(true),
@@ -383,6 +517,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
           CatalogFilterService,
           { provide: StorageAdapterService, useValue: mockStorageAdapter },
           { provide: BooksService, useValue: { books: mockBooksSignal } },
+          { provide: ReadingLogService, useValue: { readingLogs: mockReadingLogsSignal } },
         ],
       });
 
@@ -477,6 +612,89 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.setGenre(undefined);
       expect(service.activeSecondaryFilterCount()).toBe(0);
       mockBooksSignal.set(sampleBooks);
+    });
+
+    it('should support multi-genre toggleGenre/setGenres with OR semantics and genreFrequencyList', () => {
+      mockBooksSignal.update((books) => [
+        { ...books[0], genre: ['Ficción', 'Clásico'] },
+        { ...books[1], genre: ['Ciencia ficción', 'Ficción'] },
+        { ...books[2], genre: ['Ciencia ficción'] },
+        ...books.slice(3),
+      ]);
+
+      expect(service.genreFrequencyList()).toEqual([
+        { tag: 'Ciencia ficción', count: 2 },
+        { tag: 'Ficción', count: 2 },
+        { tag: 'Clásico', count: 1 },
+      ]);
+
+      service.toggleGenre('Clásico');
+      service.toggleGenre('Ciencia ficción');
+      expect(service.selectedGenres()).toEqual(['Clásico', 'Ciencia ficción']);
+      expect(service.activeSecondaryFilterCount()).toBe(2);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-1', 'book-3']);
+
+      service.toggleGenre('clasico');
+      expect(service.selectedGenres()).toEqual(['Ciencia ficción']);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-3']);
+
+      service.setGenres(['Ficción', 'ficcion']);
+      expect(service.selectedGenres()).toEqual(['Ficción']);
+    });
+
+    it('should compute availablePublishers, availableReadingYears, and availableSeriesOptions and filter by ReadingLog year', () => {
+      mockBooksSignal.update((books) => [
+        {
+          ...books[0],
+          publisher: 'Cátedra',
+          startDate: '2025-01-10',
+        },
+        {
+          ...books[1],
+          publisher: 'catedra',
+          endDate: '2024-08-20',
+        },
+        {
+          ...books[2],
+          publisher: 'Minotauro',
+        },
+        ...books.slice(3),
+      ]);
+      mockReadingLogsSignal.set([
+        {
+          id: 'log-1',
+          bookId: 'book-3',
+          date: '2026-02-14',
+          pagesRead: 42,
+          createdAt: '2026-02-14T12:00:00.000Z',
+        },
+        {
+          id: 'log-zero',
+          bookId: 'book-4',
+          date: '2023-05-01',
+          pagesRead: 0,
+          createdAt: '2023-05-01T12:00:00.000Z',
+        },
+      ]);
+
+      expect(service.availablePublishers()).toEqual([
+        { name: 'Cátedra', count: 2 },
+        { name: 'Minotauro', count: 1 },
+      ]);
+      expect(service.availableReadingYears()).toEqual([2026, 2025, 2024]);
+      expect(service.availableSeriesOptions()).toEqual([
+        { id: 'classics', name: 'Clásicos Universales', count: 1 },
+        { id: 'dune-series', name: 'Dune Chronicles', count: 1 },
+      ]);
+
+      service.setCriteria({ readingYear: 2026 });
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-3']);
+
+      service.setCriteria({ readingYear: 2023 });
+      expect(service.filteredBooks()).toEqual([]);
+
+      service.setCriteria({ readingYear: undefined, publisher: 'Cátedra' });
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-1']);
     });
   });
 });

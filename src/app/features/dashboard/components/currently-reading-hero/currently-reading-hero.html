@@ -173,28 +173,56 @@
           }
         </div>
 
-        <button
-          type="button"
-          (click)="openFullLog.emit(currentBook)"
-          class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          [attr.aria-label]="i18n.t().dashboard.openFullLogAria"
-        >
-          <svg
-            class="h-4 w-4 text-ink-secondary transition-colors group-hover:text-ink"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
+        <div class="flex shrink-0 items-center gap-2">
+          @if (currentBook.ebook) {
+            <button
+              type="button"
+              data-testid="hero-read-ebook-cta"
+              (click)="readBook.emit(currentBook)"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + currentBook.title"
+            >
+              <svg
+                class="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                />
+              </svg>
+              <span>{{ i18n.t().reader.readNowAction }}</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="openFullLog.emit(currentBook)"
+            class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [attr.aria-label]="i18n.t().dashboard.openFullLogAria"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-            />
-          </svg>
-          <span class="hidden sm:inline">{{ i18n.t().dashboard.openFullLogAction }}</span>
-        </button>
+            <svg
+              class="h-4 w-4 text-ink-secondary transition-colors group-hover:text-ink"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+              />
+            </svg>
+            <span class="hidden sm:inline">{{ i18n.t().dashboard.openFullLogAction }}</span>
+          </button>
+        </div>
       </div>
 
       <!-- Hero Book Details (Cover + Info + Quick Update) -->
@@ -288,15 +316,6 @@
                 />
               </svg>
               {{ i18n.t().dashboard.updatePageAction }}
-            </button>
-            <button
-              type="button"
-              data-testid="quick-page-increment-btn"
-              (click)="quickIncrementPage()"
-              [disabled]="currentBook.currentPage >= currentBook.totalPages"
-              class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface-elevated px-3.5 py-2 text-xs font-bold text-ink tabular-nums shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              +{{ quickPageStep() }} {{ i18n.t().books.pagesUnit }}
             </button>
             @if (pageInputTouched() && pageInputValue() <= currentBook.currentPage) {
               <span class="w-full text-xs font-medium text-amber-600 dark:text-amber-400">

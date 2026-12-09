@@ -6,6 +6,8 @@ import {
   ConfigurableMetadataProvider,
   CoverMaxDimension,
   DEFAULT_APP_PREFERENCES,
+  DEFAULT_EBOOK_READER_PREFERENCES,
+  EbookReaderPreferences,
   MetadataProviderPreference,
   MetadataSearchQuota,
   QuickPageStep,
@@ -28,6 +30,83 @@ const MetadataProviderPreferenceSchema = z.object({
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
+const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
+const EbookReaderThemeSchema = z.enum(['auto', 'paper', 'sepia', 'night', 'midnight']);
+const EbookReaderLayoutSchema = z.enum(['paginated', 'scrolled']);
+const EbookReaderFontFamilySchema = z.enum(['serif', 'sans', 'mono', 'dyslexic']);
+const EbookReaderTextAlignSchema = z.enum(['left', 'justify']);
+
+const MIN_READER_FONT_SIZE = 12;
+const MAX_READER_FONT_SIZE = 32;
+const MIN_READER_LINE_HEIGHT = 1.1;
+const MAX_READER_LINE_HEIGHT = 2.4;
+const MIN_READER_MARGIN = 8;
+const MAX_READER_MARGIN = 96;
+
+function clampNumber(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+  decimals = 0
+): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  const clamped = Math.min(max, Math.max(min, value));
+  const factor = 10 ** decimals;
+  return Math.round(clamped * factor) / factor;
+}
+
+const EbookReaderPreferencesSchema = z.object({
+  theme: EbookReaderThemeSchema.catch(DEFAULT_EBOOK_READER_PREFERENCES.theme),
+  layout: EbookReaderLayoutSchema.catch(DEFAULT_EBOOK_READER_PREFERENCES.layout),
+  fontFamily: EbookReaderFontFamilySchema.catch(DEFAULT_EBOOK_READER_PREFERENCES.fontFamily),
+  fontSizePx: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      clampNumber(
+        v,
+        MIN_READER_FONT_SIZE,
+        MAX_READER_FONT_SIZE,
+        DEFAULT_EBOOK_READER_PREFERENCES.fontSizePx
+      )
+    ),
+  lineHeight: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      clampNumber(
+        v,
+        MIN_READER_LINE_HEIGHT,
+        MAX_READER_LINE_HEIGHT,
+        DEFAULT_EBOOK_READER_PREFERENCES.lineHeight,
+        2
+      )
+    ),
+  marginPx: z
+    .unknown()
+    .optional()
+    .transform((v) =>
+      clampNumber(
+        v,
+        MIN_READER_MARGIN,
+        MAX_READER_MARGIN,
+        DEFAULT_EBOOK_READER_PREFERENCES.marginPx
+      )
+    ),
+  textAlign: EbookReaderTextAlignSchema.catch(DEFAULT_EBOOK_READER_PREFERENCES.textAlign),
+  autoHideHud: z.boolean().catch(DEFAULT_EBOOK_READER_PREFERENCES.autoHideHud),
+});
+
+function parseEbookReaderPreferences(raw: unknown): EbookReaderPreferences {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_EBOOK_READER_PREFERENCES };
+  }
+  const parsed = EbookReaderPreferencesSchema.safeParse(raw);
+  return parsed.success ? parsed.data : { ...DEFAULT_EBOOK_READER_PREFERENCES };
+}
 
 const QuickPageStepSchema = z
   .number()
@@ -103,6 +182,15 @@ export const AppPreferencesSchema = z.object({
     .unknown()
     .optional()
     .transform((val) => parseAnalyticsLayoutPreferences(val)),
+  ebookMetadataMergePolicy: EbookMetadataMergePolicySchema.catch(
+    DEFAULT_APP_PREFERENCES.ebookMetadataMergePolicy
+  ),
+  ebookPreservePhysicalPages: z.boolean().catch(DEFAULT_APP_PREFERENCES.ebookPreservePhysicalPages),
+  ebookAutoLogSessions: z.boolean().catch(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions),
+  readerPreferences: z
+    .unknown()
+    .optional()
+    .transform((val) => parseEbookReaderPreferences(val)),
 });
 
 export function parseAppPreferences(raw: unknown): AppPreferences {
@@ -111,6 +199,7 @@ export function parseAppPreferences(raw: unknown): AppPreferences {
       ...DEFAULT_APP_PREFERENCES,
       metadataProviders: DEFAULT_APP_PREFERENCES.metadataProviders.map((p) => ({ ...p })),
       analyticsLayout: getAnalyticsLayoutPreset('editorial'),
+      readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
     };
   }
 
@@ -123,5 +212,6 @@ export function parseAppPreferences(raw: unknown): AppPreferences {
     ...DEFAULT_APP_PREFERENCES,
     metadataProviders: DEFAULT_APP_PREFERENCES.metadataProviders.map((p) => ({ ...p })),
     analyticsLayout: getAnalyticsLayoutPreset('editorial'),
+    readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
   };
 }

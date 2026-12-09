@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SeriesToolbarComponent } from './series-toolbar';
-import { SagaStatusCounts } from '../../models/series.model';
+import { DEFAULT_SAGA_FILTER_STATE, SagaStatusCounts } from '../../models/series.model';
 
 describe('SeriesToolbarComponent', () => {
   let fixture: ComponentFixture<SeriesToolbarComponent>;
@@ -133,5 +133,42 @@ describe('SeriesToolbarComponent', () => {
     statusSelect.value = 'completed';
     statusSelect.dispatchEvent(new Event('change'));
     expect(spy).toHaveBeenCalledWith('completed');
+  });
+
+  it('should emit openAdvancedFilters and render active filter chips with 1-click dismissal', () => {
+    const openSpy = vi.fn();
+    const patchSpy = vi.fn();
+    component.openAdvancedFilters.subscribe(openSpy);
+    component.patchFilters.subscribe(patchSpy);
+
+    const triggerBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Abrir filtros avanzados de sagas"]'
+    ) as HTMLButtonElement;
+    expect(triggerBtn).toBeTruthy();
+    triggerBtn.click();
+    expect(openSpy).toHaveBeenCalledOnce();
+
+    fixture.componentRef.setInput('activeAdvancedFilterCount', 2);
+    fixture.componentRef.setInput('filterState', {
+      ...DEFAULT_SAGA_FILTER_STATE,
+      publicationStatus: 'ongoing',
+      genres: ['Fantasía'],
+    });
+    fixture.detectChanges();
+
+    expect(triggerBtn.textContent).toContain('2');
+
+    const chipsRegion = fixture.nativeElement.querySelector(
+      '[role="region"][aria-label="Filtros activos de sagas"]'
+    ) as HTMLElement;
+    expect(chipsRegion).toBeTruthy();
+    expect(chipsRegion.textContent).toContain('Publicación: En publicación');
+    expect(chipsRegion.textContent).toContain('Género: Fantasía');
+
+    const genreChip = chipsRegion.querySelector(
+      'button[aria-label*="Género: Fantasía"]'
+    ) as HTMLButtonElement;
+    genreChip.click();
+    expect(patchSpy).toHaveBeenCalledWith({ genres: [] });
   });
 });

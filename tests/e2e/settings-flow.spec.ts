@@ -65,7 +65,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 2);
+        const openReq = indexedDB.open('bookstackDB', 3);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -76,6 +76,9 @@ async function seedLibrary(
           }
           if (!db.objectStoreNames.contains('seriesMetadata')) {
             db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('ebookFiles')) {
+            db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
           }
         };
         openReq.onerror = () => reject(openReq.error);
@@ -189,6 +192,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await seedLibrary(page, books, logs, 'data');
 
+    await expect(page.getByText(/\.zip/i).first()).toBeVisible();
     await expect(page.getByTestId('storage-total-used')).not.toHaveText(/^0 B$/);
     await expect(page.getByTestId('storage-card-metadata')).toContainText('1');
     await expect(page.getByTestId('storage-card-covers')).toContainText('1');
@@ -696,6 +700,12 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await page.getByTestId('visual-assistant-close-btn').click();
     await expect(page.getByTestId('visual-assistant-not-found-card')).toHaveCount(0);
+
+    // 4. Clicking a book in the skipped enrichment report navigates directly to /books?bookId=
+    const skippedBookLink = page.getByTestId('enrichment-skipped-report').locator('a').first();
+    await expect(skippedBookLink).toBeVisible();
+    await skippedBookLink.click();
+    await expect(page).toHaveURL(/\/books\?bookId=/);
   });
 
   test('imports flexible AI JSON missing id/totalPages/year/cover and auto-enriches metadata & cover on confirm', async ({
@@ -891,6 +901,8 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await expect(page.getByTestId('import-preview-panel')).toBeVisible();
     await expect(page.getByTestId('import-preview-format')).toContainText(/zip/i);
+    await expect(page.getByTestId('import-preview-series-count')).toContainText('0');
+    await expect(page.getByTestId('import-preview-covers-count')).toContainText('1');
     await page.getByTestId('import-mode-overwrite').click();
     const autoEnrichCheckbox = page.getByTestId('import-auto-enrich-checkbox');
     if (await autoEnrichCheckbox.isChecked()) {
@@ -1070,6 +1082,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'reduce');
 
     await page.getByTestId('settings-tab-catalog').click();
+    await expect(page.locator('[data-setting-id="pref-quick-page-step"]')).toHaveCount(0);
     await page.locator('#settings-default-format').selectOption('Ebook');
     await page.locator('#settings-default-status').selectOption('reading');
 

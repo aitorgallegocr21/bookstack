@@ -6,6 +6,14 @@ export type SagaBentoScale = 'compact' | 'medium' | 'showcase';
 
 export type SagaFilterStatus = 'all' | 'reading' | 'completed' | 'pending' | 'has-gaps';
 
+export type SagaPublicationStatusFilter = 'all' | SeriesPublicationStatus | 'unset';
+
+export type SagaVolumeRangeFilter = 'all' | 'short' | 'medium' | 'epic';
+
+export type SagaRatingFilter = 'all' | '3' | '4' | '4.5' | 'unrated';
+
+export type SagaCoverFilter = 'all' | 'complete-covers' | 'missing-covers';
+
 export type SagaSortOption =
   'recent' | 'progress-desc' | 'volumes-desc' | 'rating-desc' | 'title-asc';
 
@@ -65,4 +73,24 @@ export interface SagaFilterState {
   searchQuery: string;
   status: SagaFilterStatus;
   sort: SagaSortOption;
+  publicationStatus: SagaPublicationStatusFilter;
+  volumeRange: SagaVolumeRangeFilter;
+  ratingFilter: SagaRatingFilter;
+  format: string;
+  genres: string[];
+  author?: string;
+  readingYear?: number;
+  coverFilter: SagaCoverFilter;
 }
+
+export const DEFAULT_SAGA_FILTER_STATE: Readonly<SagaFilterState> = Object.freeze({
+  searchQuery: '',
+  status: 'all',
+  sort: 'recent',
+  publicationStatus: 'all',
+  volumeRange: 'all',
+  ratingFilter: 'all',
+  format: 'all',
+  genres: [],
+  coverFilter: 'all',
+});

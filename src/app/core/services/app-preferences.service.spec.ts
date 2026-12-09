@@ -188,4 +188,45 @@ describe('AppPreferencesService', () => {
     expect(service.analyticsLayout().preset).toBe('editorial');
     expect(service.analyticsLayout().widgets.every((w) => w.visible)).toBe(true);
   });
+
+  it('persists eBook policies, clamps readerPreferences, and supports resetReaderPreferences', () => {
+    expect(service.ebookMetadataMergePolicy()).toBe('ask');
+    expect(service.ebookPreservePhysicalPages()).toBe(true);
+    expect(service.ebookAutoLogSessions()).toBe(true);
+    expect(service.readerPreferences()).toEqual(DEFAULT_APP_PREFERENCES.readerPreferences);
+
+    service.updatePreferences({
+      ebookMetadataMergePolicy: 'fill-empty',
+      ebookPreservePhysicalPages: false,
+      ebookAutoLogSessions: false,
+    });
+    expect(service.ebookMetadataMergePolicy()).toBe('fill-empty');
+    expect(service.ebookPreservePhysicalPages()).toBe(false);
+    expect(service.ebookAutoLogSessions()).toBe(false);
+
+    service.updateReaderPreferences({
+      theme: 'sepia',
+      layout: 'scrolled',
+      fontFamily: 'dyslexic',
+      fontSizePx: 99,
+      lineHeight: 0.5,
+      marginPx: 200,
+      textAlign: 'left',
+      autoHideHud: false,
+    });
+
+    expect(service.readerPreferences()).toEqual({
+      theme: 'sepia',
+      layout: 'scrolled',
+      fontFamily: 'dyslexic',
+      fontSizePx: 32,
+      lineHeight: 1.1,
+      marginPx: 96,
+      textAlign: 'left',
+      autoHideHud: false,
+    });
+
+    service.resetReaderPreferences();
+    expect(service.readerPreferences()).toEqual(DEFAULT_APP_PREFERENCES.readerPreferences);
+  });
 });

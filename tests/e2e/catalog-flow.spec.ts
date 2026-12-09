@@ -73,7 +73,7 @@ async function seedIndexedDbBooks(page: Page, books: Book[]): Promise<void> {
     localStorage.removeItem('bookstack_catalog_sort');
 
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 2);
+      const openReq = indexedDB.open('bookstackDB', 3);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -81,6 +81,12 @@ async function seedIndexedDbBooks(page: Page, books: Book[]): Promise<void> {
         }
         if (!db.objectStoreNames.contains('readingLogs')) {
           db.createObjectStore('readingLogs', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('seriesMetadata')) {
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('ebookFiles')) {
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
         }
       };
       openReq.onsuccess = () => {
@@ -187,35 +193,38 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(page.locator('app-book-detailed-card')).toHaveCount(5);
   });
 
-  test('should toggle advanced filter drawer, apply format & rating, and reset', async ({
+  test('should open advanced filter modal, apply format, dismiss active chip, and reset', async ({
     page,
   }) => {
-    // Open secondary filter panel
+    // Open advanced filters modal
     const filterToggleBtn = page.getByRole('button', {
-      name: 'Alternar panel de filtros secundarios',
+      name: 'Abrir filtros avanzados',
     });
     await filterToggleBtn.click();
 
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados' });
+    await expect(modal).toBeVisible();
+
     // Select format "Audiolibro"
-    const audioChip = page
-      .locator('app-catalog-toolbar')
-      .getByRole('button', { name: 'Audiolibro', exact: true });
+    const audioChip = modal.getByRole('button', { name: 'Audiolibro', exact: true });
     await expect(audioChip).toBeVisible();
     await audioChip.click();
+
+    // Close modal via live results button
+    const showResultsBtn = modal.getByRole('button', { name: 'Ver 1 libro' });
+    await showResultsBtn.click();
+    await expect(modal).toBeHidden();
 
     await expect(page.getByRole('heading', { name: 'Dune' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'El Quijote' })).toBeHidden();
     await expect(page.locator('app-book-detailed-card')).toHaveCount(1);
-    await expect(page.getByText('Mostrando 1 de 5 libros')).toBeVisible();
 
-    // Reset secondary filters via drawer reset button
-    const resetDrawerBtn = page.getByRole('button', {
-      name: 'Limpiar filtros',
-    });
-    await resetDrawerBtn.click();
+    // Dismiss active filter chip directly from the Active Filter Chips Bar
+    const activeChip = page.getByRole('button', { name: 'Quitar filtro Formato: Audiolibro' });
+    await expect(activeChip).toBeVisible();
+    await activeChip.click();
 
     await expect(page.locator('app-book-detailed-card')).toHaveCount(5);
-    await expect(page.getByText('Mostrando 5 de 5 libros')).toBeVisible();
   });
 
   test('should sort books deterministically by title and rating', async ({ page }) => {
@@ -377,5 +386,144 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await article.hover();
     const reducedTransform = await article.evaluate((el) => getComputedStyle(el).transform);
     expect(reducedTransform).toBe('none');
+  });
+
+  test('should support smart genre expansion, missing cover, publication/reading year, and publisher filters with 1-click chip removal', async ({
+    page,
+  }) => {
+    const genres = [
+      'Fantasía',
+      'Ciencia Ficción',
+      'Clásicos',
+      'Misterio',
+      'Terror',
+      'Historia',
+      'Ensayo',
+      'Poesía',
+      'Biografía',
+      'Ciberpunk',
+    ];
+    const richBooks: Book[] = genres.map((genre, index) => ({
+      id: `adv-book-${index + 1}`,
+      title: `Libro ${genre}`,
+      author: `Autor ${index + 1}`,
+      totalPages: 250 + index * 20,
+      currentPage: 250 + index * 20,
+      status: 'completed',
+      format: 'Físico',
+      genre: [genre],
+      publisher: index === 9 ? 'Minotauro' : 'Editorial Alfa',
+      publicationYear: index === 9 ? 1984 : 2020,
+      endDate: index === 9 ? '2025-06-15T10:00:00.000Z' : '2026-02-10T10:00:00.000Z',
+      coverUrl: index === 0 ? 'data:image/png;base64,iVBORw0KGgo=' : undefined,
+      createdAt: '2026-01-01T10:00:00.000Z',
+      updatedAt: '2026-01-01T10:00:00.000Z',
+    }));
+
+    await seedIndexedDbBooks(page, richBooks);
+
+    await page.getByRole('button', { name: 'Abrir filtros avanzados' }).click();
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados' });
+    await expect(modal).toBeVisible();
+
+    // Smart genre expansion: Top 8 shown initially + "Ver todos (10)" button ("Terror" is off-top alphabetically)
+    const showAllBtn = modal.getByRole('button', { name: 'Ver todos (10)' });
+    await expect(showAllBtn).toBeVisible();
+    await expect(modal.getByRole('button', { name: /^Terror\b/ })).toHaveCount(0);
+
+    // Genre search reveals matching off-top genre
+    const genreSearch = modal.getByPlaceholder('Buscar género...');
+    await genreSearch.fill('Terror');
+    await expect(modal.getByRole('button', { name: /^Terror\b/ })).toBeVisible();
+    await genreSearch.fill('');
+
+    // Clicking "Ver todos (10)" reveals all genres
+    await showAllBtn.click();
+    await expect(modal.getByRole('button', { name: /^Terror\b/ })).toBeVisible();
+
+    // Apply Sin portada + publication year + reading year + publisher
+    await modal.getByRole('button', { name: 'Sin portada', exact: true }).click();
+    await modal.locator('#advanced-filters-pub-year-min').fill('1980');
+    await modal.locator('#advanced-filters-pub-year-max').fill('1990');
+    await modal.locator('#advanced-filters-reading-year').selectOption('2025');
+    await modal.locator('#advanced-filters-publisher').selectOption('Minotauro');
+
+    await modal.getByRole('button', { name: 'Ver 1 libro' }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(page.locator('app-book-detailed-card')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Libro Ciberpunk' })).toBeVisible();
+
+    // 1-click active filter chip removal restores matching set
+    const chipsBar = page.getByRole('region', { name: 'Filtros activos' });
+    await expect(chipsBar).toBeVisible();
+    await chipsBar.getByRole('button', { name: /Quitar filtro Editorial: Minotauro/ }).click();
+    await chipsBar.getByRole('button', { name: /Quitar filtro Año lectura: 2025/ }).click();
+    await chipsBar.getByRole('button', { name: /Quitar filtro Publicación/ }).click();
+    await chipsBar.getByRole('button', { name: /Quitar filtro .*Sin portada/ }).click();
+
+    await expect(page.locator('app-book-detailed-card')).toHaveCount(10);
+  });
+
+  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and keeps mobile modal margins', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const formatBooks: Book[] = [
+      {
+        id: 'fmt-1',
+        title: 'Libro E-Book',
+        author: 'Autor A',
+        totalPages: 200,
+        currentPage: 100,
+        status: 'reading',
+        format: 'E-Book',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-01T10:00:00.000Z',
+      },
+      {
+        id: 'fmt-2',
+        title: 'Libro Ebook',
+        author: 'Autor B',
+        totalPages: 220,
+        currentPage: 220,
+        status: 'completed',
+        format: 'Ebook',
+        createdAt: '2026-01-02T10:00:00.000Z',
+        updatedAt: '2026-01-02T10:00:00.000Z',
+      },
+    ];
+
+    await seedIndexedDbBooks(page, formatBooks);
+
+    const filterBtn = page.getByRole('button', { name: 'Abrir filtros avanzados' });
+    await expect(filterBtn).toBeVisible();
+    await expect(filterBtn).toContainText('Filtros');
+    await filterBtn.click();
+
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados' });
+    await expect(modal).toBeVisible();
+
+    const panel = modal.locator('.modal-panel');
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(11);
+    expect(box!.y).toBeGreaterThanOrEqual(11);
+    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
+    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+
+    // Unified Ebook chip (no duplicate E-Book chip)
+    await expect(modal.getByRole('button', { name: 'Ebook', exact: true })).toHaveCount(1);
+    await expect(modal.getByRole('button', { name: 'E-Book', exact: true })).toHaveCount(0);
+
+    await modal.getByRole('button', { name: 'Ebook', exact: true }).click();
+    await modal.getByRole('button', { name: 'Ver 2 libros' }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('app-book-detailed-card')).toHaveCount(2);
   });
 });

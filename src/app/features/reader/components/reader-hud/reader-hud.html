@@ -1,0 +1,347 @@
+<!-- Top Collapsible HUD Bar -->
+<header
+  data-testid="reader-hud-top"
+  [attr.aria-hidden]="!visible()"
+  [class.-translate-y-full]="!visible()"
+  [class.opacity-0]="!visible()"
+  [class.pointer-events-none]="!visible()"
+  class="reader-hud-bar absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-1.5 border-b border-subtle bg-surface/92 px-2.5 py-2 shadow-xs backdrop-blur-md transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none sm:gap-2 sm:px-5"
+  style="
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-right: max(0.625rem, env(safe-area-inset-right));
+  "
+>
+  <div class="flex min-w-0 items-center gap-2">
+    <button
+      type="button"
+      data-testid="reader-back-btn"
+      (click)="backClicked.emit()"
+      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
+      [attr.aria-label]="i18n.t().reader.backToLibraryAria"
+      [attr.title]="i18n.t().reader.backToLibraryAria"
+    >
+      <svg [lucideIcon]="ArrowLeft" size="16" stroke-width="2" aria-hidden="true"></svg>
+      <span class="hidden sm:inline">{{ i18n.t().reader.backToLibrary }}</span>
+    </button>
+
+    @if (bookTitle()) {
+      <div class="min-w-0">
+        <h1 class="truncate font-editorial text-sm font-bold text-ink sm:text-base">
+          {{ bookTitle() }}
+        </h1>
+        @if (chapterLabel(); as chapter) {
+          <p class="truncate text-[11px] text-ink-secondary">{{ chapter }}</p>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+    @if (isFixedLayout()) {
+      <button
+        type="button"
+        data-testid="reader-comic-zoom-btn"
+        (click)="comicZoomToggled.emit()"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [attr.aria-label]="
+          comicZoom() === 'fit-page' ? i18n.t().reader.comicFitWidth : i18n.t().reader.comicFitPage
+        "
+        [attr.title]="
+          comicZoom() === 'fit-page' ? i18n.t().reader.comicFitWidth : i18n.t().reader.comicFitPage
+        "
+      >
+        <svg [lucideIcon]="Maximize2" size="16" stroke-width="2" aria-hidden="true"></svg>
+        <span class="hidden md:inline">
+          {{
+            comicZoom() === 'fit-page'
+              ? i18n.t().reader.comicFitWidth
+              : i18n.t().reader.comicFitPage
+          }}
+        </span>
+      </button>
+    } @else {
+      <!-- Paginated vs Scroll Toggle -->
+      <button
+        type="button"
+        data-testid="reader-layout-toggle-btn"
+        [disabled]="!isReady()"
+        (click)="layoutModeToggled.emit()"
+        [attr.aria-pressed]="layoutMode() === 'scrolled'"
+        [attr.aria-label]="i18n.t().reader.layoutToggleAria"
+        [attr.title]="i18n.t().reader.layoutToggleAria"
+        class="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 sm:inline-flex"
+      >
+        <svg [lucideIcon]="ScrollText" size="16" stroke-width="2" aria-hidden="true"></svg>
+        <span class="hidden xl:inline">
+          {{
+            layoutMode() === 'scrolled'
+              ? i18n.t().reader.layoutScrolled
+              : i18n.t().reader.layoutPaginated
+          }}
+        </span>
+      </button>
+
+      <!-- Desktop 1-col / 2-col Spread Toggle -->
+      @if (layoutMode() === 'paginated') {
+        <button
+          type="button"
+          data-testid="reader-columns-toggle-btn"
+          [disabled]="!isReady()"
+          (click)="columnSpreadToggled.emit()"
+          [attr.aria-pressed]="columnSpread() === 2"
+          [attr.aria-label]="i18n.t().reader.columnsToggleAria"
+          [attr.title]="i18n.t().reader.columnsToggleAria"
+          class="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 lg:inline-flex"
+        >
+          <svg [lucideIcon]="Columns2" size="16" stroke-width="2" aria-hidden="true"></svg>
+          <span class="hidden xl:inline">
+            {{
+              columnSpread() === 2 ? i18n.t().reader.columnsSpread : i18n.t().reader.columnsSingle
+            }}
+          </span>
+        </button>
+      }
+    }
+
+    <!-- TOC Button -->
+    <button
+      type="button"
+      data-testid="reader-toc-btn"
+      [disabled]="!isReady()"
+      (click)="drawerToggled.emit('toc')"
+      [attr.aria-pressed]="activeDrawer() === 'toc'"
+      [attr.aria-label]="i18n.t().reader.tocOpenAria"
+      [attr.title]="i18n.t().reader.tocOpenAria + ' (T)'"
+      [class.border-accent]="activeDrawer() === 'toc'"
+      [class.bg-accent-soft]="activeDrawer() === 'toc'"
+      [class.text-accent-soft-text]="activeDrawer() === 'toc'"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+    >
+      <svg [lucideIcon]="List" size="17" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+
+    <!-- Search Button -->
+    <button
+      type="button"
+      data-testid="reader-search-btn"
+      [disabled]="!isReady()"
+      (click)="drawerToggled.emit('search')"
+      [attr.aria-pressed]="activeDrawer() === 'search'"
+      [attr.aria-label]="i18n.t().reader.searchOpenAria"
+      [attr.title]="i18n.t().reader.searchOpenAria + ' (Ctrl+F)'"
+      [class.border-accent]="activeDrawer() === 'search'"
+      [class.bg-accent-soft]="activeDrawer() === 'search'"
+      [class.text-accent-soft-text]="activeDrawer() === 'search'"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+    >
+      <svg [lucideIcon]="Search" size="17" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+
+    <!-- Bookmarks Button -->
+    <button
+      type="button"
+      data-testid="reader-bookmarks-btn"
+      [disabled]="!isReady()"
+      (click)="drawerToggled.emit('bookmarks')"
+      [attr.aria-pressed]="activeDrawer() === 'bookmarks'"
+      [attr.aria-label]="i18n.t().reader.bookmarksOpenAria"
+      [attr.title]="i18n.t().reader.bookmarksOpenAria + ' (B)'"
+      [class.border-accent]="activeDrawer() === 'bookmarks'"
+      [class.bg-accent-soft]="activeDrawer() === 'bookmarks'"
+      [class.text-accent-soft-text]="activeDrawer() === 'bookmarks'"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+    >
+      <svg [lucideIcon]="Bookmark" size="17" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+
+    <!-- Appearance (Aa) Button -->
+    <button
+      type="button"
+      data-testid="reader-appearance-btn"
+      [disabled]="!isReady()"
+      (click)="drawerToggled.emit('appearance')"
+      [attr.aria-pressed]="activeDrawer() === 'appearance'"
+      [attr.aria-label]="i18n.t().reader.appearanceOpenAria"
+      [attr.title]="i18n.t().reader.appearanceOpenAria"
+      [class.border-accent]="activeDrawer() === 'appearance'"
+      [class.bg-accent-soft]="activeDrawer() === 'appearance'"
+      [class.text-accent-soft-text]="activeDrawer() === 'appearance'"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+    >
+      <svg [lucideIcon]="Type" size="17" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+
+    <!-- Fullscreen Button -->
+    @if (supportsFullscreen()) {
+      <button
+        type="button"
+        data-testid="reader-fullscreen-btn"
+        (click)="fullscreenToggled.emit()"
+        [attr.aria-pressed]="isFullscreen()"
+        [attr.aria-label]="
+          isFullscreen() ? i18n.t().reader.fullscreenExitAria : i18n.t().reader.fullscreenEnterAria
+        "
+        [attr.title]="
+          (isFullscreen()
+            ? i18n.t().reader.fullscreenExitAria
+            : i18n.t().reader.fullscreenEnterAria) + ' (F)'
+        "
+        class="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:inline-flex"
+      >
+        <svg
+          [lucideIcon]="isFullscreen() ? Minimize : Maximize"
+          size="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+      </button>
+    }
+
+    <!-- Hide HUD Button -->
+    <button
+      type="button"
+      data-testid="reader-hide-hud-btn"
+      (click)="hudToggleRequested.emit()"
+      [attr.aria-label]="i18n.t().reader.hideHudAria"
+      [attr.title]="i18n.t().reader.hideHudAria + ' (M)'"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <svg [lucideIcon]="EyeOff" size="16" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+  </div>
+</header>
+
+@if (!visible()) {
+  <!-- Discreet Floating "Show Menu" Corner Button -->
+  <button
+    type="button"
+    data-testid="reader-show-hud-btn"
+    (click)="hudToggleRequested.emit()"
+    [attr.aria-label]="i18n.t().reader.showHudAria"
+    [attr.title]="i18n.t().reader.showHudAria + ' (M)'"
+    class="reader-floating-toggle absolute z-30 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-subtle/70 bg-surface/65 text-ink-secondary opacity-65 shadow-xs backdrop-blur-sm transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+    style="
+      top: max(0.5rem, env(safe-area-inset-top));
+      right: max(0.5rem, env(safe-area-inset-right));
+    "
+  >
+    <svg [lucideIcon]="Menu" size="16" stroke-width="2" aria-hidden="true"></svg>
+  </button>
+
+  @if (isReady()) {
+    <!-- Ultra-Discreet Hairline Progress Indicator -->
+    <div
+      class="pointer-events-none absolute inset-x-0 z-20"
+      style="bottom: env(safe-area-inset-bottom)"
+    >
+      <div class="relative flex justify-end px-2.5 pb-1">
+        <span
+          data-testid="reader-minimal-progress-label"
+          class="text-[10px] font-medium text-ink-secondary/70 tabular-nums"
+        >
+          {{ progressPercent() }}%
+        </span>
+      </div>
+      <div
+        data-testid="reader-minimal-progress-bar"
+        role="progressbar"
+        [attr.aria-label]="i18n.t().reader.minimalProgressAria"
+        [attr.aria-valuenow]="progressPercent()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        class="h-[2px] w-full overflow-hidden bg-subtle/30"
+      >
+        <div
+          class="reader-minimal-progress h-full bg-accent/70 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+          [style.width.%]="progressPercent()"
+        ></div>
+      </div>
+    </div>
+  }
+}
+
+<!-- Bottom Collapsible HUD Bar with Chapter Scrubber -->
+<footer
+  data-testid="reader-hud-bottom"
+  [attr.aria-hidden]="!visible()"
+  [class.translate-y-full]="!visible()"
+  [class.opacity-0]="!visible()"
+  [class.pointer-events-none]="!visible()"
+  class="reader-hud-bar absolute inset-x-0 bottom-0 z-30 flex flex-col gap-1.5 border-t border-subtle bg-surface/92 px-3 py-2 shadow-xs backdrop-blur-md transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none sm:px-5"
+  style="
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  "
+>
+  <!-- Live Scrubbing Preview Pill -->
+  @if (isScrubbing()) {
+    <div
+      data-testid="reader-scrub-preview"
+      class="mx-auto flex max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3 py-1 text-xs shadow-sm"
+    >
+      <span class="font-bold text-accent tabular-nums">{{ progressPercent() }}%</span>
+      <span class="truncate text-ink-secondary">{{ scrubPreviewChapter() }}</span>
+    </div>
+  }
+
+  <div class="flex items-center gap-2 sm:gap-3">
+    <button
+      type="button"
+      data-testid="reader-prev-btn"
+      [disabled]="!isReady()"
+      (click)="prevClicked.emit()"
+      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+      [attr.aria-label]="i18n.t().reader.previousPage"
+      [attr.title]="i18n.t().reader.previousPage"
+    >
+      <svg [lucideIcon]="ChevronLeft" size="16" stroke-width="2" aria-hidden="true"></svg>
+      <span class="hidden md:inline">{{ i18n.t().reader.previousPage }}</span>
+    </button>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <input
+        type="range"
+        data-testid="reader-scrubber"
+        min="0"
+        max="1000"
+        step="1"
+        [disabled]="!isReady()"
+        [value]="scrubberValue()"
+        (input)="onScrubInput($event)"
+        (change)="onScrubCommit($event)"
+        [attr.aria-label]="i18n.t().reader.scrubberAria"
+        class="h-6 w-full cursor-pointer accent-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      />
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary tabular-nums"
+      >
+        <div class="flex items-center gap-2">
+          <span data-testid="reader-progress-badge" class="font-bold text-ink">
+            {{ progressPercent() }}%
+          </span>
+          @if (projectedPageLabel(); as pagesText) {
+            <span data-testid="reader-page-projection">{{ pagesText }}</span>
+          }
+        </div>
+        @if (remainingTimeLabel(); as eta) {
+          <span data-testid="reader-remaining-time">{{ eta }}</span>
+        }
+      </div>
+    </div>
+
+    <button
+      type="button"
+      data-testid="reader-next-btn"
+      [disabled]="!isReady()"
+      (click)="nextClicked.emit()"
+      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-subtle bg-surface-subtle/70 px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+      [attr.aria-label]="i18n.t().reader.nextPage"
+      [attr.title]="i18n.t().reader.nextPage"
+    >
+      <span class="hidden md:inline">{{ i18n.t().reader.nextPage }}</span>
+      <svg [lucideIcon]="ChevronRight" size="16" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+  </div>
+</footer>

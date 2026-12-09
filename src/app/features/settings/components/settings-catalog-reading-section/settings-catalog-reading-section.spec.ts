@@ -38,12 +38,13 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     expect(catalogFilter.sortOption()).toBe('rating-desc');
   });
 
-  it('should toggle card visibility, book defaults, quick page step, and reading time tracking', () => {
+  it('should toggle card visibility, book defaults, and reading time tracking without retired quickPageStep control', () => {
     const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
     const appPreferences = TestBed.inject(AppPreferencesService);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-setting-id="pref-quick-page-step"]')).toBeNull();
 
     const actionsSwitch = root.querySelector(
       '[data-testid="toggle-card-actions"]'
@@ -73,12 +74,6 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     statusSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(appPreferences.defaultBookStatus()).toBe('reading');
-
-    const step25Btn = root.querySelector('[data-testid="quick-page-step-25"]') as HTMLButtonElement;
-    step25Btn.click();
-    fixture.detectChanges();
-    expect(appPreferences.quickPageStep()).toBe(25);
-    expect(step25Btn.getAttribute('aria-pressed')).toBe('true');
 
     const trackTimeSwitch = root.querySelector(
       '[data-testid="toggle-track-reading-time"]'
@@ -150,5 +145,59 @@ describe('SettingsCatalogReadingSectionComponent', () => {
 
     expect(appPreferences.analyticsLayout().preset).toBe('editorial');
     expect(root.querySelector('[data-testid="reset-analytics-layout-btn"]')).toBeNull();
+  });
+
+  it('should update eBook policies and default reader appearance controls', () => {
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+
+    const mergeSelect = root.querySelector(
+      '[data-testid="ebook-merge-policy-select"]'
+    ) as HTMLSelectElement;
+    mergeSelect.value = 'never';
+    mergeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(appPreferences.ebookMetadataMergePolicy()).toBe('never');
+
+    const preservePagesBtn = root.querySelector(
+      '[data-testid="toggle-ebook-preserve-physical-pages"]'
+    ) as HTMLButtonElement;
+    preservePagesBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.ebookPreservePhysicalPages()).toBe(false);
+
+    const autoLogBtn = root.querySelector(
+      '[data-testid="toggle-ebook-auto-log-sessions"]'
+    ) as HTMLButtonElement;
+    autoLogBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.ebookAutoLogSessions()).toBe(false);
+
+    const themeSelect = root.querySelector(
+      '[data-testid="reader-theme-select"]'
+    ) as HTMLSelectElement;
+    themeSelect.value = 'night';
+    themeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(appPreferences.readerPreferences().theme).toBe('night');
+
+    const fontSizeInput = root.querySelector(
+      '[data-testid="reader-font-size-range"]'
+    ) as HTMLInputElement;
+    fontSizeInput.value = '22';
+    fontSizeInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(appPreferences.readerPreferences().fontSizePx).toBe(22);
+
+    const resetReaderBtn = root.querySelector(
+      '[data-testid="reset-reader-preferences-btn"]'
+    ) as HTMLButtonElement;
+    resetReaderBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.readerPreferences().theme).toBe('paper');
+    expect(appPreferences.readerPreferences().fontSizePx).toBe(18);
   });
 });

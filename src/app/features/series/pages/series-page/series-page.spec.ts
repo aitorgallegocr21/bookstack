@@ -6,7 +6,9 @@ import { Book } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
 import {
+  DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
+  SagaFilterState,
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
@@ -71,6 +73,8 @@ describe('SeriesPage', () => {
     hasGaps: 0,
   });
   const hasActiveFiltersSig = signal<boolean>(false);
+  const filterStateSig = signal<SagaFilterState>({ ...DEFAULT_SAGA_FILTER_STATE });
+  const activeAdvancedFilterCountSig = signal<number>(0);
 
   const booksSig = signal<Book[]>([]);
 
@@ -82,9 +86,18 @@ describe('SeriesPage', () => {
     sortOption: sortOptionSig.asReadonly(),
     statusCounts: statusCountsSig.asReadonly(),
     hasActiveFilters: hasActiveFiltersSig.asReadonly(),
+    filterState: filterStateSig.asReadonly(),
+    activeAdvancedFilterCount: activeAdvancedFilterCountSig.asReadonly(),
+    availableSagaGenres: signal([]).asReadonly(),
+    availableSagaAuthors: signal([]).asReadonly(),
+    availableSagaFormats: signal([]).asReadonly(),
+    availableSagaReadingYears: signal<number[]>([]).asReadonly(),
     setSearchQuery: vi.fn((q: string) => searchQuerySig.set(q)),
     setStatusFilter: vi.fn((s: SagaFilterStatus) => statusFilterSig.set(s)),
     setSortOption: vi.fn((o: SagaSortOption) => sortOptionSig.set(o)),
+    patchFilterState: vi.fn((patch: Partial<SagaFilterState>) =>
+      filterStateSig.update((prev) => ({ ...prev, ...patch }))
+    ),
     resetFilters: vi.fn(() => {
       searchQuerySig.set('');
       statusFilterSig.set('all');

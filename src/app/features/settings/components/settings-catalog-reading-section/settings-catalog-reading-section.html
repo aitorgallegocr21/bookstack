@@ -200,44 +200,6 @@
       </div>
     </div>
 
-    <!-- Quick Page Step Segmented Control -->
-    <div
-      data-setting-id="pref-quick-page-step"
-      class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-    >
-      <div class="min-w-0 space-y-0.5">
-        <span id="settings-quick-page-step-label" class="block text-sm font-semibold text-ink">
-          {{ i18n.t().settings.catalogReading.quickPageStepLabel }}
-        </span>
-        <p class="text-xs text-ink-secondary">
-          {{ i18n.t().settings.catalogReading.quickPageStepDescription }}
-        </p>
-      </div>
-
-      <div
-        role="group"
-        aria-labelledby="settings-quick-page-step-label"
-        class="grid h-11 w-full grid-cols-4 gap-1 rounded-xl border border-subtle bg-surface-subtle p-1 sm:w-72 sm:shrink-0"
-      >
-        @for (step of quickPageSteps; track step) {
-          <button
-            type="button"
-            [attr.data-testid]="'quick-page-step-' + step"
-            [attr.aria-pressed]="appPreferences.quickPageStep() === step"
-            (click)="setQuickPageStep(step)"
-            [class]="
-              appPreferences.quickPageStep() === step
-                ? 'bg-surface-elevated text-ink shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            "
-            class="inline-flex h-full min-h-[36px] min-w-0 items-center justify-center rounded-lg px-2 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          >
-            +{{ step }}
-          </button>
-        }
-      </div>
-    </div>
-
     <!-- Track Reading Time Toggle -->
     <div data-setting-id="pref-track-time" class="flex items-center justify-between gap-4 pt-4">
       <div class="min-w-0 space-y-0.5">
@@ -418,6 +380,351 @@
             <span>{{ i18n.t().settings.catalogReading.analyticsResetLayoutAction }}</span>
           </button>
         }
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Card 5: eBooks & Reader -->
+<section
+  data-setting-id="pref-ebook-reader"
+  class="space-y-4 rounded-2xl border border-subtle bg-surface p-5 shadow-sm sm:p-6"
+  aria-labelledby="settings-ebook-reader-heading"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-1">
+      <h2 id="settings-ebook-reader-heading" class="font-editorial text-lg font-bold text-ink">
+        {{ i18n.t().settings.catalogReading.ebookReaderCardTitle }}
+      </h2>
+      <p class="max-w-2xl text-sm text-ink-secondary">
+        {{ i18n.t().settings.catalogReading.ebookReaderCardDescription }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      data-testid="reset-reader-preferences-btn"
+      (click)="resetReaderPreferences()"
+      class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+      <span>{{ i18n.t().settings.catalogReading.readerResetDefaultsAction }}</span>
+    </button>
+  </div>
+
+  <div class="divide-y divide-subtle">
+    <!-- Metadata Merge Policy -->
+    <div class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div class="min-w-0 space-y-0.5">
+        <label for="settings-ebook-merge-policy" class="field-label mb-0">
+          {{ i18n.t().settings.catalogReading.ebookMergePolicyLabel }}
+        </label>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.ebookMergePolicyDescription }}
+        </p>
+      </div>
+      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
+        <select
+          id="settings-ebook-merge-policy"
+          data-testid="ebook-merge-policy-select"
+          class="field-select h-11 w-full py-0"
+          [value]="appPreferences.ebookMetadataMergePolicy()"
+          (change)="onEbookMergePolicyChange($event)"
+        >
+          @for (policy of ebookMergePolicies; track policy) {
+            <option
+              [value]="policy"
+              [selected]="appPreferences.ebookMetadataMergePolicy() === policy"
+            >
+              {{ getEbookMergePolicyLabel(policy) }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Preserve Physical Pages Toggle -->
+    <div class="flex items-center justify-between gap-4 py-4">
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-ebook-preserve-pages-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.ebookPreservePhysicalPagesLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.ebookPreservePhysicalPagesDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-ebook-preserve-physical-pages"
+        aria-labelledby="settings-ebook-preserve-pages-label"
+        [attr.aria-checked]="appPreferences.ebookPreservePhysicalPages()"
+        (click)="togglePreservePhysicalPages()"
+        [class]="
+          appPreferences.ebookPreservePhysicalPages()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">
+          {{ i18n.t().settings.catalogReading.ebookPreservePhysicalPagesLabel }}
+        </span>
+        <span
+          [class]="
+            appPreferences.ebookPreservePhysicalPages()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Auto Log Reader Sessions Toggle -->
+    <div class="flex items-center justify-between gap-4 py-4">
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-ebook-auto-log-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.ebookAutoLogSessionsLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.ebookAutoLogSessionsDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-ebook-auto-log-sessions"
+        aria-labelledby="settings-ebook-auto-log-label"
+        [attr.aria-checked]="appPreferences.ebookAutoLogSessions()"
+        (click)="toggleAutoLogSessions()"
+        [class]="
+          appPreferences.ebookAutoLogSessions()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">
+          {{ i18n.t().settings.catalogReading.ebookAutoLogSessionsLabel }}
+        </span>
+        <span
+          [class]="
+            appPreferences.ebookAutoLogSessions()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Default Reader Appearance -->
+    <div class="space-y-4 pt-4">
+      <h3 class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+        {{ i18n.t().settings.catalogReading.readerDefaultsHeading }}
+      </h3>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <!-- Theme -->
+        <div class="space-y-1.5">
+          <label for="settings-reader-theme" class="field-label mb-0">
+            {{ i18n.t().settings.catalogReading.readerThemeLabel }}
+          </label>
+          <div class="select-wrap w-full">
+            <select
+              id="settings-reader-theme"
+              data-testid="reader-theme-select"
+              class="field-select h-11 w-full py-0"
+              [value]="appPreferences.readerPreferences().theme"
+              (change)="onReaderThemeChange($event)"
+            >
+              @for (theme of readerThemes; track theme) {
+                <option [value]="theme">{{ getReaderThemeLabel(theme) }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Layout -->
+        <div class="space-y-1.5">
+          <label for="settings-reader-layout" class="field-label mb-0">
+            {{ i18n.t().settings.catalogReading.readerLayoutLabel }}
+          </label>
+          <div class="select-wrap w-full">
+            <select
+              id="settings-reader-layout"
+              data-testid="reader-layout-select"
+              class="field-select h-11 w-full py-0"
+              [value]="appPreferences.readerPreferences().layout"
+              (change)="onReaderLayoutChange($event)"
+            >
+              @for (layout of readerLayouts; track layout) {
+                <option [value]="layout">{{ getReaderLayoutLabel(layout) }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Font Family -->
+        <div class="space-y-1.5">
+          <label for="settings-reader-font-family" class="field-label mb-0">
+            {{ i18n.t().settings.catalogReading.readerFontFamilyLabel }}
+          </label>
+          <div class="select-wrap w-full">
+            <select
+              id="settings-reader-font-family"
+              data-testid="reader-font-family-select"
+              class="field-select h-11 w-full py-0"
+              [value]="appPreferences.readerPreferences().fontFamily"
+              (change)="onReaderFontFamilyChange($event)"
+            >
+              @for (fontFamily of readerFontFamilies; track fontFamily) {
+                <option [value]="fontFamily">{{ getReaderFontFamilyLabel(fontFamily) }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Alignment -->
+        <div class="space-y-1.5">
+          <label for="settings-reader-align" class="field-label mb-0">
+            {{ i18n.t().settings.catalogReading.readerAlignLabel }}
+          </label>
+          <div class="select-wrap w-full">
+            <select
+              id="settings-reader-align"
+              data-testid="reader-align-select"
+              class="field-select h-11 w-full py-0"
+              [value]="appPreferences.readerPreferences().textAlign"
+              (change)="onReaderAlignChange($event)"
+            >
+              @for (align of readerAlignments; track align) {
+                <option [value]="align">{{ getReaderAlignLabel(align) }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typography Sliders -->
+      <div class="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-3">
+        <!-- Font Size -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="settings-reader-font-size" class="font-semibold text-ink">
+              {{ i18n.t().settings.catalogReading.readerFontSizeLabel }}
+            </label>
+            <span
+              data-testid="reader-font-size-value"
+              class="font-mono text-ink-secondary tabular-nums"
+            >
+              {{ appPreferences.readerPreferences().fontSizePx }}px
+            </span>
+          </div>
+          <input
+            id="settings-reader-font-size"
+            data-testid="reader-font-size-range"
+            type="range"
+            min="12"
+            max="32"
+            step="1"
+            class="h-11 w-full accent-accent"
+            [value]="appPreferences.readerPreferences().fontSizePx"
+            (input)="onReaderFontSizeInput($event)"
+          />
+        </div>
+
+        <!-- Line Height -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="settings-reader-line-height" class="font-semibold text-ink">
+              {{ i18n.t().settings.catalogReading.readerLineHeightLabel }}
+            </label>
+            <span
+              data-testid="reader-line-height-value"
+              class="font-mono text-ink-secondary tabular-nums"
+            >
+              {{ appPreferences.readerPreferences().lineHeight }}
+            </span>
+          </div>
+          <input
+            id="settings-reader-line-height"
+            data-testid="reader-line-height-range"
+            type="range"
+            min="1.1"
+            max="2.4"
+            step="0.1"
+            class="h-11 w-full accent-accent"
+            [value]="appPreferences.readerPreferences().lineHeight"
+            (input)="onReaderLineHeightInput($event)"
+          />
+        </div>
+
+        <!-- Side Margins -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="settings-reader-margins" class="font-semibold text-ink">
+              {{ i18n.t().settings.catalogReading.readerMarginLabel }}
+            </label>
+            <span
+              data-testid="reader-margin-value"
+              class="font-mono text-ink-secondary tabular-nums"
+            >
+              {{ appPreferences.readerPreferences().marginPx }}px
+            </span>
+          </div>
+          <input
+            id="settings-reader-margins"
+            data-testid="reader-margin-range"
+            type="range"
+            min="8"
+            max="96"
+            step="4"
+            class="h-11 w-full accent-accent"
+            [value]="appPreferences.readerPreferences().marginPx"
+            (input)="onReaderMarginInput($event)"
+          />
+        </div>
+      </div>
+
+      <!-- Auto-hide HUD Toggle -->
+      <div class="border-line flex items-center justify-between gap-4 border-t pt-4">
+        <div class="min-w-0 space-y-0.5">
+          <span
+            id="settings-reader-auto-hide-hud-label"
+            class="block text-sm font-semibold text-ink"
+          >
+            {{ i18n.t().settings.catalogReading.readerAutoHideHudLabel }}
+          </span>
+          <p class="text-xs text-ink-secondary">
+            {{ i18n.t().settings.catalogReading.readerAutoHideHudDescription }}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          data-testid="toggle-reader-auto-hide-hud"
+          aria-labelledby="settings-reader-auto-hide-hud-label"
+          [attr.aria-checked]="appPreferences.readerPreferences().autoHideHud"
+          (click)="toggleReaderAutoHideHud()"
+          [class]="
+            appPreferences.readerPreferences().autoHideHud
+              ? 'border-accent bg-accent'
+              : 'border-strong bg-surface-subtle'
+          "
+          class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <span class="sr-only">{{ i18n.t().settings.catalogReading.readerAutoHideHudLabel }}</span>
+          <span
+            [class]="
+              appPreferences.readerPreferences().autoHideHud
+                ? 'translate-x-5 bg-white'
+                : 'translate-x-0 bg-ink-muted'
+            "
+            class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+          ></span>
+        </button>
       </div>
     </div>
   </div>

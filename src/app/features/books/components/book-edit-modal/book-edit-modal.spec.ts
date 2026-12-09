@@ -246,4 +246,14 @@ describe('BookEditModalComponent', () => {
     await savePromise;
     expect(savedSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('should render attach eBook button when no eBook is linked', () => {
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="edit-attach-ebook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="edit-replace-ebook-btn"]')).toBeNull();
+  });
 });

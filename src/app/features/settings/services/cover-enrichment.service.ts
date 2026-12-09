@@ -12,6 +12,8 @@ import {
   CoverEnrichmentMode,
   CoverEnrichmentSkippedItem,
   CoverEnrichmentState,
+  CoverEnrichmentUpdatedField,
+  CoverEnrichmentUpdatedItem,
   MissingCoverSummary,
 } from '../models/cover-enrichment.model';
 
@@ -29,6 +31,7 @@ const INITIAL_ENRICHMENT_STATE: CoverEnrichmentState = {
   totalCount: 0,
   downloadedCount: 0,
   metadataUpdatedCount: 0,
+  updatedItems: [],
   skippedItems: [],
 };
 
@@ -40,7 +43,12 @@ export function mergeCandidateIntoBook(
   book: Book,
   candidate: BookMetadataCandidate,
   optimizedCover?: string
-): { updatedBook: Book; coverChanged: boolean; metadataChanged: boolean } {
+): {
+  updatedBook: Book;
+  coverChanged: boolean;
+  metadataChanged: boolean;
+  updatedFields: CoverEnrichmentUpdatedField[];
+} {
   const nextCover =
     !book.coverUrl?.trim() && optimizedCover?.trim() ? optimizedCover.trim() : undefined;
   const coverChanged = Boolean(nextCover);
@@ -72,6 +80,14 @@ export function mergeCandidateIntoBook(
         })
       : undefined;
 
+  const updatedFields: CoverEnrichmentUpdatedField[] = [];
+  if (nextCover) updatedFields.push('cover');
+  if (nextPages !== undefined) updatedFields.push('totalPages');
+  if (nextYear !== undefined) updatedFields.push('publicationYear');
+  if (nextPublisher !== undefined) updatedFields.push('publisher');
+  if (nextIsbn !== undefined) updatedFields.push('isbn');
+  if (nextSeries !== undefined) updatedFields.push('series');
+
   const metadataChanged = Boolean(
     nextPages !== undefined ||
     nextYear !== undefined ||
@@ -81,7 +97,12 @@ export function mergeCandidateIntoBook(
   );
 
   if (!coverChanged && !metadataChanged) {
-    return { updatedBook: book, coverChanged: false, metadataChanged: false };
+    return {
+      updatedBook: book,
+      coverChanged: false,
+      metadataChanged: false,
+      updatedFields: [],
+    };
   }
 
   return {
@@ -97,6 +118,7 @@ export function mergeCandidateIntoBook(
     },
     coverChanged,
     metadataChanged,
+    updatedFields,
   };
 }
 
@@ -475,6 +497,7 @@ export class CoverEnrichmentService {
       totalCount,
       downloadedCount: 0,
       metadataUpdatedCount: 0,
+      updatedItems: [],
       skippedItems: [],
     });
   }
@@ -583,14 +606,20 @@ export class CoverEnrichmentService {
       book,
       candidate
     );
-    const { updatedBook, coverChanged, metadataChanged } = mergeCandidateIntoBook(
+    const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
       book,
       candidate,
       optimizedCover
     );
 
     if (coverChanged || metadataChanged) {
-      await this.stageUpdatedBook(updatedBook, coverChanged, metadataChanged, pendingUpdates);
+      await this.stageUpdatedBook(
+        updatedBook,
+        coverChanged,
+        metadataChanged,
+        updatedFields,
+        pendingUpdates
+      );
       return;
     }
 
@@ -630,7 +659,7 @@ export class CoverEnrichmentService {
       book,
       candidate
     );
-    const { updatedBook, coverChanged, metadataChanged } = mergeCandidateIntoBook(
+    const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
       book,
       candidate,
       optimizedCover
@@ -638,20 +667,19 @@ export class CoverEnrichmentService {
 
     if (!coverChanged) {
       if (metadataChanged) {
-        pendingUpdates.push(updatedBook);
-        this.state.update((current) => ({
-          ...current,
-          metadataUpdatedCount: current.metadataUpdatedCount + 1,
-        }));
-        if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE) {
-          await this.flushPendingUpdates(pendingUpdates);
-        }
+        await this.stageMetadataOnlyUpdate(updatedBook, updatedFields, pendingUpdates);
       }
       this.recordSkipped(book, coverFailureReason ?? 'no_cover_in_provider');
       return;
     }
 
-    await this.stageUpdatedBook(updatedBook, coverChanged, metadataChanged, pendingUpdates);
+    await this.stageUpdatedBook(
+      updatedBook,
+      coverChanged,
+      metadataChanged,
+      updatedFields,
+      pendingUpdates
+    );
   }
 
   private async enrichBookByStrictTitleAuthor(book: Book, pendingUpdates: Book[]): Promise<void> {
@@ -683,7 +711,7 @@ export class CoverEnrichmentService {
     }
 
     const { optimizedCover, coverFailureReason } = await this.optimizeCoverIfNeeded(book, verified);
-    const { updatedBook, coverChanged, metadataChanged } = mergeCandidateIntoBook(
+    const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
       book,
       verified,
       optimizedCover
@@ -691,20 +719,19 @@ export class CoverEnrichmentService {
 
     if (!coverChanged) {
       if (metadataChanged) {
-        pendingUpdates.push(updatedBook);
-        this.state.update((current) => ({
-          ...current,
-          metadataUpdatedCount: current.metadataUpdatedCount + 1,
-        }));
-        if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE) {
-          await this.flushPendingUpdates(pendingUpdates);
-        }
+        await this.stageMetadataOnlyUpdate(updatedBook, updatedFields, pendingUpdates);
       }
       this.recordSkipped(book, coverFailureReason ?? 'no_cover_in_provider');
       return;
     }
 
-    await this.stageUpdatedBook(updatedBook, coverChanged, metadataChanged, pendingUpdates);
+    await this.stageUpdatedBook(
+      updatedBook,
+      coverChanged,
+      metadataChanged,
+      updatedFields,
+      pendingUpdates
+    );
   }
 
   private async optimizeCoverIfNeeded(
@@ -733,10 +760,27 @@ export class CoverEnrichmentService {
     }
   }
 
+  private async stageMetadataOnlyUpdate(
+    updatedBook: Book,
+    updatedFields: CoverEnrichmentUpdatedField[],
+    pendingUpdates: Book[]
+  ): Promise<void> {
+    pendingUpdates.push(updatedBook);
+    this.state.update((current) => ({
+      ...current,
+      metadataUpdatedCount: current.metadataUpdatedCount + 1,
+      updatedItems: this.appendUpdatedItem(current.updatedItems, updatedBook, updatedFields),
+    }));
+    if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE) {
+      await this.flushPendingUpdates(pendingUpdates);
+    }
+  }
+
   private async stageUpdatedBook(
     updatedBook: Book,
     coverChanged: boolean,
     metadataChanged: boolean,
+    updatedFields: CoverEnrichmentUpdatedField[],
     pendingUpdates: Book[]
   ): Promise<void> {
     pendingUpdates.push(updatedBook);
@@ -746,11 +790,45 @@ export class CoverEnrichmentService {
       processedCount: current.processedCount + 1,
       downloadedCount: current.downloadedCount + (coverChanged ? 1 : 0),
       metadataUpdatedCount: current.metadataUpdatedCount + (metadataChanged ? 1 : 0),
+      updatedItems: this.appendUpdatedItem(current.updatedItems, updatedBook, updatedFields),
     }));
 
     if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE) {
       await this.flushPendingUpdates(pendingUpdates);
     }
+  }
+
+  private appendUpdatedItem(
+    existing: CoverEnrichmentUpdatedItem[],
+    book: Book,
+    updatedFields: CoverEnrichmentUpdatedField[]
+  ): CoverEnrichmentUpdatedItem[] {
+    if (updatedFields.length === 0) {
+      return existing;
+    }
+
+    const index = existing.findIndex((item) => item.bookId === book.id);
+    if (index === -1) {
+      return [
+        ...existing,
+        {
+          bookId: book.id,
+          title: book.title,
+          author: book.author,
+          ...(book.isbn ? { isbn: book.isbn } : {}),
+          updatedFields,
+        },
+      ];
+    }
+
+    const current = existing[index];
+    const mergedFields = Array.from(new Set([...current.updatedFields, ...updatedFields]));
+    const nextItem: CoverEnrichmentUpdatedItem = {
+      ...current,
+      ...(book.isbn ? { isbn: book.isbn } : {}),
+      updatedFields: mergedFields,
+    };
+    return existing.map((item, i) => (i === index ? nextItem : item));
   }
 
   private recordSkipped(book: Book, reason: CoverEnrichmentFailureReason): void {

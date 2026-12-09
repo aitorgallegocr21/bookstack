@@ -1,0 +1,560 @@
+<div
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-3 backdrop-blur-sm sm:p-4 dark:bg-black/80"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="advanced-filters-modal-title"
+  tabindex="-1"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="close()"
+>
+  <div
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
+  >
+    <!-- Sticky Header -->
+    <header
+      class="flex shrink-0 items-center justify-between border-b border-subtle bg-surface-subtle/60 px-4 py-3.5 sm:px-6"
+    >
+      <div class="flex items-center gap-2.5">
+        <span
+          class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent-soft-text"
+        >
+          <svg
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+        </span>
+        <h2 id="advanced-filters-modal-title" class="font-editorial text-lg font-bold text-ink">
+          {{ i18n.t().catalog.advancedModal.title }}
+        </h2>
+        @if (activeSecondaryCount() > 0) {
+          <span
+            class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white tabular-nums"
+          >
+            {{ activeSecondaryCount() }}
+          </span>
+        }
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        (click)="close()"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:min-w-[38px]"
+        [attr.aria-label]="i18n.t().catalog.advancedModal.closeAria"
+        [title]="i18n.t().common.close"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Scrollable Body -->
+    <div class="modal-scroll-area no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
+      <!-- 1. Format & Minimum Rating -->
+      <section class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <!-- Format -->
+        <div class="flex min-w-0 flex-col gap-2">
+          <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+            {{ i18n.t().catalog.advancedModal.formatTitle }}
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              (click)="onFormatSelect('all')"
+              [class]="
+                criteria().format === 'all'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.formatAll }}
+            </button>
+            @for (fmt of availableFormats(); track fmt) {
+              <button
+                type="button"
+                (click)="onFormatSelect(fmt)"
+                [class]="
+                  criteria().format.toLowerCase() === fmt.toLowerCase()
+                    ? 'bg-accent text-white shadow-2xs'
+                    : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                "
+                class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+              >
+                {{ fmt }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Minimum Rating -->
+        <div class="flex min-w-0 flex-col gap-2">
+          <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+            {{ i18n.t().catalog.advancedModal.ratingTitle }}
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            @for (ratingOpt of ratingOptions; track ratingOpt.value) {
+              <button
+                type="button"
+                (click)="onRatingSelect(ratingOpt.value)"
+                [class]="
+                  criteria().minRating === ratingOpt.value
+                    ? 'bg-accent text-white shadow-2xs'
+                    : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                "
+                class="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+              >
+                @if (ratingOpt.value > 0) {
+                  <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon
+                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                    />
+                  </svg>
+                  <span>{{ ratingOpt.label }}</span>
+                } @else {
+                  <span>{{ i18n.t().catalog.advancedModal.ratingAny }}</span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Genres / Tags (Smart Expandable) -->
+      @if (genreFrequencyList().length > 0 || criteria().genres.length > 0) {
+        <section class="flex flex-col gap-2.5 border-t border-subtle pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().catalog.advancedModal.genresTitle }}
+            </span>
+
+            @if (showGenreSearch()) {
+              <div class="relative w-full sm:w-52">
+                <input
+                  id="advanced-filters-genre-search"
+                  type="search"
+                  [value]="genreSearchQuery()"
+                  (input)="onGenreSearchInput($event)"
+                  [placeholder]="i18n.t().catalog.advancedModal.genresSearchPlaceholder"
+                  [attr.aria-label]="i18n.t().catalog.advancedModal.genresSearchAria"
+                  class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated py-1.5 pr-8 pl-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[34px] sm:rounded-lg"
+                />
+                @if (genreSearchQuery()) {
+                  <button
+                    type="button"
+                    (click)="clearGenreSearch()"
+                    [attr.aria-label]="i18n.t().catalog.clearSearchAria"
+                    class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              (click)="clearAllGenres()"
+              [class]="
+                criteria().genres.length === 0
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.genresAll }}
+            </button>
+
+            @for (item of visibleGenres(); track item.tag) {
+              <button
+                type="button"
+                (click)="onGenreToggle(item.tag)"
+                [attr.aria-pressed]="isGenreSelected(item.tag)"
+                [class]="
+                  isGenreSelected(item.tag)
+                    ? 'bg-accent text-white shadow-2xs'
+                    : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+                "
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+              >
+                <span>{{ item.tag }}</span>
+                <span
+                  class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
+                  [class]="
+                    isGenreSelected(item.tag)
+                      ? 'bg-white/20 text-white'
+                      : 'bg-surface-subtle text-ink-muted'
+                  "
+                >
+                  {{ item.count }}
+                </span>
+              </button>
+            } @empty {
+              <p class="py-1 text-xs text-ink-muted">
+                {{ i18n.t().catalog.advancedModal.genresNoMatch }}
+              </p>
+            }
+          </div>
+
+          @if (showAllGenresToggle()) {
+            <div>
+              <button
+                type="button"
+                (click)="toggleShowAllGenres()"
+                class="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-accent-soft-text transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <span>
+                  {{
+                    showAllGenres()
+                      ? i18n.t().catalog.advancedModal.genresShowLess
+                      : getShowAllGenresLabel()
+                  }}
+                </span>
+              </button>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- 3. Saga Membership -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.sagaScopeTitle }}
+        </span>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              (click)="onSagaScopeSelect('all')"
+              [class]="
+                criteria().sagaScope === 'all'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.sagaScopeAll }}
+            </button>
+            <button
+              type="button"
+              (click)="onSagaScopeSelect('in-saga')"
+              [class]="
+                criteria().sagaScope === 'in-saga'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.sagaScopeInSaga }}
+            </button>
+            <button
+              type="button"
+              (click)="onSagaScopeSelect('standalone')"
+              [class]="
+                criteria().sagaScope === 'standalone'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.sagaScopeStandalone }}
+            </button>
+          </div>
+
+          @if (showSeriesDropdown()) {
+            <div class="flex min-w-0 flex-col gap-1">
+              <label
+                for="advanced-filters-series-select"
+                class="text-xs font-medium text-ink-secondary"
+              >
+                {{ i18n.t().catalog.advancedModal.seriesSelectLabel }}
+              </label>
+              <select
+                id="advanced-filters-series-select"
+                [value]="criteria().seriesId ?? ''"
+                (change)="onSeriesChange($event)"
+                class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+              >
+                <option value="">{{ i18n.t().catalog.advancedModal.seriesSelectAll }}</option>
+                @for (series of availableSeriesOptions(); track series.id) {
+                  <option [value]="series.id">{{ series.name }} ({{ series.count }})</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 4. Cover & Data Completeness -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.coverAndDataTitle }}
+        </span>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              (click)="onCoverFilterSelect('all')"
+              [class]="
+                criteria().coverFilter === 'all'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.coverAll }}
+            </button>
+            <button
+              type="button"
+              (click)="onCoverFilterSelect('has-cover')"
+              [class]="
+                criteria().coverFilter === 'has-cover'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.coverHasCover }}
+            </button>
+            <button
+              type="button"
+              (click)="onCoverFilterSelect('missing-cover')"
+              [class]="
+                criteria().coverFilter === 'missing-cover'
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ i18n.t().catalog.advancedModal.coverMissingCover }}
+            </button>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-metadata-select"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.metadataLabel }}
+            </label>
+            <select
+              id="advanced-filters-metadata-select"
+              [value]="criteria().metadataFilter"
+              (change)="onMetadataFilterChange($event)"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              <option value="all">{{ i18n.t().catalog.advancedModal.metadataAll }}</option>
+              <option value="missing-isbn">
+                {{ i18n.t().catalog.advancedModal.metadataMissingIsbn }}
+              </option>
+              <option value="missing-publisher">
+                {{ i18n.t().catalog.advancedModal.metadataMissingPublisher }}
+              </option>
+              <option value="missing-year">
+                {{ i18n.t().catalog.advancedModal.metadataMissingYear }}
+              </option>
+              <option value="missing-pages">
+                {{ i18n.t().catalog.advancedModal.metadataMissingPages }}
+              </option>
+              <option value="unrated">
+                {{ i18n.t().catalog.advancedModal.metadataUnrated }}
+              </option>
+              <option value="has-notes">
+                {{ i18n.t().catalog.advancedModal.metadataHasNotes }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Publication Year & Reading Year -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.yearsTitle }}
+        </span>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-pub-year-min"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.pubYearFromLabel }}
+            </label>
+            <input
+              id="advanced-filters-pub-year-min"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().publicationYearMin ?? ''"
+              (input)="onPubYearMinInput($event)"
+              [placeholder]="publicationYearBounds().min?.toString() ?? '1900'"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-pub-year-max"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.pubYearToLabel }}
+            </label>
+            <input
+              id="advanced-filters-pub-year-max"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().publicationYearMax ?? ''"
+              (input)="onPubYearMaxInput($event)"
+              [placeholder]="publicationYearBounds().max?.toString() ?? '2026'"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-reading-year"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.readingYearLabel }}
+            </label>
+            <select
+              id="advanced-filters-reading-year"
+              [value]="criteria().readingYear ?? ''"
+              (change)="onReadingYearChange($event)"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              <option value="">{{ i18n.t().catalog.advancedModal.readingYearAll }}</option>
+              @for (year of availableReadingYears(); track year) {
+                <option [value]="year">{{ year }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Page Length & Publisher -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.pagesAndPublisherTitle }}
+        </span>
+
+        <!-- Quick Page Presets -->
+        <div class="flex flex-wrap gap-1.5">
+          @for (preset of pagePresets; track preset.key) {
+            <button
+              type="button"
+              (click)="onPagePresetSelect(preset)"
+              [class]="
+                isPagePresetActive(preset)
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ getPagePresetLabel(preset) }}
+            </button>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="flex min-w-0 flex-col gap-1">
+            <label for="advanced-filters-pages-min" class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().catalog.advancedModal.pagesMinLabel }}
+            </label>
+            <input
+              id="advanced-filters-pages-min"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().pagesMin ?? ''"
+              (input)="onPagesMinInput($event)"
+              placeholder="0"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label for="advanced-filters-pages-max" class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().catalog.advancedModal.pagesMaxLabel }}
+            </label>
+            <input
+              id="advanced-filters-pages-max"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().pagesMax ?? ''"
+              (input)="onPagesMaxInput($event)"
+              placeholder="1200"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label for="advanced-filters-publisher" class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().catalog.advancedModal.publisherLabel }}
+            </label>
+            <select
+              id="advanced-filters-publisher"
+              [value]="criteria().publisher ?? ''"
+              (change)="onPublisherChange($event)"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              <option value="">{{ i18n.t().catalog.advancedModal.publisherAll }}</option>
+              @for (pub of availablePublishers(); track pub.name) {
+                <option [value]="pub.name">{{ pub.name }} ({{ pub.count }})</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sticky Footer -->
+    <footer
+      class="flex shrink-0 items-center justify-between gap-3 border-t border-subtle bg-surface-subtle/60 px-4 py-3 sm:px-6"
+    >
+      <button
+        type="button"
+        (click)="onClearAll()"
+        [disabled]="activeSecondaryCount() === 0"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+      >
+        {{ i18n.t().catalog.advancedModal.clearAll }}
+      </button>
+
+      <button
+        type="button"
+        (click)="close()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm"
+      >
+        {{ getResultsLabel() }}
+      </button>
+    </footer>
+  </div>
+</div>

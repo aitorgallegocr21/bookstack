@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
 import { ImportPreviewSummary } from '../../models/data-portability.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
@@ -64,6 +65,7 @@ describe('DataPortabilitySectionComponent', () => {
     downloadLightweightJsonBackup: vi.fn().mockResolvedValue(undefined),
     downloadEncryptedZipBackup: vi.fn().mockResolvedValue(undefined),
     downloadEncryptedJsonBackup: vi.fn().mockResolvedValue(undefined),
+    downloadStructuredEbooksZip: vi.fn().mockResolvedValue(undefined),
     downloadCsvCatalog: vi.fn(),
     detectEncryptedBackup: vi.fn().mockReturnValue(false),
     decryptBackupFile: vi.fn(),
@@ -95,11 +97,12 @@ describe('DataPortabilitySectionComponent', () => {
     fixture.detectChanges();
   });
 
-  it('triggers ZIP, full JSON, light JSON, and CSV downloads and shows feedback status', () => {
+  it('triggers ZIP, full JSON, light JSON, and CSV downloads and shows feedback status', async () => {
     const zipBtn = fixture.nativeElement.querySelector(
       '[data-testid="export-zip-btn"]'
     ) as HTMLButtonElement;
     zipBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledTimes(1);
@@ -111,6 +114,7 @@ describe('DataPortabilitySectionComponent', () => {
       '[data-testid="export-json-btn"]'
     ) as HTMLButtonElement;
     jsonBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(mockPortabilityService.downloadJsonBackup).toHaveBeenCalledTimes(1);
@@ -122,6 +126,7 @@ describe('DataPortabilitySectionComponent', () => {
       '[data-testid="export-json-light-btn"]'
     ) as HTMLButtonElement;
     lightJsonBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(mockPortabilityService.downloadLightweightJsonBackup).toHaveBeenCalledTimes(1);
@@ -158,6 +163,58 @@ describe('DataPortabilitySectionComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="import-preview-format"]')?.textContent
     ).toContain('zip');
+  });
+
+  it('detects ZIP archive by magic header bytes when MIME and extension are absent and displays series & cover counts', async () => {
+    const zipPreview = buildPreview({
+      format: 'zip',
+      fileName: 'backup-bundle',
+      validSeriesMetadata: [
+        {
+          id: 'saga-1',
+          normalizedKey: 'cosmere',
+          name: 'Cosmere',
+          publicationStatus: 'ongoing',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      rehydratedCoversCount: 3,
+    });
+    mockPortabilityService.analyzeImportZipFile.mockResolvedValue(zipPreview);
+
+    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    const extensionlessZip = new File([zipBytes], 'backup-bundle', { type: '' });
+
+    await component.onFileSelected({
+      target: { files: [extensionlessZip] },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(mockPortabilityService.analyzeImportZipFile).toHaveBeenCalledWith(
+      'backup-bundle',
+      expect.any(Uint8Array)
+    );
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="import-preview-series-count"]')
+        ?.textContent
+    ).toContain('1');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="import-preview-covers-count"]')
+        ?.textContent
+    ).toContain('3');
+  });
+
+  it('shows exportErrorGeneric when async ZIP export rejects', async () => {
+    mockPortabilityService.downloadZipBundle.mockRejectedValue(new Error('Export failed'));
+
+    await component.onExportZip();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="portability-error-banner"]')?.textContent
+    ).toContain(i18n.t().settings.portability.exportErrorGeneric);
+    expect(component.isExporting()).toBe(false);
   });
 
   it('analyzes selected file and renders the validation preview panel', async () => {
@@ -635,5 +692,45 @@ describe('DataPortabilitySectionComponent', () => {
     expect(component.pendingEncryptedBackup()).toBeNull();
     expect(component.decryptPassword()).toBe('');
     expect(component.previewSummary()).toEqual(expectedPreview);
+  });
+
+  it('disables eBook ZIP options when no eBooks are attached and enables them when eBooks exist', async () => {
+    const checkbox = fixture.nativeElement.querySelector(
+      '[data-testid="include-ebooks-in-zip-checkbox"]'
+    ) as HTMLInputElement;
+    const libraryBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-ebook-library-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(checkbox.disabled).toBe(true);
+    expect(libraryBtn.disabled).toBe(true);
+
+    const ebookStorage = TestBed.inject(EbookStorageService);
+    await ebookStorage.saveFile({
+      bookId: 'ui-ebook-1',
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 2048,
+      uploadedAt: '2026-12-01T10:00:00.000Z',
+      blob: new Blob([new Uint8Array(2048)], { type: 'application/epub+zip' }),
+    });
+    fixture.detectChanges();
+
+    expect(checkbox.disabled).toBe(false);
+    expect(libraryBtn.disabled).toBe(false);
+
+    checkbox.click();
+    fixture.detectChanges();
+    await component.onExportZip();
+    expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledWith({ includeEbooks: true });
+
+    libraryBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(mockPortabilityService.downloadStructuredEbooksZip).toHaveBeenCalledTimes(1);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
+    ).toContain(i18n.t().settings.portability.exportSuccessEbookLibrary);
   });
 });

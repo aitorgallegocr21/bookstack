@@ -34,6 +34,11 @@ export const routes: Routes = [
       import('./features/about/pages/about-page/about-page').then((m) => m.AboutPage),
   },
   {
+    path: 'reader/:id',
+    loadComponent: () =>
+      import('./features/reader/pages/reader-page/reader-page').then((m) => m.ReaderPageComponent),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

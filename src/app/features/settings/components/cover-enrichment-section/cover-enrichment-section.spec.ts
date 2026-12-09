@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BookMetadataCandidate } from '../../../books/models/book-metadata.model';
@@ -97,6 +98,7 @@ describe('CoverEnrichmentSectionComponent', () => {
       totalCount: 0,
       downloadedCount: 0,
       metadataUpdatedCount: 0,
+      updatedItems: [],
       skippedItems: [],
     });
 
@@ -132,7 +134,7 @@ describe('CoverEnrichmentSectionComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CoverEnrichmentSectionComponent],
-      providers: [{ provide: CoverEnrichmentService, useValue: mockService }],
+      providers: [provideRouter([]), { provide: CoverEnrichmentService, useValue: mockService }],
     }).compileComponents();
 
     i18n = TestBed.inject(I18nService);
@@ -265,6 +267,7 @@ describe('CoverEnrichmentSectionComponent', () => {
       totalCount: 5,
       downloadedCount: 1,
       metadataUpdatedCount: 0,
+      updatedItems: [],
       skippedItems: [],
     });
     fixture.detectChanges();
@@ -404,6 +407,10 @@ describe('CoverEnrichmentSectionComponent', () => {
     expect(notFoundList.textContent).toContain('Libro Raro');
     expect(notFoundList.textContent).toContain('Autor Desconocido');
 
+    const notFoundLink = notFoundList.querySelector('a') as HTMLAnchorElement;
+    expect(notFoundLink).not.toBeNull();
+    expect(notFoundLink.getAttribute('href')).toBe('/books?bookId=b-3');
+
     const closeBtn = notFoundCard.querySelector(
       '[data-testid="visual-assistant-close-btn"]'
     ) as HTMLButtonElement;
@@ -411,7 +418,7 @@ describe('CoverEnrichmentSectionComponent', () => {
     expect(mockService.closeVisualAssistant).toHaveBeenCalledTimes(1);
   });
 
-  it('expands verification report showing skipped books and localized reason badges', () => {
+  it('expands verification report showing skipped books, localized reason badges, and book links', () => {
     stateSignal.set({
       status: 'completed',
       mode: 'isbn-strict',
@@ -419,6 +426,7 @@ describe('CoverEnrichmentSectionComponent', () => {
       totalCount: 2,
       downloadedCount: 1,
       metadataUpdatedCount: 0,
+      updatedItems: [],
       skippedItems: [
         {
           bookId: 'b-9',
@@ -447,5 +455,59 @@ describe('CoverEnrichmentSectionComponent', () => {
     expect(report).not.toBeNull();
     expect(report.textContent).toContain('Foundation');
     expect(report.textContent).toContain(i18n.t().settings.coverEnrichment.reasonNoCover);
+
+    const skippedLink = report.querySelector('a') as HTMLAnchorElement;
+    expect(skippedLink).not.toBeNull();
+    expect(skippedLink.getAttribute('href')).toBe('/books?bookId=b-9');
+    expect(skippedLink.getAttribute('aria-label')).toContain('Foundation');
+  });
+
+  it('expands verification report when updatedItems exist, showing field badges and /books?bookId links', () => {
+    stateSignal.set({
+      status: 'completed',
+      mode: 'integral-auto',
+      processedCount: 1,
+      totalCount: 1,
+      downloadedCount: 1,
+      metadataUpdatedCount: 1,
+      updatedItems: [
+        {
+          bookId: 'b-updated-1',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          isbn: '9780441172719',
+          updatedFields: ['cover', 'totalPages', 'publisher'],
+        },
+      ],
+      skippedItems: [],
+    });
+    fixture.detectChanges();
+
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-enrichment-report-btn"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn).not.toBeNull();
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    const updatedReport = fixture.nativeElement.querySelector(
+      '[data-testid="enrichment-updated-report"]'
+    ) as HTMLElement;
+    expect(updatedReport).not.toBeNull();
+    expect(updatedReport.textContent).toContain('Dune');
+    expect(updatedReport.textContent).toContain(
+      i18n.t().settings.coverEnrichment.updatedFieldCover
+    );
+    expect(updatedReport.textContent).toContain(
+      i18n.t().settings.coverEnrichment.updatedFieldPages
+    );
+    expect(updatedReport.textContent).toContain(
+      i18n.t().settings.coverEnrichment.updatedFieldPublisher
+    );
+
+    const bookLink = updatedReport.querySelector('a') as HTMLAnchorElement;
+    expect(bookLink).not.toBeNull();
+    expect(bookLink.getAttribute('href')).toBe('/books?bookId=b-updated-1');
+    expect(bookLink.getAttribute('aria-label')).toContain('Dune');
   });
 });

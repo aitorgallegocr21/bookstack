@@ -6,7 +6,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { BottomNavComponent } from './core/components/bottom-nav/bottom-nav';
 import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog';
 import { SidebarComponent } from './core/components/sidebar/sidebar';
@@ -31,18 +33,33 @@ import { BooksService } from './features/books/services/books.service';
 })
 export class App {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   protected readonly booksService = inject(BooksService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly isFallbackTransitionActive = signal(false);
+  protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
   private fallbackRafId: number | null = null;
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((event) => {
+        this.isReaderRoute.set(this.isReaderUrl(event.urlAfterRedirects));
+      });
+
     this.destroyRef.onDestroy(() => {
       if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(this.fallbackRafId);
       }
     });
+  }
+
+  private isReaderUrl(url: string): boolean {
+    return url === '/reader' || url.startsWith('/reader/');
   }
 
   protected onRouteActivate(): void {
@@ -71,8 +88,12 @@ export class App {
   });
 
   protected readonly mainOffsetClasses = computed(() => {
-    const mobileClass = this.dockPosition.mobilePosition() === 'top' ? 'pt-24 pb-6' : 'pt-4 pb-24';
     const enterClass = this.isFallbackTransitionActive() ? ' page-enter' : '';
+    if (this.isReaderRoute()) {
+      return enterClass.trim();
+    }
+
+    const mobileClass = this.dockPosition.mobilePosition() === 'top' ? 'pt-24 pb-6' : 'pt-4 pb-24';
 
     switch (this.dockPosition.desktopPosition()) {
       case 'left':

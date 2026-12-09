@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase right now. Select the next milestone from Upcoming Phases below._
+_No active phase — ready for next milestone._
 
 ---
 
@@ -16,12 +16,22 @@ _No active phase right now. Select the next milestone from Upcoming Phases below
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 21: Integrated eBook Reader (`/reader/:id`) & Binary Metadata Extractor](ROADMAP.md#phase-21-long-term-milestone-integrated-ebook-reader-readerid--binary-metadata-extractor)** — _Long-Term Milestone_ (Isolated IndexedDB `ebookFiles` binary store for `.EPUB`/`.PDF` uploads, 100% browser-native metadata/cover/TOC extraction, lazy-loaded `/reader/:id` view with customizable typography/themes/bookmarks, automatic `currentPage` & timed `ReadingLog` session tracking, and eBook quota manager in `/settings`).
-- [ ] **[Phase 22: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-22-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and rolling polish/hardening items accumulated along the way).
+- [ ] **[Phase 23: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-23-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and deferred reader enhancements like `.PDF` & highlights/notes).
 
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **Phase 22D: Reader CSP `blob:` Styles & `ResizeObserver` Loop Fix (`v2.9.2`)** — _Completed 2026-12_ (Added `blob:` to `style-src` CSP in `src/index.html`, hardened `EbookReaderViewportComponent.teardownView()` to destroy/remove renderers and child iframes cleanly, added `GlobalErrorHandler` in `src/app/core/errors/` filtering benign `ResizeObserver loop` `ErrorEvent` wrappers while forwarding genuine errors, and added unit + Playwright E2E console/CSP regression tests).
+
+- [x] **[Phase 22C: Reader HUD Ergonomics, Tap-Zone Coordinate Fix & Mobile Immersion (`v2.9.1`)](tasks/phase-22c-reader-hud-ergonomics-and-mobile-immersion/index.md)** — _Completed 2026-12_ (Viewport-normalized `30%/40%/30%` tap zones fixing paginated `foliate-js` center-tap & mobile swipe bounce, explicit Hide HUD + discreet floating Show HUD corner pill, configurable `autoHideHud` on page turn/scroll + safe vertical margins, mobile Bookmarks button parity with zero overflow down to `320px`, `2px` hairline progress indicator when hidden, one-time tap-zone onboarding hint, and multi-viewport Playwright E2E regressions).
+
+- [x] **[Phase 22B: Integrated eBook Reader (`/reader/:id`), Typography/Themes & Automatic Session Tracking (`v2.9.0`)](tasks/phase-22b-integrated-ebook-reader/index.md)** — _Completed 2026-12_ (Distraction-free lazy-loaded `/reader/:id` hiding global shell for `100dvh` immersion via `foliate-js` across `.EPUB`/`.MOBI`/`.AZW3`/`.FB2`/`.CBZ`, paginated 1/2-column & continuous scroll modes, comic fit-width/fit-page zoom, auto-hiding editorial HUD with chapter scrubber & ETA, hierarchical TOC drawer, full-text in-book search drawer, lightweight CFI bookmarks drawer, 5 reading themes + 4 font families + typography controls synced with `AppPreferencesService`, real-time CFI + `progressFraction` physical-page projection, automatic active-reading `ReadingLog` timer pausing on visibility/inactivity, and multi-viewport Playwright E2E regression suite).
+- [x] **[Phase 22A: eBook Binary Storage, Multi-Format Metadata Extractor, Settings & `.ZIP` Portability (`v2.8.0`)](tasks/phase-22a-ebook-storage-metadata-and-portability/index.md)** — _Completed 2026-12_ (Isolated IndexedDB `ebookFiles` 1:1 binary store with cascade cleanup, lazy-loaded `foliate-js` metadata/cover/TOC extractor & DRM guard for `.EPUB`/`.MOBI`/`.AZW3`/`.FB2`/`.CBZ`, smart `<app-ebook-attach-modal>` diffing with physical `totalPages` preservation & Page Count Strategy selector, catalog eBook pills, `/settings?tab=catalog` eBook & reader defaults, `StorageQuotaInspector` per-book eBook quota breakdown & _"Delete eBook file only"_ manager, full `.ZIP` backup eBook parity + AES-GCM encryption, Structured `<Author>/<Saga>/01 - <Title>.<ext>` eBook `.ZIP` library export, and multi-viewport Playwright E2E regression suite).
+
+- [x] **[Phase 21B: Filters Modal Layout, Format Unification, Mobile Margins & Import Copy Polish (`v2.7.1`)](tasks/phase-21b-filters-modal-ux-polish/index.md)** — _Completed 2026-12_ (Canonicalized `Ebook`/`E-Book` in `/books` filters, fixed `<app-series-advanced-filters-modal>` centered fixed overlay positioning, added 4-side mobile margins to `<app-catalog-advanced-filters-modal>` & `<app-series-advanced-filters-modal>`, unified `/books` & `/series` `SlidersHorizontal` + `"Filtros"` trigger button, mentioned `.zip` in `/settings` import copy, and passed `verify:quiet` + 126/126 Playwright E2E).
+
+- [x] **[Phase 21: Advanced Catalog & Saga Filters, Full `.ZIP` Round-Trip Portability & Dashboard/Enrichment UX Fixes (`v2.7.0`)](tasks/phase-21-advanced-filters-and-ux-fixes/index.md)** — _Completed 2026-12_ (Comprehensive `/books` and `/series` advanced filter modals with smart expandable top-8 genres + tag search + 1-click dismissible active filter chips, 100% lossless `.ZIP` backup export/import round-trip parity, direct `/books?bookId=` navigation from `/settings` enrichment reports, Dashboard annual page goal input fix preserving locale thousands separators, removal of `+10` quick-increment button + unused setting, and 124/124 multi-viewport Playwright E2E pass).
 
 - [x] **[Phase 20C: Catalog Card Action Bounds, Format Legend Clarity & Desktop Bento Balance (`v2.6.2`)](tasks/phase-20c-card-actions-stats-layout-polish/index.md)** — _Completed 2026-12_ (Fixed `.catalog-card-contain` + `h-full` bottom overflow on `/books` Grid & Detailed quick-action buttons across mobile/desktop; converted Format Distribution in `LibraryCompositionSectionComponent` to `@container` queries with zero-truncation format labels; rebalanced default `/stats` desktop Bento layout with full-width `goal-projection` & `library-composition`, matched `genre-distribution` + `top-authors` pairing, and uniform `h-full` card stretching; and added 4-sided multi-viewport Playwright E2E regressions).
 

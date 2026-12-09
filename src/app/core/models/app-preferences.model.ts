@@ -1,4 +1,37 @@
+import { EbookMetadataMergePolicy } from '../../features/books/models/ebook.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
+
+export type { EbookMetadataMergePolicy } from '../../features/books/models/ebook.model';
+
+export type EbookReaderTheme = 'auto' | 'paper' | 'sepia' | 'night' | 'midnight';
+
+export type EbookReaderLayout = 'paginated' | 'scrolled';
+
+export type EbookReaderFontFamily = 'serif' | 'sans' | 'mono' | 'dyslexic';
+
+export type EbookReaderTextAlign = 'left' | 'justify';
+
+export interface EbookReaderPreferences {
+  theme: EbookReaderTheme;
+  layout: EbookReaderLayout;
+  fontFamily: EbookReaderFontFamily;
+  fontSizePx: number;
+  lineHeight: number;
+  marginPx: number;
+  textAlign: EbookReaderTextAlign;
+  autoHideHud: boolean;
+}
+
+export const DEFAULT_EBOOK_READER_PREFERENCES: EbookReaderPreferences = {
+  theme: 'paper',
+  layout: 'paginated',
+  fontFamily: 'serif',
+  fontSizePx: 18,
+  lineHeight: 1.6,
+  marginPx: 40,
+  textAlign: 'justify',
+  autoHideHud: true,
+};
 
 export type ConfigurableMetadataProvider =
   'googlebooks' | 'openlibrary' | 'applebooks' | 'wikidata' | 'archive';
@@ -47,6 +80,10 @@ export interface AppPreferences {
   includePreferencesInBackup: boolean;
   lastBackupExportedAt: string | null;
   analyticsLayout: AnalyticsLayoutPreferences;
+  ebookMetadataMergePolicy: EbookMetadataMergePolicy;
+  ebookPreservePhysicalPages: boolean;
+  ebookAutoLogSessions: boolean;
+  readerPreferences: EbookReaderPreferences;
 }
 
 export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
@@ -71,4 +108,8 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   includePreferencesInBackup: true,
   lastBackupExportedAt: null,
   analyticsLayout: getAnalyticsLayoutPreset('editorial'),
+  ebookMetadataMergePolicy: 'ask',
+  ebookPreservePhysicalPages: true,
+  ebookAutoLogSessions: true,
+  readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
 };

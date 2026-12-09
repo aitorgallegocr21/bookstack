@@ -1,17 +1,19 @@
 <div class="min-h-[100dvh] bg-canvas text-ink">
-  <app-sidebar class="hidden md:flex"></app-sidebar>
+  @if (!isReaderRoute()) {
+    <app-sidebar class="hidden md:flex"></app-sidebar>
 
-  @if (dockPosition.isDragging() && snapPreviewRect(); as rect) {
-    <div
-      class="pointer-events-none fixed z-40 rounded-2xl border-2 border-dashed border-accent-border bg-accent-soft/60 transition-[top,right,bottom,left,width,height] duration-150"
-      [style.top]="rect.top"
-      [style.right]="rect.right"
-      [style.bottom]="rect.bottom"
-      [style.left]="rect.left"
-      [style.width]="rect.width"
-      [style.height]="rect.height"
-      aria-hidden="true"
-    ></div>
+    @if (dockPosition.isDragging() && snapPreviewRect(); as rect) {
+      <div
+        class="pointer-events-none fixed z-40 rounded-2xl border-2 border-dashed border-accent-border bg-accent-soft/60 transition-[top,right,bottom,left,width,height] duration-150"
+        [style.top]="rect.top"
+        [style.right]="rect.right"
+        [style.bottom]="rect.bottom"
+        [style.left]="rect.left"
+        [style.width]="rect.width"
+        [style.height]="rect.height"
+        aria-hidden="true"
+      ></div>
+    }
   }
 
   <main
@@ -22,7 +24,9 @@
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
   </main>
 
-  <app-bottom-nav class="md:hidden"></app-bottom-nav>
+  @if (!isReaderRoute()) {
+    <app-bottom-nav class="md:hidden"></app-bottom-nav>
+  }
 
   @defer (when booksService.isCreateModalOpen()) {
     @if (booksService.isCreateModalOpen()) {
@@ -31,4 +35,22 @@
   }
 
   <app-confirm-dialog />
+
+  @if (uiState.toastMessage(); as message) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="border-border-default pointer-events-auto fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border bg-surface px-4 py-2 text-xs font-medium text-ink shadow-lg"
+    >
+      <span>{{ message }}</span>
+      <button
+        type="button"
+        (click)="uiState.dismissToast()"
+        class="hover:bg-surface-hover inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted hover:text-ink"
+        aria-label="Cerrar aviso"
+      >
+        ×
+      </button>
+    </div>
+  }
 </div>

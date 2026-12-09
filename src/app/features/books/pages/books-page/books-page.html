@@ -38,10 +38,12 @@
     [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
     [availableFormats]="availableFormats()"
     [availableGenres]="catalogFilterService.availableGenres()"
+    [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"
     (criteriaChange)="onCriteriaChange($event)"
     (viewModeChange)="catalogFilterService.setViewMode($event)"
     (sortChange)="catalogFilterService.setSortOption($event)"
     (resetFilters)="onResetFilters()"
+    (openAdvancedFilters)="isAdvancedFiltersOpen.set(true)"
   />
 
   <!-- Main Catalog Content -->
@@ -96,6 +98,7 @@
               <app-book-grid-card
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"
@@ -114,6 +117,7 @@
               <app-book-detailed-card
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"
@@ -132,6 +136,7 @@
               <app-book-compact-row
                 [book]="book"
                 (viewDetails)="openDetailModal($event)"
+                (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
                 (editBook)="openEditModal($event)"
                 (deleteBook)="deleteBook($event)"
@@ -144,6 +149,24 @@
   }
 
   <!-- Modals -->
+  @defer (when isAdvancedFiltersOpen()) {
+    @if (isAdvancedFiltersOpen()) {
+      <app-catalog-advanced-filters-modal
+        [criteria]="catalogFilterService.criteria()"
+        [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
+        [availableFormats]="availableFormats()"
+        [genreFrequencyList]="catalogFilterService.genreFrequencyList()"
+        [availablePublishers]="catalogFilterService.availablePublishers()"
+        [availableReadingYears]="catalogFilterService.availableReadingYears()"
+        [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"
+        [publicationYearBounds]="publicationYearBounds()"
+        (criteriaChange)="onCriteriaChange($event)"
+        (resetFilters)="onResetFilters()"
+        (closed)="isAdvancedFiltersOpen.set(false)"
+      />
+    }
+  }
+
   @defer (when selectedBookForEditId()) {
     @if (selectedBookForEditId(); as editBookId) {
       <app-book-edit-modal [bookId]="editBookId" (closed)="closeEditModal()" />

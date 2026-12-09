@@ -13,7 +13,7 @@ async function seedSeriesLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 2);
+        const openReq = indexedDB.open('bookstackDB', 3);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -24,6 +24,9 @@ async function seedSeriesLibrary(
           }
           if (!db.objectStoreNames.contains('seriesMetadata')) {
             db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('ebookFiles')) {
+            db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
           }
         };
         openReq.onerror = () => reject(openReq.error);
@@ -369,5 +372,133 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(modal.getByText('Finalizada')).toBeVisible();
     await expect(modal.getByText('Fantasía épica clásica')).toBeVisible();
     await expect(modal.getByText('de 14')).toBeVisible();
+  });
+
+  test('Scenario 5: filters sagas via Advanced Filters modal and dismisses active chips', async ({
+    page,
+  }) => {
+    await seedSeriesLibrary(
+      page,
+      [
+        {
+          id: 's5-b1',
+          title: 'El Imperio Final',
+          author: 'Brandon Sanderson',
+          totalPages: 600,
+          currentPage: 600,
+          status: 'completed',
+          format: 'physical',
+          genre: ['Fantasía'],
+          rating: 9,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          series: { id: 's5-mistborn', name: 'Nacidos de la Bruma', volumeNumber: 1 },
+        },
+        {
+          id: 's5-b2',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          totalPages: 500,
+          currentPage: 0,
+          status: 'pending',
+          format: 'ebook',
+          genre: ['Ciencia Ficción'],
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          series: { id: 's5-dune', name: 'Crónicas de Dune', volumeNumber: 1 },
+        },
+      ],
+      [],
+      [
+        {
+          id: 's5-mistborn',
+          normalizedKey: 'nacidos de la bruma',
+          name: 'Nacidos de la Bruma',
+          expectedVolumes: 7,
+          publicationStatus: 'completed',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]
+    );
+
+    await page.goto('/series');
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    const modal = page.getByRole('dialog', { name: 'Filtros avanzados de sagas' });
+    await expect(modal).toBeVisible();
+
+    await modal.getByRole('button', { name: /Épica \(7\+/ }).click();
+    await modal.getByRole('button', { name: 'Ver 1 saga' }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeHidden();
+
+    const chipsBar = page.getByRole('region', { name: 'Filtros activos de sagas' });
+    await expect(chipsBar).toBeVisible();
+    await chipsBar.getByRole('button', { name: /Extensión: Épica/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+
+    // Filter by publication status, missing covers, and genre via Advanced Filters modal
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    await expect(modal).toBeVisible();
+
+    await modal.getByRole('button', { name: 'Finalizada', exact: true }).click();
+    await modal.getByRole('button', { name: 'Con portadas faltantes', exact: true }).click();
+    await modal.getByRole('button', { name: /^Fantasía\b/ }).click();
+    await modal.getByRole('button', { name: 'Ver 1 saga' }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(page.getByRole('heading', { name: 'Nacidos de la Bruma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeHidden();
+
+    await expect(chipsBar.getByRole('button', { name: /Publicación:/ })).toBeVisible();
+    await expect(chipsBar.getByRole('button', { name: /Portadas:/ })).toBeVisible();
+    await expect(chipsBar.getByRole('button', { name: /Género: Fantasía/ })).toBeVisible();
+    await chipsBar.getByRole('button', { name: 'Limpiar todo' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
+  });
+
+  test('Scenario 6: Series Advanced Filters modal opens as centered fixed overlay with mobile margins', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSeriesLibrary(page, [
+      makeSeedBook({
+        id: 's6-b1',
+        title: 'El camino de los reyes',
+        author: 'Brandon Sanderson',
+        status: 'reading',
+        currentPage: 200,
+        totalPages: 1000,
+        series: { id: 's6-sa', name: 'El Archivo de las Tormentas', volumeNumber: 1 },
+      }),
+    ]);
+
+    await page.getByRole('button', { name: 'Abrir filtros avanzados de sagas' }).click();
+    const backdrop = page.locator('app-series-advanced-filters-modal .modal-backdrop');
+    const panel = page.locator('app-series-advanced-filters-modal .modal-panel');
+
+    await expect(panel).toBeVisible();
+
+    const position = await backdrop.evaluate((el) => getComputedStyle(el).position);
+    expect(position).toBe('fixed');
+
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(11);
+    expect(box!.y).toBeGreaterThanOrEqual(11);
+    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
+    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
   });
 });

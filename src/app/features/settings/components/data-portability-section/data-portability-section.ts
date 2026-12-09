@@ -12,6 +12,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
 import {
   ImportConflictMode,
@@ -48,6 +49,7 @@ export class DataPortabilitySectionComponent {
   private readonly coverEnrichmentService = inject(CoverEnrichmentService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly booksService = inject(BooksService);
+  private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
@@ -76,6 +78,17 @@ export class DataPortabilitySectionComponent {
   readonly showExportPassword = signal<boolean>(false);
   readonly showExportConfirmPassword = signal<boolean>(false);
   readonly isExporting = signal<boolean>(false);
+  readonly includeEbooksInZip = signal<boolean>(false);
+
+  readonly ebookCount = this.ebookStorage.fileCount;
+  readonly ebookTotalBytes = this.ebookStorage.totalBytes;
+  readonly formattedEbookSize = computed(() => this.formatBytesLabel(this.ebookTotalBytes()));
+  readonly includeEbooksLabel = computed(() =>
+    this.i18n
+      .t()
+      .settings.portability.includeEbooksInZipLabel.replace('{count}', String(this.ebookCount()))
+      .replace('{size}', this.formattedEbookSize())
+  );
 
   readonly webCryptoSupported = isWebCryptoAvailable();
   readonly minPasswordLength = BACKUP_MIN_PASSWORD_LENGTH;
@@ -169,61 +182,75 @@ export class DataPortabilitySectionComponent {
     this.showDecryptPassword.update((v) => !v);
   }
 
-  async onExportZip(): Promise<void> {
-    this.errorMessage.set(null);
-    this.lastImportResult.set(null);
+  toggleIncludeEbooksInZip(): void {
+    this.includeEbooksInZip.update((v) => !v);
+  }
 
-    if (this.encryptionEnabled()) {
-      const password = this.validateExportPassword();
-      if (!password) {
-        return;
-      }
-      this.isExporting.set(true);
-      try {
-        await this.dataPortabilityService.downloadEncryptedZipBackup(password);
-        this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessEncryptedZip);
-      } catch {
-        this.errorMessage.set(this.i18n.t().settings.portability.encryptionUnavailableError);
-      } finally {
-        this.isExporting.set(false);
-        this.clearExportPasswordState();
-      }
+  async onExportZip(): Promise<void> {
+    const includeEbooks = this.includeEbooksInZip() && this.ebookCount() > 0;
+    await this.runExport({
+      encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedZip,
+      plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessZip,
+      encryptedExport: (password) =>
+        includeEbooks
+          ? this.dataPortabilityService.downloadEncryptedZipBackup(password, {
+              includeEbooks: true,
+            })
+          : this.dataPortabilityService.downloadEncryptedZipBackup(password),
+      plainExport: () =>
+        includeEbooks
+          ? this.dataPortabilityService.downloadZipBundle({ includeEbooks: true })
+          : this.dataPortabilityService.downloadZipBundle(),
+    });
+  }
+
+  async onExportStructuredEbooksZip(): Promise<void> {
+    if (this.ebookCount() === 0 || this.isExporting()) {
       return;
     }
 
-    void this.dataPortabilityService.downloadZipBundle();
-    this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessZip);
+    this.errorMessage.set(null);
+    this.statusMessage.set(null);
+    this.isExporting.set(true);
+
+    try {
+      await this.dataPortabilityService.downloadStructuredEbooksZip();
+      this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessEbookLibrary);
+    } catch {
+      this.errorMessage.set(this.i18n.t().settings.portability.exportErrorGeneric);
+    } finally {
+      this.isExporting.set(false);
+    }
   }
 
   async onExportJson(): Promise<void> {
-    this.errorMessage.set(null);
-    this.lastImportResult.set(null);
-
-    if (this.encryptionEnabled()) {
-      const password = this.validateExportPassword();
-      if (!password) {
-        return;
-      }
-      this.isExporting.set(true);
-      try {
-        await this.dataPortabilityService.downloadEncryptedJsonBackup(password, {
-          includeCovers: true,
-        });
-        this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessEncryptedJson);
-      } catch {
-        this.errorMessage.set(this.i18n.t().settings.portability.encryptionUnavailableError);
-      } finally {
-        this.isExporting.set(false);
-        this.clearExportPasswordState();
-      }
-      return;
-    }
-
-    void this.dataPortabilityService.downloadJsonBackup();
-    this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessJson);
+    await this.runExport({
+      encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedJson,
+      plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessJson,
+      encryptedExport: (password) =>
+        this.dataPortabilityService.downloadEncryptedJsonBackup(password, { includeCovers: true }),
+      plainExport: () => this.dataPortabilityService.downloadJsonBackup(),
+    });
   }
 
   async onExportLightJson(): Promise<void> {
+    await this.runExport({
+      encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedJson,
+      plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessLightJson,
+      encryptedExport: (password) =>
+        this.dataPortabilityService.downloadEncryptedJsonBackup(password, {
+          includeCovers: false,
+        }),
+      plainExport: () => this.dataPortabilityService.downloadLightweightJsonBackup(),
+    });
+  }
+
+  private async runExport(options: {
+    encryptedSuccessMessage: string;
+    plainSuccessMessage: string;
+    encryptedExport: (password: string) => Promise<void>;
+    plainExport: () => Promise<void>;
+  }): Promise<void> {
     this.errorMessage.set(null);
     this.lastImportResult.set(null);
 
@@ -234,10 +261,8 @@ export class DataPortabilitySectionComponent {
       }
       this.isExporting.set(true);
       try {
-        await this.dataPortabilityService.downloadEncryptedJsonBackup(password, {
-          includeCovers: false,
-        });
-        this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessEncryptedJson);
+        await options.encryptedExport(password);
+        this.statusMessage.set(options.encryptedSuccessMessage);
       } catch {
         this.errorMessage.set(this.i18n.t().settings.portability.encryptionUnavailableError);
       } finally {
@@ -247,8 +272,15 @@ export class DataPortabilitySectionComponent {
       return;
     }
 
-    void this.dataPortabilityService.downloadLightweightJsonBackup();
-    this.statusMessage.set(this.i18n.t().settings.portability.exportSuccessLightJson);
+    this.isExporting.set(true);
+    try {
+      await options.plainExport();
+      this.statusMessage.set(options.plainSuccessMessage);
+    } catch {
+      this.errorMessage.set(this.i18n.t().settings.portability.exportErrorGeneric);
+    } finally {
+      this.isExporting.set(false);
+    }
   }
 
   onExportCsv(): void {
@@ -284,10 +316,7 @@ export class DataPortabilitySectionComponent {
     }
 
     try {
-      const isZipFile =
-        file.name.toLowerCase().endsWith('.zip') ||
-        file.type === 'application/zip' ||
-        file.type === 'application/x-zip-compressed';
+      const isZipFile = await this.isZipArchiveFile(file);
 
       if (isZipFile) {
         const preview = await this.dataPortabilityService.analyzeImportZipFile(
@@ -506,7 +535,43 @@ export class DataPortabilitySectionComponent {
     });
   }
 
-  private async readFileAsArrayBuffer(file: File): Promise<ArrayBuffer> {
+  private async isZipArchiveFile(file: File): Promise<boolean> {
+    if (
+      file.name.toLowerCase().endsWith('.zip') ||
+      file.type === 'application/zip' ||
+      file.type === 'application/x-zip-compressed'
+    ) {
+      return true;
+    }
+
+    if (file.size >= 4 && typeof file.slice === 'function') {
+      const header = new Uint8Array(await this.readFileAsArrayBuffer(file.slice(0, 4)));
+      return (
+        header.length >= 4 &&
+        header[0] === 0x50 &&
+        header[1] === 0x4b &&
+        header[2] === 0x03 &&
+        header[3] === 0x04
+      );
+    }
+
+    return false;
+  }
+
+  formatBytesLabel(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+      return '0 B';
+    }
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  private async readFileAsArrayBuffer(file: Blob): Promise<ArrayBuffer> {
     if (typeof file.arrayBuffer === 'function') {
       return file.arrayBuffer();
     }

@@ -2,12 +2,25 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { Book } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
+import { normalizeSearchText } from '../../books/services/catalog-filter.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
+import { normalizeBookFormat } from '../../books/utils/book-form.utils';
+import { normalizeGenreKey, normalizeGenreTag } from '../../books/utils/tag-normalization.utils';
 import {
+  extractYearFromIsoPrefix,
+  isValidReadingActivityYear,
+} from '../../books/utils/temporal-bounds.utils';
+import {
+  DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
+  SagaCoverFilter,
+  SagaFilterState,
   SagaFilterStatus,
+  SagaPublicationStatusFilter,
+  SagaRatingFilter,
   SagaSortOption,
   SagaStatusCounts,
+  SagaVolumeRangeFilter,
   SeriesMetadata,
   SeriesPublicationStatus,
 } from '../models/series.model';
@@ -15,7 +28,9 @@ import { parseStoredSeriesMetadata } from '../schemas/series.schema';
 import {
   buildTimelineSlots,
   computeMissingVolumes,
+  countActiveSagaAdvancedFilters,
   matchesNormalizedSagaSearch,
+  matchesSagaAdvancedFilters,
   matchesSagaStatusFilter,
   normalizeSeriesKey,
   resolveSagaBentoScale,
@@ -52,6 +67,59 @@ export class SeriesService {
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<SagaFilterStatus>('all');
   readonly sortOption = signal<SagaSortOption>('recent');
+  readonly publicationStatus = signal<SagaPublicationStatusFilter>('all');
+  readonly volumeRange = signal<SagaVolumeRangeFilter>('all');
+  readonly ratingFilter = signal<SagaRatingFilter>('all');
+  readonly formatFilter = signal<string>('all');
+  readonly selectedGenres = signal<string[]>([]);
+  readonly selectedAuthor = signal<string | undefined>(undefined);
+  readonly selectedReadingYear = signal<number | undefined>(undefined);
+  readonly coverFilter = signal<SagaCoverFilter>('all');
+
+  readonly filterState = computed<SagaFilterState>(() => ({
+    searchQuery: this.searchQuery(),
+    status: this.statusFilter(),
+    sort: this.sortOption(),
+    publicationStatus: this.publicationStatus(),
+    volumeRange: this.volumeRange(),
+    ratingFilter: this.ratingFilter(),
+    format: this.formatFilter(),
+    genres: this.selectedGenres(),
+    author: this.selectedAuthor(),
+    readingYear: this.selectedReadingYear(),
+    coverFilter: this.coverFilter(),
+  }));
+
+  readonly activeAdvancedFilterCount = computed<number>(() =>
+    countActiveSagaAdvancedFilters(this.filterState())
+  );
+
+  private readonly readingYearsByBook = computed<ReadonlyMap<string, ReadonlySet<number>>>(() => {
+    const yearsByBook = new Map<string, Set<number>>();
+    const addYear = (bookId: string, rawDate?: string | null): void => {
+      const year = extractYearFromIsoPrefix(rawDate);
+      if (year === null || !isValidReadingActivityYear(year)) {
+        return;
+      }
+      let set = yearsByBook.get(bookId);
+      if (!set) {
+        set = new Set<number>();
+        yearsByBook.set(bookId, set);
+      }
+      set.add(year);
+    };
+
+    for (const book of this.booksService.books()) {
+      addYear(book.id, book.startDate);
+      addYear(book.id, book.endDate);
+    }
+
+    for (const log of this.readingLogService.readingLogs()) {
+      addYear(log.bookId, log.date);
+    }
+
+    return yearsByBook;
+  });
 
   constructor() {
     void this.ensureInitialized();
@@ -290,6 +358,8 @@ export class SeriesService {
   readonly statusCounts = computed<SagaStatusCounts>(
     () => {
       const normalizedQuery = normalizeSeriesKey(this.searchQuery());
+      const state = this.filterState();
+      const yearsMap = this.readingYearsByBook();
       const counts: SagaStatusCounts = {
         all: 0,
         reading: 0,
@@ -299,7 +369,10 @@ export class SeriesService {
       };
 
       for (const saga of this.sagas()) {
-        if (!matchesNormalizedSagaSearch(saga, normalizedQuery)) {
+        if (
+          !matchesNormalizedSagaSearch(saga, normalizedQuery) ||
+          !matchesSagaAdvancedFilters(saga, state, yearsMap)
+        ) {
           continue;
         }
         counts.all++;
@@ -325,17 +398,132 @@ export class SeriesService {
     const normalizedQuery = normalizeSeriesKey(this.searchQuery());
     const status = this.statusFilter();
     const sort = this.sortOption();
+    const state = this.filterState();
+    const yearsMap = this.readingYearsByBook();
 
     const filtered = this.sagas().filter(
       (saga) =>
-        matchesNormalizedSagaSearch(saga, normalizedQuery) && matchesSagaStatusFilter(saga, status)
+        matchesNormalizedSagaSearch(saga, normalizedQuery) &&
+        matchesSagaStatusFilter(saga, status) &&
+        matchesSagaAdvancedFilters(saga, state, yearsMap)
     );
 
     return sortSagas(filtered, sort);
   });
 
   readonly hasActiveFilters = computed<boolean>(() => {
-    return this.searchQuery().trim().length > 0 || this.statusFilter() !== 'all';
+    return (
+      this.searchQuery().trim().length > 0 ||
+      this.statusFilter() !== 'all' ||
+      this.activeAdvancedFilterCount() > 0
+    );
+  });
+
+  readonly availableSagaGenres = computed<{ tag: string; count: number }[]>(() => {
+    const counts = new Map<string, { tag: string; count: number }>();
+
+    for (const saga of this.sagas()) {
+      const seenInSaga = new Set<string>();
+      for (const book of saga.books) {
+        for (const rawGenre of book.genre ?? []) {
+          const displayTag = normalizeGenreTag(rawGenre);
+          const key = normalizeGenreKey(displayTag);
+          if (!displayTag || !key || seenInSaga.has(key)) {
+            continue;
+          }
+          seenInSaga.add(key);
+          const entry = counts.get(key);
+          if (entry) {
+            entry.count++;
+          } else {
+            counts.set(key, { tag: displayTag, count: 1 });
+          }
+        }
+      }
+    }
+
+    return [...counts.values()].sort((a, b) => {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' });
+    });
+  });
+
+  readonly availableSagaAuthors = computed<{ name: string; count: number }[]>(() => {
+    const counts = new Map<string, { name: string; count: number }>();
+
+    for (const saga of this.sagas()) {
+      const seenInSaga = new Set<string>();
+      for (const author of saga.authors) {
+        const trimmed = author.trim();
+        const key = normalizeSearchText(trimmed);
+        if (!trimmed || !key || seenInSaga.has(key)) {
+          continue;
+        }
+        seenInSaga.add(key);
+        const entry = counts.get(key);
+        if (entry) {
+          entry.count++;
+        } else {
+          counts.set(key, { name: trimmed, count: 1 });
+        }
+      }
+    }
+
+    return [...counts.values()].sort((a, b) => {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+  });
+
+  readonly availableSagaFormats = computed<{ name: string; count: number }[]>(() => {
+    const counts = new Map<string, { name: string; count: number }>();
+
+    for (const saga of this.sagas()) {
+      const seenInSaga = new Set<string>();
+      for (const book of saga.books) {
+        const normalized = normalizeBookFormat(book.format);
+        const key = normalized.toLowerCase();
+        if (!normalized || seenInSaga.has(key)) {
+          continue;
+        }
+        seenInSaga.add(key);
+        const entry = counts.get(key);
+        if (entry) {
+          entry.count++;
+        } else {
+          counts.set(key, { name: normalized, count: 1 });
+        }
+      }
+    }
+
+    return [...counts.values()].sort((a, b) => {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+  });
+
+  readonly availableSagaReadingYears = computed<number[]>(() => {
+    const years = new Set<number>();
+    const yearsMap = this.readingYearsByBook();
+
+    for (const saga of this.sagas()) {
+      for (const book of saga.books) {
+        const bookYears = yearsMap.get(book.id);
+        if (bookYears) {
+          for (const year of bookYears) {
+            years.add(year);
+          }
+        }
+      }
+    }
+
+    return [...years].sort((a, b) => b - a);
   });
 
   setSearchQuery(query: string): void {
@@ -350,9 +538,88 @@ export class SeriesService {
     this.sortOption.set(sort);
   }
 
+  setPublicationStatus(status: SagaPublicationStatusFilter): void {
+    this.publicationStatus.set(status);
+  }
+
+  setVolumeRange(range: SagaVolumeRangeFilter): void {
+    this.volumeRange.set(range);
+  }
+
+  setRatingFilter(rating: SagaRatingFilter): void {
+    this.ratingFilter.set(rating);
+  }
+
+  setFormatFilter(format: string): void {
+    this.formatFilter.set(format || 'all');
+  }
+
+  setSelectedGenres(genres: readonly string[]): void {
+    this.selectedGenres.set([...genres]);
+  }
+
+  setSelectedAuthor(author?: string): void {
+    const trimmed = author?.trim();
+    this.selectedAuthor.set(trimmed ? trimmed : undefined);
+  }
+
+  setSelectedReadingYear(year?: number): void {
+    this.selectedReadingYear.set(
+      typeof year === 'number' && Number.isFinite(year) ? year : undefined
+    );
+  }
+
+  setCoverFilter(coverFilter: SagaCoverFilter): void {
+    this.coverFilter.set(coverFilter);
+  }
+
+  patchFilterState(patch: Partial<SagaFilterState>): void {
+    if (patch.searchQuery !== undefined) {
+      this.searchQuery.set(patch.searchQuery);
+    }
+    if (patch.status !== undefined) {
+      this.statusFilter.set(patch.status);
+    }
+    if (patch.sort !== undefined) {
+      this.sortOption.set(patch.sort);
+    }
+    if (patch.publicationStatus !== undefined) {
+      this.publicationStatus.set(patch.publicationStatus);
+    }
+    if (patch.volumeRange !== undefined) {
+      this.volumeRange.set(patch.volumeRange);
+    }
+    if (patch.ratingFilter !== undefined) {
+      this.ratingFilter.set(patch.ratingFilter);
+    }
+    if (patch.format !== undefined) {
+      this.formatFilter.set(patch.format || 'all');
+    }
+    if (patch.genres !== undefined) {
+      this.selectedGenres.set([...patch.genres]);
+    }
+    if ('author' in patch) {
+      this.setSelectedAuthor(patch.author);
+    }
+    if ('readingYear' in patch) {
+      this.setSelectedReadingYear(patch.readingYear);
+    }
+    if (patch.coverFilter !== undefined) {
+      this.coverFilter.set(patch.coverFilter);
+    }
+  }
+
   resetFilters(): void {
-    this.searchQuery.set('');
-    this.statusFilter.set('all');
+    this.searchQuery.set(DEFAULT_SAGA_FILTER_STATE.searchQuery);
+    this.statusFilter.set(DEFAULT_SAGA_FILTER_STATE.status);
+    this.publicationStatus.set(DEFAULT_SAGA_FILTER_STATE.publicationStatus);
+    this.volumeRange.set(DEFAULT_SAGA_FILTER_STATE.volumeRange);
+    this.ratingFilter.set(DEFAULT_SAGA_FILTER_STATE.ratingFilter);
+    this.formatFilter.set(DEFAULT_SAGA_FILTER_STATE.format);
+    this.selectedGenres.set([]);
+    this.selectedAuthor.set(undefined);
+    this.selectedReadingYear.set(undefined);
+    this.coverFilter.set(DEFAULT_SAGA_FILTER_STATE.coverFilter);
   }
 
   async upsertSeriesMetadata(payload: UpsertSeriesMetadataPayload): Promise<SeriesMetadata> {

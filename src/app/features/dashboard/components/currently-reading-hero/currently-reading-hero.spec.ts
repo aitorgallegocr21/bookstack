@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { Book } from '../../../books/models/book.model';
 import { CurrentlyReadingHeroComponent } from './currently-reading-hero';
 
@@ -277,10 +276,7 @@ describe('CurrentlyReadingHeroComponent', () => {
     expect(cards[0].className).toContain('min-w-0');
   });
 
-  it('should increment page using AppPreferencesService.quickPageStep and cap at totalPages', () => {
-    const appPreferences = TestBed.inject(AppPreferencesService);
-    appPreferences.updatePreferences({ quickPageStep: 25 });
-
+  it('should not render the quick page increment button while keeping manual page input and full log action', () => {
     const pageUpdatedSpy = vi.fn();
     component.pageUpdated.subscribe(pageUpdatedSpy);
 
@@ -289,25 +285,25 @@ describe('CurrentlyReadingHeroComponent', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const quickBtn = root.querySelector(
-      '[data-testid="quick-page-increment-btn"]'
-    ) as HTMLButtonElement;
-    expect(quickBtn).not.toBeNull();
-    expect(quickBtn.textContent).toContain('+25');
+    expect(root.querySelector('[data-testid="quick-page-increment-btn"]')).toBeNull();
 
-    quickBtn.click();
+    const pageInput = root.querySelector('#fast-page-input-book-1') as HTMLInputElement;
+    expect(pageInput).not.toBeNull();
+    pageInput.value = '185';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const updateBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Actualizar')
+    ) as HTMLButtonElement;
+    expect(updateBtn).toBeDefined();
+    updateBtn.click();
     expect(pageUpdatedSpy).toHaveBeenCalledWith({ bookId: 'book-1', newPage: 185 });
 
-    // Near completion: caps at totalPages and opens completion modal instead of emitting directly
-    fixture.componentRef.setInput('activeBook', {
-      ...sampleBook,
-      currentPage: 310,
-      totalPages: 320,
-    });
-    fixture.detectChanges();
-    quickBtn.click();
-    fixture.detectChanges();
-    expect(pageUpdatedSpy).toHaveBeenCalledTimes(1);
-    expect(root.querySelector('[role="dialog"]')).not.toBeNull();
+    const openLogSpy = vi.fn();
+    component.openFullLog.subscribe(openLogSpy);
+    const detailBtn = root.querySelector('button') as HTMLButtonElement;
+    detailBtn.click();
+    expect(openLogSpy).toHaveBeenCalledWith(sampleBook);
   });
 });

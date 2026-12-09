@@ -22,10 +22,12 @@ import { CatalogToolbarComponent } from './catalog-toolbar';
       [totalBooks]="totalBooks()"
       [filteredBooksCount]="filteredBooksCount()"
       [availableFormats]="availableFormats()"
+      [availableSeriesOptions]="availableSeriesOptions()"
       (criteriaChange)="onCriteriaChange($event)"
       (viewModeChange)="onViewModeChange($event)"
       (sortChange)="onSortChange($event)"
       (resetFilters)="onResetFilters()"
+      (openAdvancedFilters)="onOpenAdvancedFilters()"
     />
   `,
 })
@@ -43,11 +45,13 @@ class TestHostComponent {
   readonly totalBooks = signal<number>(10);
   readonly filteredBooksCount = signal<number>(10);
   readonly availableFormats = signal<string[]>(['Físico', 'Ebook', 'Audiolibro']);
+  readonly availableSeriesOptions = signal([{ id: 's1', name: 'Cosmere', count: 3 }]);
 
   lastCriteriaChange: Partial<CatalogFilterCriteria> | null = null;
   lastViewModeChange: CatalogViewMode | null = null;
   lastSortChange: CatalogSortOption | null = null;
   resetFiltersCalled = false;
+  openAdvancedFiltersCalled = false;
 
   onCriteriaChange(change: Partial<CatalogFilterCriteria>): void {
     this.lastCriteriaChange = change;
@@ -67,6 +71,10 @@ class TestHostComponent {
   onResetFilters(): void {
     this.resetFiltersCalled = true;
     this.criteria.set({ ...DEFAULT_CATALOG_FILTER_CRITERIA });
+  }
+
+  onOpenAdvancedFilters(): void {
+    this.openAdvancedFiltersCalled = true;
   }
 }
 
@@ -163,64 +171,66 @@ describe('CatalogToolbarComponent', () => {
     expect(statusChips[1].nativeElement.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('should toggle secondary filter drawer and reflect active secondary filters badge', () => {
-    // Filter drawer should initially be collapsed (inert + aria-hidden="true")
-    const drawerWrapper = fixture.debugElement.query(By.css('.grid.duration-200'));
-    expect(drawerWrapper).toBeTruthy();
-    expect(drawerWrapper.nativeElement.getAttribute('aria-hidden')).toBe('true');
-    expect(drawerWrapper.nativeElement.hasAttribute('inert')).toBe(true);
-
-    // Toggle drawer open
-    const toggleButton = fixture.debugElement.query(
-      By.css('button[aria-label="Alternar panel de filtros secundarios"]')
+  it('should emit openAdvancedFilters and reflect active secondary filters badge', () => {
+    const triggerButton = fixture.debugElement.query(
+      By.css('button[aria-label="Abrir filtros avanzados"]')
     );
-    toggleButton.nativeElement.click();
+    expect(triggerButton).toBeTruthy();
+
+    triggerButton.nativeElement.click();
+    fixture.detectChanges();
+    expect(host.openAdvancedFiltersCalled).toBe(true);
+
+    // Activate two secondary filters
+    host.criteria.set({
+      ...DEFAULT_CATALOG_FILTER_CRITERIA,
+      format: 'Ebook',
+      coverFilter: 'missing-cover',
+    });
     fixture.detectChanges();
 
-    // Drawer should now be expanded
-    expect(drawerWrapper.nativeElement.getAttribute('aria-hidden')).toBe('false');
-    expect(drawerWrapper.nativeElement.hasAttribute('inert')).toBe(false);
-
-    const formatButtons = fixture.debugElement.queryAll(By.css('.flex.flex-wrap button'));
-    expect(formatButtons.length).toBeGreaterThan(0);
-
-    // Select format 'Ebook'
-    const ebookButton = formatButtons.find((btn) =>
-      btn.nativeElement.textContent.trim().includes('Ebook')
-    );
-    expect(ebookButton).toBeTruthy();
-    ebookButton?.nativeElement.click();
-    fixture.detectChanges();
-
-    expect(host.lastCriteriaChange).toEqual({ format: 'Ebook' });
-
-    // Active secondary badge should show 1
     const badge = fixture.debugElement.query(
-      By.css('button[aria-label="Alternar panel de filtros secundarios"] span.rounded-full')
+      By.css('button[aria-label="Abrir filtros avanzados"] span.rounded-full')
     );
     expect(badge).toBeTruthy();
-    expect(badge.nativeElement.textContent.trim()).toBe('1');
+    expect(badge.nativeElement.textContent.trim()).toBe('2');
   });
 
-  it('should emit resetFilters when clicking reset filters button in drawer', () => {
-    // Open drawer
-    const toggleButton = fixture.debugElement.query(
-      By.css('button[aria-label="Alternar panel de filtros secundarios"]')
-    );
-    toggleButton.nativeElement.click();
+  it('should render active filter chips bar and allow 1-click individual chip dismissal and clear all', () => {
+    expect(fixture.debugElement.query(By.css('[aria-label="Filtros activos"]'))).toBeNull();
+
+    host.criteria.set({
+      ...DEFAULT_CATALOG_FILTER_CRITERIA,
+      genres: ['Fantasía', 'Ciencia ficción'],
+      seriesId: 's1',
+      coverFilter: 'missing-cover',
+    });
     fixture.detectChanges();
 
-    // Activate a filter
-    host.criteria.set({ ...DEFAULT_CATALOG_FILTER_CRITERIA, minRating: 4 });
+    const chipsBar = fixture.debugElement.query(By.css('[aria-label="Filtros activos"]'));
+    expect(chipsBar).toBeTruthy();
+
+    // Should show 4 chips: Género: Fantasía, Género: Ciencia ficción, Saga: Cosmere, Sin portada
+    const chipButtons = chipsBar.queryAll(By.css('button[aria-label^="Quitar filtro"]'));
+    expect(chipButtons.length).toBe(4);
+    expect(chipButtons.map((c) => c.nativeElement.textContent.trim())).toEqual([
+      'Género: Fantasía',
+      'Género: Ciencia ficción',
+      'Saga: Cosmere',
+      'Sin portada',
+    ]);
+
+    // Dismiss 1 genre chip
+    chipButtons[0].nativeElement.click();
     fixture.detectChanges();
+    expect(host.lastCriteriaChange).toEqual({ genres: ['Ciencia ficción'] });
 
-    // Reset button should be visible
-    const resetBtn = fixture.debugElement.query(
-      By.css('button.hover\\:underline.text-accent-soft-text')
-    );
-    expect(resetBtn).toBeTruthy();
-
-    resetBtn.nativeElement.click();
+    // Click "Limpiar todo" in chips bar
+    const clearAllBtn = chipsBar
+      .queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === 'Limpiar todo');
+    expect(clearAllBtn).toBeTruthy();
+    clearAllBtn!.nativeElement.click();
     fixture.detectChanges();
 
     expect(host.resetFiltersCalled).toBe(true);
@@ -267,5 +277,18 @@ describe('CatalogToolbarComponent', () => {
     expect(mobileWrapper.classList.contains('@[760px]:hidden')).toBe(true);
     expect(tablist.classList.contains('@[760px]:flex')).toBe(true);
     expect(tablist.classList.contains('overflow-x-auto')).toBe(false);
+  });
+
+  it('should always show the filter button label without xs:inline hidden and use SlidersHorizontal icon', () => {
+    const filterBtn = fixture.debugElement.query(
+      By.css('button[aria-label="Abrir filtros avanzados"]')
+    ).nativeElement as HTMLButtonElement;
+    expect(filterBtn).toBeTruthy();
+
+    const labelSpan = filterBtn.querySelector('span');
+    expect(labelSpan).toBeTruthy();
+    expect(labelSpan!.textContent?.trim()).toBe('Filtros');
+    expect(labelSpan!.classList.contains('hidden')).toBe(false);
+    expect(labelSpan!.classList.contains('xs:inline')).toBe(false);
   });
 });

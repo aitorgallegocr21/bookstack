@@ -1,0 +1,325 @@
+<div
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-3 backdrop-blur-sm sm:p-4 dark:bg-black/80"
+  tabindex="-1"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="close()"
+>
+  <div
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="series-adv-filters-title"
+  >
+    <!-- Header -->
+    <header
+      class="flex shrink-0 items-start justify-between gap-3 border-b border-subtle px-5 py-4 sm:px-6"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text"
+          aria-hidden="true"
+        >
+          <svg [lucideIcon]="SlidersHorizontal" size="20" stroke-width="2"></svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="series-adv-filters-title" class="font-editorial text-lg font-bold text-ink">
+            {{ i18n.t().series.advancedFilters.modalTitle }}
+          </h2>
+          <p class="text-xs text-ink-secondary sm:text-sm">
+            {{ i18n.t().series.advancedFilters.modalSubtitle }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        (click)="close()"
+        [attr.aria-label]="i18n.t().series.advancedFilters.closeModalAria"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <svg [lucideIcon]="X" size="20" stroke-width="2.2"></svg>
+      </button>
+    </header>
+
+    <!-- Scrollable Body -->
+    <div
+      class="modal-scroll-area no-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6"
+    >
+      <!-- Publication Status -->
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().series.advancedFilters.publicationStatusLabel }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          @for (opt of publicationStatusOptions; track opt) {
+            <button
+              type="button"
+              (click)="setPublicationStatus(opt)"
+              [attr.aria-pressed]="draft().publicationStatus === opt"
+              [class]="
+                draft().publicationStatus === opt
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              {{ getPublicationStatusLabel(opt) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Volume Range -->
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().series.advancedFilters.volumeRangeLabel }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          @for (opt of volumeRangeOptions; track opt) {
+            <button
+              type="button"
+              (click)="setVolumeRange(opt)"
+              [attr.aria-pressed]="draft().volumeRange === opt"
+              [class]="
+                draft().volumeRange === opt
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              {{ getVolumeRangeLabel(opt) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Average Rating -->
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().series.advancedFilters.ratingLabel }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          @for (opt of ratingOptions; track opt) {
+            <button
+              type="button"
+              (click)="setRatingFilter(opt)"
+              [attr.aria-pressed]="draft().ratingFilter === opt"
+              [class]="
+                draft().ratingFilter === opt
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              {{ getRatingLabel(opt) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Format -->
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().series.advancedFilters.formatLabel }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            (click)="setFormat('all')"
+            [attr.aria-pressed]="draft().format === 'all'"
+            [class]="
+              draft().format === 'all'
+                ? 'border-accent bg-accent text-white shadow-xs'
+                : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+            "
+            class="inline-flex min-h-[44px] items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+          >
+            {{ i18n.t().series.advancedFilters.formatAll }}
+          </button>
+          @for (fmt of availableFormats(); track fmt.name) {
+            <button
+              type="button"
+              (click)="setFormat(fmt.name)"
+              [attr.aria-pressed]="draft().format === fmt.name"
+              [class]="
+                draft().format === fmt.name
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              <span>{{ getFormatDisplayName(fmt.name) }}</span>
+              <span class="text-[11px] tabular-nums opacity-75">({{ fmt.count }})</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Genres (Smart Top-8 + Search + Multi-select OR) -->
+      <section class="flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+            {{ i18n.t().series.advancedFilters.genresLabel }}
+          </h3>
+          @if (availableGenres().length > 6) {
+            <div class="relative min-w-[160px] flex-1 sm:max-w-[220px]">
+              <div
+                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-ink-muted"
+                aria-hidden="true"
+              >
+                <svg [lucideIcon]="Search" size="14" stroke-width="2"></svg>
+              </div>
+              <input
+                type="text"
+                [value]="genreSearchQuery()"
+                (input)="onGenreSearchInput($event)"
+                [placeholder]="i18n.t().series.advancedFilters.genreSearchPlaceholder"
+                [attr.aria-label]="i18n.t().series.advancedFilters.genreSearchPlaceholder"
+                class="field-input h-9 py-0 pr-3 pl-8 text-xs"
+              />
+            </div>
+          }
+        </div>
+
+        @if (availableGenres().length === 0) {
+          <p class="text-xs text-ink-muted">
+            {{ i18n.t().series.advancedFilters.noGenresAvailable }}
+          </p>
+        } @else {
+          <div class="flex flex-wrap gap-2">
+            @for (genre of filteredGenreItems(); track genre.tag) {
+              <button
+                type="button"
+                (click)="toggleGenre(genre.tag)"
+                [attr.aria-pressed]="isGenreSelected(genre.tag)"
+                [class]="
+                  isGenreSelected(genre.tag)
+                    ? 'border-accent bg-accent text-white shadow-xs'
+                    : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+                "
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:text-sm"
+              >
+                <span>{{ genre.tag }}</span>
+                <span class="text-[11px] tabular-nums opacity-75">({{ genre.count }})</span>
+              </button>
+            }
+          </div>
+
+          @if (canExpandGenres()) {
+            <div>
+              <button
+                type="button"
+                (click)="toggleShowAllGenres()"
+                class="text-accent-text inline-flex min-h-[36px] items-center text-xs font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                @if (showAllGenres()) {
+                  {{ i18n.t().series.advancedFilters.showLessGenres }}
+                } @else {
+                  {{
+                    i18n
+                      .t()
+                      .series.advancedFilters.showAllGenres.replace(
+                        '{{count}}',
+                        '' + availableGenres().length
+                      )
+                  }}
+                }
+              </button>
+            </div>
+          }
+        }
+      </section>
+
+      <!-- Author & Reading Year -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="series-filter-author"
+            class="text-xs font-semibold tracking-wide text-ink-secondary uppercase"
+          >
+            {{ i18n.t().series.advancedFilters.authorLabel }}
+          </label>
+          <select
+            id="series-filter-author"
+            [value]="draft().author ?? ''"
+            (change)="onAuthorChange($event)"
+            class="field-select h-11 py-0 text-sm"
+          >
+            <option value="">{{ i18n.t().series.advancedFilters.authorAll }}</option>
+            @for (author of availableAuthors(); track author.name) {
+              <option [value]="author.name">{{ author.name }} ({{ author.count }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="series-filter-reading-year"
+            class="text-xs font-semibold tracking-wide text-ink-secondary uppercase"
+          >
+            {{ i18n.t().series.advancedFilters.readingYearLabel }}
+          </label>
+          <select
+            id="series-filter-reading-year"
+            [value]="draft().readingYear !== undefined ? '' + draft().readingYear : ''"
+            (change)="onReadingYearChange($event)"
+            class="field-select h-11 py-0 text-sm"
+          >
+            <option value="">{{ i18n.t().series.advancedFilters.readingYearAll }}</option>
+            @for (year of availableReadingYears(); track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Cover Completeness -->
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().series.advancedFilters.coverFilterLabel }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          @for (opt of coverOptions; track opt) {
+            <button
+              type="button"
+              (click)="setCoverFilter(opt)"
+              [attr.aria-pressed]="draft().coverFilter === opt"
+              [class]="
+                draft().coverFilter === opt
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-subtle/60 text-ink-secondary hover:border-strong hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[38px] sm:text-sm"
+            >
+              {{ getCoverLabel(opt) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- Footer -->
+    <footer
+      class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-subtle bg-surface-subtle/40 px-5 py-3.5 sm:px-6"
+    >
+      <button
+        type="button"
+        (click)="clearDraft()"
+        [disabled]="draftActiveCount() === 0"
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+      >
+        <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2.2"></svg>
+        <span>{{ i18n.t().series.advancedFilters.clearAll }}</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="apply()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm"
+      >
+        {{ applyButtonLabel() }}
+      </button>
+    </footer>
+  </div>
+</div>

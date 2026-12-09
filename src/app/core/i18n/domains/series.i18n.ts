@@ -75,6 +75,55 @@ export interface SeriesI18n {
       linkBookAction: string;
       linkedBooksCount: string;
     };
+    advancedFilters: {
+      triggerButton: string;
+      triggerButtonAria: string;
+      modalTitle: string;
+      modalSubtitle: string;
+      closeModalAria: string;
+      clearAll: string;
+      showResults: string;
+      showSingleResult: string;
+      activeChipsAria: string;
+      removeChipAria: string;
+      publicationStatusLabel: string;
+      publicationStatusAll: string;
+      publicationStatusUnset: string;
+      volumeRangeLabel: string;
+      volumeRangeAll: string;
+      volumeRangeShort: string;
+      volumeRangeMedium: string;
+      volumeRangeEpic: string;
+      ratingLabel: string;
+      ratingAll: string;
+      rating3Plus: string;
+      rating4Plus: string;
+      rating45Plus: string;
+      ratingUnrated: string;
+      formatLabel: string;
+      formatAll: string;
+      genresLabel: string;
+      genreSearchPlaceholder: string;
+      showAllGenres: string;
+      showLessGenres: string;
+      noGenresAvailable: string;
+      authorLabel: string;
+      authorAll: string;
+      readingYearLabel: string;
+      readingYearAll: string;
+      coverFilterLabel: string;
+      coverFilterAll: string;
+      coverFilterComplete: string;
+      coverFilterMissing: string;
+      chipPublicationStatus: string;
+      chipVolumeRange: string;
+      chipRating: string;
+      chipFormat: string;
+      chipGenre: string;
+      chipAuthor: string;
+      chipReadingYear: string;
+      chipCover: string;
+    };
   };
 }
 
@@ -157,6 +206,55 @@ export const ES_SERIES: SeriesI18n = {
       linkBookAction: 'Vincular',
       linkedBooksCount: 'libros en esta saga',
     },
+    advancedFilters: {
+      triggerButton: 'Filtros',
+      triggerButtonAria: 'Abrir filtros avanzados de sagas',
+      modalTitle: 'Filtros avanzados de sagas',
+      modalSubtitle: 'Combina criterios para explorar y acotar tus colecciones.',
+      closeModalAria: 'Cerrar filtros avanzados de sagas',
+      clearAll: 'Limpiar todo',
+      showResults: 'Ver {{count}} sagas',
+      showSingleResult: 'Ver 1 saga',
+      activeChipsAria: 'Filtros activos de sagas',
+      removeChipAria: 'Quitar filtro {{label}}',
+      publicationStatusLabel: 'Estado de publicación',
+      publicationStatusAll: 'Cualquiera',
+      publicationStatusUnset: 'Sin estado definido',
+      volumeRangeLabel: 'Extensión de la saga',
+      volumeRangeAll: 'Cualquiera',
+      volumeRangeShort: 'Corta (1–3 vols.)',
+      volumeRangeMedium: 'Media (4–6 vols.)',
+      volumeRangeEpic: 'Épica (7+ vols.)',
+      ratingLabel: 'Valoración media',
+      ratingAll: 'Cualquiera',
+      rating3Plus: '3+ ★ (≥ 6/10)',
+      rating4Plus: '4+ ★ (≥ 8/10)',
+      rating45Plus: '4.5+ ★ (≥ 9/10)',
+      ratingUnrated: 'Sin valorar',
+      formatLabel: 'Formato incluido',
+      formatAll: 'Todos los formatos',
+      genresLabel: 'Géneros',
+      genreSearchPlaceholder: 'Filtrar géneros...',
+      showAllGenres: 'Ver todos ({{count}})',
+      showLessGenres: 'Ver menos',
+      noGenresAvailable: 'Añade géneros a los libros de tus sagas para filtrar aquí.',
+      authorLabel: 'Autor',
+      authorAll: 'Todos los autores',
+      readingYearLabel: 'Año de lectura',
+      readingYearAll: 'Cualquier año',
+      coverFilterLabel: 'Portadas',
+      coverFilterAll: 'Todas',
+      coverFilterComplete: 'Portadas completas',
+      coverFilterMissing: 'Con portadas faltantes',
+      chipPublicationStatus: 'Publicación',
+      chipVolumeRange: 'Extensión',
+      chipRating: 'Nota',
+      chipFormat: 'Formato',
+      chipGenre: 'Género',
+      chipAuthor: 'Autor',
+      chipReadingYear: 'Año',
+      chipCover: 'Portadas',
+    },
   },
 };
 
@@ -238,6 +336,55 @@ export const EN_SERIES: SeriesI18n = {
       bulkLinkerEmpty: 'No standalone books available to link.',
       linkBookAction: 'Link',
       linkedBooksCount: 'books in this series',
+    },
+    advancedFilters: {
+      triggerButton: 'Filters',
+      triggerButtonAria: 'Open advanced series filters',
+      modalTitle: 'Advanced series filters',
+      modalSubtitle: 'Combine criteria to explore and narrow your collections.',
+      closeModalAria: 'Close advanced series filters',
+      clearAll: 'Clear all',
+      showResults: 'Show {{count}} series',
+      showSingleResult: 'Show 1 series',
+      activeChipsAria: 'Active series filters',
+      removeChipAria: 'Remove {{label}} filter',
+      publicationStatusLabel: 'Publication status',
+      publicationStatusAll: 'Any',
+      publicationStatusUnset: 'Unset status',
+      volumeRangeLabel: 'Series length',
+      volumeRangeAll: 'Any',
+      volumeRangeShort: 'Short (1–3 vols.)',
+      volumeRangeMedium: 'Medium (4–6 vols.)',
+      volumeRangeEpic: 'Epic (7+ vols.)',
+      ratingLabel: 'Average rating',
+      ratingAll: 'Any',
+      rating3Plus: '3+ ★ (≥ 6/10)',
+      rating4Plus: '4+ ★ (≥ 8/10)',
+      rating45Plus: '4.5+ ★ (≥ 9/10)',
+      ratingUnrated: 'Unrated',
+      formatLabel: 'Included format',
+      formatAll: 'All formats',
+      genresLabel: 'Genres',
+      genreSearchPlaceholder: 'Filter genres...',
+      showAllGenres: 'Show all ({{count}})',
+      showLessGenres: 'Show less',
+      noGenresAvailable: 'Add genres to books in your series to filter here.',
+      authorLabel: 'Author',
+      authorAll: 'All authors',
+      readingYearLabel: 'Reading year',
+      readingYearAll: 'Any year',
+      coverFilterLabel: 'Covers',
+      coverFilterAll: 'All',
+      coverFilterComplete: 'Complete covers',
+      coverFilterMissing: 'Missing covers',
+      chipPublicationStatus: 'Publication',
+      chipVolumeRange: 'Length',
+      chipRating: 'Rating',
+      chipFormat: 'Format',
+      chipGenre: 'Genre',
+      chipAuthor: 'Author',
+      chipReadingYear: 'Year',
+      chipCover: 'Covers',
     },
   },
 };

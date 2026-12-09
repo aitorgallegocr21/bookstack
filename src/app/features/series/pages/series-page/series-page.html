@@ -36,10 +36,14 @@
     [sortOption]="seriesService.sortOption()"
     [statusCounts]="seriesService.statusCounts()"
     [hasActiveFilters]="seriesService.hasActiveFilters()"
+    [filterState]="seriesService.filterState()"
+    [activeAdvancedFilterCount]="seriesService.activeAdvancedFilterCount()"
     (searchChange)="seriesService.setSearchQuery($event)"
     (statusChange)="seriesService.setStatusFilter($event)"
     (sortChange)="seriesService.setSortOption($event)"
     (resetFilters)="seriesService.resetFilters()"
+    (openAdvancedFilters)="openAdvancedFiltersModal()"
+    (patchFilters)="seriesService.patchFilterState($event)"
   />
 
   @if (sagas().length === 0) {
@@ -157,6 +161,21 @@
   @defer (when showReadingLogEditor() && readingLogBookId()) {
     @if (showReadingLogEditor() && readingLogBookId(); as currentBookId) {
       <app-reading-log-editor [bookId]="currentBookId" (closed)="closeReadingLogEditor()" />
+    }
+  }
+
+  @defer (when showAdvancedFilters()) {
+    @if (showAdvancedFilters()) {
+      <app-series-advanced-filters-modal
+        [initialState]="seriesService.filterState()"
+        [sagas]="seriesService.sagas()"
+        [availableGenres]="seriesService.availableSagaGenres()"
+        [availableAuthors]="seriesService.availableSagaAuthors()"
+        [availableFormats]="seriesService.availableSagaFormats()"
+        [availableReadingYears]="seriesService.availableSagaReadingYears()"
+        (applyFilters)="seriesService.patchFilterState($event)"
+        (closeModal)="closeAdvancedFiltersModal()"
+      />
     }
   }
 </div>

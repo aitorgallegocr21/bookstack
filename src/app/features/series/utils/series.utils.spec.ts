@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { Book } from '../../books/models/book.model';
+import { DEFAULT_SAGA_FILTER_STATE, SagaAggregation } from '../models/series.model';
 import {
   buildTimelineSlots,
   computeMissingVolumes,
+  countActiveSagaAdvancedFilters,
+  matchesSagaAdvancedFilters,
+  matchesSagaAuthor,
+  matchesSagaCoverFilter,
+  matchesSagaFormat,
+  matchesSagaGenres,
+  matchesSagaPublicationStatus,
+  matchesSagaRating,
+  matchesSagaReadingYear,
+  matchesSagaVolumeRange,
   normalizeSeriesKey,
   resolveSagaBentoScale,
   sortSagaBooksChronologically,
@@ -140,6 +151,148 @@ describe('series.utils', () => {
       expect(slots[0].book?.id).toBe('v1');
       expect(slots[1].book).toBeUndefined();
       expect(slots[4].book?.id).toBe('nov');
+    });
+  });
+
+  describe('advanced saga filter matchers', () => {
+    function createSaga(overrides: Partial<SagaAggregation> = {}): SagaAggregation {
+      const books = overrides.books ?? [
+        createBook({
+          id: 'b1',
+          format: 'physical',
+          genre: ['Fantasía', 'Aventura'],
+          coverUrl: 'https://example.com/1.jpg',
+          startDate: '2025-02-10',
+        }),
+      ];
+      return {
+        id: 's1',
+        normalizedKey: 'saga',
+        name: 'Saga',
+        authors: overrides.authors ?? ['Brandon Sanderson'],
+        books,
+        timelineSlots: [],
+        ownedCount: books.length,
+        totalTargetVolumes: overrides.totalTargetVolumes ?? books.length,
+        completedCount: 0,
+        readingCount: 0,
+        pendingCount: books.length,
+        abandonedCount: 0,
+        missingVolumes: [],
+        totalPages: 300,
+        readPages: 0,
+        progressPercent: 0,
+        averageRating: overrides.averageRating,
+        totalReadingMinutes: 0,
+        nextBookToRead: books[0] ?? null,
+        statusCategory: 'pending',
+        bentoScale: 'compact',
+        lastActivityAt: '2026-01-01T00:00:00.000Z',
+        metadata: overrides.metadata,
+      };
+    }
+
+    it('matches publicationStatus including unset', () => {
+      const ongoing = createSaga({
+        metadata: {
+          id: 's1',
+          normalizedKey: 'saga',
+          name: 'Saga',
+          publicationStatus: 'ongoing',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      });
+      const unset = createSaga({ metadata: undefined });
+
+      expect(matchesSagaPublicationStatus(ongoing, 'all')).toBe(true);
+      expect(matchesSagaPublicationStatus(ongoing, 'ongoing')).toBe(true);
+      expect(matchesSagaPublicationStatus(ongoing, 'completed')).toBe(false);
+      expect(matchesSagaPublicationStatus(unset, 'unset')).toBe(true);
+      expect(matchesSagaPublicationStatus(ongoing, 'unset')).toBe(false);
+    });
+
+    it('matches volumeRange tiers (short <= 3, medium 4-6, epic >= 7)', () => {
+      expect(matchesSagaVolumeRange(createSaga({ totalTargetVolumes: 3 }), 'short')).toBe(true);
+      expect(matchesSagaVolumeRange(createSaga({ totalTargetVolumes: 4 }), 'short')).toBe(false);
+      expect(matchesSagaVolumeRange(createSaga({ totalTargetVolumes: 4 }), 'medium')).toBe(true);
+      expect(matchesSagaVolumeRange(createSaga({ totalTargetVolumes: 6 }), 'medium')).toBe(true);
+      expect(matchesSagaVolumeRange(createSaga({ totalTargetVolumes: 7 }), 'epic')).toBe(true);
+    });
+
+    it('matches ratingFilter thresholds on 0-10 averageRating and unrated', () => {
+      expect(matchesSagaRating(createSaga({ averageRating: 6 }), '3')).toBe(true);
+      expect(matchesSagaRating(createSaga({ averageRating: 5.9 }), '3')).toBe(false);
+      expect(matchesSagaRating(createSaga({ averageRating: 8 }), '4')).toBe(true);
+      expect(matchesSagaRating(createSaga({ averageRating: 9 }), '4.5')).toBe(true);
+      expect(matchesSagaRating(createSaga({ averageRating: undefined }), 'unrated')).toBe(true);
+      expect(matchesSagaRating(createSaga({ averageRating: 8 }), 'unrated')).toBe(false);
+    });
+
+    it('matches format, genres (OR), diacritic-insensitive author, readingYear, and covers', () => {
+      const saga = createSaga({
+        authors: ['José Saramago'],
+        books: [
+          createBook({
+            id: 'b1',
+            format: 'Ebook',
+            genre: ['Ciencia Ficción'],
+            coverUrl: 'https://example.com/1.jpg',
+            startDate: '2024-05-01',
+          }),
+          createBook({
+            id: 'b2',
+            format: 'physical',
+            genre: ['Distopía'],
+            coverUrl: '',
+            endDate: '2025-07-01',
+          }),
+        ],
+      });
+
+      expect(matchesSagaFormat(saga, 'ebook')).toBe(true);
+      expect(matchesSagaFormat(saga, 'audiobook')).toBe(false);
+      expect(matchesSagaGenres(saga, ['ciencia ficcion'])).toBe(true);
+      expect(matchesSagaGenres(saga, ['Romance'])).toBe(false);
+      expect(matchesSagaAuthor(saga, 'jose saramago')).toBe(true);
+      expect(matchesSagaAuthor(saga, 'Other Author')).toBe(false);
+      expect(matchesSagaReadingYear(saga, 2024)).toBe(true);
+      expect(matchesSagaReadingYear(saga, 2025)).toBe(true);
+      expect(matchesSagaReadingYear(saga, 2023, new Map([['b2', new Set([2023])]]))).toBe(true);
+      expect(matchesSagaReadingYear(saga, 2022)).toBe(false);
+      expect(matchesSagaCoverFilter(saga, 'missing-covers')).toBe(true);
+      expect(matchesSagaCoverFilter(saga, 'complete-covers')).toBe(false);
+    });
+
+    it('counts active advanced filters and matches combined state', () => {
+      expect(countActiveSagaAdvancedFilters(DEFAULT_SAGA_FILTER_STATE)).toBe(0);
+
+      const state = {
+        ...DEFAULT_SAGA_FILTER_STATE,
+        publicationStatus: 'ongoing' as const,
+        volumeRange: 'epic' as const,
+        ratingFilter: '4' as const,
+        format: 'physical',
+        genres: ['Fantasía'],
+        author: 'Brandon Sanderson',
+        readingYear: 2025,
+        coverFilter: 'complete-covers' as const,
+      };
+      expect(countActiveSagaAdvancedFilters(state)).toBe(8);
+
+      const matchingSaga = createSaga({
+        totalTargetVolumes: 10,
+        averageRating: 8.5,
+        metadata: {
+          id: 's1',
+          normalizedKey: 'saga',
+          name: 'Saga',
+          publicationStatus: 'ongoing',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      });
+      expect(matchesSagaAdvancedFilters(matchingSaga, state)).toBe(true);
     });
   });
 });

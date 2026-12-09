@@ -12,6 +12,25 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { AnnualProgress, ReadingGoals } from '../../../books/models/book.model';
 
+/**
+ * Parses an annual goal string into a non-negative integer, stripping locale grouping
+ * separators (dots, commas, spaces) without mutating or clamping while typing.
+ */
+export function parseGoalInteger(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  const normalized = trimmed.replace(/[\s.,_]/g, '');
+  if (!/^\d+$/.test(normalized)) {
+    return null;
+  }
+
+  const parsed = Number.parseInt(normalized, 10);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 @Component({
   selector: 'app-annual-goal-card',
   standalone: true,
@@ -32,8 +51,26 @@ export class AnnualGoalCardComponent implements OnDestroy {
   readonly goalsUpdated = output<ReadingGoals>();
 
   protected readonly isEditModalOpen = signal<boolean>(false);
-  protected readonly booksGoalInput = signal<number>(12);
-  protected readonly pagesGoalInput = signal<number>(3000);
+  protected readonly booksGoalRaw = signal<string>('');
+  protected readonly pagesGoalRaw = signal<string>('');
+
+  protected readonly parsedBooksGoal = computed<number | null>(() =>
+    parseGoalInteger(this.booksGoalRaw())
+  );
+  protected readonly parsedPagesGoal = computed<number | null>(() =>
+    parseGoalInteger(this.pagesGoalRaw())
+  );
+  protected readonly isBooksGoalValid = computed<boolean>(() => {
+    const val = this.parsedBooksGoal();
+    return val !== null && val >= 1 && val <= 1000;
+  });
+  protected readonly isPagesGoalValid = computed<boolean>(() => {
+    const val = this.parsedPagesGoal();
+    return val !== null && val >= 10 && val <= 1_000_000;
+  });
+  protected readonly areGoalInputsValid = computed<boolean>(
+    () => this.isBooksGoalValid() && this.isPagesGoalValid()
+  );
 
   protected readonly booksPercentage = computed<number>(() => {
     const target = this.goals().targetBooks;
@@ -70,8 +107,8 @@ export class AnnualGoalCardComponent implements OnDestroy {
   }
 
   protected openEditModal(): void {
-    this.booksGoalInput.set(this.goals().targetBooks);
-    this.pagesGoalInput.set(this.goals().targetPages);
+    this.booksGoalRaw.set(String(this.goals().targetBooks));
+    this.pagesGoalRaw.set(String(this.goals().targetPages));
     this.uiState.acquireScrollLock();
     this.isEditModalOpen.set(true);
   }
@@ -90,8 +127,14 @@ export class AnnualGoalCardComponent implements OnDestroy {
   }
 
   protected saveGoals(): void {
-    const targetBooks = Math.max(1, Math.min(1000, this.booksGoalInput()));
-    const targetPages = Math.max(10, Math.min(1000000, this.pagesGoalInput()));
+    const booksVal = this.parsedBooksGoal();
+    const pagesVal = this.parsedPagesGoal();
+    if (booksVal === null || pagesVal === null || !this.areGoalInputsValid()) {
+      return;
+    }
+
+    const targetBooks = Math.max(1, Math.min(1000, booksVal));
+    const targetPages = Math.max(10, Math.min(1_000_000, pagesVal));
 
     this.goalsUpdated.emit({
       year: this.goals().year,
@@ -109,13 +152,11 @@ export class AnnualGoalCardComponent implements OnDestroy {
 
   protected onBooksInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    const val = parseInt(target.value, 10);
-    this.booksGoalInput.set(Number.isNaN(val) ? 1 : val);
+    this.booksGoalRaw.set(target.value);
   }
 
   protected onPagesInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    const val = parseInt(target.value, 10);
-    this.pagesGoalInput.set(Number.isNaN(val) ? 10 : val);
+    this.pagesGoalRaw.set(target.value);
   }
 }

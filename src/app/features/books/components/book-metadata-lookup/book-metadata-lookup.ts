@@ -172,6 +172,13 @@ export class BookMetadataLookupComponent {
     await this.executeDirectIsbnLookup(rawIsbn, false);
   }
 
+  async triggerQueryLookup(rawQuery: string): Promise<void> {
+    this.isExpanded.set(true);
+    this.activeTab.set('search');
+    this.searchQuery.set(rawQuery.trim());
+    await this.onSearchSubmit();
+  }
+
   async applyCandidate(
     candidate: BookMetadataCandidate,
     applyMode: BookMetadataApplyMode

@@ -10,14 +10,20 @@ import {
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { AppPreferences } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
+import {
+  EbookFileInfo,
+  EbookFileRecord,
+  EbookStorageError,
+} from '../../features/books/models/ebook.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class StorageAdapterService {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 2;
+  private readonly dbVersion = 3;
   private dbPromise: Promise<IDBDatabase> | null = null;
+  readonly ebookFilesStoreName = 'ebookFiles';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -28,7 +34,7 @@ export class StorageAdapterService {
     return {
       dbName: this.dbName,
       version: this.dbVersion,
-      objectStoresCount: 3,
+      objectStoresCount: 4,
     };
   }
 
@@ -87,6 +93,9 @@ export class StorageAdapterService {
         }
         if (!db.objectStoreNames.contains('seriesMetadata')) {
           db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(this.ebookFilesStoreName)) {
+          db.createObjectStore(this.ebookFilesStoreName, { keyPath: 'bookId' });
         }
       };
     });
@@ -264,6 +273,165 @@ export class StorageAdapterService {
       });
     } catch {
       this.clearFromLocalStorage(storeName);
+    }
+  }
+
+  async getEbookFile(bookId: string): Promise<EbookFileRecord | null> {
+    if (!this.isIndexedDbAvailable()) {
+      return null;
+    }
+
+    try {
+      const db = await this.getDB();
+      return await new Promise<EbookFileRecord | null>((resolve, reject) => {
+        const transaction = db.transaction(this.ebookFilesStoreName, 'readonly');
+        const store = transaction.objectStore(this.ebookFilesStoreName);
+        const request = store.get(bookId);
+
+        request.onsuccess = () => {
+          resolve((request.result as EbookFileRecord | undefined) ?? null);
+        };
+        request.onerror = () => {
+          reject(request.error ?? new Error('Failed to read eBook binary from IndexedDB.'));
+        };
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async putEbookFile(record: EbookFileRecord): Promise<void> {
+    let db: IDBDatabase;
+    try {
+      db = await this.getDB();
+    } catch {
+      throw new EbookStorageError(
+        'INDEXEDDB_UNAVAILABLE',
+        'IndexedDB is unavailable for storing eBook binary files.'
+      );
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
+      const store = transaction.objectStore(this.ebookFilesStoreName);
+      let settled = false;
+
+      const handleFailure = (error: unknown) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (this.isQuotaExceededError(error)) {
+          reject(
+            new EbookStorageError(
+              'STORAGE_QUOTA_EXCEEDED',
+              'Browser IndexedDB storage quota exceeded while saving eBook file.'
+            )
+          );
+          return;
+        }
+        reject(
+          error instanceof Error ? error : new Error('Failed to persist eBook binary to IndexedDB.')
+        );
+      };
+
+      transaction.oncomplete = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        resolve();
+      };
+
+      transaction.onerror = () => handleFailure(transaction.error);
+      transaction.onabort = () => handleFailure(transaction.error);
+
+      store.put(record);
+    });
+  }
+
+  async deleteEbookFile(bookId: string): Promise<void> {
+    if (!this.isIndexedDbAvailable()) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await new Promise<void>((resolve) => {
+        const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
+        const store = transaction.objectStore(this.ebookFilesStoreName);
+        let settled = false;
+        const finalize = () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          resolve();
+        };
+
+        transaction.oncomplete = finalize;
+        transaction.onerror = finalize;
+        transaction.onabort = finalize;
+
+        store.delete(bookId);
+      });
+    } catch {
+      // Ignore deletion errors when IndexedDB is unavailable
+    }
+  }
+
+  async listEbookFileInfos(): Promise<EbookFileInfo[]> {
+    if (!this.isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await new Promise<EbookFileInfo[]>((resolve) => {
+        const transaction = db.transaction(this.ebookFilesStoreName, 'readonly');
+        const store = transaction.objectStore(this.ebookFilesStoreName);
+        const request = store.getAll();
+
+        request.onsuccess = () => {
+          const records = (request.result as EbookFileRecord[] | undefined) ?? [];
+          resolve(records.map(({ blob: _blob, ...info }) => info));
+        };
+        request.onerror = () => {
+          resolve([]);
+        };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async clearEbookFiles(): Promise<void> {
+    if (!this.isIndexedDbAvailable()) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await new Promise<void>((resolve) => {
+        const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
+        const store = transaction.objectStore(this.ebookFilesStoreName);
+        let settled = false;
+        const finalize = () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          resolve();
+        };
+
+        transaction.oncomplete = finalize;
+        transaction.onerror = finalize;
+        transaction.onabort = finalize;
+
+        store.clear();
+      });
+    } catch {
+      // Ignore clear errors when IndexedDB is unavailable
     }
   }
 

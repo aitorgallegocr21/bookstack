@@ -289,6 +289,26 @@
           <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
             {{ i18n.t().settings.portability.exportZipDescription }}
           </p>
+          <label
+            class="mt-3 flex min-h-[44px] items-center gap-2.5 rounded-lg border border-subtle bg-surface/70 px-3 py-2 text-xs text-ink"
+            [class]="ebookCount() === 0 ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+          >
+            <input
+              type="checkbox"
+              data-testid="include-ebooks-in-zip-checkbox"
+              [checked]="includeEbooksInZip() && ebookCount() > 0"
+              [disabled]="ebookCount() === 0"
+              (change)="toggleIncludeEbooksInZip()"
+              class="h-4 w-4 shrink-0 rounded border-strong text-accent focus:ring-accent"
+            />
+            <span class="min-w-0 leading-snug">
+              {{
+                ebookCount() > 0
+                  ? includeEbooksLabel()
+                  : i18n.t().settings.portability.includeEbooksInZipEmptyHint
+              }}
+            </span>
+          </label>
         </div>
         <button
           type="button"
@@ -368,6 +388,48 @@
           {{ i18n.t().settings.portability.exportCsvAction }}
         </button>
       </div>
+
+      <!-- Structured eBook Library ZIP Card (Task 22A.5) -->
+      <div
+        data-testid="export-ebook-library-card"
+        class="flex flex-col justify-between gap-4 rounded-xl border border-subtle bg-surface-subtle/60 p-4 sm:col-span-2"
+      >
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-ink">
+              {{ i18n.t().settings.portability.exportEbookLibraryTitle }}
+            </h4>
+            <span
+              data-testid="export-ebook-library-stats"
+              class="inline-flex items-center rounded-full border border-subtle bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-secondary tabular-nums"
+            >
+              {{ ebookCount() }} · {{ formattedEbookSize() }}
+            </span>
+          </div>
+          <p class="text-xs leading-relaxed text-ink-secondary">
+            {{ i18n.t().settings.portability.exportEbookLibraryDescription }}
+          </p>
+          <p
+            class="rounded-lg border border-subtle bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary"
+          >
+            {{ i18n.t().settings.portability.exportEbookLibraryPreview }}
+          </p>
+          @if (ebookCount() === 0) {
+            <p class="text-xs text-ink-muted">
+              {{ i18n.t().settings.portability.exportEbookLibraryEmptyHint }}
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          data-testid="export-ebook-library-btn"
+          [disabled]="isExporting() || ebookCount() === 0"
+          (click)="onExportStructuredEbooksZip()"
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ i18n.t().settings.portability.exportEbookLibraryAction }}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -396,7 +458,7 @@
       <input
         #fileInput
         type="file"
-        accept=".zip,.json,.enc.json,.csv,application/zip,application/json,text/csv"
+        accept=".zip,.json,.enc.json,.csv,application/zip,application/x-zip-compressed,application/json,text/csv"
         data-testid="import-file-input"
         class="sr-only"
         (change)="onFileSelected($event)"
@@ -519,7 +581,7 @@
         </div>
 
         <!-- Validation Counters -->
-        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
             <dt class="text-xs font-medium text-ink-secondary">
               {{ i18n.t().settings.portability.previewValidBooks }}
@@ -549,6 +611,36 @@
                   : i18n.t().settings.portability.previewNo
               }}
             </dd>
+          </div>
+
+          <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+            <dt class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().settings.portability.previewValidSeriesMetadata }}
+            </dt>
+            <dd
+              data-testid="import-preview-series-count"
+              class="mt-1 text-lg font-bold text-ink tabular-nums"
+            >
+              {{ preview.validSeriesMetadata.length }}
+            </dd>
+            @if (preview.rehydratedCoversCount !== undefined) {
+              <dd
+                data-testid="import-preview-covers-count"
+                class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+              >
+                {{ i18n.t().settings.portability.previewRehydratedCovers }}:
+                {{ preview.rehydratedCoversCount }}
+              </dd>
+            }
+            @if (preview.ebookFilesCount !== undefined && preview.ebookFilesCount > 0) {
+              <dd
+                data-testid="import-preview-ebooks-count"
+                class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+              >
+                {{ i18n.t().settings.portability.previewEbooksIncluded }}:
+                {{ preview.ebookFilesCount }} ({{ formatBytesLabel(preview.ebookTotalBytes ?? 0) }})
+              </dd>
+            }
           </div>
 
           <div class="rounded-lg border border-subtle bg-surface-elevated p-3">

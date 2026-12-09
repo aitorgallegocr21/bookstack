@@ -1,0 +1,80 @@
+@if (isOpen()) {
+  <div
+    data-testid="reader-toc-backdrop"
+    class="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]"
+    (click)="closed.emit()"
+    aria-hidden="true"
+  ></div>
+}
+
+<aside
+  data-testid="reader-toc-drawer"
+  role="dialog"
+  [attr.aria-modal]="isOpen()"
+  [attr.aria-hidden]="!isOpen()"
+  [attr.aria-label]="i18n.t().reader.tocTitle"
+  [class.translate-x-full]="!isOpen()"
+  [class.pointer-events-none]="!isOpen()"
+  class="reader-drawer-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-subtle bg-surface shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none"
+  style="
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-right: env(safe-area-inset-right);
+  "
+>
+  <div class="flex items-center justify-between gap-3 border-b border-subtle px-4 py-3">
+    <h2 class="font-editorial text-base font-bold text-ink">
+      {{ i18n.t().reader.tocTitle }}
+    </h2>
+    <button
+      type="button"
+      data-testid="reader-toc-close-btn"
+      (click)="closed.emit()"
+      [attr.aria-label]="i18n.t().reader.tocCloseAria"
+      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <svg [lucideIcon]="CloseIcon" size="18" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <div class="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+    @if (flattenedRows().length === 0) {
+      <div
+        data-testid="reader-toc-empty"
+        class="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center text-sm text-ink-secondary"
+      >
+        <svg [lucideIcon]="BookOpen" size="24" stroke-width="1.6" aria-hidden="true"></svg>
+        <p>{{ i18n.t().reader.tocEmpty }}</p>
+      </div>
+    } @else {
+      <nav [attr.aria-label]="i18n.t().reader.tocTitle">
+        <ul class="space-y-0.5">
+          @for (row of flattenedRows(); track row.href + '-' + $index) {
+            <li>
+              <button
+                type="button"
+                data-testid="reader-toc-item"
+                (click)="selectChapter(row.href)"
+                [attr.aria-current]="isActive(row) ? 'location' : null"
+                [class.bg-accent-soft]="isActive(row)"
+                [class.text-accent-soft-text]="isActive(row)"
+                [class.font-semibold]="isActive(row)"
+                class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl pr-3 text-left text-sm text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                [style.padding-left]="'calc(0.75rem + ' + row.depth + ' * 0.85rem)'"
+              >
+                <span class="truncate">{{ row.label }}</span>
+                @if (isActive(row)) {
+                  <span
+                    class="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent-soft-text"
+                  >
+                    {{ i18n.t().reader.tocActiveChapter }}
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+    }
+  </div>
+</aside>

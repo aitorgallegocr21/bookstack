@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Book, ReadingLog } from '../models/book.model';
 import { MIN_HISTORICAL_PUBLICATION_YEAR, getMaxAllowedYear } from '../utils/temporal-bounds.utils';
+import { EbookSummarySchema } from './ebook.schema';
 
 export const BookStatusSchema = z.enum(['pending', 'reading', 'completed', 'abandoned']);
 
@@ -75,6 +76,7 @@ export const BookSchema = z
     startDate: z.string().max(64).optional(),
     endDate: z.string().max(64).optional(),
     notes: z.string().max(20_000).optional(),
+    ebook: EbookSummarySchema.optional(),
     createdAt: z.string().min(1).max(64),
     updatedAt: z.string().min(1).max(64),
   })

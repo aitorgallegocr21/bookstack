@@ -16,6 +16,7 @@ _No active phase — ready for next milestone._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
+- [ ] **[Phase 22D: Reader CSP `blob:` Styles & `ResizeObserver` Loop Fix (`v2.9.2`)](ROADMAP.md#phase-22d-quick-runtime-patch-reader-csp-blob-styles--resizeobserver-loop-fix-v292)** — _Ready Patch_ (Allow `blob:` in `src/index.html` `style-src` CSP so EPUB internal CSS loads cleanly, harden `EbookReaderViewportComponent.teardownView()` against `foliate-js` `Paginator.destroy()` observer leaks, add a targeted Angular `ErrorHandler` guard for benign `ResizeObserver loop` `ErrorEvent`s, and add unit + Playwright console-error regression tests).
 - [ ] **[Phase 23: Final Hardening, Bundle Budget Optimization, ZIP Security Bounds & Ongoing Backlog](ROADMAP.md#phase-23-final-hardening--ongoing-backlog-bundle-budget-optimization-zip-security-bounds--accumulated-polish)** — _Living Hardening Backlog_ (Initial bundle size reduction & zero-warning `angular.json` budget alignment, `inflateRawBytes()` uncompressed byte caps in `zip-archive.utils.ts` with regression tests, and deferred reader enhancements like `.PDF` & highlights/notes).
 
 ---

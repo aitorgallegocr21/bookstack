@@ -12,6 +12,7 @@ describe('StorageAdapterService', () => {
   const originalIndexedDb = globalThis.indexedDB;
 
   beforeEach(() => {
+    vi.useRealTimers();
     localStorage.clear();
     service = TestBed.inject(StorageAdapterService);
   });
@@ -281,6 +282,7 @@ describe('StorageAdapterService', () => {
     });
 
     it('should store, read, list info without blob, delete, and clear eBook files in IndexedDB only', async () => {
+      await service.clearEbookFiles();
       const blob = new Blob(['fake-epub-content'], { type: 'application/epub+zip' });
       await service.putEbookFile({
         bookId: 'ebook-1',

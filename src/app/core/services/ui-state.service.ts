@@ -42,6 +42,17 @@ export class UiStateService {
     this.isSidebarCollapsed.update((val) => !val);
   }
 
+  resetSidebarPreference(): void {
+    this.isSidebarCollapsed.set(false);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(this.STORAGE_KEY);
+      } catch {
+        // Ignore storage access errors
+      }
+    }
+  }
+
   openCreateModal(prefill?: CreateBookPrefill): void {
     this.createModalPrefill.set(prefill ?? null);
     this.isCreateModalOpen.set(true);

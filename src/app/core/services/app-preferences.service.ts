@@ -25,7 +25,11 @@ const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 export class AppPreferencesService {
   private readonly storage = inject(StorageAdapterService);
 
-  private readonly _preferences = signal<AppPreferences>(this.storage.loadAppPreferences());
+  private readonly _preferences = signal<AppPreferences>(
+    typeof this.storage.loadAppPreferences === 'function'
+      ? this.storage.loadAppPreferences()
+      : parseAppPreferences(null)
+  );
   readonly preferences = this._preferences.asReadonly();
 
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
@@ -215,7 +219,9 @@ export class AppPreferencesService {
   resetToDefaults(): void {
     const defaults = parseAppPreferences(DEFAULT_APP_PREFERENCES);
     this._preferences.set(defaults);
-    this.storage.clearAppPreferences();
+    if (typeof this.storage.clearAppPreferences === 'function') {
+      this.storage.clearAppPreferences();
+    }
   }
 
   getSnapshot(): AppPreferences {
@@ -225,7 +231,9 @@ export class AppPreferencesService {
   restoreSnapshot(raw: unknown): AppPreferences {
     const restored = parseAppPreferences(raw);
     this._preferences.set(restored);
-    this.storage.saveAppPreferences(restored);
+    if (typeof this.storage.saveAppPreferences === 'function') {
+      this.storage.saveAppPreferences(restored);
+    }
     return restored;
   }
 }

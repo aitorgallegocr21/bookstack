@@ -117,6 +117,7 @@ describe('DataPortabilityService', () => {
     themeMode: ReturnType<typeof signal<'light' | 'dark' | 'system'>>;
     accent: ReturnType<typeof signal<'blue'>>;
     setAccent: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
   };
   let i18nServiceMock: {
     locale: ReturnType<typeof signal<SupportedLocale>>;
@@ -235,6 +236,7 @@ describe('DataPortabilityService', () => {
       themeMode: themeModeSignal,
       accent: signal<'blue'>('blue'),
       setAccent: vi.fn(),
+      reset: vi.fn(),
     };
 
     i18nServiceMock = {
@@ -532,6 +534,7 @@ describe('DataPortabilityService', () => {
       localeSignal.set('en');
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
+      localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
 
       await service.factoryResetAllData();
 
@@ -541,6 +544,8 @@ describe('DataPortabilityService', () => {
         ...DEFAULT_READING_GOALS,
         year: new Date().getFullYear(),
       });
+      expect(themeServiceMock.reset).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem('bookstack:reader-tap-hint-seen')).toBeNull();
       expect(localeSignal()).toBe('es');
       expect(viewModeSignal()).toBe(DEFAULT_CATALOG_VIEW_MODE);
       expect(sortOptionSignal()).toBe(DEFAULT_CATALOG_SORT);
@@ -1193,6 +1198,47 @@ describe('DataPortabilityService', () => {
         'Brandon Sanderson/Elantris.azw3',
       ]);
       expect(entries.has('backup.json')).toBe(false);
+    });
+
+    it('preserves previous books and eBook binaries if overwrite import fails mid-eBook-write', async () => {
+      const ebookStorage = TestBed.inject(EbookStorageService);
+      booksSignal.set([makeBook({ id: 'prev-book', title: 'Previous Book' })]);
+      await ebookStorage.saveFile({
+        bookId: 'prev-book',
+        fileName: 'prev.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 3,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([new Uint8Array([7, 8, 9])], { type: 'application/epub+zip' }),
+      });
+
+      const incomingZip = await service.exportZipBundle({ includeEbooks: true });
+      const preview = await service.analyzeImportZipFile('incoming.zip', incomingZip);
+      // Replace preview books with a new book and stage a new eBook
+      preview.validBooks = [makeBook({ id: 'new-book', title: 'Incoming Book' })];
+      preview.stagedEbooks = [
+        {
+          bookId: 'new-book',
+          fileName: 'new.epub',
+          mimeType: 'application/epub+zip',
+          format: 'epub',
+          sizeBytes: 4,
+          uploadedAt: '2026-12-10T10:00:00.000Z',
+          bytes: new Uint8Array([1, 2, 3, 4]),
+        },
+      ];
+
+      vi.spyOn(ebookStorage, 'saveManyFiles').mockRejectedValueOnce(
+        new Error('STORAGE_QUOTA_EXCEEDED')
+      );
+
+      await expect(service.executeImport(preview, 'overwrite')).rejects.toThrow(
+        'STORAGE_QUOTA_EXCEEDED'
+      );
+
+      expect(booksSignal().map((b) => b.id)).toEqual(['prev-book']);
+      expect(ebookStorage.hasFile('prev-book')).toBe(true);
     });
   });
 });

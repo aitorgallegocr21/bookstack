@@ -119,6 +119,11 @@ export class ThemeService {
     this._accent.set(accent);
   }
 
+  reset(): void {
+    this._themeMode.set('system');
+    this._accent.set('blue');
+  }
+
   private applyDarkClass(dark: boolean): void {
     const htmlElement = this.document.documentElement;
     if (dark) {

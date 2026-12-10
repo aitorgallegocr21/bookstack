@@ -45,7 +45,9 @@ describe('DataHealthService', () => {
   const updateBookMock = vi.fn<(id: string, book: Book) => Promise<void>>();
   const updateManyMock = vi.fn<(books: Book[]) => Promise<boolean>>();
   const removeBookMock = vi.fn<(id: string) => Promise<void>>();
+  const removeManyMock = vi.fn<(ids: string[]) => Promise<void>>();
   const updateLogMock = vi.fn<(id: string, log: ReadingLog) => Promise<void>>();
+  const updateManyLogsMock = vi.fn<(logs: ReadingLog[]) => Promise<boolean>>();
   const confirmMock = vi.fn<() => Promise<boolean>>();
 
   beforeEach(() => {
@@ -57,7 +59,9 @@ describe('DataHealthService', () => {
     updateBookMock.mockResolvedValue(undefined);
     updateManyMock.mockResolvedValue(true);
     removeBookMock.mockResolvedValue(undefined);
+    removeManyMock.mockResolvedValue(undefined);
     updateLogMock.mockResolvedValue(undefined);
+    updateManyLogsMock.mockResolvedValue(true);
     confirmMock.mockResolvedValue(true);
 
     TestBed.configureTestingModule({
@@ -70,6 +74,7 @@ describe('DataHealthService', () => {
             update: updateBookMock,
             updateMany: updateManyMock,
             remove: removeBookMock,
+            removeMany: removeManyMock,
           },
         },
         {
@@ -77,6 +82,7 @@ describe('DataHealthService', () => {
           useValue: {
             readingLogs: logsSignal.asReadonly(),
             update: updateLogMock,
+            updateMany: updateManyLogsMock,
           },
         },
         {
@@ -242,11 +248,19 @@ describe('DataHealthService', () => {
 
     confirmMock.mockResolvedValueOnce(false);
     expect(await service.applyIssueFix(isbnIssue!.id)).toBe(false);
-    expect(removeBookMock).not.toHaveBeenCalled();
+    expect(removeManyMock).not.toHaveBeenCalled();
+
+    logsSignal.set([
+      makeLog({ id: 'log-dup-1', bookId: 'b-isbn-dup', pagesRead: 25 }),
+      makeLog({ id: 'log-keep-1', bookId: 'b-isbn-best', pagesRead: 50 }),
+    ]);
 
     confirmMock.mockResolvedValueOnce(true);
     expect(await service.applyIssueFix(isbnIssue!.id)).toBe(true);
-    expect(removeBookMock).toHaveBeenCalledWith('b-isbn-dup');
+    expect(updateManyLogsMock).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'log-dup-1', bookId: 'b-isbn-best' }),
+    ]);
+    expect(removeManyMock).toHaveBeenCalledWith(['b-isbn-dup']);
   });
 
   it('detects fragmented saga names and missing volume numbers and unifies saga names', async () => {
@@ -289,10 +303,10 @@ describe('DataHealthService', () => {
 
     confirmMock.mockResolvedValueOnce(false);
     expect(await service.applyAllAutoFixes()).toBe(0);
-    expect(updateBookMock).not.toHaveBeenCalled();
+    expect(updateManyMock).not.toHaveBeenCalled();
 
     confirmMock.mockResolvedValueOnce(true);
     expect(await service.applyAllAutoFixes()).toBe(1);
-    expect(updateBookMock).toHaveBeenCalledTimes(1);
+    expect(updateManyMock).toHaveBeenCalledTimes(1);
   });
 });

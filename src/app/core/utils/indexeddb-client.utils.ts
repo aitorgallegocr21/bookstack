@@ -6,6 +6,7 @@ export function openBookstackDatabase(
   dbName: string,
   dbVersion: number,
   ebookFilesStoreName: string,
+  ebookMetadataStoreName: string,
   onReset: () => void
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -36,6 +37,8 @@ export function openBookstackDatabase(
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
+      const upgradeTx = (event.target as IDBOpenDBRequest).transaction;
+
       if (!db.objectStoreNames.contains('books')) {
         db.createObjectStore('books', { keyPath: 'id' });
       }
@@ -47,6 +50,33 @@ export function openBookstackDatabase(
       }
       if (!db.objectStoreNames.contains(ebookFilesStoreName)) {
         db.createObjectStore(ebookFilesStoreName, { keyPath: 'bookId' });
+      }
+      if (!db.objectStoreNames.contains(ebookMetadataStoreName)) {
+        db.createObjectStore(ebookMetadataStoreName, { keyPath: 'bookId' });
+      }
+
+      if (
+        event.oldVersion > 0 &&
+        event.oldVersion < 4 &&
+        upgradeTx &&
+        db.objectStoreNames.contains(ebookFilesStoreName) &&
+        db.objectStoreNames.contains(ebookMetadataStoreName)
+      ) {
+        const filesStore = upgradeTx.objectStore(ebookFilesStoreName);
+        const metadataStore = upgradeTx.objectStore(ebookMetadataStoreName);
+        const cursorRequest = filesStore.openCursor();
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result;
+          if (!cursor) {
+            return;
+          }
+          const value = cursor.value as Record<string, unknown>;
+          if (value && typeof value['bookId'] === 'string') {
+            const { blob: _blob, ...info } = value;
+            metadataStore.put(info);
+          }
+          cursor.continue();
+        };
       }
     };
   });
@@ -186,6 +216,81 @@ export function idbReplaceAll<T>(db: IDBDatabase, storeName: string, items: T[])
     for (const item of items) {
       store.put(item);
     }
+  });
+}
+
+export function idbReplaceMultipleStores(
+  db: IDBDatabase,
+  entries: ReadonlyArray<{ storeName: string; items: readonly unknown[] }>
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const storeNames = entries.map((entry) => entry.storeName);
+    const transaction = db.transaction(storeNames, 'readwrite');
+    let settled = false;
+
+    const handleFailure = (error: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      reject(error ?? new Error('IndexedDB multi-store replace failed.'));
+    };
+
+    transaction.oncomplete = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve();
+    };
+
+    transaction.onerror = () => handleFailure(transaction.error);
+    transaction.onabort = () => handleFailure(transaction.error);
+
+    for (const entry of entries) {
+      const store = transaction.objectStore(entry.storeName);
+      store.clear();
+      for (const item of entry.items) {
+        store.put(item);
+      }
+    }
+  });
+}
+
+export function idbRunMultiStoreWrite(
+  db: IDBDatabase,
+  storeNames: string[],
+  operationLabel: string,
+  executor: (stores: Record<string, IDBObjectStore>) => void
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(storeNames, 'readwrite');
+    let settled = false;
+
+    const handleFailure = (error: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      reject(error ?? new Error(`IndexedDB ${operationLabel} failed.`));
+    };
+
+    transaction.oncomplete = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve();
+    };
+
+    transaction.onerror = () => handleFailure(transaction.error);
+    transaction.onabort = () => handleFailure(transaction.error);
+
+    const stores: Record<string, IDBObjectStore> = {};
+    for (const name of storeNames) {
+      stores[name] = transaction.objectStore(name);
+    }
+    executor(stores);
   });
 }
 

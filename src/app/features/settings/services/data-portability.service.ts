@@ -2,9 +2,11 @@ import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { CoverColorService } from '../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../core/services/dock-position.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { UiStateService } from '../../../core/services/ui-state.service';
 import {
   Book,
   DEFAULT_READING_GOALS,
@@ -15,6 +17,7 @@ import {
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../books/models/catalog-filter.model';
+import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { BooksService } from '../../books/services/books.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { EbookStorageService } from '../../books/services/ebook-storage.service';
@@ -83,6 +86,9 @@ export class DataPortabilityService {
   private readonly dockPositionService = inject(DockPositionService);
   private readonly appPreferencesService = inject(AppPreferencesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly coverColorService = inject(CoverColorService);
+  private readonly bookMetadataService = inject(BookMetadataService);
+  private readonly uiStateService = inject(UiStateService);
   private readonly i18n = inject(I18nService);
 
   async buildJsonBackupEnvelope(
@@ -277,13 +283,25 @@ export class DataPortabilityService {
   ): Promise<ImportExecutionResult> {
     const snapshot = await this.captureSnapshot();
     const shouldApplyPreferences = options.applyPreferences ?? true;
+    const stagedEbooks = preview.stagedEbooks ?? [];
 
     try {
       let idRemap = new Map<string, string>();
+      let nextBooks: Book[];
+      let nextLogs: ReadingLog[];
+      let nextSeriesMetadata: SeriesMetadata[];
+
       if (mode === 'overwrite') {
-        await this.booksService.replaceAll(preview.validBooks);
-        await this.readingLogService.replaceAll(preview.validReadingLogs);
-        await this.seriesService.replaceAllMetadata(preview.validSeriesMetadata);
+        const stagedBookIds = new Set(stagedEbooks.map((item) => item.bookId));
+        nextBooks = preview.validBooks.map((book) => {
+          if (!book.ebook || stagedBookIds.has(book.id)) {
+            return book;
+          }
+          const { ebook: _dangling, ...withoutEbook } = book;
+          return withoutEbook;
+        });
+        nextLogs = preview.validReadingLogs;
+        nextSeriesMetadata = preview.validSeriesMetadata;
       } else {
         const merged = buildMergedCollections(
           snapshot.books,
@@ -292,21 +310,52 @@ export class DataPortabilityService {
           preview.validReadingLogs
         );
         idRemap = merged.idRemap;
-        const mergedSeriesMetadata = mergeSeriesMetadata(
+        nextBooks = merged.mergedBooks;
+        nextLogs = merged.mergedLogs;
+        nextSeriesMetadata = mergeSeriesMetadata(
           snapshot.seriesMetadata,
           preview.validSeriesMetadata
         );
-        await this.booksService.replaceAll(merged.mergedBooks);
-        await this.readingLogService.replaceAll(merged.mergedLogs);
-        await this.seriesService.replaceAllMetadata(mergedSeriesMetadata);
       }
 
-      const ebooksImported = await restoreStagedZipEbooks(
-        preview.stagedEbooks ?? [],
-        mode,
-        idRemap,
-        this.ebookStorage
-      );
+      let ebooksImported = 0;
+      if (stagedEbooks.length > 0) {
+        ebooksImported = await restoreStagedZipEbooks(
+          stagedEbooks,
+          mode,
+          idRemap,
+          this.ebookStorage
+        );
+      }
+
+      if (typeof this.storageAdapter.replaceLibraryStores === 'function') {
+        const storesPersisted = await this.storageAdapter.replaceLibraryStores({
+          books: nextBooks,
+          readingLogs: nextLogs,
+          seriesMetadata: nextSeriesMetadata,
+        });
+        if (!storesPersisted) {
+          throw new Error('Failed to persist imported library collections.');
+        }
+
+        await Promise.all([
+          this.booksService.replaceAll(nextBooks, { skipStorageWrite: true }),
+          this.readingLogService.replaceAll(nextLogs, { skipStorageWrite: true }),
+          this.seriesService.replaceAllMetadata(nextSeriesMetadata, { skipStorageWrite: true }),
+        ]);
+      } else {
+        await this.booksService.replaceAll(nextBooks);
+        await this.readingLogService.replaceAll(nextLogs);
+        await this.seriesService.replaceAllMetadata(nextSeriesMetadata);
+      }
+
+      if (mode === 'overwrite' && stagedEbooks.length === 0) {
+        await this.ebookStorage.clearAll();
+      }
+      if (mode === 'overwrite') {
+        this.coverColorService.clearCache();
+      }
+
       const goalsRestored = preview.readingGoals
         ? this.readingStatsService.saveGoals(preview.readingGoals)
         : false;
@@ -347,6 +396,18 @@ export class DataPortabilityService {
       ...DEFAULT_READING_GOALS,
       year: new Date().getFullYear(),
     });
+    this.appPreferencesService.resetToDefaults();
+    this.themeService.reset();
+    this.dockPositionService.reset();
+    this.confirmDialogService.resetSuppressed();
+    this.coverColorService.clearCache();
+    this.bookMetadataService.clearSessionCache();
+    this.uiStateService.resetSidebarPreference();
+    try {
+      this.document.defaultView?.localStorage?.removeItem('bookstack:reader-tap-hint-seen');
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
     this.i18n.setLocale('es');
     this.catalogFilterService.setViewMode(DEFAULT_CATALOG_VIEW_MODE);
     this.catalogFilterService.setSortOption(DEFAULT_CATALOG_SORT);
@@ -367,12 +428,23 @@ export class DataPortabilityService {
       queryStoragePersistenceStatus(),
     ]);
 
+    let coverTintsBytes = 0;
+    try {
+      const rawTints = this.document.defaultView?.localStorage?.getItem('bookstack_cover_tints_v1');
+      if (rawTints) {
+        coverTintsBytes = new TextEncoder().encode(rawTints).byteLength;
+      }
+    } catch {
+      coverTintsBytes = 0;
+    }
+
     return computeStorageBreakdownSummary({
       books: this.booksService.books(),
       readingLogs: this.readingLogService.readingLogs(),
       seriesMetadata: this.seriesService.metadata(),
       readingGoals: this.readingStatsService.goals(),
       preferences: this.captureCurrentPreferences(),
+      coverTintsBytes,
       ebookFilesBytes: this.ebookStorage.totalBytes(),
       ebookFilesCount: this.ebookStorage.fileCount(),
       usingIndexedDb,
@@ -409,9 +481,24 @@ export class DataPortabilityService {
 
   private async restoreSnapshot(snapshot: DataSnapshot): Promise<void> {
     try {
-      await this.booksService.replaceAll(snapshot.books);
-      await this.readingLogService.replaceAll(snapshot.readingLogs);
-      await this.seriesService.replaceAllMetadata(snapshot.seriesMetadata);
+      if (typeof this.storageAdapter.replaceLibraryStores === 'function') {
+        await this.storageAdapter.replaceLibraryStores({
+          books: snapshot.books,
+          readingLogs: snapshot.readingLogs,
+          seriesMetadata: snapshot.seriesMetadata,
+        });
+        await Promise.all([
+          this.booksService.replaceAll(snapshot.books, { skipStorageWrite: true }),
+          this.readingLogService.replaceAll(snapshot.readingLogs, { skipStorageWrite: true }),
+          this.seriesService.replaceAllMetadata(snapshot.seriesMetadata, {
+            skipStorageWrite: true,
+          }),
+        ]);
+      } else {
+        await this.booksService.replaceAll(snapshot.books);
+        await this.readingLogService.replaceAll(snapshot.readingLogs);
+        await this.seriesService.replaceAllMetadata(snapshot.seriesMetadata);
+      }
       this.readingStatsService.saveGoals(snapshot.readingGoals);
       this.applyPreferences(snapshot.preferences);
     } catch (rollbackError) {
@@ -437,10 +524,7 @@ export class DataPortabilityService {
       this.appPreferencesService.updatePreferences(preferences.appPreferences);
     }
     if (preferences.confirmSuppressions) {
-      this.confirmDialogService.resetSuppressed();
-      for (const key of preferences.confirmSuppressions) {
-        this.confirmDialogService.setSuppressed(key, true);
-      }
+      this.confirmDialogService.setSuppressedKeys(preferences.confirmSuppressions);
     }
   }
 

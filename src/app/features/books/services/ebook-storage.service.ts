@@ -69,16 +69,56 @@ export class EbookStorageService {
     return info;
   }
 
-  async deleteFile(bookId: string): Promise<void> {
+  async saveManyFiles(records: EbookFileRecord[]): Promise<EbookFileInfo[]> {
     await this.ensureInitialized();
-    await this.storage.deleteEbookFile(bookId);
-    this.ebookIndex.update((current) => {
-      if (!current.has(bookId)) {
-        return current;
+    if (records.length === 0) {
+      return [];
+    }
+
+    if (typeof this.storage.putManyEbookFiles === 'function') {
+      await this.storage.putManyEbookFiles(records);
+    } else {
+      for (const record of records) {
+        await this.storage.putEbookFile(record);
       }
+    }
+    const infos = records.map(({ blob: _blob, ...info }) => info);
+    this.ebookIndex.update((current) => {
       const next = new Map(current);
-      next.delete(bookId);
+      for (const info of infos) {
+        next.set(info.bookId, info);
+      }
       return next;
+    });
+    return infos;
+  }
+
+  async deleteFile(bookId: string): Promise<void> {
+    await this.deleteManyFiles([bookId]);
+  }
+
+  async deleteManyFiles(bookIds: string[]): Promise<void> {
+    await this.ensureInitialized();
+    if (bookIds.length === 0) {
+      return;
+    }
+
+    if (typeof this.storage.deleteManyEbookFiles === 'function') {
+      await this.storage.deleteManyEbookFiles(bookIds);
+    } else {
+      for (const bookId of bookIds) {
+        await this.storage.deleteEbookFile(bookId);
+      }
+    }
+    this.ebookIndex.update((current) => {
+      let changed = false;
+      const next = new Map(current);
+      for (const bookId of bookIds) {
+        if (next.delete(bookId)) {
+          changed = true;
+        }
+      }
+      return changed ? next : current;
     });
   }
 
@@ -120,8 +160,8 @@ export class EbookStorageService {
       }
     }
 
-    for (const orphanId of orphanIds) {
-      await this.deleteFile(orphanId);
+    if (orphanIds.length > 0) {
+      await this.deleteManyFiles(orphanIds);
     }
     return orphanIds.length;
   }

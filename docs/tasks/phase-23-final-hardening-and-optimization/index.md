@@ -26,7 +26,7 @@
 - [x] [Task 23.2: Service Monolith Decomposition (8 Core & Feature Services)](task-23.2-monolith-service-decomposition.md)
 - [x] [Task 23.3: Book Form Modal Unification & DevTools Form Accessibility (`id`/`name`)](task-23.3-book-form-modal-unification-and-devtools-form-a11y.md)
 - [x] [Task 23.4: Security Hardening (Zod `jitless` CSP, Schema Bounds, ZIP Bomb Guards, eBook XSS & `offlineMode`)](task-23.4-security-zod-csp-zip-bounds-and-ebook-xss-hardening.md)
-- [ ] [Task 23.5: IndexedDB ACID Resilience, `ebookMetadata` Store, Batch Mutations & Portability Sync](task-23.5-indexeddb-acid-batching-and-portability-sync.md)
+- [x] [Task 23.5: IndexedDB ACID Resilience, `ebookMetadata` Store, Batch Mutations & Portability Sync](task-23.5-indexeddb-acid-batching-and-portability-sync.md)
 - [ ] [Task 23.6: Runtime Performance, Memoized `Intl`, Reactivity Hygiene & Reader Engine Hardening](task-23.6-runtime-performance-and-reader-engine-hardening.md)
 - [ ] [Task 23.7: Bundle Halving (Zod Tree-Shaking, Pure Lucide SVG Data, Lazy Locale, `@defer` & Budgets)](task-23.7-bundle-halving-icons-zod-i18n-and-defer.md)
 - [ ] [Task 23.8: CSS/Tailwind Fixes, Rule 11 Governance, Settings Search, `/about` Parity & PWA Installability](task-23.8-ui-polish-css-rule11-settings-search-about-and-pwa.md)

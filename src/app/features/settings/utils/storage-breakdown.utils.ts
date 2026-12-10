@@ -75,6 +75,7 @@ export interface StorageBreakdownInput {
   seriesMetadata: readonly SeriesMetadata[];
   readingGoals: ReadingGoals;
   preferences: BackupPreferences;
+  coverTintsBytes?: number;
   ebookFilesBytes: number;
   ebookFilesCount: number;
   usingIndexedDb: boolean;
@@ -101,9 +102,9 @@ export function computeStorageBreakdownSummary(
     Math.max(0, totalBooksBytes - coversBase64Bytes) +
     measureUtf8Bytes(JSON.stringify(input.seriesMetadata));
   const readingLogsBytes = measureUtf8Bytes(JSON.stringify(input.readingLogs));
-  const preferencesBytes = measureUtf8Bytes(
-    JSON.stringify({ readingGoals: input.readingGoals, ...input.preferences })
-  );
+  const preferencesBytes =
+    measureUtf8Bytes(JSON.stringify({ readingGoals: input.readingGoals, ...input.preferences })) +
+    (input.coverTintsBytes ?? 0);
   const totalBookstackBytes =
     booksMetadataBytes +
     coversBase64Bytes +

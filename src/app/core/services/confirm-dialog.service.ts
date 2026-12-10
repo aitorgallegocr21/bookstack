@@ -92,6 +92,20 @@ export class ConfirmDialogService {
     this._suppressedKeys.set([]);
   }
 
+  setSuppressedKeys(keys: ConfirmSuppressionKey[]): void {
+    if (typeof this.storage.setSuppressedConfirms === 'function') {
+      this.storage.setSuppressedConfirms(keys);
+      this._suppressedKeys.set(this.storage.getSuppressedConfirms());
+      return;
+    }
+
+    this.storage.resetSuppressedConfirms();
+    for (const key of keys) {
+      this.storage.setConfirmSuppressed(key, true);
+    }
+    this._suppressedKeys.set(this.storage.getSuppressedConfirms());
+  }
+
   private resolveActive(confirmed: boolean): void {
     const resolve = this.pendingResolver;
     this.pendingResolver = null;

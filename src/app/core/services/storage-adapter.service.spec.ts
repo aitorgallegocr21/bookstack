@@ -275,10 +275,60 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 3 with 4 object stores including ebookFiles', async () => {
+    it('should report version 4 with 5 object stores including ebookFiles and ebookMetadata', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(3);
-      expect(diagnostics.objectStoresCount).toBe(4);
+      expect(diagnostics.version).toBe(4);
+      expect(diagnostics.objectStoresCount).toBe(5);
+    });
+
+    it('should migrate existing v3 ebookFiles into ebookMetadata on v4 upgrade and read infos from ebookMetadata', async () => {
+      // Seed a v3 database directly before StorageAdapterService opens v4
+      const seedDbName = 'bookstackDB_v3_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 3);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          db.createObjectStore('books', { keyPath: 'id' });
+          db.createObjectStore('readingLogs', { keyPath: 'id' });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('ebookFiles', 'readwrite');
+          const blob = new Blob(['v3-binary'], { type: 'application/epub+zip' });
+          tx.objectStore('ebookFiles').put({
+            bookId: 'legacy-book-1',
+            fileName: 'legacy.epub',
+            mimeType: 'application/epub+zip',
+            format: 'epub',
+            sizeBytes: blob.size,
+            uploadedAt: '2026-11-01T10:00:00.000Z',
+            blob,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const { openBookstackDatabase, idbGetAll } = await import('../utils/indexeddb-client.utils');
+      const upgradedDb = await openBookstackDatabase(
+        seedDbName,
+        4,
+        'ebookFiles',
+        'ebookMetadata',
+        () => {}
+      );
+      expect(upgradedDb.objectStoreNames.contains('ebookMetadata')).toBe(true);
+      const migratedInfos = await idbGetAll<Record<string, unknown>>(upgradedDb, 'ebookMetadata');
+      expect(migratedInfos).toHaveLength(1);
+      expect(migratedInfos[0]['bookId']).toBe('legacy-book-1');
+      expect(migratedInfos[0]).not.toHaveProperty('blob');
+      upgradedDb.close();
     });
 
     it('should store, read, list info without blob, delete, and clear eBook files in IndexedDB only', async () => {

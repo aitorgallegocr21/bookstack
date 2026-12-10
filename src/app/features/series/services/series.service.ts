@@ -411,11 +411,16 @@ export class SeriesService {
     await this.booksService.update(book.id, updatedBook);
   }
 
-  async replaceAllMetadata(items: SeriesMetadata[]): Promise<void> {
+  async replaceAllMetadata(
+    items: SeriesMetadata[],
+    options?: { skipStorageWrite?: boolean }
+  ): Promise<void> {
     await this.ensureInitialized();
-    const persisted = await this.storage.replaceStore(this.storeName, items);
-    if (!persisted) {
-      throw new Error('Failed to persist replaced series metadata collection.');
+    if (!options?.skipStorageWrite) {
+      const persisted = await this.storage.replaceStore(this.storeName, items);
+      if (!persisted) {
+        throw new Error('Failed to persist replaced series metadata collection.');
+      }
     }
     this.metadata.set([...items]);
   }

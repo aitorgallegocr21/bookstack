@@ -175,4 +175,38 @@ describe('BooksService', () => {
     expect((await service.getById('b1'))?.currentPage).toBe(50);
     expect((await service.getById('b3'))?.currentPage).toBe(90);
   });
+
+  it('should cascade-delete orphan readingLogs and cover tint cache entries on remove()', async () => {
+    const service = TestBed.inject(BooksService);
+    const { ReadingLogService } = await import('./reading-log.service');
+    const { CoverColorService } = await import('../../../core/services/cover-color.service');
+    const logService = TestBed.inject(ReadingLogService);
+    const coverColor = TestBed.inject(CoverColorService);
+
+    const removeByBookIdSpy = vi.spyOn(logService, 'removeByBookId').mockResolvedValue(undefined);
+    const evictBookSpy = vi.spyOn(coverColor, 'evictBook');
+
+    await service.add(makeBook({ id: 'cascade-1', title: 'Cascade Book' }));
+    await service.remove('cascade-1');
+
+    expect(removeByBookIdSpy).toHaveBeenCalledWith('cascade-1');
+    expect(evictBookSpy).toHaveBeenCalledWith('cascade-1');
+  });
+
+  it('should keep memory consistent and show toast when storage.set returns false', async () => {
+    const service = TestBed.inject(BooksService);
+    const { StorageAdapterService } =
+      await import('../../../core/services/storage-adapter.service');
+    const { UiStateService } = await import('../../../core/services/ui-state.service');
+    const storage = TestBed.inject(StorageAdapterService);
+    const uiState = TestBed.inject(UiStateService);
+    const toastSpy = vi.spyOn(uiState, 'showToast');
+
+    await service.getAll();
+    vi.spyOn(storage, 'set').mockResolvedValueOnce(false);
+
+    await expect(service.add(makeBook({ id: 'fail-1', title: 'Quota Fail' }))).rejects.toThrow();
+    expect(service.books().map((b) => b.id)).toEqual(['book-1']);
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+  });
 });

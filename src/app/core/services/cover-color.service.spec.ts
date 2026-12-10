@@ -449,4 +449,28 @@ describe('CoverColorService', () => {
     await vi.advanceTimersByTimeAsync(5100);
     expect(imageSrcs.length).toBe(3);
   });
+
+  it('enforces 500-entry LRU cap in memory and supports evictBook()', () => {
+    const internal = service as unknown as {
+      cache: Map<string, string>;
+      entrySignals: Map<string, unknown>;
+      resolvedKeys: Set<string>;
+      setCacheEntry: (key: string, color: string) => void;
+    };
+
+    for (let i = 0; i < 550; i += 1) {
+      internal.setCacheEntry(`book-${i}:sig`, '#112233');
+    }
+
+    expect(internal.cache.size).toBe(500);
+    expect(internal.entrySignals.size).toBe(500);
+    expect(internal.resolvedKeys.size).toBe(500);
+    expect(internal.cache.has('book-0:sig')).toBe(false);
+    expect(internal.cache.has('book-549:sig')).toBe(true);
+
+    service.evictBook('book-549');
+    expect(internal.cache.has('book-549:sig')).toBe(false);
+    expect(internal.entrySignals.has('book-549:sig')).toBe(false);
+    expect(internal.resolvedKeys.has('book-549:sig')).toBe(false);
+  });
 });

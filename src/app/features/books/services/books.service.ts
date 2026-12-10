@@ -1,9 +1,12 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
 import { Book } from '../models/book.model';
 import { parseStoredBooks } from '../schemas/book.schema';
 import { EbookStorageService } from './ebook-storage.service';
+import { ReadingLogService } from './reading-log.service';
 
 export type { CreateBookPrefill } from '../../../core/services/ui-state.service';
 
@@ -11,6 +14,8 @@ export type { CreateBookPrefill } from '../../../core/services/ui-state.service'
 export class BooksService {
   private readonly storage = inject(StorageAdapterService);
   private readonly uiState = inject(UiStateService);
+  private readonly coverColor = inject(CoverColorService);
+  private readonly i18n = inject(I18nService);
   private readonly injector = inject(Injector);
   private readonly storeName = 'books';
   private initPromise: Promise<void> | null = null;
@@ -48,13 +53,25 @@ export class BooksService {
 
   async add(book: Book): Promise<void> {
     await this.ensureInitialized();
-    await this.storage.set(this.storeName, book);
+    const persisted = await this.storage.set(this.storeName, book);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist new book.');
+    }
     this.books.update((current) => [...current, book]);
   }
 
   async update(id: string, updatedBook: Book): Promise<void> {
     await this.ensureInitialized();
-    await this.storage.set(this.storeName, updatedBook);
+    const previousBook = this.books().find((b) => b.id === id);
+    const persisted = await this.storage.set(this.storeName, updatedBook);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist updated book.');
+    }
+    if (previousBook && previousBook.coverUrl !== updatedBook.coverUrl) {
+      this.coverColor.evictBook(id);
+    }
     this.books.update((current) => current.map((b) => (b.id === id ? updatedBook : b)));
   }
 
@@ -111,7 +128,11 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
 
-    await this.storage.set(this.storeName, updatedBook);
+    const persisted = await this.storage.set(this.storeName, updatedBook);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return;
+    }
     this.books.update((current) =>
       current.map((currentBook) => (currentBook.id === bookId ? updatedBook : currentBook))
     );
@@ -121,14 +142,38 @@ export class BooksService {
     await this.ensureInitialized();
     await this.storage.remove(this.storeName, id);
     await this.injector.get(EbookStorageService).deleteFile(id);
+    await this.injector.get(ReadingLogService).removeByBookId(id);
+    this.coverColor.evictBook(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
   }
 
-  async replaceAll(books: Book[]): Promise<void> {
+  async removeMany(ids: string[]): Promise<void> {
     await this.ensureInitialized();
-    const persisted = await this.storage.replaceStore(this.storeName, books);
-    if (!persisted) {
-      throw new Error('Failed to persist replaced books collection.');
+    if (ids.length === 0) {
+      return;
+    }
+
+    const idSet = new Set(ids);
+    if (typeof this.storage.removeMany === 'function') {
+      await this.storage.removeMany(this.storeName, ids);
+    } else {
+      await Promise.all(ids.map((id) => this.storage.remove(this.storeName, id)));
+    }
+    await this.injector.get(EbookStorageService).deleteManyFiles(ids);
+    await this.injector.get(ReadingLogService).removeByBookIds(ids);
+    for (const id of ids) {
+      this.coverColor.evictBook(id);
+    }
+    this.books.update((current) => current.filter((b) => !idSet.has(b.id)));
+  }
+
+  async replaceAll(books: Book[], options?: { skipStorageWrite?: boolean }): Promise<void> {
+    await this.ensureInitialized();
+    if (!options?.skipStorageWrite) {
+      const persisted = await this.storage.replaceStore(this.storeName, books);
+      if (!persisted) {
+        throw new Error('Failed to persist replaced books collection.');
+      }
     }
     this.books.set([...books]);
   }

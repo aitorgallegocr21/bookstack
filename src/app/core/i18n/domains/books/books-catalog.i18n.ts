@@ -17,6 +17,7 @@ export interface BooksCatalogI18n {
     confirmDeleteLogTitle: string;
     confirmDeleteLog: string;
     confirmDeleteLogUnknownBook: string;
+    persistenceError: string;
   };
   catalog: {
     toolbarAria: string;
@@ -143,6 +144,7 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
     edit: 'Editar',
     delete: 'Eliminar',
     emptyState: 'No hay libros todavía.',
+    persistenceError: 'No se pudo guardar en el almacenamiento local (cuota excedida o bloqueado).',
     confirmDeleteBookTitle: 'Eliminar libro',
     confirmDeleteBook:
       '¿Estás seguro de que deseas eliminar este libro? Se conservarán sus lecturas asociadas.',
@@ -276,6 +278,7 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
     edit: 'Edit',
     delete: 'Delete',
     emptyState: 'No books yet.',
+    persistenceError: 'Could not save to local storage (quota exceeded or blocked).',
     confirmDeleteBookTitle: 'Delete book',
     confirmDeleteBook:
       'Are you sure you want to delete this book? Associated reading logs will be preserved.',

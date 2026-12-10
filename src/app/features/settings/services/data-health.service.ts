@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
-import { Book } from '../../books/models/book.model';
+import { Book, ReadingLog } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import {
@@ -108,11 +108,41 @@ export class DataHealthService {
       return 0;
     }
 
+    const repairedBooks = new Map<string, Book>(
+      this.booksService.books().map((book) => [book.id, book])
+    );
+    const repairedLogs = new Map<string, ReadingLog>(
+      this.readingLogService.readingLogs().map((log) => [log.id, log])
+    );
+    const dirtyBookIds = new Set<string>();
+    const dirtyLogIds = new Set<string>();
+    const now = new Date().toISOString();
     let fixedCount = 0;
+
     for (const issue of autoFixable) {
-      const fixed = await this.executeIssueFix(issue);
-      if (fixed) {
+      if (this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
         fixedCount++;
+      }
+    }
+
+    const updatedBooks = Array.from(dirtyBookIds)
+      .map((id) => repairedBooks.get(id))
+      .filter((book): book is Book => Boolean(book));
+    const updatedLogs = Array.from(dirtyLogIds)
+      .map((id) => repairedLogs.get(id))
+      .filter((log): log is ReadingLog => Boolean(log));
+
+    if (updatedBooks.length > 0) {
+      const booksPersisted = await this.booksService.updateMany(updatedBooks);
+      if (!booksPersisted) {
+        return 0;
+      }
+    }
+
+    if (updatedLogs.length > 0) {
+      const logsPersisted = await this.readingLogService.updateMany(updatedLogs);
+      if (!logsPersisted) {
+        return 0;
       }
     }
 
@@ -147,14 +177,75 @@ export class DataHealthService {
       return false;
     }
 
-    for (const dupId of duplicateIds) {
-      await this.booksService.remove(dupId);
+    const duplicateSet = new Set(duplicateIds);
+    const migratedLogs = this.readingLogService
+      .readingLogs()
+      .filter((log) => duplicateSet.has(log.bookId))
+      .map((log) => ({ ...log, bookId: keeperId }));
+
+    if (migratedLogs.length > 0) {
+      const migrated = await this.readingLogService.updateMany(migratedLogs);
+      if (!migrated) {
+        return false;
+      }
     }
+
+    await this.booksService.removeMany(duplicateIds);
 
     return true;
   }
 
   private async executeIssueFix(issue: DataHealthIssue): Promise<boolean> {
+    const repairedBooks = new Map<string, Book>(
+      this.booksService.books().map((book) => [book.id, book])
+    );
+    const repairedLogs = new Map<string, ReadingLog>(
+      this.readingLogService.readingLogs().map((log) => [log.id, log])
+    );
+    const dirtyBookIds = new Set<string>();
+    const dirtyLogIds = new Set<string>();
+    const now = new Date().toISOString();
+
+    if (!this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
+      return false;
+    }
+
+    const updatedBooks = Array.from(dirtyBookIds)
+      .map((id) => repairedBooks.get(id))
+      .filter((book): book is Book => Boolean(book));
+    const updatedLogs = Array.from(dirtyLogIds)
+      .map((id) => repairedLogs.get(id))
+      .filter((log): log is ReadingLog => Boolean(log));
+
+    if (
+      updatedBooks.length > 1 ||
+      (updatedBooks.length === 1 && issue.id.startsWith('saga-fragmented-name:'))
+    ) {
+      return this.booksService.updateMany(updatedBooks);
+    }
+    if (updatedBooks.length === 1 && updatedLogs.length === 0) {
+      await this.booksService.update(updatedBooks[0].id, updatedBooks[0]);
+      return true;
+    }
+    if (updatedLogs.length === 1) {
+      await this.readingLogService.update(updatedLogs[0].id, updatedLogs[0]);
+      return true;
+    }
+    if (updatedLogs.length > 1) {
+      return this.readingLogService.updateMany(updatedLogs);
+    }
+
+    return false;
+  }
+
+  private stageIssueFix(
+    issue: DataHealthIssue,
+    now: string,
+    repairedBooks: Map<string, Book>,
+    repairedLogs: Map<string, ReadingLog>,
+    dirtyBookIds: Set<string>,
+    dirtyLogIds: Set<string>
+  ): boolean {
     const colonIndex = issue.id.indexOf(':');
     if (colonIndex < 0) {
       return false;
@@ -162,104 +253,110 @@ export class DataHealthService {
 
     const prefix = issue.id.slice(0, colonIndex);
     const targetKey = issue.id.slice(colonIndex + 1);
-    const now = new Date().toISOString();
 
     switch (prefix) {
       case 'temporal-book-pubyear': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book || typeof book.publicationYear !== 'number') {
           return false;
         }
         const correctedYear = suggestCorrectedYear(book.publicationYear);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           publicationYear: correctedYear,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-startdate': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         const year = extractYearFromIsoPrefix(book?.startDate);
         if (!book || !book.startDate || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           startDate: replaceIsoYearPrefix(book.startDate, correctedYear),
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-enddate': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         const year = extractYearFromIsoPrefix(book?.endDate);
         if (!book || !book.endDate || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           endDate: replaceIsoYearPrefix(book.endDate, correctedYear),
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-inverted': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book || !book.startDate || !book.endDate) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           startDate: book.endDate,
           endDate: book.startDate,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-log-date': {
-        const log = this.readingLogService.readingLogs().find((l) => l.id === targetKey);
+        const log = repairedLogs.get(targetKey);
         const year = extractYearFromIsoPrefix(log?.date);
         if (!log || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.readingLogService.update(log.id, {
+        repairedLogs.set(log.id, {
           ...log,
           date: replaceIsoYearPrefix(log.date, correctedYear),
         });
+        dirtyLogIds.add(log.id);
         return true;
       }
 
       case 'progress-completed-pages': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           currentPage: book.totalPages,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'progress-pending-progress': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           status: 'reading',
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
@@ -268,30 +365,26 @@ export class DataHealthService {
         if (!canonicalName) {
           return false;
         }
-        const affectedBooks = this.booksService
-          .books()
-          .filter(
-            (b) =>
-              b.series?.name &&
-              normalizeSeriesKey(b.series.name) === targetKey &&
-              b.series.name !== canonicalName
-          );
-        if (affectedBooks.length === 0) {
-          return false;
+        let changed = false;
+        for (const [id, book] of repairedBooks.entries()) {
+          if (
+            book.series?.name &&
+            normalizeSeriesKey(book.series.name) === targetKey &&
+            book.series.name !== canonicalName
+          ) {
+            repairedBooks.set(id, {
+              ...book,
+              series: {
+                ...book.series,
+                name: canonicalName,
+              },
+              updatedAt: now,
+            });
+            dirtyBookIds.add(id);
+            changed = true;
+          }
         }
-        const updatedBooks: Book[] = affectedBooks
-          .filter((book): book is Book & { series: NonNullable<Book['series']> } =>
-            Boolean(book.series)
-          )
-          .map((book) => ({
-            ...book,
-            series: {
-              ...book.series,
-              name: canonicalName,
-            },
-            updatedAt: now,
-          }));
-        return this.booksService.updateMany(updatedBooks);
+        return changed;
       }
 
       default:

@@ -83,6 +83,9 @@ export class CoverColorService {
 
     let entrySignal = this.entrySignals.get(cacheKey);
     if (!entrySignal) {
+      if (this.entrySignals.size >= MAX_PERSISTED_ENTRIES) {
+        this.evictOldestSignalEntry();
+      }
       const initial = this.cache.get(cacheKey) ?? fallback;
       entrySignal = signal(initial);
       this.entrySignals.set(cacheKey, entrySignal);
@@ -111,6 +114,45 @@ export class CoverColorService {
     }
     const index = (hash >>> 0) % EDITORIAL_FALLBACK_PALETTE.length;
     return EDITORIAL_FALLBACK_PALETTE[index];
+  }
+
+  /**
+   * Evicts all cached tint entries and pending extraction jobs for a specific book.
+   */
+  evictBook(bookId: string): void {
+    const prefix = `${bookId}:`;
+    let removedFromCache = false;
+
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(prefix)) {
+        this.cache.delete(key);
+        removedFromCache = true;
+      }
+    }
+    for (const key of this.entrySignals.keys()) {
+      if (key.startsWith(prefix)) {
+        this.entrySignals.delete(key);
+      }
+    }
+    for (const key of this.resolvedKeys) {
+      if (key.startsWith(prefix)) {
+        this.resolvedKeys.delete(key);
+      }
+    }
+    for (const key of this.pendingKeys) {
+      if (key.startsWith(prefix)) {
+        this.pendingKeys.delete(key);
+      }
+    }
+    for (let i = this.queue.length - 1; i >= 0; i -= 1) {
+      if (this.queue[i].cacheKey.startsWith(prefix)) {
+        this.queue.splice(i, 1);
+      }
+    }
+
+    if (removedFromCache) {
+      this.schedulePersist();
+    }
   }
 
   /**
@@ -409,6 +451,16 @@ export class CoverColorService {
     this.cache.set(key, color);
     this.resolvedKeys.add(key);
 
+    while (this.cache.size > MAX_PERSISTED_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey === undefined) {
+        break;
+      }
+      this.cache.delete(oldestKey);
+      this.entrySignals.delete(oldestKey);
+      this.resolvedKeys.delete(oldestKey);
+    }
+
     const existingSignal = this.entrySignals.get(key);
     if (existingSignal) {
       existingSignal.set(color);
@@ -417,6 +469,17 @@ export class CoverColorService {
     }
 
     this.schedulePersist();
+  }
+
+  private evictOldestSignalEntry(): void {
+    for (const key of this.entrySignals.keys()) {
+      if (!this.pendingKeys.has(key)) {
+        this.entrySignals.delete(key);
+        this.cache.delete(key);
+        this.resolvedKeys.delete(key);
+        return;
+      }
+    }
   }
 
   private hydrateFromStorage(): void {

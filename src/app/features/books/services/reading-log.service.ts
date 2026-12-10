@@ -1,5 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { UiStateService } from '../../../core/services/ui-state.service';
 import { ReadingLog } from '../models/book.model';
 import { parseStoredReadingLogs } from '../schemas/book.schema';
 import { BooksService } from './books.service';
@@ -8,6 +10,8 @@ import { BooksService } from './books.service';
 export class ReadingLogService {
   private readonly storage = inject(StorageAdapterService);
   private readonly booksService = inject(BooksService);
+  private readonly uiState = inject(UiStateService);
+  private readonly i18n = inject(I18nService);
   private readonly storeName = 'readingLogs';
   private initPromise: Promise<void> | null = null;
 
@@ -47,7 +51,11 @@ export class ReadingLogService {
 
   async add(log: ReadingLog, options?: { skipBookProgressSync?: boolean }): Promise<void> {
     await this.ensureInitialized();
-    await this.storage.set(this.storeName, log);
+    const persisted = await this.storage.set(this.storeName, log);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist reading log.');
+    }
     this.readingLogs.update((current) => [...current, log]);
     if (!options?.skipBookProgressSync) {
       await this.booksService.applyReadingDelta(log.bookId, log.pagesRead);
@@ -61,7 +69,11 @@ export class ReadingLogService {
   ): Promise<void> {
     await this.ensureInitialized();
     const previousLog = this.readingLogs().find((log) => log.id === id);
-    await this.storage.set(this.storeName, updatedLog);
+    const persisted = await this.storage.set(this.storeName, updatedLog);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist updated reading log.');
+    }
     this.readingLogs.update((current) => current.map((log) => (log.id === id ? updatedLog : log)));
 
     if (previousLog && !options?.skipBookProgressSync) {
@@ -77,6 +89,23 @@ export class ReadingLogService {
     }
   }
 
+  async updateMany(updatedLogs: ReadingLog[]): Promise<boolean> {
+    await this.ensureInitialized();
+    if (updatedLogs.length === 0) {
+      return true;
+    }
+
+    const persisted = await this.storage.putMany(this.storeName, updatedLogs);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return false;
+    }
+
+    const updatedById = new Map<string, ReadingLog>(updatedLogs.map((log) => [log.id, log]));
+    this.readingLogs.update((current) => current.map((log) => updatedById.get(log.id) ?? log));
+    return true;
+  }
+
   async remove(id: string): Promise<void> {
     await this.ensureInitialized();
     const log = this.readingLogs().find((currentLog) => currentLog.id === id);
@@ -87,11 +116,41 @@ export class ReadingLogService {
     }
   }
 
-  async replaceAll(logs: ReadingLog[]): Promise<void> {
+  async removeByBookId(bookId: string): Promise<void> {
+    await this.removeByBookIds([bookId]);
+  }
+
+  async removeByBookIds(bookIds: string[]): Promise<void> {
     await this.ensureInitialized();
-    const persisted = await this.storage.replaceStore(this.storeName, logs);
-    if (!persisted) {
-      throw new Error('Failed to persist replaced reading logs collection.');
+    if (bookIds.length === 0) {
+      return;
+    }
+
+    const bookIdSet = new Set(bookIds);
+    const matchingIds = this.readingLogs()
+      .filter((log) => bookIdSet.has(log.bookId))
+      .map((log) => log.id);
+
+    if (matchingIds.length === 0) {
+      return;
+    }
+
+    if (typeof this.storage.removeMany === 'function') {
+      await this.storage.removeMany(this.storeName, matchingIds);
+    } else {
+      await Promise.all(matchingIds.map((id) => this.storage.remove(this.storeName, id)));
+    }
+    const matchingSet = new Set(matchingIds);
+    this.readingLogs.update((current) => current.filter((log) => !matchingSet.has(log.id)));
+  }
+
+  async replaceAll(logs: ReadingLog[], options?: { skipStorageWrite?: boolean }): Promise<void> {
+    await this.ensureInitialized();
+    if (!options?.skipStorageWrite) {
+      const persisted = await this.storage.replaceStore(this.storeName, logs);
+      if (!persisted) {
+        throw new Error('Failed to persist replaced reading logs collection.');
+      }
     }
     this.readingLogs.set([...logs]);
   }

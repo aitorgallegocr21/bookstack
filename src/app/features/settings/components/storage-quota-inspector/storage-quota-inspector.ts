@@ -12,7 +12,7 @@ import {
   LucideChevronUp,
   LucideDynamicIcon,
   LucideTrash2,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { EbookFormat } from '../../../books/models/ebook.model';

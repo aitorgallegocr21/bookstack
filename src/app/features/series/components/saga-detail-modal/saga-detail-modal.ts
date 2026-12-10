@@ -26,7 +26,7 @@ import {
   LucideUnlink,
   LucideX,
   LucideDynamicIcon,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';

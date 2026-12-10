@@ -1,5 +1,10 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
@@ -153,6 +158,7 @@ describe('SettingsPage', () => {
           },
         },
       ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     i18n = TestBed.inject(I18nService);
@@ -319,14 +325,14 @@ describe('SettingsPage', () => {
     expect(fixture.componentInstance.storageBreakdown().totalBookstackBytes).toBe(4096);
   });
 
-  it('switches page and tab headings reactively when locale changes', () => {
+  it('switches page and tab headings reactively when locale changes', async () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Ajustes');
     expect(el.querySelector('[data-testid="settings-tab-general"]')?.textContent).toContain(
       'General y apariencia'
     );
 
-    i18n.setLocale('en');
+    await i18n.setLocale('en');
     fixture.detectChanges();
 
     expect(el.querySelector('h1')?.textContent).toContain('Settings');
@@ -378,6 +384,10 @@ describe('SettingsPage', () => {
     ) as HTMLButtonElement;
     expect(offlineResult).toBeTruthy();
     offlineResult.click();
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     fixture.detectChanges();
 
     expect(navigateSpy).toHaveBeenCalled();

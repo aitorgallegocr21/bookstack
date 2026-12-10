@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import {
   ANALYTICS_WIDGET_IDS,
   ANALYTICS_WIDGET_REGISTRY,

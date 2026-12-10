@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { BookMetadataCandidate } from '../models/book-metadata.model';
 import { cleanIsbnInput, isValidIsbn13, normalizeIsbn } from '../utils/isbn.utils';
 import { isSafeCoverUrl } from './book.schema';

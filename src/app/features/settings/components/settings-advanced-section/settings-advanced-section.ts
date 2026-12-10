@@ -17,7 +17,7 @@ import {
   LucideShieldCheck,
   LucideTrash2,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import packageJson from '../../../../../../package.json';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {

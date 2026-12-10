@@ -1,5 +1,10 @@
 import { signal, WritableSignal } from '@angular/core';
-import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
@@ -68,7 +73,7 @@ describe('StatsPage Integration', () => {
     expect(uiOpenCreateSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('coordinates all analytics child sections and updates reactively when period filter changes', () => {
+  it('coordinates all analytics child sections and updates reactively when period filter changes', async () => {
     const currentYear = new Date().getFullYear();
     const prevYear = currentYear - 1;
 
@@ -122,6 +127,10 @@ describe('StatsPage Integration', () => {
       },
     ]);
 
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
@@ -207,7 +216,7 @@ describe('StatsPage Integration', () => {
       expect(getDomOrder()[0]).toBe('kpi-grid');
     });
 
-    it('hides a widget into the hidden tray and restores it on click', () => {
+    it('hides a widget into the hidden tray and restores it on click', async () => {
       const el = fixture.nativeElement as HTMLElement;
 
       (el.querySelector('[data-testid="analytics-customize-btn"]') as HTMLButtonElement).click();
@@ -227,6 +236,10 @@ describe('StatsPage Integration', () => {
       expect(restoreBtn).not.toBeNull();
 
       restoreBtn?.click();
+      fixture.detectChanges();
+      for (const block of await fixture.getDeferBlocks()) {
+        await block.render(DeferBlockState.Complete);
+      }
       fixture.detectChanges();
 
       expect(el.querySelector('app-reading-velocity-chart')).not.toBeNull();
@@ -265,7 +278,7 @@ describe('StatsPage Integration', () => {
   });
 
   describe('Direct Book Detail Navigation', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       booksSignal.set([
         {
           id: 'book-dune',
@@ -283,6 +296,10 @@ describe('StatsPage Integration', () => {
           updatedAt: '2026-02-12T10:00:00.000Z',
         },
       ]);
+      fixture.detectChanges();
+      for (const block of await fixture.getDeferBlocks()) {
+        await block.render(DeferBlockState.Complete);
+      }
       fixture.detectChanges();
     });
 

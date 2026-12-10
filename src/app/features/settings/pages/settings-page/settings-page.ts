@@ -22,7 +22,7 @@ import {
   LucideShieldCheck,
   LucideSlidersHorizontal,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { BooksService } from '../../../books/services/books.service';
@@ -241,11 +241,22 @@ export class SettingsPage {
     }
 
     this.clearNavigationTimers();
+    this.scrollToSettingWhenReady(settingId, 10, 50);
+  }
+
+  private scrollToSettingWhenReady(
+    settingId: string,
+    remainingAttempts: number,
+    delayMs: number
+  ): void {
     this.scrollTimerId = setTimeout(() => {
       const target = this.hostElement.nativeElement.querySelector<HTMLElement>(
         `[data-setting-id="${settingId}"]`
       );
       if (!target) {
+        if (remainingAttempts > 0) {
+          this.scrollToSettingWhenReady(settingId, remainingAttempts - 1, 30);
+        }
         return;
       }
 
@@ -255,7 +266,7 @@ export class SettingsPage {
       this.highlightTimerId = setTimeout(() => {
         this.highlightedSettingId.set(null);
       }, SETTING_HIGHLIGHT_DURATION_MS);
-    }, 50);
+    }, delayMs);
   }
 
   scrollToCoverEnrichment(): void {

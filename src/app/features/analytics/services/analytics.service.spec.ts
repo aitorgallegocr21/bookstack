@@ -504,15 +504,15 @@ describe('AnalyticsService', () => {
     });
   });
 
-  it('localizes trend labels when language switches between Spanish and English', () => {
+  it('localizes trend labels when language switches between Spanish and English', async () => {
     service.setTrendMetric('time');
     expect(service.trendMetric()).toBe('time');
 
-    i18nService.setLocale('en');
+    await i18nService.setLocale('en');
     const enLabels = service.trendPoints().map((point) => point.label);
     expect(enLabels[0]).toBe('Jan');
 
-    i18nService.setLocale('es');
+    await i18nService.setLocale('es');
     const esLabels = service.trendPoints().map((point) => point.label);
     expect(esLabels[0]).toBe('Ene');
   });

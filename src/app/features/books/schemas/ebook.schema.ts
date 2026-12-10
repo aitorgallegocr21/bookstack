@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 export const EbookFormatSchema = z.enum(['epub', 'mobi', 'azw3', 'fb2', 'cbz']);
 

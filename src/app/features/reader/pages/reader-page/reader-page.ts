@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideBookOpen, LucideDynamicIcon, LucideUpload } from '@lucide/angular';
+import {
+  LucideBookOpen,
+  LucideDynamicIcon,
+  LucideUpload,
+} from '../../../../core/icons/lucide-icons';
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
@@ -147,6 +151,10 @@ export class ReaderPageComponent {
   protected readonly hudVisible = signal<boolean>(true);
   protected readonly showTapHint = signal<boolean>(false);
   protected readonly activeDrawer = signal<ReaderDrawerTab | null>(null);
+  protected readonly hasOpenedToc = signal<boolean>(false);
+  protected readonly hasOpenedSearch = signal<boolean>(false);
+  protected readonly hasOpenedBookmarks = signal<boolean>(false);
+  protected readonly hasOpenedAppearance = signal<boolean>(false);
   protected readonly isFullscreen = signal<boolean>(false);
   protected readonly isAttachModalOpen = signal<boolean>(false);
   protected readonly isAttaching = signal<boolean>(false);
@@ -216,6 +224,23 @@ export class ReaderPageComponent {
       if (this.isViewportReady() && !this.hasCheckedTapHint) {
         this.hasCheckedTapHint = true;
         this.maybeShowTapHint();
+      }
+    });
+
+    effect(() => {
+      switch (this.activeDrawer()) {
+        case 'toc':
+          this.hasOpenedToc.set(true);
+          break;
+        case 'search':
+          this.hasOpenedSearch.set(true);
+          break;
+        case 'bookmarks':
+          this.hasOpenedBookmarks.set(true);
+          break;
+        case 'appearance':
+          this.hasOpenedAppearance.set(true);
+          break;
       }
     });
 

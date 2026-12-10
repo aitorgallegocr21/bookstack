@@ -9,7 +9,7 @@ import {
   LucidePlay,
   LucidePlus,
   LucideStar,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { BOOK_STATUS_CONFIG, Book } from '../../../books/models/book.model';

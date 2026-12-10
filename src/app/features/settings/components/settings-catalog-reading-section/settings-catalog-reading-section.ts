@@ -5,7 +5,7 @@ import {
   LucideCheck,
   LucideDynamicIcon,
   LucideRotateCcw,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   ANALYTICS_BUILTIN_PRESETS,

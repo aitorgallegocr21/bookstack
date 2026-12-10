@@ -146,7 +146,7 @@ describe('IsbnScannerComponent', () => {
       ],
     }).compileComponents();
 
-    TestBed.inject(I18nService).setLocale('en');
+    await TestBed.inject(I18nService).setLocale('en');
   });
 
   afterEach(() => {

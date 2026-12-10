@@ -18,7 +18,7 @@ import {
   LucideScanBarcode,
   LucideSearch,
   LucideSparkles,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import {

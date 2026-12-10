@@ -6,7 +6,7 @@ import {
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';

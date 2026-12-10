@@ -81,7 +81,7 @@ describe('SettingsPrivacyScannerSectionComponent', () => {
       ],
     }).compileComponents();
 
-    TestBed.inject(I18nService).setLocale('en');
+    await TestBed.inject(I18nService).setLocale('en');
     fixture = TestBed.createComponent(SettingsPrivacyScannerSectionComponent);
     fixture.detectChanges();
   });

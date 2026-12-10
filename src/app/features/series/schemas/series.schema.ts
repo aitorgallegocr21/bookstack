@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { SeriesMetadata } from '../models/series.model';
 
 export const SeriesPublicationStatusSchema = z.enum(['ongoing', 'completed', 'hiatus']);

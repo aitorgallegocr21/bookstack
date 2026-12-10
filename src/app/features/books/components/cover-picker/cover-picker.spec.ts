@@ -91,7 +91,7 @@ describe('CoverPickerComponent', () => {
     optimizeMock.mockRejectedValueOnce(new Error('Unsupported'));
 
     const i18n = TestBed.inject(I18nService);
-    i18n.setLocale('en');
+    await i18n.setLocale('en');
 
     const fixture = TestBed.createComponent(CoverPickerComponent);
     fixture.componentRef.setInput('idPrefix', 'create');

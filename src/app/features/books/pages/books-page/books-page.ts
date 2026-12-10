@@ -18,7 +18,7 @@ import {
   LucideRotateCcw,
   LucideSearch,
   LucideTrash2,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';

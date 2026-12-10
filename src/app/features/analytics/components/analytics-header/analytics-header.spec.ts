@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
@@ -39,6 +39,7 @@ describe('AnalyticsHeaderComponent', () => {
         { provide: BooksService, useValue: { books: booksSignal.asReadonly() } },
         { provide: ReadingLogService, useValue: { readingLogs: logsSignal.asReadonly() } },
       ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     analyticsService = TestBed.inject(AnalyticsService);
@@ -158,6 +159,7 @@ describe('StatsPage (Empty State & Header/KPI Integration)', () => {
         { provide: ReadingLogService, useValue: { readingLogs: logsSignal.asReadonly() } },
         { provide: UiStateService, useValue: { openCreateModal: uiOpenCreateSpy } },
       ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     fixture = TestBed.createComponent(StatsPage);
@@ -178,7 +180,7 @@ describe('StatsPage (Empty State & Header/KPI Integration)', () => {
     expect(uiOpenCreateSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('renders analytics header and KPI grid when at least one book exists', () => {
+  it('renders analytics header and KPI grid when at least one book exists', async () => {
     booksSignal.set([
       {
         id: 'b-1',
@@ -193,6 +195,8 @@ describe('StatsPage (Empty State & Header/KPI Integration)', () => {
         updatedAt: '2026-05-01T10:00:00.000Z',
       },
     ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;

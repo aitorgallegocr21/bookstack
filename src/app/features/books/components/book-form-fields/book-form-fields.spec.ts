@@ -59,7 +59,7 @@ describe('BookFormFieldsComponent', () => {
     }).compileComponents();
 
     const i18n = TestBed.inject(I18nService);
-    i18n.setLocale('en');
+    await i18n.setLocale('en');
 
     fixture = TestBed.createComponent(TestHostComponent);
     host = fixture.componentInstance;

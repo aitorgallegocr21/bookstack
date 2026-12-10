@@ -13,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideDownload, LucideDynamicIcon, LucideX } from '@lucide/angular';
+import { LucideDownload, LucideDynamicIcon, LucideX } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import {

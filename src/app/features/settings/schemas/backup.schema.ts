@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
 import { BookSchema, ReadingLogSchema } from '../../books/schemas/book.schema';
 import { normalizeGenreList, parseRawGenreInput } from '../../books/utils/tag-normalization.utils';

@@ -240,104 +240,120 @@
         }
 
         @case ('catalog') {
-          <div
-            data-setting-id="catalog-reading"
-            [class.ring-2]="highlightedSettingId() === 'catalog-reading'"
-            [class.ring-accent]="highlightedSettingId() === 'catalog-reading'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-settings-catalog-reading-section />
-          </div>
+          @defer (on immediate) {
+            <div
+              data-setting-id="catalog-reading"
+              [class.ring-2]="highlightedSettingId() === 'catalog-reading'"
+              [class.ring-accent]="highlightedSettingId() === 'catalog-reading'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-settings-catalog-reading-section />
+            </div>
+          } @placeholder {
+            <div class="h-48 animate-pulse rounded-2xl border border-subtle bg-surface/60"></div>
+          }
         }
 
         @case ('data') {
-          <div
-            data-setting-id="storage-quota"
-            [class.ring-2]="highlightedSettingId() === 'storage-quota'"
-            [class.ring-accent]="highlightedSettingId() === 'storage-quota'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-storage-quota-inspector
-              [breakdown]="storageBreakdown()"
-              (refreshRequested)="refreshStorageBreakdown()"
-            />
-          </div>
-
-          <div
-            data-setting-id="data-health"
-            [class.ring-2]="highlightedSettingId() === 'data-health'"
-            [class.ring-accent]="highlightedSettingId() === 'data-health'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-data-health-section />
-          </div>
-
-          <div
-            data-setting-id="data-portability"
-            [class.ring-2]="highlightedSettingId() === 'data-portability'"
-            [class.ring-accent]="highlightedSettingId() === 'data-portability'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-data-portability-section
-              (dataChanged)="refreshStorageBreakdown()"
-              (requestCoverEnrichment)="scrollToCoverEnrichment()"
-            />
-          </div>
-
-          <div
-            data-setting-id="cover-enrichment"
-            [class.ring-2]="highlightedSettingId() === 'cover-enrichment'"
-            [class.ring-accent]="highlightedSettingId() === 'cover-enrichment'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-cover-enrichment-section #coverEnrichmentSection />
-          </div>
-
-          <aside
-            data-testid="data-danger-zone-card"
-            class="flex flex-col gap-3 rounded-2xl border border-subtle bg-surface p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-ink">
-                {{ i18n.t().settings.portability.dangerZoneShortcutTitle }}
-              </p>
-              <p class="mt-0.5 text-xs text-ink-secondary">
-                {{ i18n.t().settings.portability.dangerZoneShortcutDescription }}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="data-danger-zone-shortcut"
-              (click)="navigateToSection('advanced', 'danger-zone')"
-              class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
+          @defer (on immediate) {
+            <div
+              data-setting-id="storage-quota"
+              [class.ring-2]="highlightedSettingId() === 'storage-quota'"
+              [class.ring-accent]="highlightedSettingId() === 'storage-quota'"
+              class="rounded-2xl transition-shadow"
             >
-              {{ i18n.t().settings.portability.dangerZoneShortcutAction }}
-            </button>
-          </aside>
+              <app-storage-quota-inspector
+                [breakdown]="storageBreakdown()"
+                (refreshRequested)="refreshStorageBreakdown()"
+              />
+            </div>
+
+            <div
+              data-setting-id="data-health"
+              [class.ring-2]="highlightedSettingId() === 'data-health'"
+              [class.ring-accent]="highlightedSettingId() === 'data-health'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-data-health-section />
+            </div>
+
+            <div
+              data-setting-id="data-portability"
+              [class.ring-2]="highlightedSettingId() === 'data-portability'"
+              [class.ring-accent]="highlightedSettingId() === 'data-portability'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-data-portability-section
+                (dataChanged)="refreshStorageBreakdown()"
+                (requestCoverEnrichment)="scrollToCoverEnrichment()"
+              />
+            </div>
+
+            <div
+              data-setting-id="cover-enrichment"
+              [class.ring-2]="highlightedSettingId() === 'cover-enrichment'"
+              [class.ring-accent]="highlightedSettingId() === 'cover-enrichment'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-cover-enrichment-section #coverEnrichmentSection />
+            </div>
+
+            <aside
+              data-testid="data-danger-zone-card"
+              class="flex flex-col gap-3 rounded-2xl border border-subtle bg-surface p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-ink">
+                  {{ i18n.t().settings.portability.dangerZoneShortcutTitle }}
+                </p>
+                <p class="mt-0.5 text-xs text-ink-secondary">
+                  {{ i18n.t().settings.portability.dangerZoneShortcutDescription }}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="data-danger-zone-shortcut"
+                (click)="navigateToSection('advanced', 'danger-zone')"
+                class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
+              >
+                {{ i18n.t().settings.portability.dangerZoneShortcutAction }}
+              </button>
+            </aside>
+          } @placeholder {
+            <div class="h-64 animate-pulse rounded-2xl border border-subtle bg-surface/60"></div>
+          }
         }
 
         @case ('privacy') {
-          <app-settings-privacy-scanner-section />
+          @defer (on immediate) {
+            <app-settings-privacy-scanner-section />
+          } @placeholder {
+            <div class="h-48 animate-pulse rounded-2xl border border-subtle bg-surface/60"></div>
+          }
         }
 
         @case ('advanced') {
-          <div
-            data-setting-id="advanced-system"
-            [class.ring-2]="highlightedSettingId() === 'advanced-system'"
-            [class.ring-accent]="highlightedSettingId() === 'advanced-system'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-settings-advanced-section (dataReset)="refreshStorageBreakdown()" />
-          </div>
+          @defer (on immediate) {
+            <div
+              data-setting-id="advanced-system"
+              [class.ring-2]="highlightedSettingId() === 'advanced-system'"
+              [class.ring-accent]="highlightedSettingId() === 'advanced-system'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-settings-advanced-section (dataReset)="refreshStorageBreakdown()" />
+            </div>
 
-          <div
-            data-setting-id="danger-zone"
-            [class.ring-2]="highlightedSettingId() === 'danger-zone'"
-            [class.ring-accent]="highlightedSettingId() === 'danger-zone'"
-            class="rounded-2xl transition-shadow"
-          >
-            <app-danger-zone-section (dataReset)="refreshStorageBreakdown()" />
-          </div>
+            <div
+              data-setting-id="danger-zone"
+              [class.ring-2]="highlightedSettingId() === 'danger-zone'"
+              [class.ring-accent]="highlightedSettingId() === 'danger-zone'"
+              class="rounded-2xl transition-shadow"
+            >
+              <app-danger-zone-section (dataReset)="refreshStorageBreakdown()" />
+            </div>
+          } @placeholder {
+            <div class="h-56 animate-pulse rounded-2xl border border-subtle bg-surface/60"></div>
+          }
         }
       }
     </div>

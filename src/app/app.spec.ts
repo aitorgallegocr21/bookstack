@@ -103,7 +103,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('app-confirm-dialog')).not.toBeNull();
+    expect(root.querySelector('app-confirm-dialog')).toBeNull();
     expect(root.querySelector('[role="alertdialog"]')).toBeNull();
 
     const confirmPromise = confirmDialogService.confirm({
@@ -111,7 +111,10 @@ describe('App', () => {
       message: '¿Deseas continuar?',
     });
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
+    expect(root.querySelector('app-confirm-dialog')).not.toBeNull();
     expect(root.querySelector('[role="alertdialog"]')).not.toBeNull();
     confirmDialogService.cancel();
     fixture.detectChanges();

@@ -25,7 +25,7 @@ import {
   LucidePlus,
   LucideSettings,
   LucideSun,
-} from '@lucide/angular';
+} from '../../icons/lucide-icons';
 import { I18nService } from '../../i18n/i18n.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';

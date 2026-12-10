@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { Book, ReadingLog } from '../models/book.model';
 import { MIN_HISTORICAL_PUBLICATION_YEAR, getMaxAllowedYear } from '../utils/temporal-bounds.utils';
 import { EbookSummarySchema } from './ebook.schema';

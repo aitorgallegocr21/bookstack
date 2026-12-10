@@ -14,7 +14,7 @@ describe('AboutPage', () => {
     localStorage.clear();
   });
 
-  it('should render localized content in Spanish and update reactively when locale switches to English', () => {
+  it('should render localized content in Spanish and update reactively when locale switches to English', async () => {
     const fixture = TestBed.createComponent(AboutPage);
     const i18n = TestBed.inject(I18nService);
     fixture.detectChanges();
@@ -30,7 +30,7 @@ describe('AboutPage', () => {
     expect(root.textContent).toContain('Código fuente');
     expect(root.textContent).toContain('Web personal');
 
-    i18n.setLocale('en');
+    await i18n.setLocale('en');
     fixture.detectChanges();
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('About BookStack');

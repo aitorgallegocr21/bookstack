@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { ReadingGoals, DEFAULT_READING_GOALS } from '../models/book.model';
 
 export const ReadingGoalsSchema = z.object({

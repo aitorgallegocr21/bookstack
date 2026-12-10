@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { LucideDynamicIcon, LucidePlus } from '@lucide/angular';
+import { LucideDynamicIcon, LucidePlus } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   ANALYTICS_WIDGET_REGISTRY,

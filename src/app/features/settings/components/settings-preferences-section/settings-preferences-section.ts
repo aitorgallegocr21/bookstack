@@ -9,7 +9,7 @@ import {
   LucidePanelRight,
   LucidePanelTop,
   LucideSun,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { SupportedLocale } from '../../../../core/i18n/i18n.types';
 import { ReducedMotionPreference } from '../../../../core/models/app-preferences.model';

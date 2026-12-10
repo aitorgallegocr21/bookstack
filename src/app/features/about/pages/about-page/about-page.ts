@@ -8,7 +8,7 @@ import {
   LucideScale,
   LucideShieldCheck,
   LucideSparkles,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { BrandLogoComponent } from '../../../../core/components/brand-logo/brand-logo';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import packageJson from '../../../../../../package.json';

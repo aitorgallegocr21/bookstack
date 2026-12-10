@@ -12,6 +12,7 @@ import { filter } from 'rxjs';
 import { BottomNavComponent } from './core/components/bottom-nav/bottom-nav';
 import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog';
 import { SidebarComponent } from './core/components/sidebar/sidebar';
+import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { I18nService } from './core/i18n/i18n.service';
 import { UiStateService } from './core/services/ui-state.service';
@@ -36,6 +37,7 @@ export class App {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   protected readonly booksService = inject(BooksService);
+  protected readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly i18n = inject(I18nService);

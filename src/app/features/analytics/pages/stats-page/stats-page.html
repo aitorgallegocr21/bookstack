@@ -91,63 +91,127 @@
           >
             @switch (slot.id) {
               @case ('kpi-grid') {
-                <app-analytics-kpi-grid />
+                @defer (on immediate) {
+                  <app-analytics-kpi-grid />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-36 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('goal-projection') {
-                <app-goal-projection-card />
+                @defer (on immediate) {
+                  <app-goal-projection-card />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-40 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('activity-heatmap') {
-                <app-activity-heatmap-widget (daySelected)="onHeatmapDaySelected($event)" />
+                @defer (on viewport) {
+                  <app-activity-heatmap-widget (daySelected)="onHeatmapDaySelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('reading-velocity') {
-                <app-reading-velocity-chart />
+                @defer (on viewport) {
+                  <app-reading-velocity-chart />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-56 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('genre-distribution') {
-                <app-genre-distribution-widget (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-genre-distribution-widget (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-56 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('top-authors') {
-                <app-top-authors-widget (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-top-authors-widget (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-56 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('library-composition') {
-                <app-library-composition-section (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-library-composition-section (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-56 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('rating-profile') {
-                <app-rating-profile-widget (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-rating-profile-widget (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('reading-habits') {
-                <app-reading-habits-section />
+                @defer (on viewport) {
+                  <app-reading-habits-section />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('length-longevity') {
-                <app-length-longevity-widget
-                  (drilldown)="onDrilldownSelected($event)"
-                  (bookSelected)="openBookDetail($event)"
-                />
+                @defer (on viewport) {
+                  <app-length-longevity-widget
+                    (drilldown)="onDrilldownSelected($event)"
+                    (bookSelected)="openBookDetail($event)"
+                  />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('publication-eras') {
-                <app-publication-eras-widget (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-publication-eras-widget (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('saga-analytics') {
-                <app-saga-analytics-widget />
+                @defer (on viewport) {
+                  <app-saga-analytics-widget />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('backlog-publishers') {
-                <app-backlog-publishers-widget (drilldown)="onDrilldownSelected($event)" />
+                @defer (on viewport) {
+                  <app-backlog-publishers-widget (drilldown)="onDrilldownSelected($event)" />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('personal-records') {
-                <app-personal-records-widget
-                  (bookSelected)="handlePersonalRecordBookSelected($event)"
-                />
+                @defer (on viewport) {
+                  <app-personal-records-widget
+                    (bookSelected)="handlePersonalRecordBookSelected($event)"
+                  />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('top-longest-books') {
-                <app-top-books-ranking-widget
-                  [mode]="'longest'"
-                  (bookSelected)="handlePersonalRecordBookSelected($event)"
-                />
+                @defer (on viewport) {
+                  <app-top-books-ranking-widget
+                    [mode]="'longest'"
+                    (bookSelected)="handlePersonalRecordBookSelected($event)"
+                  />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @case ('top-rated-books') {
-                <app-top-books-ranking-widget
-                  [mode]="'highest-rated'"
-                  (bookSelected)="handlePersonalRecordBookSelected($event)"
-                />
+                @defer (on viewport) {
+                  <app-top-books-ranking-widget
+                    [mode]="'highest-rated'"
+                    (bookSelected)="handlePersonalRecordBookSelected($event)"
+                  />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
               }
               @default {
                 <section

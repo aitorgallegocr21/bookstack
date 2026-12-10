@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23: Final Hardening, DevTools Remediation, Bundle Halving & Architecture Consolidation (`v2.10.0`)](tasks/phase-23-final-hardening-and-optimization/index.md)** — _In Progress (9 Atomic Tasks Ready)_ (Token-first i18n/service monolith decomposition & book form modal unification, DevTools zero-warning remediation for Zod `jitless` CSP / 19 form `id`/`name` / `foliate-js` sandbox + eBook XSS sanitizer, ZIP decompression & Zod schema bounds, IndexedDB v4 `ebookMetadata` store + ACID batching + full Factory Reset, $O(N)$ runtime & reader leak fixes, halving initial bundle from `1.37 MB` to `< 750 kB`, CSS/Rule 11/Settings Search/`/about`/PWA installability polish, and full E2E regression & Tier-2 sync).
+- _None (Phase 23 completed at `v2.10.0`; ready to `/grill-me` and break down **Phase 24**)._
 
 ---
 
@@ -23,6 +23,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23: Final Hardening, DevTools Remediation, Bundle Halving & Architecture Consolidation (`v2.10.0`)](tasks/phase-23-final-hardening-and-optimization/index.md)** — _Completed 2026-12_ (Split modular i18n/service monoliths & unified `<app-book-form-fields>` modal forms; fixed all DevTools CSP/form/sandbox/timer warnings via `zod-config.ts` `jitless: true`, `id`/`name` on all form controls, eBook XHTML/HTML sanitizer + `<meta CSP script-src 'none'>`, and non-WebKit `postinstall` sandbox patch; enforced ZIP decompression & Zod `.max()` bounds plus strict `offlineMode` guards; upgraded to IndexedDB v4 with `ebookMetadata` store, ACID batch mutations, cascade cleanup, and full Factory Reset; memoized `Intl` & reader lifecycle hardening; halved initial production bundle via pure Lucide SVG `<svg [lucideIcon]>` registry, Zod tree-shaking, lazy secondary i18n locale, and `@defer (on viewport)`; completed Rule 11 motion/tint, Settings Search, `/about` parity, and PWA raster icons; and passed `verify:quiet` + 140/140 Playwright E2E).
 
 - [x] **Phase 22D: Reader CSP `blob:` Styles & `ResizeObserver` Loop Fix (`v2.9.2`)** — _Completed 2026-12_ (Added `blob:` to `style-src` CSP in `src/index.html`, hardened `EbookReaderViewportComponent.teardownView()` to destroy/remove renderers and child iframes cleanly, added `GlobalErrorHandler` in `src/app/core/errors/` filtering benign `ResizeObserver loop` `ErrorEvent` wrappers while forwarding genuine errors, and added unit + Playwright E2E console/CSP regression tests).
 

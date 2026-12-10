@@ -1,3 +1,4 @@
+import '../../../core/zod-config';
 import * as z from 'zod';
 import { BookMetadataCandidate } from '../models/book-metadata.model';
 import { cleanIsbnInput, isValidIsbn13, normalizeIsbn } from '../utils/isbn.utils';

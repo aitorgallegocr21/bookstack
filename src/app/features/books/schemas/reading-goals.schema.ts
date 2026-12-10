@@ -1,3 +1,4 @@
+import '../../../core/zod-config';
 import * as z from 'zod';
 import { ReadingGoals, DEFAULT_READING_GOALS } from '../models/book.model';
 

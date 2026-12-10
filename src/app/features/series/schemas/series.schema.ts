@@ -1,3 +1,4 @@
+import '../../../core/zod-config';
 import * as z from 'zod';
 import { SeriesMetadata } from '../models/series.model';
 

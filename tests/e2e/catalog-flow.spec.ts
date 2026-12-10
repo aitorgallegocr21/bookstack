@@ -73,7 +73,7 @@ async function seedIndexedDbBooks(page: Page, books: Book[]): Promise<void> {
     localStorage.removeItem('bookstack_catalog_sort');
 
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 3);
+      const openReq = indexedDB.open('bookstackDB', 4);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -87,6 +87,9 @@ async function seedIndexedDbBooks(page: Page, books: Book[]): Promise<void> {
         }
         if (!db.objectStoreNames.contains('ebookFiles')) {
           db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+        }
+        if (!db.objectStoreNames.contains('ebookMetadata')) {
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
         }
       };
       openReq.onsuccess = () => {

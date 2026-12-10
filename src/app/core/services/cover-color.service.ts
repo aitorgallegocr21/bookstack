@@ -1,5 +1,6 @@
 import { Injectable, PLATFORM_ID, WritableSignal, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import '../zod-config';
 import * as z from 'zod';
 import { AppPreferencesService } from './app-preferences.service';
 

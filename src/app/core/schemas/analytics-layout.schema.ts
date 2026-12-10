@@ -1,3 +1,4 @@
+import '../zod-config';
 import * as z from 'zod';
 import {
   ANALYTICS_WIDGET_IDS,

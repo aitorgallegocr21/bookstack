@@ -1,6 +1,6 @@
 # Phase 23: Final Hardening, DevTools Remediation, Bundle Halving & Architecture Consolidation
 
-- **Status:** In Progress (Ready for Execution — Full 8-Pillar Audit & `/grill-me` Completed)
+- **Status:** Completed (`v2.10.0`)
 - **Target Version:** `v2.10.0` (bumped in Task 23.9 via `npm version minor --no-git-tag-version`)
 - **Protocol Reference:** `.agents/skills/periodic-project-hardening/SKILL.md` (upgraded with Phase 23 permanent checks)
 - **Primary Goal:** Eliminate every browser DevTools console/CSP/autofill/timer warning, halve the initial production bundle (`1.37 MB` $\to$ `~500–650 kB`, 0 build warnings), close critical eBook XSS and ZIP decompression security gaps, enforce IndexedDB ACID batching and startup memory hygiene, split 10+ monoliths and unify duplicated book form modals ahead of Phase 24, align `/about` and PWA installability, and lock in full unit + Playwright E2E regression coverage.
@@ -30,7 +30,7 @@
 - [x] [Task 23.6: Runtime Performance, Memoized `Intl`, Reactivity Hygiene & Reader Engine Hardening](task-23.6-runtime-performance-and-reader-engine-hardening.md)
 - [x] [Task 23.7: Bundle Halving (Zod Tree-Shaking, Pure Lucide SVG Data, Lazy Locale, `@defer` & Budgets)](task-23.7-bundle-halving-icons-zod-i18n-and-defer.md)
 - [x] [Task 23.8: CSS/Tailwind Fixes, Rule 11 Governance, Settings Search, `/about` Parity & PWA Installability](task-23.8-ui-polish-css-rule11-settings-search-about-and-pwa.md)
-- [ ] [Task 23.9: Regression E2E Suite, Full Verification, Version Bump (`v2.10.0`) & Tier-2 Documentation Sync](task-23.9-regression-e2e-protocol-upgrade-and-tier2-sync.md)
+- [x] [Task 23.9: Regression E2E Suite, Full Verification, Version Bump (`v2.10.0`) & Tier-2 Documentation Sync](task-23.9-regression-e2e-protocol-upgrade-and-tier2-sync.md)
 
 ---
 

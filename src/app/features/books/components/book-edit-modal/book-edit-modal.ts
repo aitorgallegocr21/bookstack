@@ -1,9 +1,7 @@
-import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnDestroy,
   computed,
   effect,
@@ -13,57 +11,48 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { SeriesService } from '../../../series/services/series.service';
 import { normalizeSeriesKey } from '../../../series/utils/series.utils';
-import { BOOK_RATING_MAX, BOOK_RATING_MIN, Book, BookStatus } from '../../models/book.model';
+import { Book, BookStatus } from '../../models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../models/book-metadata.model';
 import { BooksService } from '../../services/books.service';
 import { EbookStorageService } from '../../services/ebook-storage.service';
 import {
-  applyEbookMetadataMergePlan,
-  buildEbookAttachment,
-  formatEbookFileSize,
-} from '../../utils/ebook-metadata-merge.utils';
-import {
-  BOOK_STATUS_VALUES,
+  applyMetadataCandidateToForm,
+  applyStatusAutofillToForm,
   buildBookSeriesPayload,
-  buildMetadataFormPatch,
+  checkAntiqueYearForForm,
+  createBookFormGroup,
   getCompletedAutofillValues,
   normalizeBookFormat,
   normalizeBookRating,
 } from '../../utils/book-form.utils';
 import {
-  MIN_HISTORICAL_PUBLICATION_YEAR,
-  extractYearFromIsoPrefix,
-  getMaxAllowedIsoDate,
-  getMaxAllowedYear,
-  requiresManualAntiqueYearConfirmation,
-} from '../../utils/temporal-bounds.utils';
-import { BookMetadataLookupComponent } from '../book-metadata-lookup/book-metadata-lookup';
-import { CoverPickerComponent } from '../cover-picker/cover-picker';
+  applyEbookMetadataMergePlan,
+  buildEbookAttachment,
+  formatEbookFileSize,
+} from '../../utils/ebook-metadata-merge.utils';
+import { normalizeGenreList } from '../../utils/tag-normalization.utils';
+import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../utils/temporal-bounds.utils';
+import { BookFormFieldsComponent } from '../book-form-fields/book-form-fields';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
 import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
-import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
-import { normalizeGenreList } from '../../utils/tag-normalization.utils';
 
 @Component({
   selector: 'app-book-edit-modal',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
-    CoverPickerComponent,
-    BookMetadataLookupComponent,
+    BookFormFieldsComponent,
     EbookAttachModalComponent,
     IsbnScannerComponent,
-    TagChipsInputComponent,
   ],
   templateUrl: './book-edit-modal.html',
   styleUrl: './book-edit-modal.css',
@@ -85,12 +74,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   readonly closed = output<void>();
   readonly saved = output<Book>();
 
-  private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
-  private readonly publicationYearInput =
-    viewChild<ElementRef<HTMLInputElement>>('publicationYearInput');
-  private readonly startDateInput = viewChild<ElementRef<HTMLInputElement>>('startDateInput');
-  private readonly endDateInput = viewChild<ElementRef<HTMLInputElement>>('endDateInput');
-  private readonly metadataLookup = viewChild(BookMetadataLookupComponent);
+  private readonly formFields = viewChild(BookFormFieldsComponent);
 
   protected readonly maxAllowedYear = getMaxAllowedYear();
   protected readonly maxAllowedIsoDate = getMaxAllowedIsoDate();
@@ -103,61 +87,19 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly selectedGenres = signal<string[]>([]);
-  protected readonly statusValues = BOOK_STATUS_VALUES;
-  protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
-  protected readonly quickPickSeriesOptions = computed(() =>
-    this.existingSeriesOptions().slice(0, 5)
-  );
 
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
   });
 
-  protected readonly editForm = this.fb.group({
-    title: ['', [Validators.required, Validators.minLength(1)]],
-    author: ['', [Validators.required, Validators.minLength(1)]],
-    isbn: [''],
-    publisher: [''],
-    publicationYear: [
-      null as number | null,
-      [Validators.min(MIN_HISTORICAL_PUBLICATION_YEAR), Validators.max(this.maxAllowedYear)],
-    ],
-    totalPages: [0, [Validators.required, Validators.min(1)]],
-    currentPage: [0, [Validators.required, Validators.min(0)]],
-    totalCharacters: [0, [Validators.min(0)]],
-    totalChapters: [0, [Validators.min(0)]],
-    currentChapter: [0, [Validators.min(0)]],
-    format: ['Físico'],
-    status: ['pending' as BookStatus, [Validators.required]],
-    coverUrl: [''],
-    startDate: [''],
-    endDate: [''],
-    rating: [0, [Validators.min(BOOK_RATING_MIN), Validators.max(BOOK_RATING_MAX)]],
-    notes: [''],
-    seriesEnabled: [false],
-    seriesName: [''],
-    seriesVolumeNumber: [null as number | null],
+  protected readonly editForm = createBookFormGroup(this.fb, {
+    initialTotalPages: 0,
+    requireCurrentPage: true,
+    maxAllowedYear: this.maxAllowedYear,
   });
 
   constructor() {
     this.uiState.acquireScrollLock();
-    this.editForm.addValidators((control) => {
-      const total = Number(control.get('totalPages')?.value) || 0;
-      const current = Number(control.get('currentPage')?.value) || 0;
-      const startYear = extractYearFromIsoPrefix(control.get('startDate')?.value);
-      const endYear = extractYearFromIsoPrefix(control.get('endDate')?.value);
-      const errors: Record<string, boolean> = {};
-      if (total > 0 && current > total) {
-        errors['currentPageExceedsTotal'] = true;
-      }
-      if (startYear !== null && startYear > this.maxAllowedYear) {
-        errors['startDateExceedsMaxYear'] = true;
-      }
-      if (endYear !== null && endYear > this.maxAllowedYear) {
-        errors['endDateExceedsMaxYear'] = true;
-      }
-      return Object.keys(errors).length > 0 ? errors : null;
-    });
 
     effect(() => {
       const currentBook = this.book();
@@ -202,60 +144,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    queueMicrotask(() => this.titleInput()?.nativeElement.focus({ preventScroll: true }));
+    queueMicrotask(() => this.formFields()?.focusTitle());
   }
 
   ngOnDestroy(): void {
     this.uiState.releaseScrollLock();
-  }
-
-  protected onSeriesNameInput(rawName: string): void {
-    const key = normalizeSeriesKey(rawName);
-    if (!key) {
-      return;
-    }
-
-    const matched = this.existingSeriesOptions().find((opt) => opt.normalizedKey === key);
-    const currentVolume = this.editForm.get('seriesVolumeNumber')?.value;
-    if (matched && !currentVolume) {
-      this.editForm.patchValue({ seriesVolumeNumber: matched.nextVolumeNumber });
-    }
-  }
-
-  protected selectSeriesOption(option: ExistingSeriesOption): void {
-    const currentVolume = this.editForm.get('seriesVolumeNumber')?.value;
-    this.editForm.patchValue({
-      seriesName: option.name,
-      seriesVolumeNumber: currentVolume || option.nextVolumeNumber,
-    });
-  }
-
-  protected onStatusChange(status: BookStatus): void {
-    const totalPages = Number(this.editForm.get('totalPages')?.value) || 0;
-    const currentPage = Number(this.editForm.get('currentPage')?.value) || 0;
-    const totalChapters = Number(this.editForm.get('totalChapters')?.value) || 0;
-    const currentChapter = Number(this.editForm.get('currentChapter')?.value) || 0;
-    const nextValues = getCompletedAutofillValues({
-      status,
-      totalPages,
-      currentPage,
-      totalChapters,
-      currentChapter,
-      endDate: this.editForm.get('endDate')?.value || '',
-    });
-
-    this.editForm.patchValue({
-      ...nextValues,
-      status,
-    });
-  }
-
-  protected onCoverUrlChange(coverUrl: string): void {
-    this.editForm.controls.coverUrl.setValue(coverUrl);
-  }
-
-  protected triggerInlineIsbnLookup(): void {
-    void this.metadataLookup()?.triggerIsbnLookup(this.editForm.controls.isbn.value || '');
   }
 
   protected openScanner(): void {
@@ -268,52 +161,24 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
 
   protected onScannerIsbnDetected(isbn: string): void {
     this.isScannerOpen.set(false);
-    void this.metadataLookup()?.onIsbnScanned(isbn);
+    void this.formFields()?.onIsbnScanned(isbn);
   }
 
   protected onMetadataCandidateApplied(event: {
     candidate: BookMetadataCandidate;
     applyMode: BookMetadataApplyMode;
   }): void {
-    const raw = this.editForm.getRawValue();
-    const patch = buildMetadataFormPatch(
-      {
-        title: raw.title,
-        author: raw.author,
-        isbn: raw.isbn,
-        publisher: raw.publisher,
-        publicationYear: raw.publicationYear,
-        totalPages: raw.totalPages,
-        coverUrl: raw.coverUrl,
-        seriesName: raw.seriesName,
-        seriesOrder: raw.seriesVolumeNumber,
-        genre: this.selectedGenres(),
-      },
-      event.candidate,
-      event.applyMode
-    );
-
-    const { seriesOrder, genre, ...formPatch } = patch;
-    if (genre !== undefined) {
-      this.selectedGenres.set(normalizeGenreList(genre));
+    const result = applyMetadataCandidateToForm({
+      form: this.editForm,
+      currentGenres: this.selectedGenres(),
+      candidate: event.candidate,
+      applyMode: event.applyMode,
+    });
+    if (result.nextGenres !== undefined) {
+      this.selectedGenres.set(result.nextGenres);
     }
-    const extendedPatch: Record<string, unknown> = { ...formPatch };
-    if (patch.seriesName || seriesOrder !== undefined) {
-      extendedPatch['seriesEnabled'] = true;
-    }
-    if (seriesOrder !== undefined) {
-      extendedPatch['seriesVolumeNumber'] = seriesOrder;
-    }
-
-    this.editForm.patchValue(extendedPatch);
-    if (patch.publicationYear != null) {
-      this.providerApprovedYear.set(Number(patch.publicationYear));
-    }
-
-    for (const key of Object.keys(extendedPatch)) {
-      const control = this.editForm.get(key);
-      control?.markAsDirty();
-      control?.markAsTouched();
+    if (result.approvedYear !== undefined) {
+      this.providerApprovedYear.set(result.approvedYear);
     }
   }
 
@@ -322,31 +187,9 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     if (this.editForm.invalid || !currentBook || this.isSaving()) return;
 
     const status = this.editForm.get('status')?.value as BookStatus | null;
-    const totalPages = Number(this.editForm.get('totalPages')?.value) || 0;
-    const currentPage = Number(this.editForm.get('currentPage')?.value) || 0;
-    const totalChapters = Number(this.editForm.get('totalChapters')?.value) || 0;
-    const currentChapter = Number(this.editForm.get('currentChapter')?.value) || 0;
-    const endDate = this.editForm.get('endDate')?.value || '';
+    applyStatusAutofillToForm(this.editForm, status);
 
-    this.editForm.patchValue(
-      getCompletedAutofillValues({
-        status,
-        totalPages,
-        currentPage,
-        totalChapters,
-        currentChapter,
-        endDate,
-      })
-    );
-
-    const preCheckVal = this.editForm.getRawValue();
-    const pubYear = preCheckVal.publicationYear ? Number(preCheckVal.publicationYear) : null;
-    const antiqueCheck = requiresManualAntiqueYearConfirmation({
-      publicationYear: pubYear,
-      startDate: preCheckVal.startDate || null,
-      endDate: preCheckVal.endDate || null,
-      isFromExternalProvider: pubYear !== null && pubYear === this.providerApprovedYear(),
-    });
+    const antiqueCheck = checkAntiqueYearForForm(this.editForm, this.providerApprovedYear());
     if (antiqueCheck.required) {
       const t = this.i18n.t();
       const confirmed = await this.confirmDialogService.confirm({
@@ -362,7 +205,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
         suppressCheckboxLabel: t.confirmDialog.dontAskAgainMinor,
       });
       if (!confirmed) {
-        this.focusAntiqueYearInput(preCheckVal.startDate, preCheckVal.endDate);
+        this.formFields()?.focusAntiqueYearInput(antiqueCheck.startDate, antiqueCheck.endDate);
         return;
       }
     }
@@ -372,7 +215,9 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
 
     const normalizedSeriesKey = normalizeSeriesKey(val.seriesName ?? '');
     const matchedSeries = normalizedSeriesKey
-      ? this.existingSeriesOptions().find((opt) => opt.normalizedKey === normalizedSeriesKey)
+      ? this.seriesService
+          .existingSeriesOptions()
+          .find((opt) => opt.normalizedKey === normalizedSeriesKey)
       : undefined;
     const sameExistingSeries =
       normalizedSeriesKey &&
@@ -565,19 +410,5 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     } finally {
       this.isEbookBusy.set(false);
     }
-  }
-
-  private focusAntiqueYearInput(startDate?: string | null, endDate?: string | null): void {
-    const startYear = extractYearFromIsoPrefix(startDate);
-    if (startYear !== null && startYear < 1900) {
-      this.startDateInput()?.nativeElement.focus({ preventScroll: true });
-      return;
-    }
-    const endYear = extractYearFromIsoPrefix(endDate);
-    if (endYear !== null && endYear < 1900) {
-      this.endDateInput()?.nativeElement.focus({ preventScroll: true });
-      return;
-    }
-    this.publicationYearInput()?.nativeElement.focus({ preventScroll: true });
   }
 }

@@ -47,6 +47,8 @@
     <div class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
       <input
         #fileInput
+        id="ebook-attach-file-input"
+        name="ebookFile"
         type="file"
         accept=".epub,.mobi,.azw3,.kf8,.fb2,.cbz"
         class="sr-only"
@@ -234,6 +236,8 @@
                   @if (pageStrategy() === 'manual-physical') {
                     <div class="mt-2.5 pl-7">
                       <input
+                        id="ebook-manual-physical-pages"
+                        name="manualTotalPages"
                         data-testid="manual-physical-pages-input"
                         type="number"
                         min="1"
@@ -335,6 +339,8 @@
                     class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-subtle bg-surface p-3 transition-colors hover:bg-surface-subtle/50"
                   >
                     <input
+                      [id]="'ebook-merge-field-' + field.key"
+                      [name]="'ebookMergeField-' + field.key"
                       type="checkbox"
                       [checked]="isFieldSelected(field.key)"
                       (change)="toggleField(field.key)"

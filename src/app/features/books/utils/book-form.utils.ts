@@ -1,4 +1,8 @@
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { TranslationDictionary } from '../../../core/i18n/i18n.types';
+import { DefaultBookFormat } from '../../../core/models/app-preferences.model';
+import { ExistingSeriesOption } from '../../series/services/series.service';
+import { normalizeSeriesKey } from '../../series/utils/series.utils';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../models/book-metadata.model';
 import {
   BOOK_RATING_MAX,
@@ -7,6 +11,226 @@ import {
   BookSeries,
   BookStatus,
 } from '../models/book.model';
+import { normalizeGenreList } from './tag-normalization.utils';
+import {
+  MIN_HISTORICAL_PUBLICATION_YEAR,
+  extractYearFromIsoPrefix,
+  getMaxAllowedYear,
+  requiresManualAntiqueYearConfirmation,
+} from './temporal-bounds.utils';
+
+export interface BookFormControls {
+  title: FormControl<string | null>;
+  author: FormControl<string | null>;
+  isbn: FormControl<string | null>;
+  publisher: FormControl<string | null>;
+  publicationYear: FormControl<number | null>;
+  totalPages: FormControl<number | null>;
+  currentPage: FormControl<number | null>;
+  totalCharacters: FormControl<number | null>;
+  totalChapters: FormControl<number | null>;
+  currentChapter: FormControl<number | null>;
+  format: FormControl<string | null>;
+  status: FormControl<BookStatus | null>;
+  coverUrl: FormControl<string | null>;
+  startDate: FormControl<string | null>;
+  endDate: FormControl<string | null>;
+  rating: FormControl<number | null>;
+  notes: FormControl<string | null>;
+  seriesEnabled: FormControl<boolean | null>;
+  seriesName: FormControl<string | null>;
+  seriesVolumeNumber: FormControl<number | null>;
+}
+
+export type BookFormGroup = FormGroup<BookFormControls>;
+
+export interface CreateBookFormGroupOptions {
+  defaultFormat?: string;
+  defaultStatus?: BookStatus;
+  initialTotalPages?: number | null;
+  requireCurrentPage?: boolean;
+  maxAllowedYear?: number;
+}
+
+export function mapDefaultBookFormat(format: DefaultBookFormat): string {
+  const map: Record<DefaultBookFormat, string> = {
+    physical: 'Físico',
+    ebook: 'Ebook',
+    audiobook: 'Audiolibro',
+  };
+  return map[format];
+}
+
+/**
+ * Creates the shared reactive BookFormGroup with all 20 controls, field validators,
+ * and cross-field temporal/page bounds validators used by create & edit modals.
+ */
+export function createBookFormGroup(
+  fb: FormBuilder,
+  options: CreateBookFormGroupOptions = {}
+): BookFormGroup {
+  const maxAllowedYear = options.maxAllowedYear ?? getMaxAllowedYear();
+  const currentPageValidators = options.requireCurrentPage
+    ? [Validators.required, Validators.min(0)]
+    : [Validators.min(0)];
+
+  const form = fb.group({
+    title: ['', [Validators.required, Validators.minLength(1)]],
+    author: ['', [Validators.required, Validators.minLength(1)]],
+    isbn: [''],
+    publisher: [''],
+    publicationYear: [
+      null as number | null,
+      [Validators.min(MIN_HISTORICAL_PUBLICATION_YEAR), Validators.max(maxAllowedYear)],
+    ],
+    totalPages: [
+      options.initialTotalPages !== undefined ? options.initialTotalPages : null,
+      [Validators.required, Validators.min(1)],
+    ],
+    currentPage: [0, currentPageValidators],
+    totalCharacters: [0, [Validators.min(0)]],
+    totalChapters: [0, [Validators.min(0)]],
+    currentChapter: [0, [Validators.min(0)]],
+    format: [options.defaultFormat ?? 'Físico'],
+    status: [options.defaultStatus ?? ('pending' as BookStatus), [Validators.required]],
+    coverUrl: [''],
+    startDate: [''],
+    endDate: [''],
+    rating: [0, [Validators.min(BOOK_RATING_MIN), Validators.max(BOOK_RATING_MAX)]],
+    notes: [''],
+    seriesEnabled: [false],
+    seriesName: [''],
+    seriesVolumeNumber: [null as number | null],
+  });
+
+  form.addValidators((control) => {
+    const total = Number(control.get('totalPages')?.value) || 0;
+    const current = Number(control.get('currentPage')?.value) || 0;
+    const startYear = extractYearFromIsoPrefix(control.get('startDate')?.value);
+    const endYear = extractYearFromIsoPrefix(control.get('endDate')?.value);
+    const errors: Record<string, boolean> = {};
+    if (total > 0 && current > total) {
+      errors['currentPageExceedsTotal'] = true;
+    }
+    if (startYear !== null && startYear > maxAllowedYear) {
+      errors['startDateExceedsMaxYear'] = true;
+    }
+    if (endYear !== null && endYear > maxAllowedYear) {
+      errors['endDateExceedsMaxYear'] = true;
+    }
+    return Object.keys(errors).length > 0 ? errors : null;
+  });
+
+  return form;
+}
+
+export function applyStatusAutofillToForm(
+  form: BookFormGroup,
+  status: BookStatus | null,
+  includeStatusControl = false
+): void {
+  const totalPages = Number(form.get('totalPages')?.value) || 0;
+  const currentPage = Number(form.get('currentPage')?.value) || 0;
+  const totalChapters = Number(form.get('totalChapters')?.value) || 0;
+  const currentChapter = Number(form.get('currentChapter')?.value) || 0;
+  const nextValues = getCompletedAutofillValues({
+    status,
+    totalPages,
+    currentPage,
+    totalChapters,
+    currentChapter,
+    endDate: form.get('endDate')?.value || '',
+  });
+
+  form.patchValue(includeStatusControl && status ? { ...nextValues, status } : nextValues);
+}
+
+export function applySeriesInputToForm(
+  form: BookFormGroup,
+  rawName: string,
+  options: readonly ExistingSeriesOption[]
+): void {
+  const key = normalizeSeriesKey(rawName);
+  if (!key) {
+    return;
+  }
+
+  const matched = options.find((opt) => opt.normalizedKey === key);
+  const currentVolume = form.get('seriesVolumeNumber')?.value;
+  if (matched && !currentVolume) {
+    form.patchValue({ seriesVolumeNumber: matched.nextVolumeNumber });
+  }
+}
+
+export function applySeriesOptionToForm(form: BookFormGroup, option: ExistingSeriesOption): void {
+  const currentVolume = form.get('seriesVolumeNumber')?.value;
+  form.patchValue({
+    seriesName: option.name,
+    seriesVolumeNumber: currentVolume || option.nextVolumeNumber,
+  });
+}
+
+export function applyMetadataCandidateToForm(params: {
+  form: BookFormGroup;
+  currentGenres: string[];
+  candidate: BookMetadataCandidate;
+  applyMode: BookMetadataApplyMode;
+}): { nextGenres?: string[]; approvedYear?: number } {
+  const raw = params.form.getRawValue();
+  const patch = buildMetadataFormPatch(
+    {
+      title: raw.title,
+      author: raw.author,
+      isbn: raw.isbn,
+      publisher: raw.publisher,
+      publicationYear: raw.publicationYear,
+      totalPages: raw.totalPages,
+      coverUrl: raw.coverUrl,
+      seriesName: raw.seriesName,
+      seriesOrder: raw.seriesVolumeNumber,
+      genre: params.currentGenres,
+    },
+    params.candidate,
+    params.applyMode
+  );
+
+  const { seriesOrder, genre, ...formPatch } = patch;
+  const nextGenres = genre !== undefined ? normalizeGenreList(genre) : undefined;
+  const extendedPatch: Record<string, unknown> = { ...formPatch };
+  if (patch.seriesName || seriesOrder !== undefined) {
+    extendedPatch['seriesEnabled'] = true;
+  }
+  if (seriesOrder !== undefined) {
+    extendedPatch['seriesVolumeNumber'] = seriesOrder;
+  }
+
+  params.form.patchValue(extendedPatch);
+  for (const key of Object.keys(extendedPatch)) {
+    const control = params.form.get(key);
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+
+  return {
+    nextGenres,
+    approvedYear: patch.publicationYear != null ? Number(patch.publicationYear) : undefined,
+  };
+}
+
+export function checkAntiqueYearForForm(form: BookFormGroup, providerApprovedYear: number | null) {
+  const val = form.getRawValue();
+  const pubYear = val.publicationYear ? Number(val.publicationYear) : null;
+  return {
+    startDate: val.startDate,
+    endDate: val.endDate,
+    ...requiresManualAntiqueYearConfirmation({
+      publicationYear: pubYear,
+      startDate: val.startDate || null,
+      endDate: val.endDate || null,
+      isFromExternalProvider: pubYear !== null && pubYear === providerApprovedYear,
+    }),
+  };
+}
 
 export const BOOK_STATUS_VALUES: readonly BookStatus[] = [
   'pending',

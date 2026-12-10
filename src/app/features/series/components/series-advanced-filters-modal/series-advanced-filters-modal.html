@@ -171,6 +171,8 @@
                 <svg [lucideIcon]="Search" size="14" stroke-width="2"></svg>
               </div>
               <input
+                id="series-genre-search"
+                name="genreSearchQuery"
                 type="text"
                 [value]="genreSearchQuery()"
                 (input)="onGenreSearchInput($event)"

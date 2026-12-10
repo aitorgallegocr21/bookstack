@@ -176,6 +176,8 @@
           }
           @case ('select') {
             <select
+              id="isbn-scanner-camera-select"
+              name="cameraDevice"
               data-testid="camera-device-select"
               [attr.aria-label]="i18n.t().bookForm.lookup.switchCamera"
               [value]="selectedCameraId()"
@@ -236,6 +238,8 @@
 
         <input
           #photoInput
+          id="isbn-scanner-photo-input"
+          name="barcodePhoto"
           type="file"
           accept="image/*"
           capture="environment"

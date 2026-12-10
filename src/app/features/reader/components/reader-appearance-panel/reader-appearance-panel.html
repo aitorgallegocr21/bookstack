@@ -207,6 +207,8 @@
                 <svg [lucideIcon]="Minus" size="16" stroke-width="2" aria-hidden="true"></svg>
               </button>
               <input
+                id="reader-font-size-slider"
+                name="fontSizePx"
                 type="range"
                 data-testid="reader-font-slider"
                 [min]="fontSizeBounds.min"
@@ -252,6 +254,8 @@
                 <svg [lucideIcon]="Minus" size="16" stroke-width="2" aria-hidden="true"></svg>
               </button>
               <input
+                id="reader-line-height-slider"
+                name="lineHeight"
                 type="range"
                 data-testid="reader-line-height-slider"
                 [min]="lineHeightBounds.min"

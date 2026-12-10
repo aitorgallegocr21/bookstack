@@ -1,0 +1,128 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { BookMetadataApplyMode, BookMetadataCandidate } from '../../models/book-metadata.model';
+import { BookStatus } from '../../models/book.model';
+import {
+  BOOK_STATUS_VALUES,
+  BookFormGroup,
+  applySeriesInputToForm,
+  applySeriesOptionToForm,
+  applyStatusAutofillToForm,
+} from '../../utils/book-form.utils';
+import {
+  extractYearFromIsoPrefix,
+  getMaxAllowedIsoDate,
+  getMaxAllowedYear,
+} from '../../utils/temporal-bounds.utils';
+import { BookMetadataLookupComponent } from '../book-metadata-lookup/book-metadata-lookup';
+import { CoverPickerComponent } from '../cover-picker/cover-picker';
+import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
+
+@Component({
+  selector: 'app-book-form-fields',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    CoverPickerComponent,
+    BookMetadataLookupComponent,
+    TagChipsInputComponent,
+  ],
+  templateUrl: './book-form-fields.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'block',
+  },
+})
+export class BookFormFieldsComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly seriesService = inject(SeriesService);
+
+  readonly form = input.required<BookFormGroup>();
+  readonly mode = input.required<'create' | 'edit'>();
+  readonly idPrefix = input.required<'create' | 'edit'>();
+  readonly currentBookId = input<string | undefined>(undefined);
+  readonly selectedGenres = model<string[]>([]);
+  readonly maxAllowedYear = input<number>(getMaxAllowedYear());
+  readonly maxAllowedIsoDate = input<string>(getMaxAllowedIsoDate());
+
+  readonly scanRequested = output<void>();
+  readonly candidateApplied = output<{
+    candidate: BookMetadataCandidate;
+    applyMode: BookMetadataApplyMode;
+  }>();
+
+  private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
+  private readonly publicationYearInput =
+    viewChild<ElementRef<HTMLInputElement>>('publicationYearInput');
+  private readonly startDateInput = viewChild<ElementRef<HTMLInputElement>>('startDateInput');
+  private readonly endDateInput = viewChild<ElementRef<HTMLInputElement>>('endDateInput');
+  private readonly metadataLookup = viewChild(BookMetadataLookupComponent);
+
+  protected readonly statusValues = BOOK_STATUS_VALUES;
+  protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
+  protected readonly quickPickSeriesOptions = computed(() =>
+    this.existingSeriesOptions().slice(0, 5)
+  );
+
+  focusTitle(): void {
+    this.titleInput()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  focusAntiqueYearInput(startDate?: string | null, endDate?: string | null): void {
+    const startYear = extractYearFromIsoPrefix(startDate);
+    if (startYear !== null && startYear < 1900) {
+      this.startDateInput()?.nativeElement.focus({ preventScroll: true });
+      return;
+    }
+    const endYear = extractYearFromIsoPrefix(endDate);
+    if (endYear !== null && endYear < 1900) {
+      this.endDateInput()?.nativeElement.focus({ preventScroll: true });
+      return;
+    }
+    this.publicationYearInput()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  triggerIsbnLookup(isbn: string): Promise<void> {
+    return this.metadataLookup()?.triggerIsbnLookup(isbn) ?? Promise.resolve();
+  }
+
+  triggerQueryLookup(query: string): Promise<void> {
+    return this.metadataLookup()?.triggerQueryLookup(query) ?? Promise.resolve();
+  }
+
+  onIsbnScanned(isbn: string): Promise<void> {
+    return this.metadataLookup()?.onIsbnScanned(isbn) ?? Promise.resolve();
+  }
+
+  protected onStatusChange(status: BookStatus): void {
+    applyStatusAutofillToForm(this.form(), status, this.mode() === 'edit');
+  }
+
+  protected onSeriesNameInput(rawName: string): void {
+    applySeriesInputToForm(this.form(), rawName, this.existingSeriesOptions());
+  }
+
+  protected selectSeriesOption(option: ExistingSeriesOption): void {
+    applySeriesOptionToForm(this.form(), option);
+  }
+
+  protected onCoverUrlChange(coverUrl: string): void {
+    this.form().controls.coverUrl.setValue(coverUrl);
+  }
+
+  protected triggerInlineIsbnLookup(): void {
+    void this.metadataLookup()?.triggerIsbnLookup(this.form().controls.isbn.value || '');
+  }
+}

@@ -59,6 +59,7 @@
                 <img
                   [src]="currentBook.coverUrl"
                   [alt]="i18n.t().bookDetail.coverAltPrefix + ' ' + currentBook.title"
+                  loading="lazy"
                   decoding="async"
                   class="block aspect-[2/3] w-full object-cover"
                 />

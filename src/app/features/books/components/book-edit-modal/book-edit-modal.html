@@ -46,503 +46,96 @@
         class="modal-form flex max-h-[calc(90dvh-76px)] flex-col"
       >
         <div class="modal-scroll-area no-scrollbar space-y-5 overflow-y-auto p-6">
-          <app-book-metadata-lookup
+          <app-book-form-fields
+            [form]="editForm"
             mode="edit"
+            idPrefix="edit"
             [currentBookId]="currentBook.id"
-            [currentIsbn]="editForm.controls.isbn.value || ''"
-            [currentTitle]="editForm.controls.title.value || ''"
-            [currentAuthor]="editForm.controls.author.value || ''"
+            [(selectedGenres)]="selectedGenres"
+            [maxAllowedYear]="maxAllowedYear"
+            [maxAllowedIsoDate]="maxAllowedIsoDate"
             (scanRequested)="openScanner()"
             (candidateApplied)="onMetadataCandidateApplied($event)"
-          />
-
-          <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().bookForm.basicInfoSection }}
-              </h3>
-            </div>
-
-            <div>
-              <label for="edit-book-title" class="field-label">
-                {{ i18n.t().bookForm.titleLabel }} <span class="text-red-500">*</span>
-              </label>
-              <input
-                #titleInput
-                id="edit-book-title"
-                type="text"
-                formControlName="title"
-                [placeholder]="i18n.t().bookForm.titlePlaceholder"
-                class="field-input"
-              />
-            </div>
-
-            <div>
-              <label for="edit-book-author" class="field-label">
-                {{ i18n.t().bookForm.authorLabel }} <span class="text-red-500">*</span>
-              </label>
-              <input
-                id="edit-book-author"
-                type="text"
-                formControlName="author"
-                [placeholder]="i18n.t().bookForm.authorPlaceholder"
-                class="field-input"
-              />
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-isbn" class="field-label">{{
-                  i18n.t().bookForm.isbnLabel
-                }}</label>
-                <div class="flex items-stretch gap-2">
-                  <input
-                    id="edit-book-isbn"
-                    type="text"
-                    formControlName="isbn"
-                    [placeholder]="i18n.t().bookForm.isbnPlaceholder"
-                    class="field-input min-w-0 flex-1"
-                  />
-                  <button
-                    type="button"
-                    (click)="triggerInlineIsbnLookup()"
-                    [attr.aria-label]="i18n.t().bookForm.lookup.isbnLookupAria"
-                    class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                  >
-                    {{ i18n.t().bookForm.lookup.isbnLookupButton }}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label for="edit-book-publication-year" class="field-label">{{
-                  i18n.t().bookForm.yearLabel
-                }}</label>
-                <input
-                  #publicationYearInput
-                  id="edit-book-publication-year"
-                  type="number"
-                  min="1"
-                  [attr.max]="maxAllowedYear"
-                  formControlName="publicationYear"
-                  [placeholder]="i18n.t().bookForm.yearPlaceholder"
-                  class="field-input"
-                />
-                @if (editForm.get('publicationYear')?.hasError('max')) {
-                  <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {{ i18n.t().bookForm.yearMaxError.replace('{max}', '' + maxAllowedYear) }}
-                  </p>
-                }
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-publisher" class="field-label">{{
-                  i18n.t().bookForm.publisherLabel
-                }}</label>
-                <input
-                  id="edit-book-publisher"
-                  type="text"
-                  formControlName="publisher"
-                  [placeholder]="i18n.t().bookForm.publisherPlaceholder"
-                  class="field-input"
-                />
-              </div>
-              <div>
-                <label for="edit-book-format" class="field-label">{{
-                  i18n.t().bookForm.formatLabel
-                }}</label>
-                <div class="select-wrap">
-                  <select
-                    id="edit-book-format"
-                    [title]="i18n.t().bookForm.formatTitle"
-                    formControlName="format"
-                    class="field-select"
-                  >
-                    <option value="Físico">
-                      {{ i18n.t().bookForm.formats.physical }}
-                    </option>
-                    <option value="Ebook">
-                      {{ i18n.t().bookForm.formats.ebook }}
-                    </option>
-                    <option value="Audiolibro">
-                      {{ i18n.t().bookForm.formats.audiobook }}
-                    </option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label for="edit-book-genres" class="field-label">{{
-                i18n.t().bookForm.genresLabel
-              }}</label>
-              <app-tag-chips-input inputId="edit-book-genres" [(tags)]="selectedGenres" />
-            </div>
-          </section>
-
-          <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().bookForm.progressFormatSection }}
-              </h3>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-status" class="field-label">{{
-                  i18n.t().bookForm.statusLabel
-                }}</label>
-                <div class="select-wrap">
-                  <select
-                    id="edit-book-status"
-                    [title]="i18n.t().bookForm.editStatusTitle"
-                    formControlName="status"
-                    class="field-select"
-                    (change)="onStatusChange($any($event.target).value)"
-                  >
-                    @for (statusValue of statusValues; track statusValue) {
-                      <option [value]="statusValue">
-                        {{ i18n.t().status[statusValue] }}
-                      </option>
-                    }
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label for="edit-book-rating" class="field-label">{{
-                  i18n.t().bookForm.ratingLabel
-                }}</label>
-                <input
-                  id="edit-book-rating"
-                  type="number"
-                  min="0"
-                  max="10"
-                  step="0.5"
-                  formControlName="rating"
-                  [placeholder]="i18n.t().bookForm.ratingPlaceholder"
-                  class="field-input"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-total-pages" class="field-label">{{
-                  i18n.t().bookForm.totalPagesLabel
-                }}</label>
-                <input
-                  id="edit-book-total-pages"
-                  type="number"
-                  min="1"
-                  formControlName="totalPages"
-                  class="field-input"
-                />
-                @if (editForm.controls.totalPages.touched && editForm.controls.totalPages.invalid) {
-                  <p class="mt-1 text-xs font-medium text-rose-500">
-                    {{ i18n.t().bookForm.totalPagesError }}
-                  </p>
-                }
-              </div>
-              <div>
-                <label for="edit-book-current-pages" class="field-label">{{
-                  i18n.t().bookForm.readPagesLabel
-                }}</label>
-                <input
-                  id="edit-book-current-pages"
-                  type="number"
-                  min="0"
-                  formControlName="currentPage"
-                  class="field-input"
-                />
-                @if (
-                  editForm.hasError('currentPageExceedsTotal') &&
-                  (editForm.controls.currentPage.touched || editForm.controls.totalPages.touched)
-                ) {
-                  <p class="mt-1 text-xs font-medium text-rose-500">
-                    {{ i18n.t().bookForm.currentPageExceedsTotalError }}
-                  </p>
-                }
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-total-chapters" class="field-label">{{
-                  i18n.t().bookForm.totalChaptersLabel
-                }}</label>
-                <input
-                  id="edit-book-total-chapters"
-                  type="number"
-                  min="0"
-                  formControlName="totalChapters"
-                  class="field-input"
-                />
-              </div>
-              <div>
-                <label for="edit-book-current-chapter" class="field-label">{{
-                  i18n.t().bookForm.readChaptersLabel
-                }}</label>
-                <input
-                  id="edit-book-current-chapter"
-                  type="number"
-                  min="0"
-                  formControlName="currentChapter"
-                  class="field-input"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label for="edit-book-total-characters" class="field-label">{{
-                i18n.t().bookForm.totalCharactersLabel
-              }}</label>
-              <input
-                id="edit-book-total-characters"
-                type="number"
-                min="0"
-                formControlName="totalCharacters"
-                class="field-input"
-              />
-            </div>
-          </section>
-
-          <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-violet-500"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().bookForm.seriesSection }}
-              </h3>
-            </div>
-
-            <label
-              for="edit-book-series-enabled"
-              class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-sm text-ink-secondary"
-            >
-              <span>{{ i18n.t().bookForm.belongsToSeriesLabel }}</span>
-              <span class="relative inline-flex shrink-0 items-center">
-                <input
-                  id="edit-book-series-enabled"
-                  type="checkbox"
-                  formControlName="seriesEnabled"
-                  class="peer sr-only"
-                />
-                <span
-                  class="h-6 w-11 rounded-full bg-strong transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2"
-                ></span>
-                <span
-                  class="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5"
-                ></span>
-              </span>
-            </label>
-
-            <div
-              class="series-fields"
-              [class.series-fields--open]="editForm.get('seriesEnabled')?.value"
-            >
-              <div class="min-h-0 overflow-hidden">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label for="edit-book-series-name" class="field-label">{{
-                      i18n.t().bookForm.seriesNameLabel
-                    }}</label>
-                    <input
-                      id="edit-book-series-name"
-                      type="text"
-                      list="edit-series-suggestions"
-                      formControlName="seriesName"
-                      (input)="onSeriesNameInput($any($event.target).value)"
-                      [placeholder]="i18n.t().bookForm.seriesNamePlaceholder"
-                      class="field-input"
-                    />
-                    <datalist id="edit-series-suggestions">
-                      @for (option of existingSeriesOptions(); track option.id) {
-                        <option [value]="option.name"></option>
-                      }
-                    </datalist>
-                  </div>
-                  <div>
-                    <label for="edit-book-series-volume" class="field-label">{{
-                      i18n.t().bookForm.seriesVolumeLabel
-                    }}</label>
-                    <input
-                      id="edit-book-series-volume"
-                      type="number"
-                      min="1"
-                      formControlName="seriesVolumeNumber"
-                      [placeholder]="i18n.t().bookForm.seriesVolumePlaceholder"
-                      class="field-input"
-                    />
-                  </div>
-                </div>
-                @if (
-                  !editForm.get('seriesName')?.value?.trim() && quickPickSeriesOptions().length > 0
-                ) {
-                  <div class="mt-3 flex flex-wrap gap-2">
-                    @for (option of quickPickSeriesOptions(); track option.id) {
-                      <button
-                        type="button"
-                        (click)="selectSeriesOption(option)"
-                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                      >
-                        <span>{{ option.name }}</span>
-                        <span class="text-ink-muted">
-                          · {{ i18n.t().series.card.volumeShort }} {{ option.nextVolumeNumber }}
-                        </span>
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          </section>
-
-          <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().bookForm.datesCoverSection }}
-              </h3>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label for="edit-book-start-date" class="field-label">{{
-                  i18n.t().bookForm.startDateLabel
-                }}</label>
-                <input
-                  #startDateInput
-                  id="edit-book-start-date"
-                  type="date"
-                  [attr.min]="'1900-01-01'"
-                  [attr.max]="maxAllowedIsoDate"
-                  formControlName="startDate"
-                  class="field-input"
-                />
-                @if (editForm.hasError('startDateExceedsMaxYear')) {
-                  <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear) }}
-                  </p>
-                }
-              </div>
-              <div>
-                <label for="edit-book-end-date" class="field-label">{{
-                  i18n.t().bookForm.endDateLabel
-                }}</label>
-                <input
-                  #endDateInput
-                  id="edit-book-end-date"
-                  type="date"
-                  [attr.min]="'1900-01-01'"
-                  [attr.max]="maxAllowedIsoDate"
-                  formControlName="endDate"
-                  class="field-input"
-                />
-                @if (editForm.hasError('endDateExceedsMaxYear')) {
-                  <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear) }}
-                  </p>
-                }
-              </div>
-            </div>
-
-            <app-cover-picker
-              idPrefix="edit"
-              [coverUrl]="editForm.controls.coverUrl.value || ''"
-              (coverUrlChange)="onCoverUrlChange($event)"
-            />
-          </section>
-
-          <section
-            data-testid="edit-ebook-section"
-            class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4"
           >
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().ebookAttach.attachedSectionTitle }}
-              </h3>
-            </div>
+            <section
+              bookFormBeforeNotes
+              data-testid="edit-ebook-section"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4"
+            >
+              <div class="flex items-center gap-2">
+                <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+                <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+                  {{ i18n.t().ebookAttach.attachedSectionTitle }}
+                </h3>
+              </div>
 
-            @if (currentBook.ebook; as ebook) {
-              <div
-                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-3"
-              >
-                <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span
-                    data-testid="edit-ebook-format-badge"
-                    class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
-                  >
-                    {{ ebook.format }}
-                  </span>
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
-                      {{ ebook.fileName }}
-                    </p>
-                    <p class="text-[11px] text-ink-muted tabular-nums">
-                      {{ formatEbookSize(ebook.sizeBytes) }}
-                    </p>
+              @if (currentBook.ebook; as ebook) {
+                <div
+                  class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-3"
+                >
+                  <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span
+                      data-testid="edit-ebook-format-badge"
+                      class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+                    >
+                      {{ ebook.format }}
+                    </span>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
+                        {{ ebook.fileName }}
+                      </p>
+                      <p class="text-[11px] text-ink-muted">
+                        {{ formatEbookSize(ebook.sizeBytes) }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="edit-replace-ebook-btn"
+                      [disabled]="isEbookBusy()"
+                      (click)="requestReplaceEbook()"
+                      class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                    >
+                      {{ i18n.t().ebookAttach.replaceAction }}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="edit-remove-ebook-btn"
+                      [disabled]="isEbookBusy()"
+                      (click)="requestRemoveEbook()"
+                      class="min-h-[44px] rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                    >
+                      {{ i18n.t().ebookAttach.removeAction }}
+                    </button>
                   </div>
                 </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="edit-replace-ebook-btn"
-                    [disabled]="isEbookBusy()"
-                    (click)="requestReplaceEbook()"
-                    class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-                  >
-                    {{ i18n.t().ebookAttach.replaceAction }}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="edit-remove-ebook-btn"
-                    [disabled]="isEbookBusy()"
-                    (click)="requestRemoveEbook()"
-                    class="min-h-[44px] rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40"
-                  >
-                    {{ i18n.t().ebookAttach.removeAction }}
-                  </button>
-                </div>
-              </div>
-            } @else {
-              <div
-                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-strong bg-surface p-3"
-              >
-                <p class="text-xs text-ink-secondary">
-                  {{ i18n.t().ebookAttach.noFileAttached }}
-                </p>
+              } @else {
                 <button
                   type="button"
                   data-testid="edit-attach-ebook-btn"
                   [disabled]="isEbookBusy()"
                   (click)="openEbookAttach()"
-                  class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
                 >
-                  {{ i18n.t().ebookAttach.attachAction }}
+                  <svg
+                    class="h-4 w-4 shrink-0 text-accent"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1"
+                    />
+                  </svg>
+                  <span>{{ i18n.t().ebookAttach.attachAction }}</span>
                 </button>
-              </div>
-            }
-          </section>
-
-          <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500"></span>
-              <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-                {{ i18n.t().bookForm.notesSection }}
-              </h3>
-            </div>
-
-            <textarea
-              formControlName="notes"
-              rows="3"
-              [placeholder]="i18n.t().bookForm.notesPlaceholder"
-              class="field-textarea"
-            ></textarea>
-          </section>
+              }
+            </section>
+          </app-book-form-fields>
         </div>
 
         <div

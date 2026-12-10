@@ -294,6 +294,8 @@
             [class]="ebookCount() === 0 ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
           >
             <input
+              id="include-ebooks-in-zip-checkbox"
+              name="includeEbooksInZip"
               type="checkbox"
               data-testid="include-ebooks-in-zip-checkbox"
               [checked]="includeEbooksInZip() && ebookCount() > 0"
@@ -457,6 +459,8 @@
 
       <input
         #fileInput
+        id="portability-import-file-input"
+        name="importBackupFile"
         type="file"
         accept=".zip,.json,.enc.json,.csv,application/zip,application/x-zip-compressed,application/json,text/csv"
         data-testid="import-file-input"
@@ -730,6 +734,8 @@
             class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-subtle bg-surface-elevated p-3.5"
           >
             <input
+              id="import-restore-preferences-checkbox"
+              name="restorePreferences"
               type="checkbox"
               data-testid="import-restore-preferences-checkbox"
               [checked]="restorePreferences()"
@@ -753,6 +759,8 @@
             class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-accent-border bg-surface-elevated p-3.5"
           >
             <input
+              id="import-auto-enrich-checkbox"
+              name="autoEnrichOnImport"
               type="checkbox"
               data-testid="import-auto-enrich-checkbox"
               [checked]="autoEnrichOnImport()"

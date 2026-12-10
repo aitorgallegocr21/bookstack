@@ -29,7 +29,7 @@
 - [x] [Task 23.5: IndexedDB ACID Resilience, `ebookMetadata` Store, Batch Mutations & Portability Sync](task-23.5-indexeddb-acid-batching-and-portability-sync.md)
 - [x] [Task 23.6: Runtime Performance, Memoized `Intl`, Reactivity Hygiene & Reader Engine Hardening](task-23.6-runtime-performance-and-reader-engine-hardening.md)
 - [x] [Task 23.7: Bundle Halving (Zod Tree-Shaking, Pure Lucide SVG Data, Lazy Locale, `@defer` & Budgets)](task-23.7-bundle-halving-icons-zod-i18n-and-defer.md)
-- [ ] [Task 23.8: CSS/Tailwind Fixes, Rule 11 Governance, Settings Search, `/about` Parity & PWA Installability](task-23.8-ui-polish-css-rule11-settings-search-about-and-pwa.md)
+- [x] [Task 23.8: CSS/Tailwind Fixes, Rule 11 Governance, Settings Search, `/about` Parity & PWA Installability](task-23.8-ui-polish-css-rule11-settings-search-about-and-pwa.md)
 - [ ] [Task 23.9: Regression E2E Suite, Full Verification, Version Bump (`v2.10.0`) & Tier-2 Documentation Sync](task-23.9-regression-e2e-protocol-upgrade-and-tier2-sync.md)
 
 ---

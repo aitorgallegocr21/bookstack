@@ -62,8 +62,8 @@ const INITIAL_STORAGE_BREAKDOWN: StorageBreakdownSummary = {
   persistenceStatus: 'unsupported',
   indexedDbInfo: {
     dbName: 'bookstackDB',
-    version: 2,
-    objectStoresCount: 3,
+    version: 4,
+    objectStoresCount: 5,
   },
   totalBookstackBytes: 0,
   booksMetadataBytes: 0,
@@ -262,8 +262,10 @@ export class SettingsPage {
 
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       this.highlightedSettingId.set(settingId);
+      target.classList.add('setting-search-highlight');
 
       this.highlightTimerId = setTimeout(() => {
+        target.classList.remove('setting-search-highlight');
         this.highlightedSettingId.set(null);
       }, SETTING_HIGHLIGHT_DURATION_MS);
     }, delayMs);

@@ -2,6 +2,7 @@
   role="button"
   tabindex="0"
   [style.--book-tint]="sagaTint()"
+  [attr.data-book-tint-active]="sagaTint() ? 'true' : null"
   (click)="onCardClick()"
   (keydown)="onCardKeydown($event)"
   [attr.aria-label]="i18n.t().series.card.openDetailsAria + ': ' + saga().name"

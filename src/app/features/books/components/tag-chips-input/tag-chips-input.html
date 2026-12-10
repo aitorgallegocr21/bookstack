@@ -8,13 +8,13 @@
       @for (tag of tags(); track tag; let idx = $index) {
         <span
           role="listitem"
-          class="text-accent-text inline-flex min-h-[34px] items-center gap-1 rounded-full border border-accent/25 bg-accent-soft pr-1 pl-3 text-xs font-semibold"
+          class="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-accent/25 bg-accent-soft pr-1 pl-3 text-xs font-semibold text-accent-soft-text"
         >
           <span class="max-w-[180px] truncate">{{ tag }}</span>
           <button
             type="button"
             (click)="removeTagAt(idx)"
-            class="text-accent-text/80 hover:text-accent-text relative inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            class="relative inline-flex h-7 w-7 items-center justify-center rounded-full text-accent-soft-text/80 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-accent/15 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             [attr.aria-label]="i18n.t().bookForm.genresRemoveAria + ' ' + tag"
           >
             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -59,7 +59,7 @@
         type="button"
         [disabled]="isAtLimit() || !draftInput().trim()"
         (click)="commitDraft()"
-        class="hover:text-accent-text inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface px-3.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface px-3.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent/40 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
       >
         {{ i18n.t().bookForm.genresAddButton }}
       </button>
@@ -80,7 +80,7 @@
             (mousedown)="$event.preventDefault(); selectSuggestion(suggestion)"
             class="flex min-h-[40px] cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors"
             [class.bg-accent-soft]="activeOptionIndex() === idx"
-            [class.text-accent-text]="activeOptionIndex() === idx"
+            [class.text-accent-soft-text]="activeOptionIndex() === idx"
             [class.font-semibold]="activeOptionIndex() === idx"
             [class.text-ink]="activeOptionIndex() !== idx"
             [class.hover:bg-surface-subtle]="activeOptionIndex() !== idx"

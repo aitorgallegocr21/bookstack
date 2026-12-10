@@ -11,6 +11,7 @@ import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  DEFAULT_APP_PREFERENCES,
   DEFAULT_METADATA_PROVIDERS,
   MetadataProviderPreference,
 } from '../../../../core/models/app-preferences.model';
@@ -22,6 +23,7 @@ import { DangerZoneSectionComponent } from '../../components/danger-zone-section
 import { DataPortabilitySectionComponent } from '../../components/data-portability-section/data-portability-section';
 import { StorageQuotaInspectorComponent } from '../../components/storage-quota-inspector/storage-quota-inspector';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
+import { SETTINGS_SEARCH_ENTRIES } from '../../models/settings-navigation.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { SettingsPage } from './settings-page';
 
@@ -125,6 +127,15 @@ describe('SettingsPage', () => {
             ).asReadonly(),
             includePreferencesInBackup: signal<boolean>(true).asReadonly(),
             lastBackupExportedAt: signal<string | null>(null).asReadonly(),
+            analyticsLayout: signal(DEFAULT_APP_PREFERENCES.analyticsLayout).asReadonly(),
+            ebookMetadataMergePolicy: signal(
+              DEFAULT_APP_PREFERENCES.ebookMetadataMergePolicy
+            ).asReadonly(),
+            ebookPreservePhysicalPages: signal(
+              DEFAULT_APP_PREFERENCES.ebookPreservePhysicalPages
+            ).asReadonly(),
+            ebookAutoLogSessions: signal(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions).asReadonly(),
+            readerPreferences: signal(DEFAULT_APP_PREFERENCES.readerPreferences).asReadonly(),
             toggleMetadataProvider: vi.fn(),
             moveMetadataProvider: vi.fn(),
             updatePreferences: vi.fn(),
@@ -403,10 +414,12 @@ describe('SettingsPage', () => {
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(fixture.componentInstance.highlightedSettingId()).toBe('privacy-offline');
+    expect(privacySection.classList.contains('setting-search-highlight')).toBe(true);
 
     vi.advanceTimersByTime(2000);
     fixture.detectChanges();
     expect(fixture.componentInstance.highlightedSettingId()).toBeNull();
+    expect(privacySection.classList.contains('setting-search-highlight')).toBe(false);
   });
 
   it('shows passive 30-day backup reminder only when books exist and overdue, and allows jump or dismiss', () => {
@@ -454,5 +467,22 @@ describe('SettingsPage', () => {
     ).requestCoverEnrichment.emit();
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+
+  it('resolves every SETTINGS_SEARCH_ENTRIES target to an existing [data-setting-id] element', async () => {
+    const tabs = [...new Set(SETTINGS_SEARCH_ENTRIES.map((entry) => entry.tab))];
+    const el = fixture.nativeElement as HTMLElement;
+
+    for (const tab of tabs) {
+      await setQueryTab(tab);
+      const entriesForTab = SETTINGS_SEARCH_ENTRIES.filter((entry) => entry.tab === tab);
+      for (const entry of entriesForTab) {
+        const target = el.querySelector(`[data-setting-id="${entry.settingId}"]`);
+        expect(
+          target,
+          `Expected [data-setting-id="${entry.settingId}"] to exist in tab "${tab}"`
+        ).toBeTruthy();
+      }
+    }
   });
 });

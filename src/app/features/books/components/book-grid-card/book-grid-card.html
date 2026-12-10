@@ -25,7 +25,7 @@
       } @else {
         <div
           class="flex h-full w-full items-center justify-center font-editorial text-3xl font-bold text-ink"
-          [style.background]="'linear-gradient(145deg, color-mix(in srgb, var(--book-tint) 24%, var(--surface-subtle)), var(--surface-card))'"
+          [style.background]="'linear-gradient(145deg, color-mix(in srgb, var(--book-tint, var(--surface-subtle)) 24%, var(--surface-subtle)), var(--surface-card))'"
         >
           {{ book().title.slice(0, 1) }}
         </div>

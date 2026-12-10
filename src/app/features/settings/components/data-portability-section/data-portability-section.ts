@@ -129,7 +129,9 @@ export class DataPortabilitySectionComponent {
     if (!preview) {
       return 0;
     }
-    return preview.invalidBooksCount + preview.invalidLogsCount;
+    return (
+      preview.invalidBooksCount + preview.invalidLogsCount + preview.invalidSeriesMetadataCount
+    );
   });
 
   readonly previewHasIncompleteOrMissing = computed(() => {

@@ -8,6 +8,7 @@
 >
   <div
     [style.--book-tint]="bookTint()"
+    [attr.data-book-tint-active]="bookTint() ? 'true' : null"
     class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
   >
     @if (book(); as currentBook) {
@@ -50,7 +51,10 @@
 
       <div class="modal-scroll-area no-scrollbar flex-1 space-y-6 overflow-y-auto">
         <!-- Cover-Tinted Editorial Hero -->
-        <div class="book-tint-hero border-b border-subtle p-6">
+        <div
+          class="book-tint-hero border-b border-subtle p-6"
+          [attr.data-book-tint-active]="bookTint() ? 'true' : null"
+        >
           <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
             <div
               class="book-cover-frame w-28 shrink-0 self-start overflow-hidden rounded-xl border border-subtle bg-surface-subtle shadow-lg sm:w-32"
@@ -66,7 +70,7 @@
               } @else {
                 <div
                   class="flex aspect-[2/3] w-full items-center justify-center font-editorial text-3xl font-bold text-ink"
-                  [style.background]="'linear-gradient(145deg, color-mix(in srgb, var(--book-tint) 24%, var(--surface-subtle)), var(--surface-card))'"
+                  [style.background]="'linear-gradient(145deg, color-mix(in srgb, var(--book-tint, var(--surface-subtle)) 24%, var(--surface-subtle)), var(--surface-card))'"
                 >
                   {{ currentBook.title.slice(0, 1) }}
                 </div>
@@ -102,7 +106,7 @@
                         role="listitem"
                         (click)="navigateToGenre(tag)"
                         [attr.aria-label]="i18n.t().bookDetail.filterByGenreAria + ': ' + tag"
-                        class="text-accent-text inline-flex min-h-[28px] items-center rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-accent/50 hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                        class="inline-flex min-h-[28px] items-center rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-soft-text transition-colors hover:border-accent/50 hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                       >
                         {{ tag }}
                       </button>

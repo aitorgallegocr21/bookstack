@@ -66,17 +66,18 @@ export const ES_ABOUT: AboutI18n = {
     manifestoPoints: {
       localDataTitle: 'Datos locales:',
       localDataText:
-        'Tu biblioteca, sesiones y sagas viven exclusivamente en tu dispositivo (IndexedDB / LocalStorage).',
+        'Tu biblioteca, sesiones, sagas y archivos eBook locales (almacén ebookFiles) viven exclusivamente en tu dispositivo mediante IndexedDB y LocalStorage.',
       privacyTitle: 'Privacidad total:',
       privacyText:
-        'Cero telemetría, cuentas o rastreadores. Las búsquedas por ISBN/título son opcionales y sin credenciales.',
+        'Cero telemetría, cuentas o rastreadores. Las consultas de metadatos son opcionales, bajo demanda y sin credenciales.',
       performanceTitle: 'Instantáneo:',
       performanceText: 'Acceso inmediato a tu colección sin latencias de red.',
       independenceTitle: '100 % offline:',
       independenceText:
-        'Seguimiento completo sin conexión; las consultas externas son bajo demanda.',
-      portabilityTitle: 'Portabilidad:',
-      portabilityText: 'Exporta e importa tu biblioteca en JSON cuando quieras.',
+        'Seguimiento y lectura eBook completos sin conexión, con interruptor estricto de Modo Offline 100 % que bloquea toda red externa.',
+      portabilityTitle: 'Portabilidad y cifrado:',
+      portabilityText:
+        'Exporta e importa en JSON ligero/completo, CSV (RFC 4180), paquetes .ZIP portables (portadas y eBooks), exportación estructurada estilo Calibre (.ZIP) y copias cifradas PBKDF2 + AES-GCM-256 (.enc.json).',
     },
     authorshipTitle: 'Autoría',
     authorMotto: 'Aprende y deja aprender.',
@@ -90,36 +91,38 @@ export const ES_ABOUT: AboutI18n = {
     githubRepoAria: 'Código fuente de BookStack en GitHub',
     featuresTitle: 'Características',
     features: {
-      catalog: 'Gestión completa de biblioteca de libros',
-      sessions: 'Registro detallado de sesiones de lectura',
-      analytics: 'Estadísticas avanzadas de lectura',
-      organization: 'Organización por series y géneros',
-      theme: 'Soporte para modo claro y modo oscuro',
-      persistence: 'Persistencia Local-First en IndexedDB / LocalStorage',
+      catalog: 'Catálogo editorial y gestión completa de sagas y series',
+      sessions:
+        'Lector eBook integrado sin distracciones (EPUB, MOBI, AZW3, FB2, CBZ), marcadores y seguimiento de sesiones',
+      analytics: 'Estudio de Analíticas Bento y tarjetas editoriales de lectura',
+      organization: 'Búsqueda en 5 fuentes de metadatos y escáner de códigos de barras por cámara',
+      theme: 'Auditor de salud de datos y auto-enriquecimiento de portadas y fichas',
+      persistence:
+        'Tinte adaptativo por portada, modo claro/oscuro y shell con Dock en 4 bordes en IndexedDB',
     },
     privacyTitle: 'Privacidad y Permisos del Dispositivo',
     privacyIntro:
-      'BookStack minimiza la exposición de datos y solicita permisos únicamente cuando activas funciones opcionales:',
+      'BookStack minimiza la exposición de datos, ofrece un Modo Offline estricto y solicita permisos únicamente cuando activas funciones opcionales:',
     privacyItems: {
       localStorageTitle: 'Almacenamiento local (IndexedDB y LocalStorage):',
       localStorageText:
-        'Todos tus libros, sesiones, metas y preferencias permanecen en tu dispositivo hasta que los exportes o borres desde Ajustes.',
+        'Todos tus libros, archivos eBook binarios locales (ebookFiles), sesiones, metas y preferencias permanecen en tu dispositivo con ejecución local sin telemetría hasta que los exportes o borres desde Ajustes.',
       externalLookupTitle: 'Consultas de metadatos externos (opcional):',
       externalLookupText:
-        'Solo se ejecutan al lanzar manualmente una búsqueda por ISBN o título. Envían únicamente tu consulta y las cabeceras HTTP estándar (dirección IP) a Open Library (Internet Archive) y Google Books API con credentials: "omit" y referrerPolicy: "no-referrer".',
+        'Solo se ejecutan al lanzar manualmente una búsqueda por ISBN/título o enriquecimiento. Envían únicamente tu consulta y las cabeceras HTTP estándar (dirección IP) a Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API con credentials: "omit" y referrerPolicy: "no-referrer".',
       cameraAccessTitle: 'Acceso a la cámara (opcional):',
       cameraAccessText:
-        'Se utiliza exclusivamente en tu navegador mediante BarcodeDetector nativo o ZXing-WASM local para decodificar códigos de barras ISBN en local. Ningún fotograma de vídeo se almacena ni se transmite.',
+        'Se utiliza exclusivamente en tu navegador mediante BarcodeDetector nativo o zxing-wasm local para decodificar códigos de barras ISBN en local. Ningún fotograma de vídeo se almacena ni se transmite.',
     },
     legalTitle: 'Aviso Legal, Licencia y Atribuciones',
     licenseHeading: 'Licencia MIT — Copyright © 2026 Aitor Gallego-Casilda Romero',
     licenseSummary:
       'Este proyecto es software libre bajo licencia MIT. Puedes consultar el texto completo en el repositorio de GitHub.',
     warrantyNotice:
-      'El software se proporciona «tal cual» (as is), sin garantías de ningún tipo. Recuerda exportar copias de seguridad periódicas en formato JSON desde Ajustes.',
+      'El software se proporciona «tal cual» (as is), sin garantías de ningún tipo. Recuerda exportar copias de seguridad periódicas (JSON, CSV, .ZIP o copias cifradas .enc.json con PBKDF2 + AES-GCM-256) desde Ajustes.',
     attributionsHeading: 'APIs de terceros y stack de código abierto',
     attributionsText:
-      'Metadatos opcionales proporcionados por Open Library (Internet Archive) y Google Books API. Construido con Angular, Tailwind CSS, Lucide Icons, Zod y barcode-detector (ZXing-WASM).',
+      'Metadatos opcionales proporcionados por Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API. Construido con Angular, Tailwind CSS v4, Zod, foliate-js y barcode-detector (zxing-wasm).',
     footerTagline: 'Construido con dedicación. Propiedad tuya. Siempre.',
   },
 };
@@ -134,17 +137,18 @@ export const EN_ABOUT: AboutI18n = {
     manifestoPoints: {
       localDataTitle: 'Local data:',
       localDataText:
-        'Your library, reading logs, and series live exclusively on your device (IndexedDB / LocalStorage).',
+        'Your library, reading logs, series, and locally attached eBook files (ebookFiles IndexedDB store) live exclusively on your device.',
       privacyTitle: 'Zero tracking:',
       privacyText:
-        'No telemetry, cloud accounts, or trackers. Opt-in ISBN/title lookups run without credentials.',
+        'Zero telemetry, cloud accounts, or trackers. Opt-in metadata lookups run on demand without credentials.',
       performanceTitle: 'Instant:',
       performanceText: 'Immediate access to your collection with zero network latency.',
       independenceTitle: '100% offline:',
       independenceText:
-        'Full reading tracking offline; external catalog lookups are always opt-in.',
-      portabilityTitle: 'Portable:',
-      portabilityText: 'Export and migrate your library as JSON anytime without lock-in.',
+        'Full reading tracking and eBook reading offline, backed by a strict 100% Offline Mode toggle that blocks all external network calls.',
+      portabilityTitle: 'Portability & encryption:',
+      portabilityText:
+        'Export and import lightweight/full JSON, RFC 4180 CSV, portable .ZIP bundles (covers + optional eBooks), Calibre-style structured eBooks .ZIP exports, and PBKDF2 + AES-GCM-256 encrypted backups (.enc.json).',
     },
     authorshipTitle: 'Authorship',
     authorMotto: 'Learn and let learn.',
@@ -158,36 +162,38 @@ export const EN_ABOUT: AboutI18n = {
     githubRepoAria: 'BookStack source code on GitHub',
     featuresTitle: 'Features',
     features: {
-      catalog: 'Complete book library management',
-      sessions: 'Detailed reading session logging',
-      analytics: 'Advanced reading statistics',
-      organization: 'Organization by series and genres',
-      theme: 'Light and dark mode support',
-      persistence: 'Local-First persistence in IndexedDB / LocalStorage',
+      catalog: 'Catalog & Sagas management with rich editorial metadata',
+      sessions:
+        'Integrated distraction-free eBook reader (EPUB, MOBI, AZW3, FB2, CBZ), bookmarks, and reading session tracking',
+      analytics: 'Bento Analytics Studio and shareable editorial reading cards',
+      organization: '5-source metadata lookup and local camera barcode scanner',
+      theme: 'Data Health auditor and automatic cover & metadata enrichment',
+      persistence:
+        'Adaptive cover tinting, light/dark themes, and 4-edge Dock shell backed by IndexedDB',
     },
     privacyTitle: 'Privacy & Device Permissions',
     privacyIntro:
-      'BookStack minimizes data exposure and only requests permissions when you explicitly trigger optional features:',
+      'BookStack minimizes data exposure, includes a strict 100% Offline Mode, and only requests permissions when you explicitly trigger optional features:',
     privacyItems: {
       localStorageTitle: 'Local Storage (IndexedDB & LocalStorage):',
       localStorageText:
-        'All your books, reading sessions, goals, and preferences stay exclusively on your device until you export or clear them in Settings.',
+        'All your books, locally attached binary eBooks (ebookFiles store), reading sessions, goals, and preferences stay on your device with zero-telemetry local execution until you export or clear them in Settings.',
       externalLookupTitle: 'External Metadata Queries (Opt-In):',
       externalLookupText:
-        'Triggered only when you manually run an ISBN or title search. Sends only your search query and standard HTTP request headers (IP address) to Open Library (Internet Archive) and Google Books API with credentials: "omit" and referrerPolicy: "no-referrer".',
+        'Triggered only when you manually run an ISBN/title lookup or enrichment. Sends only your search query and standard HTTP request headers (IP address) to Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API with credentials: "omit" and referrerPolicy: "no-referrer".',
       cameraAccessTitle: 'Camera Access (Opt-In):',
       cameraAccessText:
-        'Used exclusively in-browser via native BarcodeDetector or local ZXing-WASM to decode ISBN barcodes locally. Video frames are never transmitted or stored.',
+        'Used exclusively in-browser via native BarcodeDetector or local zxing-wasm to decode ISBN barcodes locally. Video frames are never transmitted or stored.',
     },
     legalTitle: 'Legal Notice, License & Attributions',
     licenseHeading: 'MIT License — Copyright © 2026 Aitor Gallego-Casilda Romero',
     licenseSummary:
       'This project is open-source software licensed under the MIT License. See the full license text in the GitHub repository.',
     warrantyNotice:
-      'The software is provided "as is", without warranty of any kind. Remember to export periodic JSON backups from Settings.',
+      'The software is provided "as is", without warranty of any kind. Remember to export periodic backups (JSON, CSV, .ZIP, or PBKDF2 + AES-GCM-256 encrypted .enc.json) from Settings.',
     attributionsHeading: 'Third-Party APIs & Open-Source Stack',
     attributionsText:
-      'Optional metadata provided by Open Library (Internet Archive) and Google Books API. Built with Angular, Tailwind CSS, Lucide Icons, Zod, and barcode-detector (ZXing-WASM).',
+      'Optional metadata provided by Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API. Built with Angular, Tailwind CSS v4, Zod, foliate-js, and barcode-detector (zxing-wasm).',
     footerTagline: 'Built with care. Yours forever.',
   },
 };

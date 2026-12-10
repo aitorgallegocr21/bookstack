@@ -42,13 +42,13 @@
     <div
       role="status"
       aria-live="polite"
-      class="border-border-default pointer-events-auto fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border bg-surface px-4 py-2 text-xs font-medium text-ink shadow-lg"
+      class="pointer-events-auto fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-subtle bg-surface px-4 py-2 text-xs font-medium text-ink shadow-lg"
     >
       <span>{{ message }}</span>
       <button
         type="button"
         (click)="uiState.dismissToast()"
-        class="hover:bg-surface-hover inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted hover:text-ink"
+        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted hover:bg-surface-subtle hover:text-ink"
         [attr.aria-label]="i18n.t().common.close"
       >
         ×

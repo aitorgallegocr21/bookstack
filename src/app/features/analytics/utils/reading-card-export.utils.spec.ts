@@ -119,15 +119,22 @@ describe('reading-card-export.utils', () => {
       .mockReturnValue('blob:reading-card');
     const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
 
-    const exported = await exportReadingCardPng(samplePayload, docMock);
+    vi.useFakeTimers();
+    try {
+      const exported = await exportReadingCardPng(samplePayload, docMock);
 
-    expect(exported).toBe(true);
-    expect(anchorMock.download).toBe('bookstack-stats-2026.png');
-    expect(clickMock).toHaveBeenCalledTimes(1);
-    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:reading-card');
+      expect(exported).toBe(true);
+      expect(anchorMock.download).toBe('bookstack-stats-2026.png');
+      expect(clickMock).toHaveBeenCalledTimes(1);
+      expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
 
-    createObjectUrlSpy.mockRestore();
-    revokeObjectUrlSpy.mockRestore();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:reading-card');
+    } finally {
+      vi.useRealTimers();
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
   });
 
   it('renders all 4 reading card styles cleanly with distinct high-contrast palettes', () => {

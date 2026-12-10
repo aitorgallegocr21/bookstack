@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { formatLocalizedNumber } from '../../../../core/utils/date-formatter';
 import { AnalyticsDrilldownFilter } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 
@@ -36,9 +37,9 @@ export class BacklogPublishersWidgetComponent {
     }
     if (months < 12) {
       const roundedMonths = Number(months.toFixed(1));
-      const formatted = new Intl.NumberFormat(this.i18n.intlLocale(), {
+      const formatted = formatLocalizedNumber(roundedMonths, this.i18n.intlLocale(), {
         maximumFractionDigits: 1,
-      }).format(roundedMonths);
+      });
       return `~${formatted} ${units.monthsUnitShort}`;
     }
     const totalWholeMonths = Math.round(months);

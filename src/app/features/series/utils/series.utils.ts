@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { Book } from '../../books/models/book.model';
 import { matchesFormat, normalizeSearchText } from '../../books/services/catalog-filter.service';
 import { normalizeGenreKey } from '../../books/utils/tag-normalization.utils';
@@ -101,7 +102,8 @@ export function sortSagaBooksChronologically(books: readonly Book[]): Book[] {
       return createdA - createdB;
     }
 
-    return a.title.localeCompare(b.title);
+    const collator = getLocaleCollator('es-ES');
+    return collator.compare(a.title, b.title);
   });
 }
 
@@ -225,6 +227,7 @@ export function sortSagas(
   sagas: readonly SagaAggregation[],
   sortOption: SagaSortOption
 ): SagaAggregation[] {
+  const baseCollator = getLocaleCollator('es-ES', { sensitivity: 'base' });
   return [...sagas].sort((a, b) => {
     switch (sortOption) {
       case 'recent': {
@@ -233,7 +236,7 @@ export function sortSagas(
         if (timeB !== timeA) {
           return timeB - timeA;
         }
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return baseCollator.compare(a.name, b.name);
       }
       case 'progress-desc': {
         if (b.progressPercent !== a.progressPercent) {
@@ -242,7 +245,7 @@ export function sortSagas(
         if (b.completedCount !== a.completedCount) {
           return b.completedCount - a.completedCount;
         }
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return baseCollator.compare(a.name, b.name);
       }
       case 'volumes-desc': {
         if (b.ownedCount !== a.ownedCount) {
@@ -251,7 +254,7 @@ export function sortSagas(
         if (b.totalTargetVolumes !== a.totalTargetVolumes) {
           return b.totalTargetVolumes - a.totalTargetVolumes;
         }
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return baseCollator.compare(a.name, b.name);
       }
       case 'rating-desc': {
         const ratingA = a.averageRating ?? -1;
@@ -262,10 +265,10 @@ export function sortSagas(
         if (b.progressPercent !== a.progressPercent) {
           return b.progressPercent - a.progressPercent;
         }
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return baseCollator.compare(a.name, b.name);
       }
       case 'title-asc':
-        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        return baseCollator.compare(a.name, b.name);
     }
   });
 }

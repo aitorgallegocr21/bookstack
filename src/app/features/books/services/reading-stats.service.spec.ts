@@ -254,4 +254,20 @@ describe('ReadingStatsService', () => {
     expect(storageMock.saveReadingGoals).toHaveBeenCalledWith(updatedGoals);
     expect(statsService.goals()).toEqual(updatedGoals);
   });
+
+  it('keeps local-timezone boundary logs like 2026-03-01T00:30:00 in 2026-03 for monthlyPages', () => {
+    const readingLogService = TestBed.inject(ReadingLogService);
+    readingLogService.readingLogs.set([
+      {
+        id: 'tz-1',
+        bookId: 'b1',
+        date: '2026-03-01T00:30:00',
+        pagesRead: 42,
+        createdAt: '2026-03-01T00:30:00',
+      },
+    ]);
+
+    const statsService = TestBed.inject(ReadingStatsService);
+    expect(statsService.stats().monthlyPages).toEqual([{ month: '2026-03', pages: 42 }]);
+  });
 });

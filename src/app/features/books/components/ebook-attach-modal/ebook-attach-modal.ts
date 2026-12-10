@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   computed,
@@ -54,6 +55,8 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
   private readonly extractor = inject(EbookMetadataExtractorService);
   protected readonly i18n = inject(I18nService);
   protected readonly appPreferences = inject(AppPreferencesService);
+  private readonly destroyRef = inject(DestroyRef);
+  private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   readonly mode = input<EbookAttachMode>('attach');
   readonly existingBook = input<Book | null>(null);
@@ -130,6 +133,12 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.uiState.acquireScrollLock();
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimerId !== null) {
+        clearTimeout(this.closeTimerId);
+        this.closeTimerId = null;
+      }
+    });
   }
 
   ngAfterViewInit(): void {
@@ -366,7 +375,13 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.isClosing.set(true);
-    window.setTimeout(() => this.closed.emit(), 180);
+    if (this.closeTimerId !== null) {
+      clearTimeout(this.closeTimerId);
+    }
+    this.closeTimerId = window.setTimeout(() => {
+      this.closeTimerId = null;
+      this.closed.emit();
+    }, 180);
   }
 
   private resolveExtractorError(error: unknown): string {

@@ -30,9 +30,12 @@ import {
   ReaderLoadError,
   ReaderLocationState,
   ReaderSearchMatch,
-  ReaderStylePrefs,
   ReaderTocItem,
 } from '../../models/reader.model';
+import {
+  bindIframeDocumentEvents,
+  isReaderLayoutScrolled,
+} from '../../utils/reader-iframe-gestures.utils';
 import { attachEbookSanitizer } from '../../utils/foliate-sanitizer.utils';
 import { buildReaderDocumentCss } from '../../utils/reader-stylesheet.utils';
 import { resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
@@ -81,10 +84,8 @@ export class EbookReaderViewportComponent {
   private viewElement: FoliateViewElement | null = null;
   private relocateHandler: ((event: Event) => void) | null = null;
   private loadHandler: ((event: Event) => void) | null = null;
-  private docCleanups: Array<() => void> = [];
-  private lastWheelTurnAt = 0;
+  private readonly docCleanups = new Map<Document, () => void>();
   private lastSwipeAt = 0;
-  private lastScrollEmitAt = 0;
   private loadSequence = 0;
 
   constructor() {
@@ -200,35 +201,6 @@ export class EbookReaderViewportComponent {
 
   clearSearch(): void {
     this.viewElement?.clearSearch();
-  }
-
-  applyStyles(prefs: Partial<ReaderStylePrefs>): void {
-    const renderer = this.viewElement?.renderer;
-    if (!renderer) {
-      return;
-    }
-
-    if (this.isFixedLayout()) {
-      if (prefs.comicZoom) {
-        renderer.setAttribute('zoom', prefs.comicZoom);
-      }
-      return;
-    }
-
-    if (prefs.layoutMode) {
-      renderer.setAttribute('flow', prefs.layoutMode === 'scrolled' ? 'scrolled' : 'paginated');
-    }
-    if (prefs.maxColumnCount !== undefined) {
-      renderer.setAttribute('max-column-count', String(prefs.maxColumnCount));
-    }
-    if (prefs.marginPx !== undefined) {
-      renderer.setAttribute('margin', `${Math.max(24, prefs.marginPx)}px`);
-    }
-
-    const css = this.buildReaderCss(prefs);
-    if (css && typeof renderer.setStyles === 'function') {
-      renderer.setStyles(css);
-    }
   }
 
   setComicZoom(mode: ComicZoomMode): void {
@@ -351,20 +323,6 @@ export class EbookReaderViewportComponent {
         }
       }
 
-      if (!fixed) {
-        const reduceMotion = untracked(() => this.reducedMotion());
-        this.applyLayoutAttributes(
-          untracked(() => this.layoutMode()),
-          untracked(() => this.maxColumnCount()),
-          reduceMotion
-        );
-        this.applyReaderTypography(
-          untracked(() => this.readerPreferences()),
-          untracked(() => this.appIsDark()),
-          reduceMotion
-        );
-      }
-
       this.isReady.set(true);
       this.readyChanged.emit(true);
     } catch (err: unknown) {
@@ -385,10 +343,10 @@ export class EbookReaderViewportComponent {
   }
 
   private teardownView(emitReady = true): void {
-    for (const cleanup of this.docCleanups) {
+    for (const cleanup of this.docCleanups.values()) {
       cleanup();
     }
-    this.docCleanups = [];
+    this.docCleanups.clear();
 
     const view = this.viewElement;
     if (view) {
@@ -456,28 +414,6 @@ export class EbookReaderViewportComponent {
       }));
   }
 
-  private buildReaderCss(prefs: Partial<ReaderStylePrefs>): string {
-    const rules: string[] = [];
-    if (prefs.fontSizePx) {
-      rules.push(`font-size: ${prefs.fontSizePx}px !important;`);
-    }
-    if (prefs.lineHeight) {
-      rules.push(`line-height: ${prefs.lineHeight} !important;`);
-    }
-    if (prefs.fontFamily) {
-      const familyMap: Record<ReaderStylePrefs['fontFamily'], string> = {
-        serif: 'Georgia, "Times New Roman", serif',
-        sans: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
-        mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-      };
-      rules.push(`font-family: ${familyMap[prefs.fontFamily]} !important;`);
-    }
-    if (rules.length === 0) {
-      return '';
-    }
-    return `body, p, div, li, blockquote { ${rules.join(' ')} }`;
-  }
-
   private applyReaderTypography(
     prefs: EbookReaderPreferences,
     appIsDark: boolean,
@@ -512,109 +448,43 @@ export class EbookReaderViewportComponent {
   }
 
   private bindIframeDocumentEvents(doc: Document): void {
-    let touchStartX = 0;
-    let touchStartY = 0;
+    this.evictDetachedDocCleanups(doc);
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      this.iframeKeyDown.emit(event);
-    };
-
-    const onWheel = (event: WheelEvent): void => {
-      if (this.layoutMode() === 'scrolled' || this.isFixedLayout()) {
-        return;
-      }
-      const dominantDelta =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      if (Math.abs(dominantDelta) < 12) {
-        return;
-      }
-      const now = Date.now();
-      if (now - this.lastWheelTurnAt < 220) {
-        return;
-      }
-      this.lastWheelTurnAt = now;
-      if (dominantDelta > 0) {
+    const cleanup = bindIframeDocumentEvents(doc, {
+      isScrolledMode: () => isReaderLayoutScrolled(this.layoutMode()),
+      isFixedLayout: () => this.isFixedLayout(),
+      getViewportHost: () => this.viewportHost()?.nativeElement,
+      onIframeKeyDown: (event) => this.iframeKeyDown.emit(event),
+      onPageTurn: (direction) => {
         this.pageTurned.emit();
-        void this.next();
-      } else {
-        this.pageTurned.emit();
-        void this.prev();
-      }
-    };
-
-    const onTouchStart = (event: TouchEvent): void => {
-      const touch = event.changedTouches[0];
-      if (!touch) {
-        return;
-      }
-      touchStartX = touch.clientX;
-      touchStartY = touch.clientY;
-    };
-
-    const onTouchEnd = (event: TouchEvent): void => {
-      if (this.layoutMode() === 'scrolled' && !this.isFixedLayout()) {
-        return;
-      }
-      const touch = event.changedTouches[0];
-      if (!touch) {
-        return;
-      }
-      const dx = touch.clientX - touchStartX;
-      const dy = touch.clientY - touchStartY;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        this.lastSwipeAt = Date.now();
-        this.pageTurned.emit();
-        if (dx < 0) {
-          void this.next();
-        } else {
-          void this.prev();
-        }
-      }
-    };
-
-    const onClick = (event: MouseEvent): void => {
-      if (Date.now() - this.lastSwipeAt < 350) {
-        return;
-      }
-      const selection = doc.getSelection()?.toString().trim() ?? '';
-      if (selection.length > 0) {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('a, button, input, textarea, select, [role="button"]')) {
-        return;
-      }
-      const iframeRect = doc.defaultView?.frameElement?.getBoundingClientRect();
-      this.handleTapAtPoint(event.clientX, iframeRect ? iframeRect.left : null);
-    };
-
-    const onScroll = (): void => {
-      if (this.layoutMode() !== 'scrolled' || this.isFixedLayout()) {
-        return;
-      }
-      const now = Date.now();
-      if (now - this.lastScrollEmitAt < 400) {
-        return;
-      }
-      this.lastScrollEmitAt = now;
-      this.userScrolled.emit();
-    };
-
-    doc.addEventListener('keydown', onKeyDown);
-    doc.addEventListener('wheel', onWheel, { passive: true });
-    doc.addEventListener('touchstart', onTouchStart, { passive: true });
-    doc.addEventListener('touchend', onTouchEnd, { passive: true });
-    doc.addEventListener('click', onClick);
-    doc.addEventListener('scroll', onScroll, { passive: true });
-
-    this.docCleanups.push(() => {
-      doc.removeEventListener('keydown', onKeyDown);
-      doc.removeEventListener('wheel', onWheel);
-      doc.removeEventListener('touchstart', onTouchStart);
-      doc.removeEventListener('touchend', onTouchEnd);
-      doc.removeEventListener('click', onClick);
-      doc.removeEventListener('scroll', onScroll);
+        void (direction === 'next' ? this.next() : this.prev());
+      },
+      onCenterTap: () => this.centerTapped.emit(),
+      onUserScroll: () => this.userScrolled.emit(),
+      onTapAtPoint: (clientX, iframeLeft) => this.handleTapAtPoint(clientX, iframeLeft),
     });
+
+    this.docCleanups.set(doc, cleanup);
+  }
+
+  private evictDetachedDocCleanups(incomingDoc: Document): void {
+    const renderer = this.viewElement?.renderer as
+      { getContents?: () => Array<{ doc?: Document | null }> } | null | undefined;
+    const contents = typeof renderer?.getContents === 'function' ? renderer.getContents() : null;
+    const activeDocs =
+      Array.isArray(contents) && contents.length > 0
+        ? new Set(contents.map((item) => item?.doc).filter((d): d is Document => Boolean(d)))
+        : null;
+
+    for (const [trackedDoc, cleanup] of this.docCleanups.entries()) {
+      const isDetached =
+        trackedDoc === incomingDoc ||
+        (activeDocs ? !activeDocs.has(trackedDoc) : trackedDoc.defaultView === null);
+      if (isDetached) {
+        cleanup();
+        this.docCleanups.delete(trackedDoc);
+      }
+    }
   }
 
   protected onHostClick(event: MouseEvent): void {

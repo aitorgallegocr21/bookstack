@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { StorageAdapterService } from './storage-adapter.service';
 
 export interface CreateBookPrefill {
@@ -12,6 +12,7 @@ export interface CreateBookPrefill {
 export class UiStateService {
   private readonly storage = inject(StorageAdapterService);
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly STORAGE_KEY = 'bookstack_sidebar_collapsed';
   private scrollLockCount = 0;
   private toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -26,6 +27,13 @@ export class UiStateService {
     effect(() => {
       if (typeof this.storage.setItem === 'function') {
         this.storage.setItem(this.STORAGE_KEY, this.isSidebarCollapsed());
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.toastTimeoutId !== null) {
+        clearTimeout(this.toastTimeoutId);
+        this.toastTimeoutId = null;
       }
     });
   }

@@ -84,33 +84,38 @@ export class BooksPage {
     effect(() => {
       const params = this.queryParams();
 
-      const genreParam = params.get('genre')?.trim() || undefined;
-      if (genreParam !== this.catalogFilterService.selectedGenre()) {
-        this.catalogFilterService.setGenre(genreParam);
-      }
-
-      if (params.has('q')) {
-        const queryParam = params.get('q')?.trim() ?? '';
-        if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
-          this.catalogFilterService.setSearchQuery(queryParam);
+      untracked(() => {
+        const genreParam = params.get('genre')?.trim() || undefined;
+        if (genreParam !== this.catalogFilterService.selectedGenre()) {
+          this.catalogFilterService.setGenre(genreParam);
         }
-      }
 
-      if (params.has('status')) {
-        const statusParam = params.get('status')?.trim();
-        const validStatus: BookStatus | 'all' =
-          statusParam && statusParam in BOOK_STATUS_CONFIG ? (statusParam as BookStatus) : 'all';
-        if (validStatus !== this.catalogFilterService.criteria().status) {
-          this.catalogFilterService.setStatus(validStatus);
+        if (params.has('q')) {
+          const queryParam = params.get('q')?.trim() ?? '';
+          if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
+            this.catalogFilterService.setSearchQuery(queryParam);
+          }
         }
-      }
 
-      const bookIdParam = params.get('bookId')?.trim();
-      if (bookIdParam) {
-        const matched = this.booksService.books().some((book) => book.id === bookIdParam);
-        if (matched && untracked(() => this.selectedBookForDetailId()) !== bookIdParam) {
-          this.selectedBookForDetailId.set(bookIdParam);
+        if (params.has('status')) {
+          const statusParam = params.get('status')?.trim();
+          const validStatus: BookStatus | 'all' =
+            statusParam && statusParam in BOOK_STATUS_CONFIG ? (statusParam as BookStatus) : 'all';
+          if (validStatus !== this.catalogFilterService.criteria().status) {
+            this.catalogFilterService.setStatus(validStatus);
+          }
         }
+      });
+    });
+
+    effect(() => {
+      const bookIdParam = this.queryParams().get('bookId')?.trim();
+      if (!bookIdParam) {
+        return;
+      }
+      const matched = this.booksService.books().some((book) => book.id === bookIdParam);
+      if (matched && untracked(() => this.selectedBookForDetailId()) !== bookIdParam) {
+        this.selectedBookForDetailId.set(bookIdParam);
       }
     });
   }
@@ -163,18 +168,21 @@ export class BooksPage {
     return Array.from(formatsSet);
   });
 
-  protected readonly publicationYearBounds = computed(() => {
-    let min: number | undefined;
-    let max: number | undefined;
-    for (const book of this.booksService.books()) {
-      const y = book.publicationYear;
-      if (typeof y === 'number' && Number.isFinite(y)) {
-        min = min === undefined ? y : Math.min(min, y);
-        max = max === undefined ? y : Math.max(max, y);
+  protected readonly publicationYearBounds = computed(
+    () => {
+      let min: number | undefined;
+      let max: number | undefined;
+      for (const book of this.booksService.books()) {
+        const y = book.publicationYear;
+        if (typeof y === 'number' && Number.isFinite(y)) {
+          min = min === undefined ? y : Math.min(min, y);
+          max = max === undefined ? y : Math.max(max, y);
+        }
       }
-    }
-    return { min, max };
-  });
+      return { min, max };
+    },
+    { equal: (a, b) => a.min === b.min && a.max === b.max }
+  );
 
   protected readonly isAdvancedFiltersOpen = signal<boolean>(false);
   protected readonly selectedBookForDetailId = signal<string | null>(null);

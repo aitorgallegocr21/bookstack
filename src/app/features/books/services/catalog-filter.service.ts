@@ -13,10 +13,11 @@ import {
 import { BooksService } from './books.service';
 import { ReadingLogService } from './reading-log.service';
 import {
+  buildBookSearchIndex,
   computeStatusCounts,
   countActiveFilters,
   countActiveSecondaryFilters,
-  filterBooks,
+  filterSecondaryIndexedBooks,
   normalizeSearchText,
   sortBooks,
 } from '../utils/catalog-filter.utils';
@@ -71,22 +72,25 @@ export class CatalogFilterService {
     );
   });
 
+  private readonly booksSearchIndex = computed(() =>
+    buildBookSearchIndex(this.booksService.books())
+  );
+
+  private readonly secondaryFilteredBooks = computed(() =>
+    filterSecondaryIndexedBooks(this.booksSearchIndex(), this.criteria(), this.readingYearsByBook())
+  );
+
   readonly filteredBooks = computed(() => {
-    const books = this.booksService.books();
-    const criteria = this.criteria();
-    const sort = this.sortOption();
-    const locale = this.i18n.intlLocale();
-    const readingYears = this.readingYearsByBook();
-    const filtered = filterBooks(books, criteria, readingYears);
-    return sortBooks(filtered, sort, locale);
+    const secondary = this.secondaryFilteredBooks();
+    const status = this.criteria().status;
+    const filtered =
+      status === 'all' ? secondary : secondary.filter((book) => book.status === status);
+    return sortBooks(filtered, this.sortOption(), this.i18n.intlLocale());
   });
 
   readonly statusCounts = computed(
     () => {
-      const books = this.booksService.books();
-      const criteria = this.criteria();
-      const readingYears = this.readingYearsByBook();
-      return computeStatusCounts(books, criteria, readingYears);
+      return computeStatusCounts(this.secondaryFilteredBooks());
     },
     {
       equal: (a, b) =>

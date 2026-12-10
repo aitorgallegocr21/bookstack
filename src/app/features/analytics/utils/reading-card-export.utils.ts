@@ -342,14 +342,18 @@ export async function exportReadingCardPng(
 
   if (blob && typeof URL.createObjectURL === 'function') {
     const objectUrl = URL.createObjectURL(blob);
+    const link = doc.createElement('a');
     try {
-      const link = doc.createElement('a');
       link.href = objectUrl;
       link.download = filename;
+      doc.body?.appendChild(link);
       link.click();
       return true;
     } finally {
-      URL.revokeObjectURL(objectUrl);
+      if (link.parentNode) {
+        link.parentNode.removeChild(link);
+      }
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     }
   }
 

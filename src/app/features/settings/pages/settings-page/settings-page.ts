@@ -26,7 +26,9 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { BooksService } from '../../../books/services/books.service';
+import { EbookStorageService } from '../../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { SeriesService } from '../../../series/services/series.service';
 import { CoverEnrichmentSectionComponent } from '../../components/cover-enrichment-section/cover-enrichment-section';
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataHealthSectionComponent } from '../../components/data-health-section/data-health-section';
@@ -117,6 +119,8 @@ export class SettingsPage {
   private readonly dataPortabilityService = inject(DataPortabilityService);
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
+  private readonly ebookStorage = inject(EbookStorageService);
+  private readonly seriesService = inject(SeriesService);
 
   protected readonly tabs = SETTINGS_TABS;
   protected readonly tabIcons = TAB_ICON_MAP;
@@ -153,19 +157,43 @@ export class SettingsPage {
 
   private readonly coverEnrichmentRef = viewChild('coverEnrichmentSection', { read: ElementRef });
   private refreshSequence = 0;
+  private refreshDebounceTimerId: ReturnType<typeof setTimeout> | null = null;
   private scrollTimerId: ReturnType<typeof setTimeout> | null = null;
   private highlightTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
+      const tab = this.activeTab();
+      if (tab !== 'data' && tab !== 'advanced') {
+        return;
+      }
+
       this.booksService.books();
       this.readingLogService.readingLogs();
-      void this.refreshStorageBreakdown();
+      this.ebookStorage.ebookIndex();
+      this.seriesService.metadata();
+      this.scheduleStorageBreakdownRefresh();
     });
 
     this.destroyRef.onDestroy(() => {
       this.clearNavigationTimers();
+      this.clearRefreshDebounceTimer();
     });
+  }
+
+  private scheduleStorageBreakdownRefresh(): void {
+    this.clearRefreshDebounceTimer();
+    this.refreshDebounceTimerId = setTimeout(() => {
+      this.refreshDebounceTimerId = null;
+      void this.refreshStorageBreakdown();
+    }, 300);
+  }
+
+  private clearRefreshDebounceTimer(): void {
+    if (this.refreshDebounceTimerId !== null) {
+      clearTimeout(this.refreshDebounceTimerId);
+      this.refreshDebounceTimerId = null;
+    }
   }
 
   async refreshStorageBreakdown(): Promise<void> {

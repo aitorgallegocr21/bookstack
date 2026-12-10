@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   effect,
@@ -46,6 +47,8 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
   protected readonly appPreferences = inject(AppPreferencesService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly destroyRef = inject(DestroyRef);
+  private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly maxAllowedYear = getMaxAllowedYear();
   protected readonly maxAllowedDateTime = `${getMaxAllowedIsoDate()}T23:59`;
@@ -64,6 +67,12 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.uiState.acquireScrollLock();
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimerId !== null) {
+        clearTimeout(this.closeTimerId);
+        this.closeTimerId = null;
+      }
+    });
 
     effect(() => {
       const selected = this.existingLog();
@@ -154,7 +163,13 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
     }
 
     this.isClosing.set(true);
-    window.setTimeout(() => this.closed.emit(), 180);
+    if (this.closeTimerId !== null) {
+      clearTimeout(this.closeTimerId);
+    }
+    this.closeTimerId = window.setTimeout(() => {
+      this.closeTimerId = null;
+      this.closed.emit();
+    }, 180);
   }
 
   protected formatDate(date?: string): string {

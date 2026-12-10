@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { BookStatus } from '../../books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
@@ -96,7 +97,9 @@ export function computeGenreDistribution(dataset: HybridDataset): GenreStatItem[
     }))
     .sort(
       (a, b) =>
-        b.booksCount - a.booksCount || b.pagesRead - a.pagesRead || a.genre.localeCompare(b.genre)
+        b.booksCount - a.booksCount ||
+        b.pagesRead - a.pagesRead ||
+        getLocaleCollator().compare(a.genre, b.genre)
     );
 }
 
@@ -258,7 +261,9 @@ export function computeAuthorRankings(dataset: HybridDataset): AuthorRankItem[] 
     }))
     .sort(
       (a, b) =>
-        b.booksCount - a.booksCount || b.pagesRead - a.pagesRead || a.author.localeCompare(b.author)
+        b.booksCount - a.booksCount ||
+        b.pagesRead - a.pagesRead ||
+        getLocaleCollator().compare(a.author, b.author)
     );
 }
 

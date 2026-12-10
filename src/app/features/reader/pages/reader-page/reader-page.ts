@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { formatLocalIsoDate } from '../../../../core/utils/date-formatter';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
@@ -36,6 +38,8 @@ import { ReaderBookmarksDrawerComponent } from '../../components/reader-bookmark
 import { ReaderHudComponent } from '../../components/reader-hud/reader-hud';
 import { ReaderSearchDrawerComponent } from '../../components/reader-search-drawer/reader-search-drawer';
 import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
+import { removeBookmarkById, toggleBookmarkForLocation } from '../../utils/reader-bookmarks.utils';
+import { handleReaderKeydown } from '../../utils/reader-keyboard.utils';
 import {
   ComicZoomMode,
   ReaderColumnSpread,
@@ -205,7 +209,7 @@ export class ReaderPageComponent {
   constructor() {
     effect(() => {
       const id = this.routeBookId();
-      void this.loadReaderContext(id);
+      untracked(() => void this.loadReaderContext(id));
     });
 
     effect(() => {
@@ -358,42 +362,41 @@ export class ReaderPageComponent {
       return;
     }
 
-    const currentBook =
-      this.book()?.id === pending.bookId
-        ? this.book()
-        : await this.booksService.getById(pending.bookId);
-    if (!currentBook?.ebook) {
+    const latestBook =
+      (await this.booksService.getById(pending.bookId)) ??
+      (this.book()?.id === pending.bookId ? this.book() : undefined);
+    if (!latestBook?.ebook) {
       return;
     }
 
-    const projectedPage = projectFractionToPage(pending.location.fraction, currentBook.totalPages);
+    const projectedPage = projectFractionToPage(pending.location.fraction, latestBook.totalPages);
     const nextStatus = pending.allowPendingToReading
       ? resolveReaderBookStatus(
-          currentBook.status,
+          latestBook.status,
           pending.location.fraction,
           projectedPage,
-          currentBook.totalPages
+          latestBook.totalPages
         )
-      : currentBook.status;
-    const today = new Date().toLocaleDateString('sv');
+      : latestBook.status;
+    const today = formatLocalIsoDate();
     const now = new Date().toISOString();
 
     const updatedBook: Book = {
-      ...currentBook,
+      ...latestBook,
       currentPage: projectedPage,
       status: nextStatus,
-      startDate: nextStatus === 'reading' && !currentBook.startDate ? today : currentBook.startDate,
-      endDate: nextStatus === 'completed' ? currentBook.endDate || today : currentBook.endDate,
+      startDate: nextStatus === 'reading' && !latestBook.startDate ? today : latestBook.startDate,
+      endDate: nextStatus === 'completed' ? latestBook.endDate || today : latestBook.endDate,
       ebook: {
-        ...currentBook.ebook,
+        ...latestBook.ebook,
         ...(pending.location.cfi ? { lastCfi: pending.location.cfi } : {}),
         progressFraction: pending.location.fraction,
       },
       updatedAt: now,
     };
 
-    await this.booksService.update(currentBook.id, updatedBook);
-    if (this.book()?.id === currentBook.id) {
+    await this.booksService.update(latestBook.id, updatedBook);
+    if (this.book()?.id === latestBook.id) {
       this.book.set(updatedBook);
     }
   }
@@ -547,40 +550,34 @@ export class ReaderPageComponent {
   }
 
   protected async toggleCurrentBookmark(): Promise<void> {
-    const currentBook = this.book();
+    const activeBook = this.book();
     const loc = this.location();
-    if (!currentBook?.ebook || !loc.cfi) {
+    if (!activeBook?.ebook || !loc.cfi) {
       return;
     }
 
-    const existing = currentBook.ebook.bookmarks ?? [];
-    const matchIndex = existing.findIndex((item) => item.cfi === loc.cfi);
-    const nextBookmarks: EbookBookmark[] =
-      matchIndex >= 0
-        ? existing.filter((item) => item.cfi !== loc.cfi)
-        : [
-            {
-              id:
-                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-                  ? crypto.randomUUID()
-                  : `bm-${Date.now()}`,
-              cfi: loc.cfi,
-              label: loc.chapterLabel || currentBook.title,
-              createdAt: new Date().toISOString(),
-              progressFraction: loc.fraction,
-            },
-            ...existing,
-          ];
+    const latestBook = (await this.booksService.getById(activeBook.id)) ?? activeBook;
+    if (!latestBook.ebook) {
+      return;
+    }
+
+    const nextBookmarks = toggleBookmarkForLocation(
+      latestBook.ebook.bookmarks ?? [],
+      loc,
+      latestBook.title
+    );
 
     const updatedBook: Book = {
-      ...currentBook,
+      ...latestBook,
       ebook: {
-        ...currentBook.ebook,
+        ...latestBook.ebook,
         bookmarks: nextBookmarks,
       },
     };
-    await this.booksService.update(currentBook.id, updatedBook);
-    this.book.set(updatedBook);
+    await this.booksService.update(latestBook.id, updatedBook);
+    if (this.book()?.id === latestBook.id) {
+      this.book.set(updatedBook);
+    }
   }
 
   protected async jumpToBookmark(cfi: string): Promise<void> {
@@ -589,26 +586,32 @@ export class ReaderPageComponent {
   }
 
   protected async deleteBookmark(id: string): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook?.ebook) {
+    const activeBook = this.book();
+    if (!activeBook?.ebook) {
       return;
     }
 
-    const existing = currentBook.ebook.bookmarks ?? [];
-    const nextBookmarks = existing.filter((item) => item.id !== id);
-    if (nextBookmarks.length === existing.length) {
+    const latestBook = (await this.booksService.getById(activeBook.id)) ?? activeBook;
+    if (!latestBook.ebook) {
+      return;
+    }
+
+    const nextBookmarks = removeBookmarkById(latestBook.ebook.bookmarks ?? [], id);
+    if (!nextBookmarks) {
       return;
     }
 
     const updatedBook: Book = {
-      ...currentBook,
+      ...latestBook,
       ebook: {
-        ...currentBook.ebook,
+        ...latestBook.ebook,
         bookmarks: nextBookmarks,
       },
     };
-    await this.booksService.update(currentBook.id, updatedBook);
-    this.book.set(updatedBook);
+    await this.booksService.update(latestBook.id, updatedBook);
+    if (this.book()?.id === latestBook.id) {
+      this.book.set(updatedBook);
+    }
   }
 
   protected async toggleFullscreen(): Promise<void> {
@@ -694,68 +697,21 @@ export class ReaderPageComponent {
   protected onKeyDown(event: KeyboardEvent): void {
     this.sessionTracker.recordInteraction();
     this.dismissTapHint();
-    if (this.isAttachModalOpen() || this.errorState()) {
-      return;
-    }
-
-    if (event.key === 'Escape') {
-      if (this.activeDrawer() !== null) {
-        event.preventDefault();
-        this.closeDrawer();
-        return;
-      }
-      if (this.hudVisible()) {
-        event.preventDefault();
-        this.hudVisible.set(false);
-      }
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
-      event.preventDefault();
-      this.hudVisible.set(true);
-      this.activeDrawer.set('search');
-      return;
-    }
-
-    const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      (target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
-
-    const lowerKey = event.key.toLowerCase();
-    if (lowerKey === 'm') {
-      event.preventDefault();
-      this.toggleHud();
-    } else if (lowerKey === 't') {
-      event.preventDefault();
-      this.toggleDrawer('toc');
-    } else if (lowerKey === 'b') {
-      event.preventDefault();
-      this.toggleDrawer('bookmarks');
-    } else if (lowerKey === 'f' && !event.ctrlKey && !event.metaKey) {
-      event.preventDefault();
-      void this.toggleFullscreen();
-    } else if (
-      event.key === 'ArrowRight' ||
-      event.key === 'PageDown' ||
-      (event.key === ' ' && !event.shiftKey)
-    ) {
-      event.preventDefault();
-      void this.goNext();
-    } else if (
-      event.key === 'ArrowLeft' ||
-      event.key === 'PageUp' ||
-      (event.key === ' ' && event.shiftKey)
-    ) {
-      event.preventDefault();
-      void this.goPrev();
-    }
+    handleReaderKeydown(event, {
+      isBlocked: this.isAttachModalOpen() || Boolean(this.errorState()),
+      activeDrawer: this.activeDrawer(),
+      hudVisible: this.hudVisible(),
+      closeDrawer: () => this.closeDrawer(),
+      hideHud: () => this.hudVisible.set(false),
+      openSearchDrawer: () => {
+        this.hudVisible.set(true);
+        this.activeDrawer.set('search');
+      },
+      toggleHud: () => this.toggleHud(),
+      toggleDrawer: (drawer) => this.toggleDrawer(drawer),
+      toggleFullscreen: () => void this.toggleFullscreen(),
+      goNext: () => void this.goNext(),
+      goPrev: () => void this.goPrev(),
+    });
   }
 }

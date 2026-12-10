@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { getDateTimeFormatter } from '../../../../core/utils/date-formatter';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { BooksService } from '../../../books/services/books.service';
@@ -117,7 +118,7 @@ export class DataPortabilitySectionComponent {
       return this.i18n.t().settings.portability.lastBackupNever;
     }
     const locale = this.i18n.locale() === 'en' ? 'en-US' : 'es-ES';
-    return new Intl.DateTimeFormat(locale, {
+    return getDateTimeFormatter(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(parsed);

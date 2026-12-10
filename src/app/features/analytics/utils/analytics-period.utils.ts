@@ -1,4 +1,4 @@
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog, StreakInfo } from '../../books/models/book.model';
 import { normalizeBookFormat, normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { AnalyticsFormatKey, AnalyticsPeriodMode } from '../models/analytics.model';
@@ -29,11 +29,16 @@ export interface CompletedBookEntry {
   year: number;
 }
 
-export interface HybridDataset {
+export interface BaseHybridData {
   allBooks: readonly Book[];
   allLogs: readonly ReadingLog[];
+  parsedLogs: readonly ParsedReadingLogEntry[];
   allHybridEntries: readonly HybridReadingEntry[];
   allCompletedBooks: readonly CompletedBookEntry[];
+  streakInfo: StreakInfo;
+}
+
+export interface HybridDataset extends BaseHybridData {
   periodEntries: readonly HybridReadingEntry[];
   periodLogs: readonly ParsedReadingLogEntry[];
   completedBooksInPeriod: readonly CompletedBookEntry[];
@@ -286,24 +291,35 @@ export function filterBooksForWindow(
   });
 }
 
-export function buildHybridDataset(
+const EMPTY_STREAK_INFO: StreakInfo = {
+  currentStreak: 0,
+  longestStreak: 0,
+  hasReadToday: false,
+  weeklyActivity: [],
+};
+
+export function buildBaseHybridData(
   books: readonly Book[],
   logs: readonly ReadingLog[],
-  window: PeriodWindow,
-  refDate: Date
-): HybridDataset {
+  refDate: Date,
+  calculateStreakInfo: (logs: ReadingLog[], refDate: Date) => StreakInfo = () => EMPTY_STREAK_INFO
+): BaseHybridData {
   const { parsedLogs, entries: allHybridEntries } = buildHybridReadingEntries(books, logs, refDate);
-  const inferredLogsForStreaks: ReadingLog[] = allHybridEntries
-    .filter((entry) => entry.isInferred && entry.countsAsSession && entry.pages > 0)
-    .map((entry, index) => ({
-      id: `inferred-${entry.bookId}-${entry.date}-${index}`,
-      bookId: entry.bookId,
-      date: entry.date,
-      pagesRead: entry.pages,
-      createdAt: `${entry.date}T12:00:00Z`,
-    }));
+  const inferredLogsForStreaks: ReadingLog[] = [];
+  for (let i = 0; i < allHybridEntries.length; i++) {
+    const entry = allHybridEntries[i];
+    if (entry.isInferred && entry.countsAsSession && entry.pages > 0) {
+      inferredLogsForStreaks.push({
+        id: `inferred-${entry.bookId}-${entry.date}-${i}`,
+        bookId: entry.bookId,
+        date: entry.date,
+        pagesRead: entry.pages,
+        createdAt: `${entry.date}T12:00:00Z`,
+      });
+    }
+  }
   const hybridLogsForStreaks =
-    inferredLogsForStreaks.length > 0 ? [...logs, ...inferredLogsForStreaks] : logs;
+    inferredLogsForStreaks.length > 0 ? [...logs, ...inferredLogsForStreaks] : [...logs];
 
   const allCompletedBooks: CompletedBookEntry[] = [];
   for (const book of books) {
@@ -318,16 +334,29 @@ export function buildHybridDataset(
     });
   }
 
-  const periodEntries = allHybridEntries.filter((entry) =>
-    isIsoDateInWindow(entry.date, entry.monthKey, entry.year, window)
-  );
-  const periodLogs = parsedLogs.filter((entry) =>
-    isIsoDateInWindow(entry.isoDate, entry.monthKey, entry.year, window)
-  );
+  return {
+    allBooks: books,
+    allLogs: hybridLogsForStreaks,
+    parsedLogs,
+    allHybridEntries,
+    allCompletedBooks,
+    streakInfo: calculateStreakInfo(hybridLogsForStreaks, refDate),
+  };
+}
 
+export function buildPeriodDataset(
+  base: BaseHybridData,
+  window: PeriodWindow,
+  refDate: Date
+): HybridDataset {
+  const { allBooks, parsedLogs, allHybridEntries, allCompletedBooks } = base;
+
+  const periodEntries: HybridReadingEntry[] = [];
   const pagesByBookInPeriod = new Map<string, number>();
   const booksWithPeriodEntries = new Set<string>();
-  for (const entry of periodEntries) {
+  for (const entry of allHybridEntries) {
+    if (!isIsoDateInWindow(entry.date, entry.monthKey, entry.year, window)) continue;
+    periodEntries.push(entry);
     booksWithPeriodEntries.add(entry.bookId);
     pagesByBookInPeriod.set(
       entry.bookId,
@@ -335,10 +364,21 @@ export function buildHybridDataset(
     );
   }
 
-  const completedBooksInPeriod = allCompletedBooks.filter((item) =>
-    isIsoDateInWindow(item.completionIso, item.monthKey, item.year, window)
-  );
-  const periodBooks = filterBooksForWindow(books, booksWithPeriodEntries, window);
+  const periodLogs: ParsedReadingLogEntry[] = [];
+  for (const entry of parsedLogs) {
+    if (isIsoDateInWindow(entry.isoDate, entry.monthKey, entry.year, window)) {
+      periodLogs.push(entry);
+    }
+  }
+
+  const completedBooksInPeriod: CompletedBookEntry[] = [];
+  for (const item of allCompletedBooks) {
+    if (isIsoDateInWindow(item.completionIso, item.monthKey, item.year, window)) {
+      completedBooksInPeriod.push(item);
+    }
+  }
+
+  const periodBooks = filterBooksForWindow(allBooks, booksWithPeriodEntries, window);
 
   let effectiveSpanDays = window.spanDays;
   if (window.mode === 'all-time') {
@@ -351,7 +391,7 @@ export function buildHybridDataset(
         earliestDate = entry.date;
       }
     }
-    for (const book of books) {
+    for (const book of allBooks) {
       const anchor = extractIsoDate(book.startDate || book.createdAt || book.updatedAt);
       if (anchor) {
         const anchorYear = extractYearFromIso(anchor);
@@ -369,10 +409,7 @@ export function buildHybridDataset(
   }
 
   return {
-    allBooks: books,
-    allLogs: hybridLogsForStreaks,
-    allHybridEntries,
-    allCompletedBooks,
+    ...base,
     periodEntries,
     periodLogs,
     completedBooksInPeriod,
@@ -380,4 +417,15 @@ export function buildHybridDataset(
     pagesByBookInPeriod,
     effectiveSpanDays,
   };
+}
+
+export function buildHybridDataset(
+  books: readonly Book[],
+  logs: readonly ReadingLog[],
+  window: PeriodWindow,
+  refDate: Date,
+  calculateStreakInfo?: (logs: ReadingLog[], refDate: Date) => StreakInfo
+): HybridDataset {
+  const base = buildBaseHybridData(books, logs, refDate, calculateStreakInfo);
+  return buildPeriodDataset(base, window, refDate);
 }

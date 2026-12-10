@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { Book, ReadingLog } from '../../books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
@@ -21,7 +22,12 @@ import {
   estimateTbrMonthsToClear,
   normalizeGenreLabel,
 } from './analytics-metrics.utils';
-import { formatMonthKey, HybridDataset, mapAnalyticsFormatKey } from './analytics-period.utils';
+import {
+  BaseHybridData,
+  formatMonthKey,
+  HybridDataset,
+  mapAnalyticsFormatKey,
+} from './analytics-period.utils';
 
 function toTopBookRankItem(book: Book): TopBookRankItem {
   const normalizedRating = normalizeBookRating(book.rating);
@@ -37,33 +43,42 @@ function toTopBookRankItem(book: Book): TopBookRankItem {
 }
 
 export function computeTopLongestBooks(dataset: HybridDataset): TopBookRankItem[] {
-  return dataset.periodBooks
-    .filter((book) => book.totalPages > 0)
-    .map(toTopBookRankItem)
-    .sort(
-      (a, b) =>
-        b.totalPages - a.totalPages ||
-        (b.rating ?? 0) - (a.rating ?? 0) ||
-        a.title.localeCompare(b.title)
-    );
+  const items: TopBookRankItem[] = [];
+  for (const book of dataset.periodBooks) {
+    if (book.totalPages > 0) {
+      items.push(toTopBookRankItem(book));
+    }
+  }
+  const collator = getLocaleCollator();
+  return items.sort(
+    (a, b) =>
+      b.totalPages - a.totalPages ||
+      (b.rating ?? 0) - (a.rating ?? 0) ||
+      collator.compare(a.title, b.title)
+  );
 }
 
 export function computeTopRatedBooks(dataset: HybridDataset): TopBookRankItem[] {
-  return dataset.periodBooks
-    .map(toTopBookRankItem)
-    .filter((item) => item.rating !== null && item.rating > 0)
-    .sort(
-      (a, b) =>
-        (b.rating ?? 0) - (a.rating ?? 0) ||
-        b.totalPages - a.totalPages ||
-        a.title.localeCompare(b.title)
-    );
+  const items: TopBookRankItem[] = [];
+  for (const book of dataset.periodBooks) {
+    const item = toTopBookRankItem(book);
+    if (item.rating !== null && item.rating > 0) {
+      items.push(item);
+    }
+  }
+  const collator = getLocaleCollator();
+  return items.sort(
+    (a, b) =>
+      (b.rating ?? 0) - (a.rating ?? 0) ||
+      b.totalPages - a.totalPages ||
+      collator.compare(a.title, b.title)
+  );
 }
 
 export function computeAllTimeRecords(
-  dataset: HybridDataset,
+  dataset: BaseHybridData,
   refDate: Date,
-  calculateStreakInfo: (logs: ReadingLog[], refDate: Date) => { longestStreak: number }
+  calculateStreakInfo?: (logs: ReadingLog[], refDate: Date) => { longestStreak: number }
 ): AllTimeRecordsSummary {
   const { allBooks, allLogs, allHybridEntries, allCompletedBooks } = dataset;
   const maxAllowedYear = refDate.getFullYear() + 2;
@@ -149,7 +164,7 @@ export function computeAllTimeRecords(
     if (
       !bestSingleDay ||
       pages > bestSingleDay.pages ||
-      (pages === bestSingleDay.pages && date.localeCompare(bestSingleDay.date) > 0)
+      (pages === bestSingleDay.pages && date > bestSingleDay.date)
     ) {
       bestSingleDay = { date, pages };
     }
@@ -194,7 +209,10 @@ export function computeAllTimeRecords(
     shortestCompletedBook,
     highestVolumeMonth,
     bestSingleDay,
-    longestStreakAllTime: calculateStreakInfo([...allLogs], refDate).longestStreak,
+    longestStreakAllTime:
+      dataset.streakInfo?.longestStreak ??
+      calculateStreakInfo?.([...allLogs], refDate).longestStreak ??
+      0,
     oldestPublicationBook,
     mostProlificYear,
     highestRatedBook,
@@ -280,7 +298,7 @@ export function computeSagaAnalytics(sagas: readonly SagaAggregation[]): SagaAna
     volumesRead,
     volumesRemaining,
     topSagasByPages: [...sagas]
-      .sort((a, b) => b.readPages - a.readPages || a.name.localeCompare(b.name))
+      .sort((a, b) => b.readPages - a.readPages || getLocaleCollator().compare(a.name, b.name))
       .slice(0, 5)
       .map((saga) => ({
         sagaId: saga.id,
@@ -302,19 +320,25 @@ export function computeBacklogAndPublishers(
 ): BacklogAndPublishersSummary {
   const { allBooks, allHybridEntries, periodBooks, pagesByBookInPeriod, effectiveSpanDays } =
     dataset;
-  const pendingBooks = allBooks.filter((book) => book.status === 'pending');
-  const pendingPagesTotal = pendingBooks.reduce(
-    (sum, book) => sum + Math.max(book.totalPages, 0),
-    0
-  );
+  let pendingBooksCount = 0;
+  let pendingPagesTotal = 0;
+  for (const book of allBooks) {
+    if (book.status === 'pending') {
+      pendingBooksCount += 1;
+      pendingPagesTotal += Math.max(book.totalPages, 0);
+    }
+  }
 
   const rollingStartMonth = formatMonthKey(
     new Date(refDate.getFullYear(), refDate.getMonth() - 11, 1)
   );
   const rollingEndMonth = formatMonthKey(refDate);
-  const rollingPages = allHybridEntries
-    .filter((entry) => entry.monthKey >= rollingStartMonth && entry.monthKey <= rollingEndMonth)
-    .reduce((sum, entry) => sum + entry.pages, 0);
+  let rollingPages = 0;
+  for (const entry of allHybridEntries) {
+    if (entry.monthKey >= rollingStartMonth && entry.monthKey <= rollingEndMonth) {
+      rollingPages += entry.pages;
+    }
+  }
 
   let monthlyPagesPace = rollingPages > 0 ? Math.round(rollingPages / 12) : 0;
   if (monthlyPagesPace === 0 && effectiveSpanDays > 0 && periodPagesRead > 0) {
@@ -338,7 +362,7 @@ export function computeBacklogAndPublishers(
 
   return {
     backlog: {
-      pendingBooksCount: pendingBooks.length,
+      pendingBooksCount,
       pendingPagesTotal,
       monthlyPagesPace,
       estimatedMonthsToClear: estimateTbrMonthsToClear(pendingPagesTotal, monthlyPagesPace),
@@ -348,7 +372,7 @@ export function computeBacklogAndPublishers(
         (a, b) =>
           b.booksCount - a.booksCount ||
           b.pagesRead - a.pagesRead ||
-          a.publisher.localeCompare(b.publisher)
+          getLocaleCollator().compare(a.publisher, b.publisher)
       )
       .slice(0, 6),
   };
@@ -374,7 +398,7 @@ export function computeSessionDepth(dataset: HybridDataset): SessionDepthSummary
     if (
       !longestSession ||
       log.pagesRead > longestSession.pages ||
-      (log.pagesRead === longestSession.pages && isoDate.localeCompare(longestSession.date) > 0)
+      (log.pagesRead === longestSession.pages && isoDate > longestSession.date)
     ) {
       longestSession = {
         date: isoDate,

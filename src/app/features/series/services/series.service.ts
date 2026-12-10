@@ -25,7 +25,6 @@ import {
   buildSagaAggregations,
   buildUpsertedSeriesMetadata,
   computeSagaFacetCounts,
-  computeSagaStatusCounts,
   ExistingSeriesOption,
 } from '../utils/series-aggregation.utils';
 import {
@@ -108,26 +107,73 @@ export class SeriesService {
     return this.initPromise;
   }
 
+  private readonly sagaTimedMinutesByBook = computed<ReadonlyMap<string, number>>(
+    () => {
+      const sagaBookIds = new Set<string>();
+      for (const book of this.booksService.books()) {
+        if (book.series?.name?.trim()) {
+          sagaBookIds.add(book.id);
+        }
+      }
+
+      const minutesByBook = new Map<string, number>();
+      for (const log of this.readingLogService.readingLogs()) {
+        if (!log.timeSpentMinutes || log.timeSpentMinutes <= 0 || !sagaBookIds.has(log.bookId)) {
+          continue;
+        }
+        minutesByBook.set(log.bookId, (minutesByBook.get(log.bookId) ?? 0) + log.timeSpentMinutes);
+      }
+      return minutesByBook;
+    },
+    {
+      equal: (a, b) => {
+        if (a.size !== b.size) return false;
+        for (const [key, value] of a.entries()) {
+          if (b.get(key) !== value) return false;
+        }
+        return true;
+      },
+    }
+  );
+
   readonly sagas = computed<SagaAggregation[]>(() =>
-    buildSagaAggregations(
-      this.booksService.books(),
-      this.metadata(),
-      this.readingLogService.readingLogs()
-    )
+    buildSagaAggregations(this.booksService.books(), this.metadata(), this.sagaTimedMinutesByBook())
   );
 
   readonly existingSeriesOptions = computed<ExistingSeriesOption[]>(() =>
     buildExistingSeriesOptions(this.sagas(), this.metadata())
   );
 
+  private readonly secondaryFilteredSagas = computed<SagaAggregation[]>(() => {
+    const normalizedQuery = normalizeSeriesKey(this.searchQuery());
+    const state = this.filterState();
+    const yearsMap = this.readingYearsByBook();
+
+    return this.sagas().filter(
+      (saga) =>
+        matchesNormalizedSagaSearch(saga, normalizedQuery) &&
+        matchesSagaAdvancedFilters(saga, state, yearsMap)
+    );
+  });
+
   readonly statusCounts = computed<SagaStatusCounts>(
-    () =>
-      computeSagaStatusCounts(
-        this.sagas(),
-        this.searchQuery(),
-        this.filterState(),
-        this.readingYearsByBook()
-      ),
+    () => {
+      const counts: SagaStatusCounts = {
+        all: 0,
+        reading: 0,
+        completed: 0,
+        pending: 0,
+        hasGaps: 0,
+      };
+      for (const saga of this.secondaryFilteredSagas()) {
+        counts.all++;
+        counts[saga.statusCategory]++;
+        if (saga.missingVolumes.length > 0) {
+          counts.hasGaps++;
+        }
+      }
+      return counts;
+    },
     {
       equal: (a, b) =>
         a.all === b.all &&
@@ -139,20 +185,13 @@ export class SeriesService {
   );
 
   readonly filteredSagas = computed<SagaAggregation[]>(() => {
-    const normalizedQuery = normalizeSeriesKey(this.searchQuery());
     const status = this.statusFilter();
-    const sort = this.sortOption();
-    const state = this.filterState();
-    const yearsMap = this.readingYearsByBook();
+    const filtered =
+      status === 'all'
+        ? this.secondaryFilteredSagas()
+        : this.secondaryFilteredSagas().filter((saga) => matchesSagaStatusFilter(saga, status));
 
-    const filtered = this.sagas().filter(
-      (saga) =>
-        matchesNormalizedSagaSearch(saga, normalizedQuery) &&
-        matchesSagaStatusFilter(saga, status) &&
-        matchesSagaAdvancedFilters(saga, state, yearsMap)
-    );
-
-    return sortSagas(filtered, sort);
+    return sortSagas(filtered, this.sortOption());
   });
 
   readonly hasActiveFilters = computed<boolean>(() => {

@@ -90,16 +90,18 @@ export function computeStorageBreakdownSummary(
   let coversBase64Bytes = 0;
   let coversCount = 0;
 
-  for (const book of input.books) {
+  const booksWithoutDataCovers = input.books.map((book) => {
     if (book.coverUrl && book.coverUrl.startsWith('data:image/')) {
       coversBase64Bytes += measureUtf8Bytes(book.coverUrl);
       coversCount++;
+      const { coverUrl: _coverUrl, ...rest } = book;
+      return rest;
     }
-  }
+    return book;
+  });
 
-  const totalBooksBytes = measureUtf8Bytes(JSON.stringify(input.books));
   const booksMetadataBytes =
-    Math.max(0, totalBooksBytes - coversBase64Bytes) +
+    measureUtf8Bytes(JSON.stringify(booksWithoutDataCovers)) +
     measureUtf8Bytes(JSON.stringify(input.seriesMetadata));
   const readingLogsBytes = measureUtf8Bytes(JSON.stringify(input.readingLogs));
   const preferencesBytes =
@@ -151,8 +153,13 @@ export function triggerBrowserFileDownload(
   const link = doc.createElement('a');
   link.href = url;
   link.download = filename;
-  doc.body.appendChild(link);
-  link.click();
-  doc.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  try {
+    doc.body.appendChild(link);
+    link.click();
+  } finally {
+    if (link.parentNode) {
+      link.parentNode.removeChild(link);
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

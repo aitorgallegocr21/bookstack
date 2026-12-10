@@ -286,10 +286,18 @@ describe('SettingsAdvancedSectionComponent', () => {
     expect(serialized).not.toContain(SAMPLE_SECRET_BOOK.series?.name ?? '');
     expect(serialized).not.toContain(SAMPLE_SECRET_BOOK.notes ?? '');
 
-    await component.exportDiagnosticReport();
+    vi.useFakeTimers();
+    try {
+      await component.exportDiagnosticReport();
 
-    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-diagnostics');
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-diagnostics');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

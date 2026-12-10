@@ -976,4 +976,33 @@ describe('AnalyticsService', () => {
     service.periodMode.set('all-time');
     expect(service.topLongestBooks()[0]?.bookId).toBe('b-old-year');
   });
+
+  it('does not recompute allTimeRecords when switching periodMode', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-1',
+        title: 'Dune',
+        totalPages: 500,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-02-10',
+      }),
+    ]);
+    logsSignal.set([
+      {
+        id: 'l-1',
+        bookId: 'b-1',
+        date: '2026-02-10',
+        pagesRead: 50,
+        createdAt: '2026-02-10T10:00:00Z',
+      },
+    ]);
+
+    const initialRecords = service.allTimeRecords();
+    service.periodMode.set('all-time');
+    expect(service.allTimeRecords()).toBe(initialRecords);
+
+    service.periodMode.set('last-12-months');
+    expect(service.allTimeRecords()).toBe(initialRecords);
+  });
 });

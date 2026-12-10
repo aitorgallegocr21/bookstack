@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -32,6 +33,17 @@ import {
 export class TagChipsInputComponent {
   protected readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
+  private readonly destroyRef = inject(DestroyRef);
+  private blurTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.blurTimerId !== null) {
+        clearTimeout(this.blurTimerId);
+        this.blurTimerId = null;
+      }
+    });
+  }
 
   readonly tags = model<string[]>([]);
   readonly suggestions = input<readonly string[]>([]);
@@ -100,6 +112,10 @@ export class TagChipsInputComponent {
   }
 
   protected onFocus(): void {
+    if (this.blurTimerId !== null) {
+      clearTimeout(this.blurTimerId);
+      this.blurTimerId = null;
+    }
     if (!this.isAtLimit()) {
       this.isDropdownOpen.set(true);
     }
@@ -107,7 +123,11 @@ export class TagChipsInputComponent {
 
   protected onBlur(): void {
     // Defer closing slightly so mousedown/click on dropdown options fires before hide.
-    setTimeout(() => {
+    if (this.blurTimerId !== null) {
+      clearTimeout(this.blurTimerId);
+    }
+    this.blurTimerId = setTimeout(() => {
+      this.blurTimerId = null;
       this.isDropdownOpen.set(false);
       this.activeOptionIndex.set(-1);
     }, 120);

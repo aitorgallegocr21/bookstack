@@ -41,10 +41,14 @@ export class AppPreferencesService {
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
   readonly offlineMode = computed(() => this._preferences().offlineMode);
   readonly metadataProviders = computed(() => this._preferences().metadataProviders);
-  readonly enabledMetadataProviders = computed<ConfigurableMetadataProvider[]>(() =>
-    this._preferences()
-      .metadataProviders.filter((provider) => provider.enabled)
-      .map((provider) => provider.id)
+  readonly enabledMetadataProviders = computed<ConfigurableMetadataProvider[]>(
+    () =>
+      this._preferences()
+        .metadataProviders.filter((provider) => provider.enabled)
+        .map((provider) => provider.id),
+    {
+      equal: (a, b) => a.length === b.length && a.every((id, index) => id === b[index]),
+    }
   );
   readonly scannerPreferPhotoMode = computed(() => this._preferences().scannerPreferPhotoMode);
   readonly scannerAutoTorch = computed(() => this._preferences().scannerAutoTorch);

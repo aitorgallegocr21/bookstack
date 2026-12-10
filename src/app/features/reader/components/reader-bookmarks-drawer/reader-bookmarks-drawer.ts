@@ -7,6 +7,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { getDateTimeFormatter } from '../../../../core/utils/date-formatter';
 import { EbookBookmark } from '../../../books/models/ebook.model';
 
 @Component({
@@ -55,7 +56,9 @@ export class ReaderBookmarksDrawerComponent {
   });
 
   protected readonly sortedBookmarks = computed(() =>
-    [...this.bookmarks()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    [...this.bookmarks()].sort((a, b) =>
+      b.createdAt > a.createdAt ? 1 : b.createdAt < a.createdAt ? -1 : 0
+    )
   );
 
   protected formatProgress(fraction?: number): string {
@@ -71,7 +74,7 @@ export class ReaderBookmarksDrawerComponent {
       return iso;
     }
     try {
-      return new Intl.DateTimeFormat(this.i18n.locale(), {
+      return getDateTimeFormatter(this.i18n.locale(), {
         dateStyle: 'medium',
         timeStyle: 'short',
       }).format(parsed);

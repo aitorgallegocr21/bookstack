@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
+import { formatLocalizedDate, getDateTimeFormatter } from '../../../../core/utils/date-formatter';
 import { AnalyticsHeatmapCell, HeatmapIntensityLevel } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 
@@ -83,7 +83,7 @@ export class ActivityHeatmapWidgetComponent {
 
   readonly monthLabels = computed<string[]>(() => {
     const weeks = this.heatmap().weeks;
-    const formatter = new Intl.DateTimeFormat(this.i18n.intlLocale(), { month: 'short' });
+    const formatter = getDateTimeFormatter(this.i18n.intlLocale(), { month: 'short' });
     let lastMonthKey = '';
 
     return weeks.map((week, idx) => {

@@ -225,50 +225,77 @@ describe('SettingsPage', () => {
     );
   });
 
-  it('initializes storage breakdown on load and passes summary to inspector in data tab', async () => {
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
-    await setQueryTab('data');
+  it('gates storage breakdown until data/advanced tab is active and passes summary to inspector', async () => {
+    vi.useFakeTimers();
+    try {
+      expect(computeStorageBreakdownMock).not.toHaveBeenCalled();
+      await setQueryTab('data');
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    const inspector = fixture.debugElement.query(By.directive(StorageQuotaInspectorComponent))
-      .componentInstance as StorageQuotaInspectorComponent;
-    expect(inspector.breakdown().totalBookstackBytes).toBe(2048);
-    expect(inspector.breakdown().booksCount).toBe(2);
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
+      const inspector = fixture.debugElement.query(By.directive(StorageQuotaInspectorComponent))
+        .componentInstance as StorageQuotaInspectorComponent;
+      expect(inspector.breakdown().totalBookstackBytes).toBe(2048);
+      expect(inspector.breakdown().booksCount).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('refreshes storage breakdown when books or readingLogs signals change', async () => {
-    computeStorageBreakdownMock.mockResolvedValueOnce(
-      makeBreakdown({ booksCount: 5, totalBookstackBytes: 8192 })
-    );
+  it('debounces storage breakdown refreshes when books or readingLogs signals change on data tab', async () => {
+    vi.useFakeTimers();
+    try {
+      await setQueryTab('data');
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
 
-    booksSignal.set([makeBook()]);
+      computeStorageBreakdownMock.mockResolvedValueOnce(
+        makeBreakdown({ booksCount: 5, totalBookstackBytes: 8192 })
+      );
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      booksSignal.set([makeBook()]);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(2);
-    expect(fixture.componentInstance.storageBreakdown().booksCount).toBe(5);
+      await vi.advanceTimersByTimeAsync(100);
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    computeStorageBreakdownMock.mockResolvedValueOnce(
-      makeBreakdown({ readingLogsCount: 10, totalBookstackBytes: 9000 })
-    );
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(2);
+      expect(fixture.componentInstance.storageBreakdown().booksCount).toBe(5);
 
-    logsSignal.set([
-      {
-        id: 'l-1',
-        bookId: 'b-1',
-        date: '2026-01-02T10:00:00.000Z',
-        pagesRead: 40,
-        createdAt: '2026-01-02T10:00:00.000Z',
-      },
-    ]);
+      computeStorageBreakdownMock.mockResolvedValueOnce(
+        makeBreakdown({ readingLogsCount: 10, totalBookstackBytes: 9000 })
+      );
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      logsSignal.set([
+        {
+          id: 'l-1',
+          bookId: 'b-1',
+          date: '2026-01-02T10:00:00.000Z',
+          pagesRead: 40,
+          createdAt: '2026-01-02T10:00:00.000Z',
+        },
+      ]);
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
-    expect(fixture.componentInstance.storageBreakdown().readingLogsCount).toBe(10);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
+      expect(fixture.componentInstance.storageBreakdown().readingLogsCount).toBe(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refreshes storage breakdown on inspector refresh, portability dataChanged, and dangerZone dataReset', async () => {
@@ -288,7 +315,7 @@ describe('SettingsPage', () => {
     (dangerDe.componentInstance as DangerZoneSectionComponent).dataReset.emit();
     await fixture.whenStable();
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(4);
+    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
     expect(fixture.componentInstance.storageBreakdown().totalBookstackBytes).toBe(4096);
   });
 

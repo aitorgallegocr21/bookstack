@@ -1,12 +1,17 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, vi } from 'vitest';
+import {
+  DEFAULT_EBOOK_READER_PREFERENCES,
+  EbookReaderPreferences,
+} from '../../../../core/models/app-preferences.model';
 import { ComicZoomMode } from '../../models/reader.model';
 import { EbookReaderViewportComponent } from './ebook-reader-viewport';
 
 class MockFoliateRenderer extends HTMLElement {
   setStyles = vi.fn();
   destroy = vi.fn();
+  getContents = vi.fn<() => Array<{ doc?: Document | null }>>(() => []);
 }
 
 function createMockFoliateViewProps() {
@@ -77,13 +82,21 @@ vi.mock('foliate-js/view.js', () => ({
   standalone: true,
   imports: [EbookReaderViewportComponent],
   template: `
-    <app-ebook-reader-viewport [file]="file()" [fileName]="fileName()" [comicZoom]="comicZoom()" />
+    <app-ebook-reader-viewport
+      [file]="file()"
+      [fileName]="fileName()"
+      [comicZoom]="comicZoom()"
+      [readerPreferences]="readerPreferences()"
+    />
   `,
 })
 class TestHostComponent {
   readonly file = signal<File | Blob | null>(null);
   readonly fileName = signal('sample.epub');
   readonly comicZoom = signal<ComicZoomMode>('fit-page');
+  readonly readerPreferences = signal<EbookReaderPreferences>({
+    ...DEFAULT_EBOOK_READER_PREFERENCES,
+  });
 }
 
 describe('EbookReaderViewportComponent', () => {
@@ -178,15 +191,19 @@ describe('EbookReaderViewportComponent', () => {
       expect(viewportEl.isReady()).toBe(true);
     });
 
-    const viewport = fixture.debugElement.children[0]
-      .componentInstance as EbookReaderViewportComponent;
     const viewEl = fixture.nativeElement.querySelector('foliate-view') as MockFoliateView;
 
     const passedFile = viewEl.open.mock.calls[0][0] as File;
     expect(passedFile).toBeInstanceOf(File);
     expect(passedFile.name).toBe('comic.cbz');
 
-    viewport.applyStyles({ fontSizePx: 18, lineHeight: 1.6, marginPx: 24 });
+    host.readerPreferences.update((prefs) => ({
+      ...prefs,
+      fontSizePx: 18,
+      lineHeight: 1.6,
+      marginPx: 24,
+    }));
+    fixture.detectChanges();
     expect(viewEl.renderer.setAttribute).toBeDefined();
     expect(viewEl.renderer.setStyles).toHaveBeenCalled();
 
@@ -211,7 +228,13 @@ describe('EbookReaderViewportComponent', () => {
     const viewEl = fixture.nativeElement.querySelector('foliate-view') as MockFoliateView;
 
     const setAttrSpy = vi.spyOn(viewEl.renderer, 'setAttribute');
-    viewport.applyStyles({ fontSizePx: 18, lineHeight: 1.6, marginPx: 8 });
+    host.readerPreferences.update((prefs) => ({
+      ...prefs,
+      fontSizePx: 18,
+      lineHeight: 1.6,
+      marginPx: 8,
+    }));
+    fixture.detectChanges();
     expect(setAttrSpy).toHaveBeenCalledWith('margin', '24px');
 
     let centerTapCount = 0;
@@ -278,5 +301,37 @@ describe('EbookReaderViewportComponent', () => {
     expect(iframe.src).toContain('about:blank');
     expect(hostEl.children.length).toBe(0);
     expect(viewport.isReady()).toBe(false);
+  });
+
+  it('applies styles once on ready and evicts detached chapter docCleanups on chapter change', async () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    const host = fixture.componentInstance;
+    host.fileName.set('novel.epub');
+    host.file.set(new File(['epub-bytes'], 'novel.epub', { type: 'application/epub+zip' }));
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      const viewportEl = fixture.debugElement.children[0]
+        .componentInstance as EbookReaderViewportComponent;
+      expect(viewportEl.isReady()).toBe(true);
+    });
+    fixture.detectChanges();
+
+    const viewEl = fixture.nativeElement.querySelector('foliate-view') as MockFoliateView;
+    expect(viewEl.renderer.setStyles).toHaveBeenCalledTimes(1);
+
+    const doc1 = document.implementation.createHTMLDocument('ch1');
+    const doc2 = document.implementation.createHTMLDocument('ch2');
+    const removeSpy1 = vi.spyOn(doc1, 'removeEventListener');
+
+    viewEl.renderer.getContents.mockReturnValue([{ doc: doc1 }]);
+    viewEl.dispatchEvent(new CustomEvent('load', { detail: { doc: doc1, index: 0 } }));
+
+    viewEl.renderer.getContents.mockReturnValue([{ doc: doc2 }]);
+    viewEl.dispatchEvent(new CustomEvent('load', { detail: { doc: doc2, index: 1 } }));
+
+    expect(removeSpy1).toHaveBeenCalled();
+
+    fixture.destroy();
   });
 });

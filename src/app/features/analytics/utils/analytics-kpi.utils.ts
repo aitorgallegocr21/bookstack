@@ -18,6 +18,7 @@ import {
   formatLocalIsoDate,
 } from './analytics-metrics.utils';
 import {
+  BaseHybridData,
   buildYearMonthKeys,
   computeAverageBookRating,
   extractIsoDate,
@@ -94,22 +95,29 @@ export function computeKpiSummary(
   const averagePagesPerCompletedBook =
     completedBooks > 0 ? Math.round(completedPagesSum / completedBooks) : 0;
   const averageRating = computeAverageBookRating(periodBooks);
-  const streakInfo = calculateStreakInfo([...allLogs], refDate);
+  const streakInfo = dataset.streakInfo ?? calculateStreakInfo([...allLogs], refDate);
 
   let deltas: AnalyticsKpiDeltas | null = null;
   if (prevWindow) {
-    const prevEntries = allHybridEntries.filter((entry) =>
-      isIsoDateInWindow(entry.date, entry.monthKey, entry.year, prevWindow)
-    );
-    const prevBooksWithEntries = new Set(prevEntries.map((entry) => entry.bookId));
+    const prevBooksWithEntries = new Set<string>();
+    const prevActiveDates = new Set<string>();
+    let prevPagesRead = 0;
+
+    for (const entry of allHybridEntries) {
+      if (!isIsoDateInWindow(entry.date, entry.monthKey, entry.year, prevWindow)) continue;
+      prevBooksWithEntries.add(entry.bookId);
+      prevPagesRead += entry.pages;
+      if (entry.pages > 0) prevActiveDates.add(entry.date);
+    }
+
+    let prevCompletedBooks = 0;
+    for (const item of allCompletedBooks) {
+      if (isIsoDateInWindow(item.completionIso, item.monthKey, item.year, prevWindow)) {
+        prevCompletedBooks += 1;
+      }
+    }
+
     const prevPeriodBooks = filterBooksForWindow(allBooks, prevBooksWithEntries, prevWindow);
-    const prevCompletedBooks = allCompletedBooks.filter((item) =>
-      isIsoDateInWindow(item.completionIso, item.monthKey, item.year, prevWindow)
-    ).length;
-    const prevPagesRead = prevEntries.reduce((sum, entry) => sum + entry.pages, 0);
-    const prevActiveDates = new Set(
-      prevEntries.filter((entry) => entry.pages > 0).map((entry) => entry.date)
-    );
     const prevAvgRating = computeAverageBookRating(prevPeriodBooks);
 
     deltas = {
@@ -246,14 +254,18 @@ export function computeHeatmapSummary(
 export function computeGoalProjection(
   goals: ReadingGoals,
   refDate: Date,
-  dataset: HybridDataset
+  dataset: BaseHybridData
 ): AnalyticsGoalProjection {
   const { allHybridEntries, allCompletedBooks } = dataset;
   const goalYear = goals.year;
-  const currentBooks = allCompletedBooks.filter((item) => item.year === goalYear).length;
-  const currentPages = allHybridEntries
-    .filter((entry) => entry.year === goalYear)
-    .reduce((sum, entry) => sum + entry.pages, 0);
+  let currentBooks = 0;
+  for (const item of allCompletedBooks) {
+    if (item.year === goalYear) currentBooks += 1;
+  }
+  let currentPages = 0;
+  for (const entry of allHybridEntries) {
+    if (entry.year === goalYear) currentPages += entry.pages;
+  }
 
   const startOfYear = new Date(goalYear, 0, 1);
   const daysInYear = inclusiveDaysBetween(startOfYear, new Date(goalYear, 11, 31));
@@ -307,11 +319,7 @@ export function computeHighlights(dataset: HybridDataset): AnalyticsHighlights {
 
   let bestDay: AnalyticsHighlights['bestDay'] = null;
   for (const [date, pages] of pagesByDate.entries()) {
-    if (
-      !bestDay ||
-      pages > bestDay.pages ||
-      (pages === bestDay.pages && date.localeCompare(bestDay.date) > 0)
-    ) {
+    if (!bestDay || pages > bestDay.pages || (pages === bestDay.pages && date > bestDay.date)) {
       bestDay = { date, pages };
     }
   }

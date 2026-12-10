@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { Book, ReadingLog } from '../../books/models/book.model';
 import { normalizeSearchText } from '../../books/services/catalog-filter.service';
 import { normalizeBookFormat } from '../../books/utils/book-form.utils';
@@ -36,16 +37,22 @@ export interface SagaFacetCounts {
 export function buildSagaAggregations(
   books: readonly Book[],
   metadataList: readonly SeriesMetadata[],
-  logs: readonly ReadingLog[]
+  logsOrMinutes: readonly ReadingLog[] | ReadonlyMap<string, number>
 ): SagaAggregation[] {
-  const minutesByBookId = new Map<string, number>();
-  for (const log of logs) {
-    if (log.timeSpentMinutes && log.timeSpentMinutes > 0) {
-      minutesByBookId.set(
-        log.bookId,
-        (minutesByBookId.get(log.bookId) ?? 0) + log.timeSpentMinutes
-      );
+  let minutesByBookId: ReadonlyMap<string, number>;
+  if (logsOrMinutes instanceof Map) {
+    minutesByBookId = logsOrMinutes;
+  } else {
+    const computedMinutes = new Map<string, number>();
+    for (const log of logsOrMinutes as readonly ReadingLog[]) {
+      if (log.timeSpentMinutes && log.timeSpentMinutes > 0) {
+        computedMinutes.set(
+          log.bookId,
+          (computedMinutes.get(log.bookId) ?? 0) + log.timeSpentMinutes
+        );
+      }
     }
+    minutesByBookId = computedMinutes;
   }
 
   const metadataByKey = new Map<string, SeriesMetadata>();
@@ -226,7 +233,8 @@ export function buildExistingSeriesOptions(
     }
   }
 
-  return options.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  const baseCollator = getLocaleCollator('es-ES', { sensitivity: 'base' });
+  return options.sort((a, b) => baseCollator.compare(a.name, b.name));
 }
 
 export function computeSagaStatusCounts(
@@ -312,17 +320,16 @@ export function computeSagaFacetCounts(
     }
   }
 
+  const baseCollator = getLocaleCollator('es-ES', { sensitivity: 'base' });
   return {
     genres: [...genreCounts.values()].sort(
-      (a, b) => b.count - a.count || a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' })
+      (a, b) => b.count - a.count || baseCollator.compare(a.tag, b.tag)
     ),
     authors: [...authorCounts.values()].sort(
-      (a, b) =>
-        b.count - a.count || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+      (a, b) => b.count - a.count || baseCollator.compare(a.name, b.name)
     ),
     formats: [...formatCounts.values()].sort(
-      (a, b) =>
-        b.count - a.count || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+      (a, b) => b.count - a.count || baseCollator.compare(a.name, b.name)
     ),
     readingYears: [...readingYears].sort((a, b) => b - a),
   };

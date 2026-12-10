@@ -272,10 +272,15 @@ export class SettingsAdvancedSectionComponent {
       const link = this.document.createElement('a');
       link.href = url;
       link.download = filename;
-      this.document.body.appendChild(link);
-      link.click();
-      this.document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      try {
+        this.document.body.appendChild(link);
+        link.click();
+      } finally {
+        if (link.parentNode) {
+          link.parentNode.removeChild(link);
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
 
       this.statusMessage.set(this.i18n.t().settings.advanced.diagnosticsSuccess);
     } finally {

@@ -191,6 +191,116 @@ function matchesSecondaryCriteria(
   );
 }
 
+export interface IndexedBookEntry {
+  book: Book;
+  titleNorm: string;
+  authorNorm: string;
+  seriesNorm: string;
+  publisherNorm: string;
+  formatNorm: string;
+  genreKeys: ReadonlySet<string>;
+}
+
+export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[] {
+  return books.map((book) => {
+    const genreKeys = new Set<string>();
+    if (book.genre && book.genre.length > 0) {
+      for (const tag of book.genre) {
+        const key = normalizeGenreKey(tag);
+        if (key) {
+          genreKeys.add(key);
+        }
+      }
+    }
+
+    return {
+      book,
+      titleNorm: normalizeSearchText(book.title),
+      authorNorm: normalizeSearchText(book.author),
+      seriesNorm: normalizeSearchText(book.series?.name ?? book.seriesInfo?.seriesName),
+      publisherNorm: normalizeSearchText(book.publisher),
+      formatNorm: canonicalizeBookFormat(book.format).toLowerCase(),
+      genreKeys,
+    };
+  });
+}
+
+export function filterSecondaryIndexedBooks(
+  indexedBooks: readonly IndexedBookEntry[],
+  criteria: Omit<CatalogFilterCriteria, 'status'>,
+  readingYearsByBook?: ReadonlyMap<string, ReadonlySet<number>>
+): Book[] {
+  const normalizedQuery = normalizeSearchText(criteria.searchQuery);
+  const normalizedFormat =
+    criteria.format && criteria.format !== 'all'
+      ? canonicalizeBookFormat(criteria.format).toLowerCase()
+      : '';
+  const normalizedPublisher = normalizeSearchText(criteria.publisher);
+  const targetGenreKeys = new Set<string>();
+  for (const rawGenre of criteria.genres) {
+    const key = normalizeGenreKey(rawGenre);
+    if (key) {
+      targetGenreKeys.add(key);
+    }
+  }
+
+  const result: Book[] = [];
+  for (const entry of indexedBooks) {
+    const { book } = entry;
+    if (
+      normalizedQuery &&
+      !entry.titleNorm.includes(normalizedQuery) &&
+      !entry.authorNorm.includes(normalizedQuery) &&
+      !entry.seriesNorm.includes(normalizedQuery)
+    ) {
+      continue;
+    }
+    if (normalizedFormat && entry.formatNorm !== normalizedFormat) {
+      continue;
+    }
+    if (normalizedPublisher && entry.publisherNorm !== normalizedPublisher) {
+      continue;
+    }
+    if (targetGenreKeys.size > 0) {
+      let hasGenre = false;
+      for (const targetKey of targetGenreKeys) {
+        if (entry.genreKeys.has(targetKey)) {
+          hasGenre = true;
+          break;
+        }
+      }
+      if (!hasGenre) {
+        continue;
+      }
+    }
+    if (!matchesRating(book.rating, criteria.minRating)) {
+      continue;
+    }
+    if (!matchesSagaScope(book, criteria.sagaScope, criteria.seriesId)) {
+      continue;
+    }
+    if (
+      !matchesPublicationYearRange(book, criteria.publicationYearMin, criteria.publicationYearMax)
+    ) {
+      continue;
+    }
+    if (!matchesReadingYear(book, criteria.readingYear, readingYearsByBook?.get(book.id))) {
+      continue;
+    }
+    if (!matchesPageRange(book, criteria.pagesMin, criteria.pagesMax)) {
+      continue;
+    }
+    if (!matchesCoverFilter(book, criteria.coverFilter)) {
+      continue;
+    }
+    if (!matchesMetadataFilter(book, criteria.metadataFilter)) {
+      continue;
+    }
+    result.push(book);
+  }
+  return result;
+}
+
 export function filterBooks(
   books: readonly Book[],
   criteria: CatalogFilterCriteria,

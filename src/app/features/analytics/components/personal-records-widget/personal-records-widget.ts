@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { getDateTimeFormatter } from '../../../../core/utils/date-formatter';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import {
   BookPagesRecord,
@@ -76,7 +77,7 @@ export class PersonalRecordsWidgetComponent {
       return monthKey;
     }
     const date = new Date(year, month - 1, 1);
-    return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
+    return getDateTimeFormatter(this.i18n.intlLocale(), {
       month: 'short',
       year: 'numeric',
     }).format(date);

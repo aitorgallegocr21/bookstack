@@ -61,6 +61,7 @@ export class CoverColorService {
   private drainScheduled = false;
   private idleHandle: number | ReturnType<typeof setTimeout> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
+  private persistIdleHandle: number | null = null;
   private sampleCanvas: HTMLCanvasElement | null = null;
 
   constructor() {
@@ -92,11 +93,17 @@ export class CoverColorService {
     }
 
     if (this.isBrowser && book.coverUrl && !this.resolvedKeys.has(cacheKey)) {
-      if (!this.pendingKeys.has(cacheKey)) {
-        this.enqueueExtraction({ cacheKey, coverUrl: book.coverUrl, fallback }, priority);
-      } else if (priority === 'high') {
-        this.promoteQueuedJob(cacheKey);
-      }
+      const coverUrl = book.coverUrl;
+      queueMicrotask(() => {
+        if (this.resolvedKeys.has(cacheKey)) {
+          return;
+        }
+        if (!this.pendingKeys.has(cacheKey)) {
+          this.enqueueExtraction({ cacheKey, coverUrl, fallback }, priority);
+        } else if (priority === 'high') {
+          this.promoteQueuedJob(cacheKey);
+        }
+      });
     }
 
     return entrySignal();
@@ -167,6 +174,14 @@ export class CoverColorService {
     this.queue.length = 0;
     this.activeExtractions = 0;
     this.drainScheduled = false;
+    if (this.persistTimer !== null) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.persistIdleHandle);
+      this.persistIdleHandle = null;
+    }
     this.cache.clear();
     this.entrySignals.clear();
     this.pendingKeys.clear();
@@ -493,7 +508,6 @@ export class CoverColorService {
       for (const [key, value] of parsed.data.slice(-MAX_PERSISTED_ENTRIES)) {
         this.cache.set(key, value);
         this.resolvedKeys.add(key);
-        this.entrySignals.set(key, signal(value));
       }
     } catch {
       // Ignore malformed or inaccessible storage.
@@ -505,9 +519,20 @@ export class CoverColorService {
     if (this.persistTimer !== null) {
       clearTimeout(this.persistTimer);
     }
+    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.persistIdleHandle);
+      this.persistIdleHandle = null;
+    }
     this.persistTimer = setTimeout(() => {
       this.persistTimer = null;
-      this.persistToStorage();
+      if (typeof requestIdleCallback === 'function') {
+        this.persistIdleHandle = requestIdleCallback(() => {
+          this.persistIdleHandle = null;
+          this.persistToStorage();
+        });
+      } else {
+        this.persistToStorage();
+      }
     }, PERSIST_DEBOUNCE_MS);
   }
 

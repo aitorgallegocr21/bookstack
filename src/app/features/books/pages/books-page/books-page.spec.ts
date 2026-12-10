@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { Book, ReadingLog } from '../../models/book.model';
 import { BooksService } from '../../services/books.service';
+import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '../../services/reading-log.service';
 import { BooksPage } from './books-page';
 
@@ -257,5 +258,48 @@ describe('BooksPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(root.querySelector('app-book-detail-modal')).toBeNull();
+  });
+
+  it('does not revert user filter changes when a sticky query param is present in the URL', async () => {
+    const booksService = TestBed.inject(BooksService);
+    booksService.books.set([
+      {
+        id: 'book-1',
+        title: 'Elantris',
+        author: 'Brandon Sanderson',
+        totalPages: 600,
+        currentPage: 100,
+        status: 'reading',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-02T10:00:00.000Z',
+      },
+      {
+        id: 'book-2',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        totalPages: 500,
+        currentPage: 50,
+        status: 'pending',
+        createdAt: '2026-01-03T10:00:00.000Z',
+        updatedAt: '2026-01-04T10:00:00.000Z',
+      },
+    ]);
+
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { q: 'Elantris' } });
+
+    const fixture = TestBed.createComponent(BooksPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const filterService = TestBed.inject(CatalogFilterService);
+    expect(filterService.criteria().searchQuery).toBe('Elantris');
+
+    filterService.setSearchQuery('Dune');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(filterService.criteria().searchQuery).toBe('Dune');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Dune');
   });
 });

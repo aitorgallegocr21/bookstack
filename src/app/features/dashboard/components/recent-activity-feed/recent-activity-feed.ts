@@ -39,8 +39,10 @@ export class RecentActivityFeedComponent {
     const sortedLogs = [...this.logs()]
       .filter((log) => log.pagesRead > 0)
       .sort((a, b) => {
-        const dateComparison = b.date.localeCompare(a.date);
-        return dateComparison !== 0 ? dateComparison : b.createdAt.localeCompare(a.createdAt);
+        if (b.date !== a.date) {
+          return b.date > a.date ? 1 : -1;
+        }
+        return b.createdAt > a.createdAt ? 1 : b.createdAt < a.createdAt ? -1 : 0;
       })
       .slice(0, 5);
 

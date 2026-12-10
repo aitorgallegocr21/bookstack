@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   computed,
   effect,
@@ -69,6 +70,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   readonly bookId = input.required<string>();
   readonly closed = output<void>();
@@ -100,6 +103,12 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.uiState.acquireScrollLock();
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimerId !== null) {
+        clearTimeout(this.closeTimerId);
+        this.closeTimerId = null;
+      }
+    });
 
     effect(() => {
       const currentBook = this.book();
@@ -274,7 +283,13 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     }
 
     this.isClosing.set(true);
-    window.setTimeout(() => this.closed.emit(), 180);
+    if (this.closeTimerId !== null) {
+      clearTimeout(this.closeTimerId);
+    }
+    this.closeTimerId = window.setTimeout(() => {
+      this.closeTimerId = null;
+      this.closed.emit();
+    }, 180);
   }
 
   protected onBackdropClick(event: Event): void {

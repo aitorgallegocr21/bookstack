@@ -1,5 +1,6 @@
 import { DOCUMENT, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { formatLocalIsoDate } from '../../../core/utils/date-formatter';
 import { ReadingLog } from '../../books/models/book.model';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import {
@@ -27,19 +28,21 @@ export class ReaderSessionTrackerService {
 
   readonly isTracking = signal<boolean>(false);
   readonly isPaused = signal<boolean>(false);
-  readonly activeSeconds = signal<number>(0);
   readonly lastLoggedSummary = signal<ReaderSessionLogSummary | null>(null);
 
+  private sessionToken = 0;
   private activeBookId: string | null = null;
   private unflushedStartPage = 0;
   private latestPage = 0;
-  private unflushedSeconds = 0;
+  private totalActiveMs = 0;
+  private unflushedActiveMs = 0;
+  private resumedAtMs: number | null = null;
   private sessionLoggedPages = 0;
   private sessionLoggedMinutes = 0;
   private pausedByVisibility = false;
   private pausedByInactivity = false;
 
-  private tickIntervalId: ReturnType<typeof setInterval> | null = null;
+  private checkpointIntervalId: ReturnType<typeof setInterval> | null = null;
   private inactivityTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private flushQueue: Promise<ReaderSessionLogSummary | null> = Promise.resolve(null);
 
@@ -78,18 +81,20 @@ export class ReaderSessionTrackerService {
    */
   startSession(bookId: string, startPage: number): void {
     this.cleanupTimersAndListeners();
+    this.sessionToken += 1;
 
     const safeStartPage = Number.isFinite(startPage) ? Math.max(0, Math.round(startPage)) : 0;
     this.activeBookId = bookId;
     this.unflushedStartPage = safeStartPage;
     this.latestPage = safeStartPage;
-    this.unflushedSeconds = 0;
+    this.totalActiveMs = 0;
+    this.unflushedActiveMs = 0;
     this.sessionLoggedPages = 0;
     this.sessionLoggedMinutes = 0;
     this.pausedByVisibility = this.document.visibilityState === 'hidden';
     this.pausedByInactivity = false;
+    this.resumedAtMs = this.pausedByVisibility ? null : Date.now();
 
-    this.activeSeconds.set(0);
     this.isTracking.set(true);
     this.syncPausedState();
 
@@ -97,21 +102,24 @@ export class ReaderSessionTrackerService {
     const win = this.document.defaultView;
     win?.addEventListener('pagehide', this.onPageHide);
 
-    this.tickIntervalId = setInterval(() => {
+    this.checkpointIntervalId = setInterval(() => {
       if (!this.isTracking() || this.isPaused()) {
         return;
       }
-      this.unflushedSeconds += 1;
-      this.activeSeconds.update((prev) => prev + 1);
-
-      if (this.unflushedSeconds > 0 && this.unflushedSeconds % CHECKPOINT_INTERVAL_SECONDS === 0) {
-        void this.flushSession();
-      }
-    }, 1000);
+      void this.flushSession();
+    }, CHECKPOINT_INTERVAL_SECONDS * 1000);
 
     if (!this.pausedByVisibility) {
       this.resetInactivityTimer();
     }
+  }
+
+  getActiveSeconds(): number {
+    const liveDelta =
+      this.resumedAtMs !== null && !this.isPaused()
+        ? Math.max(0, Date.now() - this.resumedAtMs)
+        : 0;
+    return Math.floor((this.totalActiveMs + liveDelta) / 1000);
   }
 
   /**
@@ -148,8 +156,10 @@ export class ReaderSessionTrackerService {
   /**
    * Flushes unflushed active seconds and pages to today's reader ReadingLog entry.
    */
-  flushSession(): Promise<ReaderSessionLogSummary | null> {
-    this.flushQueue = this.flushQueue.catch(() => null).then(() => this.performFlush());
+  flushSession(expectedToken?: number): Promise<ReaderSessionLogSummary | null> {
+    this.flushQueue = this.flushQueue
+      .catch(() => null)
+      .then(() => this.performFlush(expectedToken));
     return this.flushQueue;
   }
 
@@ -157,12 +167,18 @@ export class ReaderSessionTrackerService {
    * Flushes remaining progress, detaches listeners/timers, and returns total session summary.
    */
   async stopSession(): Promise<ReaderSessionLogSummary | null> {
-    await this.flushSession();
+    const token = this.sessionToken;
+    await this.flushSession(token);
+    if (token !== this.sessionToken) {
+      return null;
+    }
+
     this.cleanupTimersAndListeners();
 
     this.isTracking.set(false);
     this.isPaused.set(false);
     this.activeBookId = null;
+    this.resumedAtMs = null;
 
     if (this.sessionLoggedPages === 0 && this.sessionLoggedMinutes === 0) {
       return null;
@@ -180,17 +196,22 @@ export class ReaderSessionTrackerService {
     this.lastLoggedSummary.set(null);
   }
 
-  private async performFlush(): Promise<ReaderSessionLogSummary | null> {
+  private async performFlush(expectedToken?: number): Promise<ReaderSessionLogSummary | null> {
+    if (expectedToken !== undefined && expectedToken !== this.sessionToken) {
+      return null;
+    }
+
     const bookId = this.activeBookId;
     if (!bookId) {
       return null;
     }
 
+    this.accumulateActiveElapsed();
     const pagesDelta = computeSessionPagesDelta(this.unflushedStartPage, this.latestPage);
-    const secondsDelta = this.unflushedSeconds;
+    const secondsDelta = Math.floor(this.unflushedActiveMs / 1000);
 
     if (!this.appPreferences.ebookAutoLogSessions()) {
-      this.unflushedSeconds = 0;
+      this.unflushedActiveMs = 0;
       this.unflushedStartPage = this.latestPage;
       return null;
     }
@@ -201,16 +222,16 @@ export class ReaderSessionTrackerService {
 
     const minutesDelta = this.appPreferences.trackReadingTime() ? Math.round(secondsDelta / 60) : 0;
     if (pagesDelta === 0 && minutesDelta === 0) {
-      this.unflushedSeconds = 0;
+      this.unflushedActiveMs = 0;
       this.unflushedStartPage = this.latestPage;
       return null;
     }
 
     // Consume pending deltas synchronously before async persistence to prevent double-logging
-    this.unflushedSeconds = 0;
+    this.unflushedActiveMs = 0;
     this.unflushedStartPage = this.latestPage;
 
-    const today = new Date().toLocaleDateString('sv');
+    const today = formatLocalIsoDate();
     const logId = formatReaderLogId(bookId, today);
     const existingLogs = await this.readingLogService.getByBookId(bookId);
     const existing = existingLogs.find((log) => log.id === logId);
@@ -244,8 +265,27 @@ export class ReaderSessionTrackerService {
     return summary;
   }
 
+  private accumulateActiveElapsed(): void {
+    if (this.resumedAtMs === null) {
+      return;
+    }
+    const now = Date.now();
+    const elapsed = Math.max(0, now - this.resumedAtMs);
+    this.totalActiveMs += elapsed;
+    this.unflushedActiveMs += elapsed;
+    this.resumedAtMs = this.pausedByVisibility || this.pausedByInactivity ? null : now;
+  }
+
   private syncPausedState(): void {
-    this.isPaused.set(this.pausedByVisibility || this.pausedByInactivity);
+    const nextPaused = this.pausedByVisibility || this.pausedByInactivity;
+    const prevPaused = this.isPaused();
+    if (nextPaused && !prevPaused) {
+      this.accumulateActiveElapsed();
+      this.resumedAtMs = null;
+    } else if (!nextPaused && (prevPaused || this.resumedAtMs === null) && this.isTracking()) {
+      this.resumedAtMs = Date.now();
+    }
+    this.isPaused.set(nextPaused);
   }
 
   private resetInactivityTimer(): void {
@@ -267,9 +307,9 @@ export class ReaderSessionTrackerService {
   }
 
   private cleanupTimersAndListeners(): void {
-    if (this.tickIntervalId !== null) {
-      clearInterval(this.tickIntervalId);
-      this.tickIntervalId = null;
+    if (this.checkpointIntervalId !== null) {
+      clearInterval(this.checkpointIntervalId);
+      this.checkpointIntervalId = null;
     }
     this.clearInactivityTimer();
     this.document.removeEventListener('visibilitychange', this.onVisibilityChange);

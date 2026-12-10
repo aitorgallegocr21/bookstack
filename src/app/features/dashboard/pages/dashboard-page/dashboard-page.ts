@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  formatLocalIsoDate,
   formatLocalizedMonth,
   formatShortMonth,
   getCurrentLocalDateTime,
@@ -54,7 +55,7 @@ export class DashboardPage {
   protected readonly activeReadingBooks = computed<Book[]>(() => {
     return this.allBooks()
       .filter((book) => book.status === 'reading')
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      .sort((a, b) => (b.updatedAt > a.updatedAt ? 1 : b.updatedAt < a.updatedAt ? -1 : 0));
   });
 
   protected readonly primaryActiveBook = computed<Book | null>(() => {
@@ -145,7 +146,7 @@ export class DashboardPage {
     const updated: Book = {
       ...book,
       status: 'reading',
-      startDate: book.startDate || new Date().toLocaleDateString('sv'),
+      startDate: book.startDate || formatLocalIsoDate(),
       updatedAt: new Date().toISOString(),
     };
     await this.booksService.update(book.id, updated);

@@ -1,5 +1,6 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { formatLocalIsoDate } from '../../../core/utils/date-formatter';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
@@ -118,13 +119,8 @@ export class BooksService {
       currentPage: nextPage,
       status: nextStatus,
       startDate:
-        nextStatus === 'reading' && !book.startDate
-          ? new Date().toLocaleDateString('sv')
-          : book.startDate,
-      endDate:
-        nextStatus === 'completed'
-          ? book.endDate || new Date().toLocaleDateString('sv')
-          : book.endDate,
+        nextStatus === 'reading' && !book.startDate ? formatLocalIsoDate() : book.startDate,
+      endDate: nextStatus === 'completed' ? book.endDate || formatLocalIsoDate() : book.endDate,
       updatedAt: new Date().toISOString(),
     };
 

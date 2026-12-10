@@ -14,6 +14,62 @@ import { ReadingLogService } from './reading-log.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { parseStoredReadingGoals } from '../schemas/reading-goals.schema';
 
+function isSameDayActivityList(a: DayActivity[], b: DayActivity[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].date !== b[i].date || a[i].active !== b[i].active || a[i].isToday !== b[i].isToday) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isSameMonthlyPages(
+  a: Array<{ month: string; pages: number }>,
+  b: Array<{ month: string; pages: number }>
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].month !== b[i].month || a[i].pages !== b[i].pages) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isSameStatusDistribution(
+  a: Array<{ status: BookStatus; count: number }>,
+  b: Array<{ status: BookStatus; count: number }>
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].status !== b[i].status || a[i].count !== b[i].count) {
+      return false;
+    }
+  }
+  return true;
+}
+
+interface BookMetricsSummary {
+  totalBooks: number;
+  completedBooks: number;
+  readingBooks: number;
+  pendingBooks: number;
+  totalPagesRead: number;
+  earliestStartTimestamp: number;
+  statusDistribution: Array<{ status: BookStatus; count: number }>;
+  annualCompletedBooks: number;
+  currentYear: number;
+}
+
+interface LogMetricsSummary {
+  totalTimeSpentMinutes: number;
+  averageReadingSpeedPagesPerHour: number;
+  monthlyPages: Array<{ month: string; pages: number }>;
+  streakInfo: StreakInfo;
+  annualPagesRead: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReadingStatsService {
   private readonly booksService = inject(BooksService);
@@ -24,84 +80,177 @@ export class ReadingStatsService {
     parseStoredReadingGoals(this.storageAdapter.getReadingGoals())
   );
 
-  readonly stats = computed<ReadingStats>(() => {
-    const books = this.booksService.books();
-    const logs = this.readingLogService.readingLogs();
+  private readonly bookMetrics = computed<BookMetricsSummary>(
+    () => {
+      const books = this.booksService.books();
+      const currentYear = new Date().getFullYear();
 
-    const totalBooks = books.length;
-    let completedBooks = 0;
-    let readingBooks = 0;
-    let pendingBooks = 0;
-    let abandonedBooks = 0;
-    let totalPagesRead = 0;
-    let earliestStartTimestamp = Number.POSITIVE_INFINITY;
+      const totalBooks = books.length;
+      let completedBooks = 0;
+      let readingBooks = 0;
+      let pendingBooks = 0;
+      let abandonedBooks = 0;
+      let totalPagesRead = 0;
+      let earliestStartTimestamp = Number.POSITIVE_INFINITY;
+      let annualCompletedBooks = 0;
 
-    for (const book of books) {
-      switch (book.status) {
-        case 'completed':
-          completedBooks += 1;
-          break;
-        case 'reading':
-          readingBooks += 1;
-          break;
-        case 'pending':
-          pendingBooks += 1;
-          break;
-        case 'abandoned':
-          abandonedBooks += 1;
-          break;
-      }
+      for (const book of books) {
+        switch (book.status) {
+          case 'completed': {
+            completedBooks += 1;
+            const rawDate = book.endDate || book.updatedAt || book.createdAt;
+            if (this.extractYear(rawDate) === currentYear) {
+              annualCompletedBooks += 1;
+            }
+            break;
+          }
+          case 'reading':
+            readingBooks += 1;
+            break;
+          case 'pending':
+            pendingBooks += 1;
+            break;
+          case 'abandoned':
+            abandonedBooks += 1;
+            break;
+        }
 
-      totalPagesRead += Math.max(book.currentPage, 0);
+        totalPagesRead += Math.max(book.currentPage, 0);
 
-      if (book.startDate) {
-        const parsedTime = Date.parse(book.startDate);
-        if (!Number.isNaN(parsedTime) && parsedTime < earliestStartTimestamp) {
-          earliestStartTimestamp = parsedTime;
+        if (book.startDate) {
+          const parsedTime = Date.parse(book.startDate);
+          if (!Number.isNaN(parsedTime) && parsedTime < earliestStartTimestamp) {
+            earliestStartTimestamp = parsedTime;
+          }
         }
       }
+
+      const statusDistribution: Array<{ status: BookStatus; count: number }> = [
+        { status: 'pending', count: pendingBooks },
+        { status: 'reading', count: readingBooks },
+        { status: 'completed', count: completedBooks },
+        { status: 'abandoned', count: abandonedBooks },
+      ];
+
+      return {
+        totalBooks,
+        completedBooks,
+        readingBooks,
+        pendingBooks,
+        totalPagesRead,
+        earliestStartTimestamp,
+        statusDistribution,
+        annualCompletedBooks,
+        currentYear,
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.totalBooks === b.totalBooks &&
+        a.completedBooks === b.completedBooks &&
+        a.readingBooks === b.readingBooks &&
+        a.pendingBooks === b.pendingBooks &&
+        a.totalPagesRead === b.totalPagesRead &&
+        a.earliestStartTimestamp === b.earliestStartTimestamp &&
+        a.annualCompletedBooks === b.annualCompletedBooks &&
+        a.currentYear === b.currentYear &&
+        isSameStatusDistribution(a.statusDistribution, b.statusDistribution),
     }
+  );
 
-    let totalTimeSpentMinutes = 0;
-    let totalPagesLogged = 0;
-    for (const log of logs) {
-      totalPagesLogged += log.pagesRead;
-      totalTimeSpentMinutes += log.timeSpentMinutes ?? 0;
+  private readonly logMetrics = computed<LogMetricsSummary>(
+    () => {
+      const logs = this.readingLogService.readingLogs();
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      let totalTimeSpentMinutes = 0;
+      let totalPagesLogged = 0;
+      let annualPagesRead = 0;
+
+      for (const log of logs) {
+        totalPagesLogged += log.pagesRead;
+        totalTimeSpentMinutes += log.timeSpentMinutes ?? 0;
+        if (log.pagesRead > 0 && this.extractYear(log.date) === currentYear) {
+          annualPagesRead += log.pagesRead;
+        }
+      }
+
+      const averageReadingSpeedPagesPerHour =
+        totalTimeSpentMinutes > 0 ? Math.round((totalPagesLogged / totalTimeSpentMinutes) * 60) : 0;
+
+      return {
+        totalTimeSpentMinutes,
+        averageReadingSpeedPagesPerHour,
+        monthlyPages: this.calculateMonthlyPages(logs),
+        streakInfo: this.calculateStreakInfo(logs, now),
+        annualPagesRead,
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.totalTimeSpentMinutes === b.totalTimeSpentMinutes &&
+        a.averageReadingSpeedPagesPerHour === b.averageReadingSpeedPagesPerHour &&
+        a.annualPagesRead === b.annualPagesRead &&
+        a.streakInfo.currentStreak === b.streakInfo.currentStreak &&
+        a.streakInfo.longestStreak === b.streakInfo.longestStreak &&
+        a.streakInfo.hasReadToday === b.streakInfo.hasReadToday &&
+        isSameDayActivityList(a.streakInfo.weeklyActivity, b.streakInfo.weeklyActivity) &&
+        isSameMonthlyPages(a.monthlyPages, b.monthlyPages),
     }
+  );
 
-    const daysFromStart = Number.isFinite(earliestStartTimestamp)
-      ? Math.max(1, this.calculateDaySpanFromTimestamp(earliestStartTimestamp))
-      : 1;
+  readonly stats = computed<ReadingStats>(
+    () => {
+      const bookSummary = this.bookMetrics();
+      const logSummary = this.logMetrics();
 
-    const averagePagesPerDay = Math.round(totalPagesRead / daysFromStart);
-    const averageReadingSpeedPagesPerHour =
-      totalTimeSpentMinutes > 0 ? Math.round((totalPagesLogged / totalTimeSpentMinutes) * 60) : 0;
+      const daysFromStart = Number.isFinite(bookSummary.earliestStartTimestamp)
+        ? Math.max(1, this.calculateDaySpanFromTimestamp(bookSummary.earliestStartTimestamp))
+        : 1;
 
-    const monthlyPages = this.calculateMonthlyPages(logs);
-    const statusDistribution: Array<{ status: BookStatus; count: number }> = [
-      { status: 'pending', count: pendingBooks },
-      { status: 'reading', count: readingBooks },
-      { status: 'completed', count: completedBooks },
-      { status: 'abandoned', count: abandonedBooks },
-    ];
-    const streakInfo = this.calculateStreakInfo(logs);
-    const annualProgress = this.calculateAnnualProgress(books, logs);
+      const averagePagesPerDay = Math.round(bookSummary.totalPagesRead / daysFromStart);
 
-    return {
-      totalBooks,
-      completedBooks,
-      readingBooks,
-      pendingBooks,
-      totalPagesRead,
-      totalTimeSpentMinutes,
-      averagePagesPerDay,
-      averageReadingSpeedPagesPerHour,
-      monthlyPages,
-      statusDistribution,
-      streakInfo,
-      annualProgress,
-    };
-  });
+      return {
+        totalBooks: bookSummary.totalBooks,
+        completedBooks: bookSummary.completedBooks,
+        readingBooks: bookSummary.readingBooks,
+        pendingBooks: bookSummary.pendingBooks,
+        totalPagesRead: bookSummary.totalPagesRead,
+        totalTimeSpentMinutes: logSummary.totalTimeSpentMinutes,
+        averagePagesPerDay,
+        averageReadingSpeedPagesPerHour: logSummary.averageReadingSpeedPagesPerHour,
+        monthlyPages: logSummary.monthlyPages,
+        statusDistribution: bookSummary.statusDistribution,
+        streakInfo: logSummary.streakInfo,
+        annualProgress: {
+          year: bookSummary.currentYear,
+          completedBooks: bookSummary.annualCompletedBooks,
+          pagesRead: logSummary.annualPagesRead,
+        },
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.totalBooks === b.totalBooks &&
+        a.completedBooks === b.completedBooks &&
+        a.readingBooks === b.readingBooks &&
+        a.pendingBooks === b.pendingBooks &&
+        a.totalPagesRead === b.totalPagesRead &&
+        a.totalTimeSpentMinutes === b.totalTimeSpentMinutes &&
+        a.averagePagesPerDay === b.averagePagesPerDay &&
+        a.averageReadingSpeedPagesPerHour === b.averageReadingSpeedPagesPerHour &&
+        a.annualProgress.year === b.annualProgress.year &&
+        a.annualProgress.completedBooks === b.annualProgress.completedBooks &&
+        a.annualProgress.pagesRead === b.annualProgress.pagesRead &&
+        a.streakInfo.currentStreak === b.streakInfo.currentStreak &&
+        a.streakInfo.longestStreak === b.streakInfo.longestStreak &&
+        a.streakInfo.hasReadToday === b.streakInfo.hasReadToday &&
+        isSameDayActivityList(a.streakInfo.weeklyActivity, b.streakInfo.weeklyActivity) &&
+        isSameMonthlyPages(a.monthlyPages, b.monthlyPages) &&
+        isSameStatusDistribution(a.statusDistribution, b.statusDistribution),
+    }
+  );
 
   getStats(): ReadingStats {
     return this.stats();
@@ -117,10 +266,12 @@ export class ReadingStatsService {
   }
 
   calculateStreakInfo(logs: ReadingLog[], referenceDate = new Date()): StreakInfo {
-    const validLogs = logs.filter((log) => log.pagesRead > 0);
     const activeDatesSet = new Set<string>();
 
-    for (const log of validLogs) {
+    for (const log of logs) {
+      if (log.pagesRead <= 0) {
+        continue;
+      }
       const dateStr = this.extractIsoDate(log.date);
       if (dateStr) {
         activeDatesSet.add(dateStr);
@@ -184,22 +335,26 @@ export class ReadingStatsService {
   ): AnnualProgress {
     const currentYear = referenceDate.getFullYear();
 
-    const completedBooks = books.filter((book) => {
+    let completedBooks = 0;
+    for (const book of books) {
       if (book.status !== 'completed') {
-        return false;
+        continue;
       }
       const rawDate = book.endDate || book.updatedAt || book.createdAt;
-      const year = this.extractYear(rawDate);
-      return year === currentYear;
-    }).length;
-
-    const pagesRead = logs.reduce((total, log) => {
-      if (log.pagesRead <= 0) {
-        return total;
+      if (this.extractYear(rawDate) === currentYear) {
+        completedBooks += 1;
       }
-      const year = this.extractYear(log.date);
-      return year === currentYear ? total + log.pagesRead : total;
-    }, 0);
+    }
+
+    let pagesRead = 0;
+    for (const log of logs) {
+      if (log.pagesRead <= 0) {
+        continue;
+      }
+      if (this.extractYear(log.date) === currentYear) {
+        pagesRead += log.pagesRead;
+      }
+    }
 
     return {
       year: currentYear,
@@ -213,14 +368,14 @@ export class ReadingStatsService {
       return 0;
     }
 
-    const sortedDates = Array.from(datesSet).sort();
+    const sortedEpochDays = Array.from(datesSet, (dateStr) => this.toEpochDay(dateStr)).sort(
+      (a, b) => a - b
+    );
     let maxStreak = 1;
     let currentRun = 1;
 
-    for (let i = 1; i < sortedDates.length; i++) {
-      const prev = new Date(sortedDates[i - 1] + 'T00:00:00');
-      const curr = new Date(sortedDates[i] + 'T00:00:00');
-      const diffDays = Math.round((curr.getTime() - prev.getTime()) / (24 * 60 * 60 * 1000));
+    for (let i = 1; i < sortedEpochDays.length; i++) {
+      const diffDays = sortedEpochDays[i] - sortedEpochDays[i - 1];
 
       if (diffDays === 1) {
         currentRun++;
@@ -233,6 +388,13 @@ export class ReadingStatsService {
     }
 
     return maxStreak;
+  }
+
+  private toEpochDay(isoDate: string): number {
+    const year = Number(isoDate.slice(0, 4));
+    const month = Number(isoDate.slice(5, 7));
+    const day = Number(isoDate.slice(8, 10));
+    return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
   }
 
   private calculateWeeklyActivity(
@@ -273,17 +435,16 @@ export class ReadingStatsService {
     const result = new Map<string, number>();
 
     for (const log of logs) {
-      const date = new Date(log.date);
-      if (Number.isNaN(date.getTime())) {
+      const monthKey = this.extractIsoDate(log.date)?.slice(0, 7);
+      if (!monthKey) {
         continue;
       }
 
-      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-      result.set(key, (result.get(key) ?? 0) + log.pagesRead);
+      result.set(monthKey, (result.get(monthKey) ?? 0) + log.pagesRead);
     }
 
     return Array.from(result.entries())
-      .sort(([monthA], [monthB]) => monthA.localeCompare(monthB))
+      .sort(([monthA], [monthB]) => (monthA < monthB ? -1 : monthA > monthB ? 1 : 0))
       .map(([month, pages]) => ({
         month,
         pages,

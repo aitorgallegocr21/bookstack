@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   computed,
   inject,
@@ -55,6 +56,8 @@ export class BookDetailModalComponent implements OnDestroy {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly coverColorService = inject(CoverColorService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   readonly bookId = input.required<string>();
   readonly closed = output<void>();
@@ -70,6 +73,12 @@ export class BookDetailModalComponent implements OnDestroy {
 
   constructor() {
     this.uiState.acquireScrollLock();
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimerId !== null) {
+        clearTimeout(this.closeTimerId);
+        this.closeTimerId = null;
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -272,7 +281,13 @@ export class BookDetailModalComponent implements OnDestroy {
     }
 
     this.isClosing.set(true);
-    window.setTimeout(() => this.closed.emit(), 180);
+    if (this.closeTimerId !== null) {
+      clearTimeout(this.closeTimerId);
+    }
+    this.closeTimerId = window.setTimeout(() => {
+      this.closeTimerId = null;
+      this.closed.emit();
+    }, 180);
   }
 
   protected getStatusLabel(status: BookStatus): string {

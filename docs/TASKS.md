@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready for next milestone._
+- [ ] **[Phase 23: Final Hardening, DevTools Remediation, Bundle Halving & Architecture Consolidation (`v2.10.0`)](tasks/phase-23-final-hardening-and-optimization/index.md)** — _In Progress (9 Atomic Tasks Ready)_ (Token-first i18n/service monolith decomposition & book form modal unification, DevTools zero-warning remediation for Zod `jitless` CSP / 19 form `id`/`name` / `foliate-js` sandbox + eBook XSS sanitizer, ZIP decompression & Zod schema bounds, IndexedDB v4 `ebookMetadata` store + ACID batching + full Factory Reset, $O(N)$ runtime & reader leak fixes, halving initial bundle from `1.37 MB` to `< 750 kB`, CSS/Rule 11/Settings Search/`/about`/PWA installability polish, and full E2E regression & Tier-2 sync).
 
 ---
 
@@ -16,7 +16,6 @@ _No active phase — ready for next milestone._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 23: Final Hardening, DevTools Remediation, Bundle Optimization & ZIP Security](tasks/phase-23-final-hardening-and-optimization/index.md)** — _Planned (Pre-Audit Backlog)_ (Browser DevTools warning fixes, initial bundle size reduction & zero-warning `angular.json` budgets, `inflateRawBytes()` decompression byte caps in `zip-archive.utils.ts`, and deep 8-pillar hardening audit).
 - [ ] **[Phase 24: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)** — _Planned (Draft Concept)_ (Smarter book metadata + new saga metadata lookup, dedicated `synopsis` field, unified notes/quotes/bookmarks, direct Dashboard "Currently Reading" detail shortcut, Home random quote/note recall widget, and local PNG Quote Card export).
 - [ ] **[Phase 25: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-25-reading-gamification-xp-and-levels/index.md)** — _Planned (Draft Concept)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
 - [ ] **[Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)** — _Planned (Draft Concept)_ (Interactive relationship graph for characters, places, and proper nouns inspired by Liseur's _Compañero_, enhanced with spoiler-safe progress filtering and Local-First `.ZIP` portability).

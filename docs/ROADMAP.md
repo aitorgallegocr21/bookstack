@@ -19,10 +19,10 @@ flowchart LR
 
 ## 2. Upcoming Phases Overview
 
-### [Phase 23: Final Hardening, DevTools Remediation, Bundle Optimization & ZIP Security](tasks/phase-23-final-hardening-and-optimization/index.md)
+### [Phase 23: Final Hardening, DevTools Remediation, Bundle Halving & Architecture Consolidation](tasks/phase-23-final-hardening-and-optimization/index.md)
 
-- **Status:** Planned (Pre-Audit Backlog)
-- **Summary:** Deep full-codebase optimization and hardening sweep after Phases 19–22—resolving browser DevTools warnings, reducing initial bundle size to zero-warning `angular.json` budgets, enforcing `inflateRawBytes()` decompression bounds in `zip-archive.utils.ts`, and upgrading hardening documentation.
+- **Status:** In Progress (9 Atomic Tasks Ready — Target `v2.10.0`)
+- **Summary:** Full 8-pillar hardening sweep after Phases 19–22—eliminating all DevTools warnings (Zod `jitless` CSP, 19 form `id`/`name` fields, `foliate-js` sandbox + eBook Same-Origin XSS sanitizer, timer violations), halving the initial bundle (`1.37 MB` $\to$ `< 750 kB`) via Zod tree-shaking + pure Lucide SVG data + lazy locale + `@defer`, enforcing ZIP decompression & Zod schema bounds, migrating to IndexedDB v4 (`ebookMetadata`) with ACID batching & complete Factory Reset, decomposing 10 monoliths & unifying book form modals, completing Rule 11/`/about`/PWA installability parity, and upgrading `.agents/skills/periodic-project-hardening/SKILL.md`.
 
 ### [Phase 24: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)
 

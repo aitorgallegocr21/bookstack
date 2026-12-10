@@ -35,6 +35,7 @@ export const BackupPreferencesSchema = z.object({
   appPreferences: AppPreferencesSchema.partial().optional(),
   confirmSuppressions: z
     .array(z.enum(['deleteReadingLog', 'unlinkSagaBook', 'manualAntiqueYear']))
+    .max(16)
     .optional(),
 });
 
@@ -54,7 +55,7 @@ export const EncryptedBackupEnvelopeSchema = z.object({
   cipher: z.literal('AES-GCM-256'),
   salt: z.string().min(1).max(256),
   iv: z.string().min(1).max(256),
-  ciphertext: z.string().min(1),
+  ciphertext: z.string().min(1).max(140_000_000),
   exportedAt: z.string().min(1).max(64),
 });
 
@@ -68,12 +69,12 @@ export function isEncryptedBackupPayload(raw: unknown): boolean {
 const MAX_BACKUP_RECORDS = 25_000;
 
 export const BackupEbookManifestEntrySchema = z.object({
-  bookId: z.string().min(1).max(200),
+  bookId: z.string().min(1).max(128),
   path: z.string().min(1).max(300),
-  fileName: z.string().min(1).max(300),
+  fileName: z.string().min(1).max(500),
   mimeType: z.string().min(1).max(160),
   format: z.enum(['epub', 'mobi', 'azw3', 'fb2', 'cbz']),
-  sizeBytes: z.number().int().nonnegative(),
+  sizeBytes: z.number().int().nonnegative().max(1_073_741_824),
   uploadedAt: z.string().min(1).max(64),
 });
 
@@ -373,6 +374,12 @@ function filterSeriesMetadata(rawSeriesMetadata: unknown[]): {
  */
 export function parseBackupJson(raw: unknown): BackupParseResult {
   if (Array.isArray(raw)) {
+    if (raw.length > MAX_BACKUP_RECORDS) {
+      return {
+        success: false,
+        error: `Backup exceeds maximum record limit (${MAX_BACKUP_RECORDS}).`,
+      };
+    }
     const { validBooks, invalidBooksCount } = filterBooks(raw);
     return {
       success: true,

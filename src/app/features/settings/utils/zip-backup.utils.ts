@@ -138,14 +138,33 @@ function resolveCoverMimeType(path: string): string {
   return 'image/jpeg';
 }
 
+const MAX_REHYDRATED_COVER_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EBOOK_MIME_TYPES = new Set<string>(Object.values(EBOOK_MIME_TYPES));
+
+function isSafeRelativeZipPath(rawPath: string): boolean {
+  if (!rawPath || rawPath.includes('\0')) {
+    return false;
+  }
+  const normalized = rawPath.replace(/\\/g, '/').replace(/^\.?\//, '');
+  if (!normalized || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
+    return false;
+  }
+  return !normalized.split('/').some((segment) => segment === '..');
+}
+
 function findCoverEntryByBookId(
   bookId: string,
   entries: ReadonlyMap<string, Uint8Array>
 ): string | null {
+  if (!isSafeRelativeZipPath(bookId)) {
+    return null;
+  }
   for (const ext of ['webp', 'jpg', 'jpeg', 'png'] as const) {
     const path = `covers/${bookId}.${ext}`;
     const bytes = findZipEntryByRelativePath(entries, path);
-    if (bytes) return binaryToDataUrl(bytes, resolveCoverMimeType(path));
+    if (bytes && bytes.byteLength <= MAX_REHYDRATED_COVER_BYTES) {
+      return binaryToDataUrl(bytes, resolveCoverMimeType(path));
+    }
   }
   return null;
 }
@@ -163,8 +182,10 @@ function rehydrateZipBookRecord(
 
   if (rawCover && !rawCover.startsWith('data:') && !rawCover.startsWith('https://')) {
     const normalizedPath = rawCover.replace(/\\/g, '/').replace(/^\.?\//, '');
-    const coverBytes = findZipEntryByRelativePath(entries, normalizedPath);
-    if (coverBytes) {
+    const coverBytes = isSafeRelativeZipPath(normalizedPath)
+      ? findZipEntryByRelativePath(entries, normalizedPath)
+      : null;
+    if (coverBytes && coverBytes.byteLength <= MAX_REHYDRATED_COVER_BYTES) {
       return {
         record: {
           ...record,
@@ -234,10 +255,17 @@ export function extractZipEbooks(
   for (const [path, bytes] of entries.entries()) entryLookup.set(path.toLowerCase(), bytes);
 
   for (const item of manifest) {
+    if (!isSafeRelativeZipPath(item.path)) {
+      throw new Error(`Invalid eBook manifest path "${item.path}": path traversal is forbidden.`);
+    }
+    const normalizedMime = item.mimeType.trim().toLowerCase();
+    if (!ALLOWED_EBOOK_MIME_TYPES.has(normalizedMime)) {
+      continue;
+    }
     const bytes = entries.get(item.path) ?? entryLookup.get(item.path.toLowerCase());
     if (!bytes || seenBookIds.has(item.bookId)) continue;
     seenBookIds.add(item.bookId);
-    staged.push({ ...item, sizeBytes: bytes.byteLength, bytes });
+    staged.push({ ...item, mimeType: normalizedMime, sizeBytes: bytes.byteLength, bytes });
   }
 
   const booksById = new Map(validBooks.map((book) => [book.id, book]));

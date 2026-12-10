@@ -65,6 +65,8 @@ interface DataSnapshot {
   preferences: BackupPreferences;
 }
 
+export const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -239,6 +241,9 @@ export class DataPortabilityService {
     rawContent: string,
     password: string
   ): Promise<ImportPreviewSummary> {
+    if (rawContent.length > MAX_BACKUP_FILE_BYTES) {
+      throw new Error(`Backup file exceeds maximum allowed size (${MAX_BACKUP_FILE_BYTES} bytes).`);
+    }
     const decrypted = await decryptEncryptedBackupContent(rawContent, password);
     if (decrypted.payloadType === 'zip') {
       return this.analyzeImportZipFile(fileName, decrypted.bytes);
@@ -247,6 +252,9 @@ export class DataPortabilityService {
   }
 
   analyzeImportFile(fileName: string, rawContent: string): ImportPreviewSummary {
+    if (rawContent.length > MAX_BACKUP_FILE_BYTES) {
+      throw new Error(`Backup file exceeds maximum allowed size (${MAX_BACKUP_FILE_BYTES} bytes).`);
+    }
     return analyzeImportFileContent(fileName, rawContent, this.booksService.books());
   }
 
@@ -254,6 +262,11 @@ export class DataPortabilityService {
     fileName: string,
     zipBytes: Uint8Array
   ): Promise<ImportPreviewSummary> {
+    if (zipBytes.byteLength > MAX_BACKUP_FILE_BYTES) {
+      throw new Error(
+        `ZIP backup file exceeds maximum allowed size (${MAX_BACKUP_FILE_BYTES} bytes).`
+      );
+    }
     return analyzeZipBackupArchive(fileName, zipBytes, this.booksService.books());
   }
 

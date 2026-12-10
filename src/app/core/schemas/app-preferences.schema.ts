@@ -131,7 +131,7 @@ function normalizeMetadataProviders(raw: unknown): MetadataProviderPreference[] 
   const normalized: MetadataProviderPreference[] = [];
 
   if (Array.isArray(raw)) {
-    for (const item of raw) {
+    for (const item of raw.slice(0, 64)) {
       const parsed = MetadataProviderPreferenceSchema.safeParse(item);
       if (parsed.success && !seen.has(parsed.data.id)) {
         seen.add(parsed.data.id);
@@ -171,7 +171,11 @@ export const AppPreferencesSchema = z.object({
     .transform((val) => clampCoverQuality(val)),
   metadataSearchQuota: MetadataSearchQuotaSchema.catch(DEFAULT_APP_PREFERENCES.metadataSearchQuota),
   includePreferencesInBackup: z.boolean().catch(DEFAULT_APP_PREFERENCES.includePreferencesInBackup),
-  lastBackupExportedAt: z.string().nullable().catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
+  lastBackupExportedAt: z
+    .string()
+    .max(64)
+    .nullable()
+    .catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
   analyticsLayout: z
     .unknown()
     .optional()

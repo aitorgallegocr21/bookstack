@@ -3,6 +3,13 @@ import { BookMetadataCandidate } from '../models/book-metadata.model';
 import { cleanIsbnInput, isValidIsbn13, normalizeIsbn } from '../utils/isbn.utils';
 import { isSafeCoverUrl } from './book.schema';
 
+const MAX_API_ITEMS = 100;
+const MAX_API_ARRAY = 50;
+const MAX_API_STRING = 2_000;
+const MAX_API_PAGES = 100_000;
+
+const boundedString = z.string().max(MAX_API_STRING);
+
 function stripHtmlTags(raw: string): string {
   return raw
     .replace(/<[^>]*>/g, ' ')
@@ -12,7 +19,7 @@ function stripHtmlTags(raw: string): string {
 
 function parsePositiveInt(raw: unknown): number | undefined {
   if (typeof raw === 'number') {
-    return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : undefined;
+    return Number.isFinite(raw) && raw > 0 ? Math.min(MAX_API_PAGES, Math.round(raw)) : undefined;
   }
 
   if (typeof raw === 'string') {
@@ -26,12 +33,14 @@ function parsePositiveInt(raw: unknown): number | undefined {
       const start = Number(rangeMatch[1]);
       const end = Number(rangeMatch[2]);
       if (Number.isFinite(start) && Number.isFinite(end) && end >= start && start > 0) {
-        return end - start + 1;
+        return Math.min(MAX_API_PAGES, end - start + 1);
       }
     }
 
     const numeric = Number(trimmed);
-    return Number.isFinite(numeric) && numeric > 0 ? Math.round(numeric) : undefined;
+    return Number.isFinite(numeric) && numeric > 0
+      ? Math.min(MAX_API_PAGES, Math.round(numeric))
+      : undefined;
   }
 
   return undefined;
@@ -124,36 +133,36 @@ function pickBestNormalizedIsbn(candidates: readonly (string | undefined)[]): st
 
 const OpenLibraryNamedEntitySchema = z
   .object({
-    name: z.string().optional(),
+    name: boundedString.optional(),
   })
   .passthrough();
 
 const OpenLibraryBookDataSchema = z
   .object({
-    title: z.string().optional(),
-    authors: z.array(OpenLibraryNamedEntitySchema).optional(),
-    publishers: z.array(OpenLibraryNamedEntitySchema).optional(),
-    publish_date: z.string().optional(),
-    number_of_pages: z.number().optional(),
+    title: boundedString.optional(),
+    authors: z.array(OpenLibraryNamedEntitySchema).max(MAX_API_ARRAY).optional(),
+    publishers: z.array(OpenLibraryNamedEntitySchema).max(MAX_API_ARRAY).optional(),
+    publish_date: boundedString.optional(),
+    number_of_pages: z.number().max(MAX_API_PAGES).optional(),
     identifiers: z
       .object({
-        isbn_13: z.array(z.string()).optional(),
-        isbn_10: z.array(z.string()).optional(),
+        isbn_13: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+        isbn_10: z.array(boundedString).max(MAX_API_ARRAY).optional(),
       })
       .passthrough()
       .optional(),
     cover: z
       .object({
-        large: z.string().optional(),
-        medium: z.string().optional(),
-        small: z.string().optional(),
+        large: boundedString.optional(),
+        medium: boundedString.optional(),
+        small: boundedString.optional(),
       })
       .passthrough()
       .optional(),
   })
   .passthrough();
 
-const OpenLibraryBibkeyResponseSchema = z.record(z.string(), OpenLibraryBookDataSchema);
+const OpenLibraryBibkeyResponseSchema = z.record(boundedString, OpenLibraryBookDataSchema);
 
 function mapOpenLibraryBookData(
   entry: z.infer<typeof OpenLibraryBookDataSchema>,
@@ -279,20 +288,20 @@ export function parseOpenLibraryBibkeyBatchResponse(
 
 const OpenLibrarySearchDocSchema = z
   .object({
-    key: z.string().optional(),
-    title: z.string().optional(),
-    author_name: z.array(z.string()).optional(),
-    isbn: z.array(z.string()).optional(),
-    publisher: z.array(z.string()).optional(),
+    key: boundedString.optional(),
+    title: boundedString.optional(),
+    author_name: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    isbn: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    publisher: z.array(boundedString).max(MAX_API_ARRAY).optional(),
     first_publish_year: z.number().optional(),
-    number_of_pages_median: z.number().optional(),
+    number_of_pages_median: z.number().max(MAX_API_PAGES).optional(),
     cover_i: z.number().optional(),
   })
   .passthrough();
 
 const OpenLibrarySearchResponseSchema = z
   .object({
-    docs: z.array(OpenLibrarySearchDocSchema),
+    docs: z.array(OpenLibrarySearchDocSchema).max(MAX_API_ITEMS),
   })
   .passthrough();
 
@@ -362,20 +371,23 @@ export function parseOpenLibrarySearchResponse(payload: unknown): BookMetadataCa
 
 const OpenLibraryWorkEditionSchema = z
   .object({
-    key: z.string().optional(),
-    title: z.string().optional(),
-    number_of_pages: z.number().optional(),
-    publishers: z.array(z.union([z.string(), OpenLibraryNamedEntitySchema])).optional(),
-    publish_date: z.string().optional(),
-    isbn_13: z.array(z.string()).optional(),
-    isbn_10: z.array(z.string()).optional(),
-    covers: z.array(z.number()).optional(),
+    key: boundedString.optional(),
+    title: boundedString.optional(),
+    number_of_pages: z.number().max(MAX_API_PAGES).optional(),
+    publishers: z
+      .array(z.union([boundedString, OpenLibraryNamedEntitySchema]))
+      .max(MAX_API_ARRAY)
+      .optional(),
+    publish_date: boundedString.optional(),
+    isbn_13: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    isbn_10: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    covers: z.array(z.number()).max(MAX_API_ARRAY).optional(),
   })
   .passthrough();
 
 const OpenLibraryWorkEditionsResponseSchema = z
   .object({
-    entries: z.array(OpenLibraryWorkEditionSchema),
+    entries: z.array(OpenLibraryWorkEditionSchema).max(MAX_API_ITEMS),
   })
   .passthrough();
 
@@ -437,34 +449,35 @@ export function parseOpenLibraryWorkEditionsResponse(
 
 const GoogleBooksVolumeItemSchema = z
   .object({
-    id: z.string().optional(),
+    id: boundedString.optional(),
     volumeInfo: z
       .object({
-        title: z.string().optional(),
-        subtitle: z.string().optional(),
-        authors: z.array(z.string()).optional(),
-        publisher: z.string().optional(),
-        publishedDate: z.string().optional(),
-        pageCount: z.number().optional(),
-        categories: z.array(z.string()).optional(),
+        title: boundedString.optional(),
+        subtitle: boundedString.optional(),
+        authors: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+        publisher: boundedString.optional(),
+        publishedDate: boundedString.optional(),
+        pageCount: z.number().max(MAX_API_PAGES).optional(),
+        categories: z.array(boundedString).max(MAX_API_ARRAY).optional(),
         industryIdentifiers: z
           .array(
             z
               .object({
-                type: z.string().optional(),
-                identifier: z.string().optional(),
+                type: boundedString.optional(),
+                identifier: boundedString.optional(),
               })
               .passthrough()
           )
+          .max(MAX_API_ARRAY)
           .optional(),
         imageLinks: z
           .object({
-            extraLarge: z.string().optional(),
-            large: z.string().optional(),
-            medium: z.string().optional(),
-            small: z.string().optional(),
-            thumbnail: z.string().optional(),
-            smallThumbnail: z.string().optional(),
+            extraLarge: boundedString.optional(),
+            large: boundedString.optional(),
+            medium: boundedString.optional(),
+            small: boundedString.optional(),
+            thumbnail: boundedString.optional(),
+            smallThumbnail: boundedString.optional(),
           })
           .passthrough()
           .optional(),
@@ -475,7 +488,7 @@ const GoogleBooksVolumeItemSchema = z
 
 const GoogleBooksVolumesResponseSchema = z
   .object({
-    items: z.array(GoogleBooksVolumeItemSchema).optional(),
+    items: z.array(GoogleBooksVolumeItemSchema).max(MAX_API_ITEMS).optional(),
   })
   .passthrough();
 
@@ -562,7 +575,7 @@ export function parseGoogleBooksVolumesResponse(payload: unknown): BookMetadataC
 
 const WikidataBindingValueSchema = z
   .object({
-    value: z.string(),
+    value: boundedString,
   })
   .passthrough();
 
@@ -570,7 +583,7 @@ const WikidataSparqlResponseSchema = z
   .object({
     results: z
       .object({
-        bindings: z.array(z.record(z.string(), WikidataBindingValueSchema)),
+        bindings: z.array(z.record(boundedString, WikidataBindingValueSchema)).max(MAX_API_ITEMS),
       })
       .passthrough(),
   })
@@ -661,19 +674,19 @@ export function parseWikidataSparqlResponse(payload: unknown): BookMetadataCandi
 
 const AppleBooksItemSchema = z
   .object({
-    trackId: z.union([z.number(), z.string()]).optional(),
-    trackName: z.string().optional(),
-    artistName: z.string().optional(),
-    releaseDate: z.string().optional(),
-    genres: z.array(z.string()).optional(),
-    artworkUrl100: z.string().optional(),
-    artworkUrl60: z.string().optional(),
+    trackId: z.union([z.number(), boundedString]).optional(),
+    trackName: boundedString.optional(),
+    artistName: boundedString.optional(),
+    releaseDate: boundedString.optional(),
+    genres: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    artworkUrl100: boundedString.optional(),
+    artworkUrl60: boundedString.optional(),
   })
   .passthrough();
 
 const AppleBooksSearchResponseSchema = z
   .object({
-    results: z.array(AppleBooksItemSchema),
+    results: z.array(AppleBooksItemSchema).max(MAX_API_ITEMS),
   })
   .passthrough();
 
@@ -734,15 +747,21 @@ export function parseAppleBooksSearchResponse(payload: unknown): BookMetadataCan
 
 const InternetArchiveDocSchema = z
   .object({
-    identifier: z.string().optional(),
-    title: z.union([z.string(), z.array(z.string())]).optional(),
-    creator: z.union([z.string(), z.array(z.string())]).optional(),
-    publisher: z.union([z.string(), z.array(z.string())]).optional(),
-    year: z.union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))]).optional(),
-    date: z.union([z.string(), z.array(z.string())]).optional(),
-    imagecount: z.union([z.number(), z.string()]).optional(),
-    number_of_pages: z.union([z.number(), z.string()]).optional(),
-    isbn: z.union([z.string(), z.array(z.string())]).optional(),
+    identifier: boundedString.optional(),
+    title: z.union([boundedString, z.array(boundedString).max(MAX_API_ARRAY)]).optional(),
+    creator: z.union([boundedString, z.array(boundedString).max(MAX_API_ARRAY)]).optional(),
+    publisher: z.union([boundedString, z.array(boundedString).max(MAX_API_ARRAY)]).optional(),
+    year: z
+      .union([
+        boundedString,
+        z.number(),
+        z.array(z.union([boundedString, z.number()])).max(MAX_API_ARRAY),
+      ])
+      .optional(),
+    date: z.union([boundedString, z.array(boundedString).max(MAX_API_ARRAY)]).optional(),
+    imagecount: z.union([z.number(), boundedString]).optional(),
+    number_of_pages: z.union([z.number(), boundedString]).optional(),
+    isbn: z.union([boundedString, z.array(boundedString).max(MAX_API_ARRAY)]).optional(),
   })
   .passthrough();
 
@@ -750,7 +769,7 @@ const InternetArchiveSearchResponseSchema = z
   .object({
     response: z
       .object({
-        docs: z.array(InternetArchiveDocSchema),
+        docs: z.array(InternetArchiveDocSchema).max(MAX_API_ITEMS),
       })
       .passthrough(),
   })
@@ -823,28 +842,28 @@ export function parseInternetArchiveSearchResponse(payload: unknown): BookMetada
 
 const CrossrefAuthorSchema = z
   .object({
-    given: z.string().optional(),
-    family: z.string().optional(),
-    name: z.string().optional(),
+    given: boundedString.optional(),
+    family: boundedString.optional(),
+    name: boundedString.optional(),
   })
   .passthrough();
 
 const CrossrefDateSchema = z
   .object({
-    'date-parts': z.array(z.array(z.number())).optional(),
+    'date-parts': z.array(z.array(z.number()).max(MAX_API_ARRAY)).max(MAX_API_ARRAY).optional(),
   })
   .passthrough();
 
 const CrossrefWorkItemSchema = z
   .object({
-    DOI: z.string().optional(),
-    title: z.array(z.string()).optional(),
-    author: z.array(CrossrefAuthorSchema).optional(),
-    publisher: z.string().optional(),
+    DOI: boundedString.optional(),
+    title: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    author: z.array(CrossrefAuthorSchema).max(MAX_API_ARRAY).optional(),
+    publisher: boundedString.optional(),
     'published-print': CrossrefDateSchema.optional(),
     'published-online': CrossrefDateSchema.optional(),
-    ISBN: z.array(z.string()).optional(),
-    page: z.union([z.string(), z.number()]).optional(),
+    ISBN: z.array(boundedString).max(MAX_API_ARRAY).optional(),
+    page: z.union([boundedString, z.number()]).optional(),
   })
   .passthrough();
 
@@ -852,7 +871,7 @@ const CrossrefWorksResponseSchema = z
   .object({
     message: z
       .object({
-        items: z.array(CrossrefWorkItemSchema),
+        items: z.array(CrossrefWorkItemSchema).max(MAX_API_ITEMS),
       })
       .passthrough(),
   })

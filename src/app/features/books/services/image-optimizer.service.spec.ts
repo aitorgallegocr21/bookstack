@@ -309,5 +309,45 @@ describe('ImageOptimizerService', () => {
       expect(result).toBe('data:image/webp;base64,validCover');
       expect(drawImage).toHaveBeenCalledTimes(1);
     });
+
+    it('issues zero outbound fetches when offlineMode is enabled', async () => {
+      const prefs = TestBed.inject(AppPreferencesService);
+      prefs.setPreference('offlineMode', true);
+      const fetchSpy = vi.fn();
+      globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+      const result = await service.optimizeRemoteUrl(
+        'https://covers.openlibrary.org/b/id/123-L.jpg'
+      );
+
+      expect(result).toBe('');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('rejects oversized responses via Content-Length header or blob.size', async () => {
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers({ 'content-length': String(15 * 1024 * 1024) }),
+        blob: async () => new Blob(['tiny'], { type: 'image/webp' }),
+      }) as unknown as typeof fetch;
+
+      const tooLargeByHeader = await service.optimizeRemoteUrl(
+        'https://covers.openlibrary.org/b/id/123-L.jpg'
+      );
+      expect(tooLargeByHeader).toBe('');
+
+      const oversizedBlob = new Blob(['x'], { type: 'image/webp' });
+      Object.defineProperty(oversizedBlob, 'size', { value: 12 * 1024 * 1024 });
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers(),
+        blob: async () => oversizedBlob,
+      }) as unknown as typeof fetch;
+
+      const tooLargeByBlob = await service.optimizeRemoteUrl(
+        'https://covers.openlibrary.org/b/id/123-L.jpg'
+      );
+      expect(tooLargeByBlob).toBe('');
+    });
   });
 });

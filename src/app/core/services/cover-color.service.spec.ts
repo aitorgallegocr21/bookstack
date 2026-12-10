@@ -400,4 +400,53 @@ describe('CoverColorService', () => {
     service.clearCache();
     expect(localStorage.getItem('bookstack_cover_tints_v1')).toBeNull();
   });
+
+  it('skips remote http(s) cover extraction when offlineMode is enabled', async () => {
+    vi.useFakeTimers();
+    const prefs = TestBed.inject(AppPreferencesService);
+    prefs.setPreference('offlineMode', true);
+
+    const imageSpy = vi.spyOn(globalThis, 'Image');
+    const tint = service.getTint({
+      id: 'offline-book',
+      title: 'Offline Book',
+      coverUrl: 'https://covers.example.com/offline.jpg',
+    });
+
+    expect(tint).toMatch(/^#[0-9a-f]{6}$/i);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(imageSpy).not.toHaveBeenCalled();
+  });
+
+  it('releases concurrency slots after 5000ms timeout on hung remote cover images', async () => {
+    vi.useFakeTimers();
+    const imageSrcs: string[] = [];
+
+    vi.spyOn(globalThis, 'Image').mockImplementation(function () {
+      const img = {
+        crossOrigin: '',
+        onload: null as (() => void) | null,
+        onerror: null as (() => void) | null,
+        set src(value: string) {
+          if (value) {
+            imageSrcs.push(value);
+          }
+          // Intentionally never invoke onload/onerror to simulate a hung image.
+        },
+      };
+      return img as unknown as HTMLImageElement;
+    } as unknown as typeof Image);
+
+    // Enqueue 3 jobs (concurrency cap = 2).
+    service.getTint({ id: 'hung-1', title: 'H1', coverUrl: 'https://covers.example.com/h1.jpg' });
+    service.getTint({ id: 'hung-2', title: 'H2', coverUrl: 'https://covers.example.com/h2.jpg' });
+    service.getTint({ id: 'hung-3', title: 'H3', coverUrl: 'https://covers.example.com/h3.jpg' });
+
+    await vi.advanceTimersByTimeAsync(50);
+    expect(imageSrcs.length).toBe(2);
+
+    // Advance past 5000ms timeout so the first 2 hung slots release and the 3rd starts.
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(imageSrcs.length).toBe(3);
+  });
 });

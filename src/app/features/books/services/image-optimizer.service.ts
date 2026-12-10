@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { isSafeCoverUrl } from '../schemas/book.schema';
 
 export type OptimizedImageMimeType = 'image/webp' | 'image/jpeg';
 
@@ -71,9 +72,16 @@ export class ImageOptimizerService {
     remoteUrl: string,
     optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
   ): Promise<string> {
+    if (this.appPreferences.offlineMode()) {
+      return '';
+    }
+
     const trimmed = remoteUrl.trim();
     if (!trimmed.startsWith('https://')) {
       throw new Error('Remote cover URL must use HTTPS.');
+    }
+    if (!isSafeCoverUrl(trimmed)) {
+      return '';
     }
 
     const {
@@ -97,7 +105,18 @@ export class ImageOptimizerService {
         return '';
       }
 
+      const contentLengthHeader = response.headers?.get('content-length') ?? null;
+      if (contentLengthHeader !== null) {
+        const contentLength = Number(contentLengthHeader);
+        if (Number.isFinite(contentLength) && contentLength > this.maxInputSizeBytes) {
+          return '';
+        }
+      }
+
       const blob = await response.blob();
+      if (blob.size > this.maxInputSizeBytes) {
+        return '';
+      }
       const mimeType = blob.type.toLowerCase();
       if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') {
         return '';

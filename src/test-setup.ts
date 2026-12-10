@@ -1,5 +1,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach } from 'vitest';
+import { z } from 'zod';
+
+z.config({ jitless: true });
 
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {

@@ -21,6 +21,7 @@ interface ExtractionJob {
 const COVER_TINT_STORAGE_KEY = 'bookstack_cover_tints_v1';
 const MAX_PERSISTED_ENTRIES = 500;
 const MAX_CONCURRENT_EXTRACTIONS = 2;
+const EXTRACTION_TIMEOUT_MS = 5_000;
 const PERSIST_DEBOUNCE_MS = 500;
 const CANVAS_SAMPLE_SIZE = 16;
 
@@ -245,32 +246,53 @@ export class CoverColorService {
         return;
       }
 
+      const trimmedUrl = coverUrl.trim();
+      if (this.preferences.offlineMode() && /^https?:/i.test(trimmedUrl)) {
+        resolve(null);
+        return;
+      }
+
       const img = new Image();
-      if (!coverUrl.startsWith('data:')) {
+      if (!trimmedUrl.startsWith('data:')) {
         img.crossOrigin = 'anonymous';
       }
+
+      let settled = false;
+      const finish = (value: string | null): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        img.onload = null;
+        img.onerror = null;
+        resolve(value);
+      };
+
+      const timeoutId = setTimeout(() => {
+        img.src = '';
+        finish(null);
+      }, EXTRACTION_TIMEOUT_MS);
 
       img.onload = () => {
         try {
           const canvas = this.getSampleCanvas();
           const ctx = canvas?.getContext('2d', { willReadFrequently: true });
           if (!ctx) {
-            resolve(null);
+            finish(null);
             return;
           }
 
           ctx.clearRect?.(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
           ctx.drawImage(img, 0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
           const { data } = ctx.getImageData(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
-          resolve(this.computeMutedHexFromPixels(data));
+          finish(this.computeMutedHexFromPixels(data));
         } catch {
           // CORS-tainted canvas or unsupported context falls back cleanly.
-          resolve(null);
+          finish(null);
         }
       };
 
-      img.onerror = () => resolve(null);
-      img.src = coverUrl;
+      img.onerror = () => finish(null);
+      img.src = trimmedUrl;
     });
   }
 

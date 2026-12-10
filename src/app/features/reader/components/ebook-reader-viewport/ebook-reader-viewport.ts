@@ -33,6 +33,7 @@ import {
   ReaderStylePrefs,
   ReaderTocItem,
 } from '../../models/reader.model';
+import { attachEbookSanitizer } from '../../utils/foliate-sanitizer.utils';
 import { buildReaderDocumentCss } from '../../utils/reader-stylesheet.utils';
 import { resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
 
@@ -242,7 +243,7 @@ export class EbookReaderViewportComponent {
     this.error.set(null);
 
     try {
-      await import('foliate-js/view.js');
+      const { makeBook } = await import('foliate-js/view.js');
       if (seq !== this.loadSequence) {
         return;
       }
@@ -296,7 +297,17 @@ export class EbookReaderViewportComponent {
       this.relocateHandler = onRelocate;
       this.loadHandler = onLoad;
 
-      await view.open(normalizedFile);
+      const book = typeof makeBook === 'function' ? await makeBook(normalizedFile) : null;
+      if (seq !== this.loadSequence) {
+        book?.destroy?.();
+        return;
+      }
+      if (book) {
+        attachEbookSanitizer(book);
+        await view.open(book);
+      } else {
+        await view.open(normalizedFile);
+      }
       if (seq !== this.loadSequence) {
         this.teardownView();
         return;

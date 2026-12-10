@@ -1,0 +1,157 @@
+import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
+import { SeriesMetadata } from '../../series/models/series.model';
+import {
+  BackupPreferences,
+  PersistentStorageRequestResult,
+  StorageBreakdownSummary,
+  StorageHealthStatus,
+  StoragePersistenceStatus,
+} from '../models/data-portability.model';
+
+const UTF8_ENCODER = new TextEncoder();
+const LOCALSTORAGE_NEAR_LIMIT_BYTES = 4 * 1024 * 1024;
+
+function measureUtf8Bytes(value: string): number {
+  return UTF8_ENCODER.encode(value).byteLength;
+}
+
+export function resolveStorageHealthStatus(
+  usingIndexedDb: boolean,
+  totalBookstackBytes: number,
+  browserUsageBytes: number | null,
+  browserQuotaBytes: number | null
+): StorageHealthStatus {
+  if (!usingIndexedDb && totalBookstackBytes > LOCALSTORAGE_NEAR_LIMIT_BYTES) {
+    return 'near-limit';
+  }
+
+  if (browserQuotaBytes !== null && browserQuotaBytes > 0) {
+    const usage = browserUsageBytes ?? totalBookstackBytes;
+    const ratio = usage / browserQuotaBytes;
+    if (ratio > 0.85) return 'near-limit';
+    if (ratio >= 0.6) return 'moderate';
+  }
+
+  return 'healthy';
+}
+
+export async function requestNavigatorPersistentStorage(): Promise<PersistentStorageRequestResult> {
+  if (
+    typeof navigator === 'undefined' ||
+    !('storage' in navigator) ||
+    typeof navigator.storage?.persist !== 'function'
+  ) {
+    return 'unsupported';
+  }
+
+  try {
+    const granted = await navigator.storage.persist();
+    return granted ? 'persisted' : 'denied';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+export async function queryStoragePersistenceStatus(): Promise<StoragePersistenceStatus> {
+  if (
+    typeof navigator === 'undefined' ||
+    !('storage' in navigator) ||
+    typeof navigator.storage?.persisted !== 'function'
+  ) {
+    return 'unsupported';
+  }
+
+  try {
+    const isPersisted = await navigator.storage.persisted();
+    return isPersisted ? 'persisted' : 'best-effort';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+export interface StorageBreakdownInput {
+  books: readonly Book[];
+  readingLogs: readonly ReadingLog[];
+  seriesMetadata: readonly SeriesMetadata[];
+  readingGoals: ReadingGoals;
+  preferences: BackupPreferences;
+  ebookFilesBytes: number;
+  ebookFilesCount: number;
+  usingIndexedDb: boolean;
+  quotaEstimate: { usageBytes: number | null; quotaBytes: number | null };
+  persistenceStatus: StoragePersistenceStatus;
+  indexedDbInfo: { dbName: string; version: number; objectStoresCount: number };
+}
+
+export function computeStorageBreakdownSummary(
+  input: StorageBreakdownInput
+): StorageBreakdownSummary {
+  let coversBase64Bytes = 0;
+  let coversCount = 0;
+
+  for (const book of input.books) {
+    if (book.coverUrl && book.coverUrl.startsWith('data:image/')) {
+      coversBase64Bytes += measureUtf8Bytes(book.coverUrl);
+      coversCount++;
+    }
+  }
+
+  const totalBooksBytes = measureUtf8Bytes(JSON.stringify(input.books));
+  const booksMetadataBytes =
+    Math.max(0, totalBooksBytes - coversBase64Bytes) +
+    measureUtf8Bytes(JSON.stringify(input.seriesMetadata));
+  const readingLogsBytes = measureUtf8Bytes(JSON.stringify(input.readingLogs));
+  const preferencesBytes = measureUtf8Bytes(
+    JSON.stringify({ readingGoals: input.readingGoals, ...input.preferences })
+  );
+  const totalBookstackBytes =
+    booksMetadataBytes +
+    coversBase64Bytes +
+    input.ebookFilesBytes +
+    readingLogsBytes +
+    preferencesBytes;
+
+  const healthStatus = resolveStorageHealthStatus(
+    input.usingIndexedDb,
+    totalBookstackBytes,
+    input.quotaEstimate.usageBytes,
+    input.quotaEstimate.quotaBytes
+  );
+
+  return {
+    engine: input.usingIndexedDb ? 'indexeddb' : 'localstorage',
+    persistenceStatus: input.persistenceStatus,
+    indexedDbInfo: input.indexedDbInfo,
+    totalBookstackBytes,
+    booksMetadataBytes,
+    coversBase64Bytes,
+    ebookFilesBytes: input.ebookFilesBytes,
+    readingLogsBytes,
+    preferencesBytes,
+    booksCount: input.books.length,
+    coversCount,
+    ebookFilesCount: input.ebookFilesCount,
+    readingLogsCount: input.readingLogs.length,
+    browserUsageBytes: input.quotaEstimate.usageBytes,
+    browserQuotaBytes: input.quotaEstimate.quotaBytes,
+    healthStatus,
+  };
+}
+
+export function triggerBrowserFileDownload(
+  doc: Document,
+  content: string | Uint8Array,
+  filename: string,
+  mimeType: string
+): void {
+  const blobPart: BlobPart = content instanceof Uint8Array ? new Uint8Array(content) : content;
+  const blob = new Blob([blobPart], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = doc.createElement('a');
+  link.href = url;
+  link.download = filename;
+  doc.body.appendChild(link);
+  link.click();
+  doc.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

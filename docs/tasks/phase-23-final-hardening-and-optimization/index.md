@@ -23,7 +23,7 @@
 ## Atomic Task Checklist (Token-First Order)
 
 - [x] [Task 23.1: i18n Monolith Splitting, Dead-Key Pruning & Clean Architecture Boundaries](task-23.1-i18n-splitting-hygiene-and-clean-architecture.md)
-- [ ] [Task 23.2: Service Monolith Decomposition (8 Core & Feature Services)](task-23.2-monolith-service-decomposition.md)
+- [x] [Task 23.2: Service Monolith Decomposition (8 Core & Feature Services)](task-23.2-monolith-service-decomposition.md)
 - [ ] [Task 23.3: Book Form Modal Unification & DevTools Form Accessibility (`id`/`name`)](task-23.3-book-form-modal-unification-and-devtools-form-a11y.md)
 - [ ] [Task 23.4: Security Hardening (Zod `jitless` CSP, Schema Bounds, ZIP Bomb Guards, eBook XSS & `offlineMode`)](task-23.4-security-zod-csp-zip-bounds-and-ebook-xss-hardening.md)
 - [ ] [Task 23.5: IndexedDB ACID Resilience, `ebookMetadata` Store, Batch Mutations & Portability Sync](task-23.5-indexeddb-acid-batching-and-portability-sync.md)

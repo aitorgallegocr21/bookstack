@@ -34,7 +34,6 @@ export class AppPreferencesService {
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
-  readonly quickPageStep = computed(() => this._preferences().quickPageStep);
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
   readonly offlineMode = computed(() => this._preferences().offlineMode);
   readonly metadataProviders = computed(() => this._preferences().metadataProviders);

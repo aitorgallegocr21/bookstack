@@ -1,0 +1,150 @@
+export interface SettingsStorageI18n {
+  storage: {
+    sectionTitle: string;
+    sectionDescription: string;
+    engineLabel: string;
+    engineIndexedDb: string;
+    engineLocalStorage: string;
+    healthLabel: string;
+    healthHealthy: string;
+    healthModerate: string;
+    healthNearLimit: string;
+    totalUsedLabel: string;
+    browserQuotaLabel: string;
+    quotaUnavailable: string;
+    categoryBooksMetadata: string;
+    categoryCoversBase64: string;
+    categoryEbookFiles: string;
+    categoryReadingLogs: string;
+    categoryPreferences: string;
+    booksCountLabel: string;
+    coversCountLabel: string;
+    ebookFilesCountLabel: string;
+    logsCountLabel: string;
+    ebookManagerTitle: string;
+    ebookManagerToggleExpand: string;
+    ebookManagerToggleCollapse: string;
+    ebookManagerEmpty: string;
+    ebookDeleteFileOnlyAction: string;
+    ebookDeleteConfirmTitle: string;
+    ebookDeleteConfirmMessage: string;
+    ebookDeleteConfirmAction: string;
+    ebookDeletedFeedback: string;
+    ebookUnknownBookTitle: string;
+    refreshAction: string;
+    persistenceLabel: string;
+    persistencePersisted: string;
+    persistenceBestEffort: string;
+    persistenceUnsupported: string;
+    requestPersistentAction: string;
+    requestPersistentGranted: string;
+    requestPersistentDenied: string;
+    requestPersistentUnsupported: string;
+    diagnosticsLabel: string;
+    diagnosticsVersionPrefix: string;
+    diagnosticsStoresLabel: string;
+  };
+}
+
+export const ES_SETTINGS_STORAGE: SettingsStorageI18n = {
+  storage: {
+    sectionTitle: 'Inspector de almacenamiento local',
+    sectionDescription:
+      'Consulta el espacio ocupado por tu biblioteca, portadas y sesiones en este navegador.',
+    engineLabel: 'Motor activo',
+    engineIndexedDb: 'IndexedDB',
+    engineLocalStorage: 'LocalStorage (respaldo)',
+    healthLabel: 'Estado de cuota',
+    healthHealthy: 'Saludable',
+    healthModerate: 'Moderado',
+    healthNearLimit: 'Cerca del límite',
+    totalUsedLabel: 'Uso total de BookStack',
+    browserQuotaLabel: 'Cuota del navegador',
+    quotaUnavailable: 'No disponible',
+    categoryBooksMetadata: 'Metadatos de libros',
+    categoryCoversBase64: 'Portadas locales (Base64)',
+    categoryEbookFiles: 'Archivos eBook (IndexedDB)',
+    categoryReadingLogs: 'Sesiones de lectura',
+    categoryPreferences: 'Ajustes y metas',
+    booksCountLabel: 'Libros',
+    coversCountLabel: 'Portadas locales',
+    ebookFilesCountLabel: 'eBooks',
+    logsCountLabel: 'Sesiones',
+    ebookManagerTitle: 'Gestión de archivos eBook locales',
+    ebookManagerToggleExpand: 'Ver archivos',
+    ebookManagerToggleCollapse: 'Ocultar archivos',
+    ebookManagerEmpty: 'No hay archivos eBook almacenados localmente.',
+    ebookDeleteFileOnlyAction: 'Eliminar solo archivo eBook',
+    ebookDeleteConfirmTitle: '¿Eliminar archivo eBook local?',
+    ebookDeleteConfirmMessage:
+      'Se eliminará el binario de IndexedDB para liberar espacio. La ficha del libro, portada, notas y sesiones de lectura se conservarán intactas.',
+    ebookDeleteConfirmAction: 'Eliminar archivo',
+    ebookDeletedFeedback: 'Archivo eBook eliminado. Metadatos y sesiones conservados.',
+    ebookUnknownBookTitle: 'Libro sin título',
+    refreshAction: 'Actualizar',
+    persistenceLabel: 'Persistencia',
+    persistencePersisted: 'Protegido contra borrado',
+    persistenceBestEffort: 'Mejor esfuerzo',
+    persistenceUnsupported: 'No compatible',
+    requestPersistentAction: 'Solicitar almacenamiento persistente',
+    requestPersistentGranted:
+      'Almacenamiento protegido contra el borrado automático del navegador.',
+    requestPersistentDenied:
+      'El navegador mantuvo el modo estándar; instalar la PWA o añadir a marcadores aumenta la aprobación.',
+    requestPersistentUnsupported: 'Este navegador no permite solicitar almacenamiento persistente.',
+    diagnosticsLabel: 'Diagnóstico',
+    diagnosticsVersionPrefix: 'v',
+    diagnosticsStoresLabel: 'almacenes',
+  },
+};
+
+export const EN_SETTINGS_STORAGE: SettingsStorageI18n = {
+  storage: {
+    sectionTitle: 'Local storage inspector',
+    sectionDescription:
+      'Inspect the storage footprint of your library, covers, and reading sessions in this browser.',
+    engineLabel: 'Active engine',
+    engineIndexedDb: 'IndexedDB',
+    engineLocalStorage: 'LocalStorage (fallback)',
+    healthLabel: 'Quota status',
+    healthHealthy: 'Healthy',
+    healthModerate: 'Moderate',
+    healthNearLimit: 'Near limit',
+    totalUsedLabel: 'Total BookStack usage',
+    browserQuotaLabel: 'Browser quota',
+    quotaUnavailable: 'Unavailable',
+    categoryBooksMetadata: 'Book metadata',
+    categoryCoversBase64: 'Local covers (Base64)',
+    categoryEbookFiles: 'eBook files (IndexedDB)',
+    categoryReadingLogs: 'Reading sessions',
+    categoryPreferences: 'Settings & goals',
+    booksCountLabel: 'Books',
+    coversCountLabel: 'Local covers',
+    ebookFilesCountLabel: 'eBooks',
+    logsCountLabel: 'Sessions',
+    ebookManagerTitle: 'Local eBook files manager',
+    ebookManagerToggleExpand: 'View files',
+    ebookManagerToggleCollapse: 'Hide files',
+    ebookManagerEmpty: 'No eBook files stored locally.',
+    ebookDeleteFileOnlyAction: 'Delete eBook file only',
+    ebookDeleteConfirmTitle: 'Delete local eBook file?',
+    ebookDeleteConfirmMessage:
+      'The binary file will be removed from IndexedDB to free up space. Book metadata, cover, notes, and reading sessions will remain intact.',
+    ebookDeleteConfirmAction: 'Delete file',
+    ebookDeletedFeedback: 'eBook file deleted. Metadata and reading sessions preserved.',
+    ebookUnknownBookTitle: 'Untitled book',
+    refreshAction: 'Refresh',
+    persistenceLabel: 'Persistence',
+    persistencePersisted: 'Protected from eviction',
+    persistenceBestEffort: 'Best-effort',
+    persistenceUnsupported: 'Unsupported',
+    requestPersistentAction: 'Request persistent storage',
+    requestPersistentGranted: 'Storage protected against automatic browser eviction.',
+    requestPersistentDenied:
+      'Browser kept best-effort storage; installing as PWA or bookmarking increases approval.',
+    requestPersistentUnsupported: 'This browser does not support requesting persistent storage.',
+    diagnosticsLabel: 'Diagnostics',
+    diagnosticsVersionPrefix: 'v',
+    diagnosticsStoresLabel: 'stores',
+  },
+};

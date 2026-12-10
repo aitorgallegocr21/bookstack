@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { SupportedLocale } from '../../../core/i18n/i18n.types';
+import { EN_TRANSLATIONS } from '../../../core/i18n/en';
+import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { SupportedLocale, TranslationDictionary } from '../../../core/i18n/i18n.types';
 import { DEFAULT_APP_PREFERENCES } from '../../../core/models/app-preferences.model';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
@@ -119,6 +121,7 @@ describe('DataPortabilityService', () => {
   let i18nServiceMock: {
     locale: ReturnType<typeof signal<SupportedLocale>>;
     setLocale: ReturnType<typeof vi.fn>;
+    t: () => TranslationDictionary;
   };
 
   beforeEach(() => {
@@ -239,6 +242,7 @@ describe('DataPortabilityService', () => {
       setLocale: vi.fn((loc: SupportedLocale) => {
         localeSignal.set(loc);
       }),
+      t: () => (localeSignal() === 'en' ? EN_TRANSLATIONS : ES_TRANSLATIONS),
     };
 
     TestBed.configureTestingModule({
@@ -830,14 +834,14 @@ describe('DataPortabilityService', () => {
         await import('../../../core/services/app-preferences.service');
       const prefsService = TestBed.inject(AppPreferencesService);
 
-      prefsService.updatePreferences({ includePreferencesInBackup: false, quickPageStep: 25 });
+      prefsService.updatePreferences({ includePreferencesInBackup: false, coverMaxDimension: 600 });
       const envelopeWithoutPrefs = await service.buildJsonBackupEnvelope();
       expect(envelopeWithoutPrefs.preferences).toBeUndefined();
 
       prefsService.updatePreferences({ includePreferencesInBackup: true });
       const envelopeWithPrefs = await service.buildJsonBackupEnvelope();
       expect(envelopeWithPrefs.preferences).toBeDefined();
-      expect(envelopeWithPrefs.preferences?.appPreferences?.quickPageStep).toBe(25);
+      expect(envelopeWithPrefs.preferences?.appPreferences?.coverMaxDimension).toBe(600);
 
       const legacyPayload = JSON.stringify({
         schemaVersion: 1,
@@ -855,7 +859,7 @@ describe('DataPortabilityService', () => {
           ...envelopeWithPrefs,
           preferences: {
             locale: 'en',
-            appPreferences: { quickPageStep: 5 },
+            appPreferences: { coverMaxDimension: 300 },
           },
         })
       );
@@ -865,13 +869,13 @@ describe('DataPortabilityService', () => {
         applyPreferences: false,
       });
       expect(skippedResult.preferencesRestored).toBe(false);
-      expect(prefsService.quickPageStep()).toBe(25);
+      expect(prefsService.coverMaxDimension()).toBe(600);
 
       const appliedResult = await service.executeImport(withPrefsPreview, 'merge', {
         applyPreferences: true,
       });
       expect(appliedResult.preferencesRestored).toBe(true);
-      expect(prefsService.quickPageStep()).toBe(5);
+      expect(prefsService.coverMaxDimension()).toBe(300);
 
       const originalCreateObjectUrl = URL.createObjectURL;
       const originalRevokeObjectUrl = URL.revokeObjectURL;

@@ -1,10 +1,17 @@
+import { BookStatus } from '../../../core/models/book-status.model';
 import { EbookSummary } from './ebook.model';
+
+export {
+  BOOK_RATING_MAX,
+  BOOK_RATING_MIN,
+  BOOK_RATING_STEP,
+  BOOK_STATUS_CONFIG,
+} from '../../../core/models/book-status.model';
+export type { BookStatus, StatusBadgeConfig } from '../../../core/models/book-status.model';
 
 // ==========================================
 // Book Domain Model
 // ==========================================
-
-export type BookStatus = 'pending' | 'reading' | 'completed' | 'abandoned';
 
 export interface BookFormat {
   id: string;
@@ -24,10 +31,6 @@ export interface SeriesInfo {
   prequelBookId?: string;
   sequelBookId?: string;
 }
-
-export const BOOK_RATING_MIN = 0;
-export const BOOK_RATING_MAX = 10;
-export const BOOK_RATING_STEP = 0.5;
 
 export interface Book {
   id: string;
@@ -157,33 +160,4 @@ export const BOOK_STATUS_LABELS: Record<BookStatus, string> = {
   reading: 'Leyendo',
   completed: 'Completado',
   abandoned: 'Abandonado',
-};
-
-export interface StatusBadgeConfig {
-  label: string;
-  badgeClass: string;
-  dotClass: string;
-}
-
-export const BOOK_STATUS_CONFIG: Record<BookStatus, StatusBadgeConfig> = {
-  pending: {
-    label: 'Por leer',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-    dotClass: 'bg-amber-500',
-  },
-  reading: {
-    label: 'Leyendo',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    dotClass: 'bg-blue-500',
-  },
-  completed: {
-    label: 'Completado',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    dotClass: 'bg-emerald-500',
-  },
-  abandoned: {
-    label: 'Abandonado',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
-    dotClass: 'bg-rose-500',
-  },
 };

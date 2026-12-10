@@ -257,8 +257,8 @@ export class DataPortabilityService {
     const infos = Array.from(this.ebookStorage.ebookIndex().values());
     const booksById = new Map(this.booksService.books().map((book) => [book.id, book]));
     const usedPaths = new Set<string>();
-    const unknownAuthorLabel = this.i18n.locale() === 'en' ? 'Unknown Author' : 'Sin autor';
-    const untitledBookLabel = this.i18n.locale() === 'en' ? 'Untitled' : 'Sin título';
+    const unknownAuthorLabel = this.i18n.t().settings.portability.unknownAuthorFallback;
+    const untitledBookLabel = this.i18n.t().settings.portability.untitledBookFallback;
     const entries: ZipEntryInput[] = [];
 
     for (const info of infos) {

@@ -124,7 +124,9 @@
           }
           @if (showTimeMetrics() && cell.timeMinutes > 0) {
             <span aria-hidden="true" class="text-ink-muted">·</span>
-            <span class="text-ink-secondary tabular-nums">{{ cell.timeMinutes }} min</span>
+            <span class="text-ink-secondary tabular-nums"
+              >{{ cell.timeMinutes }} {{ i18n.t().stats.velocity.minutesUnit }}</span
+            >
           }
           @if (cell.isFullyInferred) {
             <span

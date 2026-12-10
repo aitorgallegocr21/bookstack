@@ -10,11 +10,7 @@ import {
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { AppPreferences } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
-import {
-  EbookFileInfo,
-  EbookFileRecord,
-  EbookStorageError,
-} from '../../features/books/models/ebook.model';
+import { EbookFileInfo, EbookFileRecord, EbookStorageError } from '../models/ebook-storage.model';
 
 @Injectable({
   providedIn: 'root',

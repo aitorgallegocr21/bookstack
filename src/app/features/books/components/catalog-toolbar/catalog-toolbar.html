@@ -1,6 +1,6 @@
 <section
   class="@container flex flex-col rounded-2xl border border-subtle bg-surface p-3 shadow-xs sm:p-4"
-  aria-label="Controles del catálogo de libros"
+  [attr.aria-label]="i18n.t().catalog.toolbarAria"
 >
   <!-- Top Control Bar: Search Input, View Mode Switcher, Sort Selector -->
   <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -44,7 +44,7 @@
       <!-- View Mode Switcher -->
       <div
         role="group"
-        aria-label="Selector de tipo de vista"
+        [attr.aria-label]="i18n.t().catalog.viewModeGroupAria"
         class="inline-flex h-11 items-center rounded-xl border border-subtle bg-surface-subtle p-1"
       >
         <button
@@ -98,7 +98,7 @@
 
       <!-- Sort Selector Dropdown -->
       <div class="relative shrink-0">
-        <label for="catalog-sort-select" class="sr-only">Ordenar libros</label>
+        <label for="catalog-sort-select" class="sr-only">{{ i18n.t().catalog.sortLabel }}</label>
         <select
           id="catalog-sort-select"
           [value]="sortOption()"
@@ -118,13 +118,13 @@
     <!-- Mobile & Tablet Accessible Status Selector (< 760px, zero horizontal scrollbar) -->
     <div class="relative min-w-0 flex-1 @[760px]:hidden">
       <label for="catalog-mobile-status-select" class="sr-only">
-        Filtro por estado de lectura
+        {{ i18n.t().catalog.statusFilterAria }}
       </label>
       <select
         id="catalog-mobile-status-select"
         [value]="criteria().status"
         (change)="onStatusSelectChange($event)"
-        aria-label="Filtro por estado de lectura"
+        [attr.aria-label]="i18n.t().catalog.statusFilterAria"
         class="field-select h-11 py-0 text-xs font-medium"
       >
         @for (status of statusKeys; track status) {
@@ -138,7 +138,7 @@
     <!-- Desktop Status Filter Chips (>= 760px, single symmetric non-clipping row) -->
     <div
       role="tablist"
-      aria-label="Filtro por estado de lectura"
+      [attr.aria-label]="i18n.t().catalog.statusFilterAria"
       class="hidden min-w-0 flex-1 items-center gap-1.5 py-1 @[760px]:flex"
     >
       @for (status of statusKeys; track status) {

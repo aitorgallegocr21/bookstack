@@ -1,0 +1,287 @@
+export interface AnalyticsInsightsI18n {
+  lengthLongevity: {
+    title: string;
+    subtitle: string;
+    empty: string;
+    shortBucket: string;
+    mediumBucket: string;
+    longBucket: string;
+    epicBucket: string;
+    avgPagesPerBook: string;
+    avgDaysToFinish: string;
+  };
+  publicationEras: {
+    title: string;
+    subtitle: string;
+    empty: string;
+    decadeLabel: string;
+  };
+  sagas: {
+    title: string;
+    subtitle: string;
+    empty: string;
+    activeSagas: string;
+    completedSagas: string;
+    completionRate: string;
+  };
+  backlogPublishers: {
+    title: string;
+    subtitle: string;
+    backlogTitle: string;
+    publishersTitle: string;
+    pendingBooks: string;
+    estimatedClearTime: string;
+    daysUnitShort: string;
+    monthsUnitShort: string;
+    yearsUnitShort: string;
+  };
+  records: {
+    title: string;
+    subtitle: string;
+    empty: string;
+    longestStreak: string;
+    fastestBook: string;
+    bestMonth: string;
+    mostPagesDay: string;
+    longestBook: string;
+    shortestBook: string;
+    highestRated: string;
+    oldestClassic: string;
+    bestYear: string;
+  };
+  drilldown: {
+    title: string;
+    subtitle: string;
+    booksCount: string;
+    close: string;
+    openBook: string;
+    openInCatalog: string;
+    empty: string;
+  };
+  readingCard: {
+    title: string;
+    subtitle: string;
+    downloadPng: string;
+    themeLabel: string;
+    periodLabel: string;
+    booksRead: string;
+    pagesRead: string;
+    activeDays: string;
+    topGenre: string;
+    streak: string;
+    closeLabel: string;
+    styles: {
+      'editorial-light': string;
+      'editorial-dark': string;
+      'warm-parchment': string;
+      'accent-bold': string;
+    };
+  };
+  topBooks: {
+    longestTitle: string;
+    longestSubtitle: string;
+    highestRatedTitle: string;
+    highestRatedSubtitle: string;
+    scopeAria: string;
+    scopeCompleted: string;
+    scopeAll: string;
+    showAll: string;
+    showTopTen: string;
+    pagesShort: string;
+    emptyLongest: string;
+    emptyRated: string;
+    emptyCompletedHint: string;
+  };
+}
+
+export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
+  lengthLongevity: {
+    title: 'Extensión y duración',
+    subtitle: 'Páginas y tiempo hasta completar.',
+    empty: 'Añade libros con páginas.',
+    shortBucket: 'Cortos (<200)',
+    mediumBucket: 'Medios (200-400)',
+    longBucket: 'Largos (400-650)',
+    epicBucket: 'Épicos (650+)',
+    avgPagesPerBook: 'Media de páginas',
+    avgDaysToFinish: 'Media de días',
+  },
+  publicationEras: {
+    title: 'Décadas de publicación',
+    subtitle: 'Décadas de publicación.',
+    empty: 'Añade el año de publicación.',
+    decadeLabel: 'Década',
+  },
+  sagas: {
+    title: 'Analítica de sagas',
+    subtitle: 'Progreso de tus series.',
+    empty: 'Agrupa libros en sagas.',
+    activeSagas: 'Sagas activas',
+    completedSagas: 'Sagas completadas',
+    completionRate: 'Progreso medio',
+  },
+  backlogPublishers: {
+    title: 'Pendientes y editoriales',
+    subtitle: 'Cola de lectura y editoriales.',
+    backlogTitle: 'Cola de lectura',
+    publishersTitle: 'Editoriales destacadas',
+    pendingBooks: 'libros pendientes',
+    estimatedClearTime: 'tiempo estimado',
+    daysUnitShort: 'd',
+    monthsUnitShort: 'm',
+    yearsUnitShort: 'a',
+  },
+  records: {
+    title: 'Récords personales',
+    subtitle: 'Tus mejores marcas históricas.',
+    empty: 'Completa libros para desbloquear récords.',
+    longestStreak: 'Mayor racha',
+    fastestBook: 'Lectura más rápida',
+    bestMonth: 'Mejor mes',
+    mostPagesDay: 'Día récord',
+    longestBook: 'Libro más largo',
+    shortestBook: 'Lectura más breve',
+    highestRated: 'Obra mejor valorada',
+    oldestClassic: 'Clásico más antiguo',
+    bestYear: 'Año más prolífico',
+  },
+  drilldown: {
+    title: 'Detalle del segmento',
+    subtitle: 'Libros incluidos en esta selección.',
+    booksCount: 'libros',
+    close: 'Cerrar',
+    openBook: 'Ver detalle',
+    openInCatalog: 'Ver catálogo',
+    empty: 'Sin coincidencias.',
+  },
+  readingCard: {
+    title: 'Tarjeta de lectura',
+    subtitle: 'Genera una tarjeta visual lista para compartir.',
+    downloadPng: 'Descargar PNG',
+    themeLabel: 'Estilo',
+    periodLabel: 'Período',
+    booksRead: 'Libros leídos',
+    pagesRead: 'Páginas leídas',
+    activeDays: 'Días con lectura',
+    topGenre: 'Género principal',
+    streak: 'Mejor racha',
+    closeLabel: 'Cerrar vista previa',
+    styles: {
+      'editorial-light': 'Editorial Claro',
+      'editorial-dark': 'Obsidiana',
+      'warm-parchment': 'Pergamino',
+      'accent-bold': 'Acento Intenso',
+    },
+  },
+  topBooks: {
+    longestTitle: 'Libros con más páginas',
+    longestSubtitle: 'Ranking por extensión total en páginas',
+    highestRatedTitle: 'Libros mejor valorados',
+    highestRatedSubtitle: 'Ranking por puntuación personal',
+    scopeAria: 'Filtrar por estado',
+    scopeCompleted: 'Solo completados',
+    scopeAll: 'Todos',
+    showAll: 'Ver todos',
+    showTopTen: 'Ver top 10',
+    pagesShort: 'págs.',
+    emptyLongest: 'No hay libros con páginas registradas en este período.',
+    emptyRated: 'No hay libros valorados en este período.',
+    emptyCompletedHint: 'No hay libros completados que coincidan; prueba con «Todos».',
+  },
+};
+
+export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
+  lengthLongevity: {
+    title: 'Length & pace',
+    subtitle: 'Page count and completion pace.',
+    empty: 'Add books with page counts.',
+    shortBucket: 'Short (<200)',
+    mediumBucket: 'Medium (200-400)',
+    longBucket: 'Long (400-650)',
+    epicBucket: 'Epic (650+)',
+    avgPagesPerBook: 'Avg pages',
+    avgDaysToFinish: 'Avg days',
+  },
+  publicationEras: {
+    title: 'Publication eras',
+    subtitle: 'Publication decades.',
+    empty: 'Add publication years.',
+    decadeLabel: 'Decade',
+  },
+  sagas: {
+    title: 'Saga analytics',
+    subtitle: 'Progress across your series.',
+    empty: 'Group books into sagas.',
+    activeSagas: 'Active sagas',
+    completedSagas: 'Completed sagas',
+    completionRate: 'Average progress',
+  },
+  backlogPublishers: {
+    title: 'Backlog & publishers',
+    subtitle: 'Reading queue and publishers.',
+    backlogTitle: 'Reading queue',
+    publishersTitle: 'Top publishers',
+    pendingBooks: 'pending books',
+    estimatedClearTime: 'est. clear time',
+    daysUnitShort: 'd',
+    monthsUnitShort: 'mo',
+    yearsUnitShort: 'y',
+  },
+  records: {
+    title: 'Personal records',
+    subtitle: 'All-time reading highlights.',
+    empty: 'Complete books to unlock records.',
+    longestStreak: 'Longest streak',
+    fastestBook: 'Fastest read',
+    bestMonth: 'Best month',
+    mostPagesDay: 'Peak day',
+    longestBook: 'Longest book',
+    shortestBook: 'Shortest read',
+    highestRated: 'Highest rated',
+    oldestClassic: 'Oldest classic',
+    bestYear: 'Most prolific year',
+  },
+  drilldown: {
+    title: 'Segment details',
+    subtitle: 'Books matching this selection.',
+    booksCount: 'books',
+    close: 'Close',
+    openBook: 'View details',
+    openInCatalog: 'View catalog',
+    empty: 'No matching books.',
+  },
+  readingCard: {
+    title: 'Reading Card',
+    subtitle: 'Generate a shareable visual summary card.',
+    downloadPng: 'Download PNG',
+    themeLabel: 'Style',
+    periodLabel: 'Period',
+    booksRead: 'Books read',
+    pagesRead: 'Pages read',
+    activeDays: 'Active reading days',
+    topGenre: 'Top genre',
+    streak: 'Best streak',
+    closeLabel: 'Close preview',
+    styles: {
+      'editorial-light': 'Editorial Light',
+      'editorial-dark': 'Obsidian Dark',
+      'warm-parchment': 'Warm Parchment',
+      'accent-bold': 'Bold Accent',
+    },
+  },
+  topBooks: {
+    longestTitle: 'Longest Books',
+    longestSubtitle: 'Ranked by total page count',
+    highestRatedTitle: 'Highest-Rated Books',
+    highestRatedSubtitle: 'Ranked by personal rating',
+    scopeAria: 'Filter by status',
+    scopeCompleted: 'Completed only',
+    scopeAll: 'All',
+    showAll: 'Show all',
+    showTopTen: 'Show top 10',
+    pagesShort: 'pages',
+    emptyLongest: 'No books with recorded pages in this period.',
+    emptyRated: 'No rated books in this period.',
+    emptyCompletedHint: 'No matching completed books; try switching to "All".',
+  },
+};

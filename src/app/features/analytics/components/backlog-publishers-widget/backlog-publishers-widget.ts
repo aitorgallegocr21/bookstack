@@ -29,25 +29,25 @@ export class BacklogPublishersWidgetComponent {
     if (months === null || months <= 0) {
       return null;
     }
-    const isEs = this.i18n.locale() === 'es';
+    const units = this.i18n.t().stats.backlogPublishers;
     if (months < 1) {
       const days = Math.max(1, Math.round(months * 30));
-      return isEs ? `~${days} d` : `~${days}d`;
+      return `~${days} ${units.daysUnitShort}`;
     }
     if (months < 12) {
       const roundedMonths = Number(months.toFixed(1));
       const formatted = new Intl.NumberFormat(this.i18n.intlLocale(), {
         maximumFractionDigits: 1,
       }).format(roundedMonths);
-      return isEs ? `~${formatted} m` : `~${formatted} mo`;
+      return `~${formatted} ${units.monthsUnitShort}`;
     }
     const totalWholeMonths = Math.round(months);
     const years = Math.floor(totalWholeMonths / 12);
     const rem = totalWholeMonths % 12;
     if (rem === 0) {
-      return isEs ? `~${years} a` : `~${years}y`;
+      return `~${years} ${units.yearsUnitShort}`;
     }
-    return isEs ? `~${years} a ${rem} m` : `~${years}y ${rem}m`;
+    return `~${years} ${units.yearsUnitShort} ${rem} ${units.monthsUnitShort}`;
   });
 
   protected barWidthPercent(booksCount: number): number {

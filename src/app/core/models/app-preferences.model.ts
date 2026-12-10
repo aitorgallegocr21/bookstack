@@ -1,7 +1,7 @@
-import { EbookMetadataMergePolicy } from '../../features/books/models/ebook.model';
+import { EbookMetadataMergePolicy } from './ebook-storage.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
 
-export type { EbookMetadataMergePolicy } from '../../features/books/models/ebook.model';
+export type { EbookMetadataMergePolicy } from './ebook-storage.model';
 
 export type EbookReaderTheme = 'auto' | 'paper' | 'sepia' | 'night' | 'midnight';
 
@@ -51,8 +51,6 @@ export interface MetadataProviderPreference {
 
 export type ReducedMotionPreference = 'system' | 'reduce';
 
-export type QuickPageStep = 1 | 5 | 10 | 25;
-
 export type CoverMaxDimension = 300 | 360 | 400 | 600;
 
 export type MetadataSearchQuota = 4 | 8 | 12;
@@ -68,7 +66,6 @@ export interface AppPreferences {
   defaultBookStatus: DefaultBookStatus;
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
-  quickPageStep: QuickPageStep;
   trackReadingTime: boolean;
   offlineMode: boolean;
   metadataProviders: MetadataProviderPreference[];
@@ -96,7 +93,6 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   defaultBookStatus: 'pending',
   showCardQuickActions: true,
   showCardProgressBar: true,
-  quickPageStep: 10,
   trackReadingTime: true,
   offlineMode: false,
   metadataProviders: DEFAULT_METADATA_PROVIDERS.map((provider) => ({ ...provider })),

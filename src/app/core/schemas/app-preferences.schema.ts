@@ -10,7 +10,6 @@ import {
   EbookReaderPreferences,
   MetadataProviderPreference,
   MetadataSearchQuota,
-  QuickPageStep,
 } from '../models/app-preferences.model';
 import { parseAnalyticsLayoutPreferences } from './analytics-layout.schema';
 
@@ -108,10 +107,6 @@ function parseEbookReaderPreferences(raw: unknown): EbookReaderPreferences {
   return parsed.success ? parsed.data : { ...DEFAULT_EBOOK_READER_PREFERENCES };
 }
 
-const QuickPageStepSchema = z
-  .number()
-  .refine((v): v is QuickPageStep => v === 1 || v === 5 || v === 10 || v === 25);
-
 const CoverMaxDimensionSchema = z
   .number()
   .refine((v): v is CoverMaxDimension => v === 300 || v === 360 || v === 400 || v === 600);
@@ -161,7 +156,6 @@ export const AppPreferencesSchema = z.object({
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
-  quickPageStep: QuickPageStepSchema.catch(DEFAULT_APP_PREFERENCES.quickPageStep),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   offlineMode: z.boolean().catch(DEFAULT_APP_PREFERENCES.offlineMode),
   metadataProviders: z

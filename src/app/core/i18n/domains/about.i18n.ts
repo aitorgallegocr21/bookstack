@@ -17,14 +17,7 @@ export interface AboutI18n {
       portabilityTitle: string;
       portabilityText: string;
     };
-    appInfoTitle: string;
-    versionLabel: string;
-    technologyLabel: string;
-    technologyValue: string;
-    platformLabel: string;
-    platformValue: string;
     authorshipTitle: string;
-    authorshipTextPrefix: string;
     authorMotto: string;
     githubProfileLabel: string;
     githubProfileAria: string;
@@ -41,7 +34,6 @@ export interface AboutI18n {
       analytics: string;
       organization: string;
       theme: string;
-      responsive: string;
       persistence: string;
     };
     privacyTitle: string;
@@ -86,14 +78,7 @@ export const ES_ABOUT: AboutI18n = {
       portabilityTitle: 'Portabilidad:',
       portabilityText: 'Exporta e importa tu biblioteca en JSON cuando quieras.',
     },
-    appInfoTitle: 'Información de la Aplicación',
-    versionLabel: 'Versión',
-    technologyLabel: 'Tecnología',
-    technologyValue: 'Angular 22+ + Tailwind CSS v4',
-    platformLabel: 'Plataforma',
-    platformValue: 'Web + Responsive (Móvil)',
     authorshipTitle: 'Autoría',
-    authorshipTextPrefix: 'Diseñado y desarrollado por ',
     authorMotto: 'Aprende y deja aprender.',
     githubProfileLabel: 'GitHub',
     githubProfileAria: 'Perfil de Aitor Gallego-Casilda Romero en GitHub',
@@ -110,7 +95,6 @@ export const ES_ABOUT: AboutI18n = {
       analytics: 'Estadísticas avanzadas de lectura',
       organization: 'Organización por series y géneros',
       theme: 'Soporte para modo claro y modo oscuro',
-      responsive: 'Interfaz responsiva para dispositivos móviles y desktop',
       persistence: 'Persistencia Local-First en IndexedDB / LocalStorage',
     },
     privacyTitle: 'Privacidad y Permisos del Dispositivo',
@@ -162,14 +146,7 @@ export const EN_ABOUT: AboutI18n = {
       portabilityTitle: 'Portable:',
       portabilityText: 'Export and migrate your library as JSON anytime without lock-in.',
     },
-    appInfoTitle: 'Application Information',
-    versionLabel: 'Version',
-    technologyLabel: 'Technology',
-    technologyValue: 'Angular 22+ + Tailwind CSS v4',
-    platformLabel: 'Platform',
-    platformValue: 'Web + Responsive (Mobile)',
     authorshipTitle: 'Authorship',
-    authorshipTextPrefix: 'Designed and built by ',
     authorMotto: 'Learn and let learn.',
     githubProfileLabel: 'GitHub',
     githubProfileAria: 'Aitor Gallego-Casilda Romero GitHub profile',
@@ -186,7 +163,6 @@ export const EN_ABOUT: AboutI18n = {
       analytics: 'Advanced reading statistics',
       organization: 'Organization by series and genres',
       theme: 'Light and dark mode support',
-      responsive: 'Responsive interface for mobile and desktop',
       persistence: 'Local-First persistence in IndexedDB / LocalStorage',
     },
     privacyTitle: 'Privacy & Device Permissions',

@@ -1,4 +1,4 @@
-import { BOOK_STATUS_CONFIG, BookStatus } from '../../features/books/models/book.model';
+import { BOOK_STATUS_CONFIG, BookStatus } from '../../core/models/book-status.model';
 import { formatRatingBadge, getStatusBadgeClass } from './book-display.utils';
 
 describe('book-display.utils', () => {

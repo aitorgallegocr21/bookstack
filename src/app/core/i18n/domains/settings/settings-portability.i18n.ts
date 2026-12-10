@@ -1,0 +1,360 @@
+export interface SettingsPortabilityI18n {
+  portability: {
+    sectionTitle: string;
+    sectionDescription: string;
+    includePreferencesLabel: string;
+    includePreferencesDescription: string;
+    lastBackupLabel: string;
+    lastBackupNever: string;
+    restorePreferencesLabel: string;
+    restorePreferencesDescription: string;
+    dangerZoneShortcutTitle: string;
+    dangerZoneShortcutDescription: string;
+    dangerZoneShortcutAction: string;
+    exportTitle: string;
+    exportJsonTitle: string;
+    exportJsonDescription: string;
+    exportJsonAction: string;
+    exportLightJsonTitle: string;
+    exportLightJsonDescription: string;
+    exportLightJsonAction: string;
+    exportCsvTitle: string;
+    exportCsvDescription: string;
+    exportCsvAction: string;
+    exportZipTitle: string;
+    exportZipDescription: string;
+    exportZipAction: string;
+    exportSuccessJson: string;
+    exportSuccessLightJson: string;
+    exportSuccessCsv: string;
+    exportSuccessZip: string;
+    exportErrorGeneric: string;
+    importTitle: string;
+    importDescription: string;
+    importDropzoneLabel: string;
+    importFileHint: string;
+    importSelectFileAction: string;
+    importSelectedFileLabel: string;
+    previewTitle: string;
+    previewValidBooks: string;
+    previewNewBooks: string;
+    previewDuplicateBooks: string;
+    previewInvalidBooks: string;
+    previewValidLogs: string;
+    previewValidSeriesMetadata: string;
+    previewRehydratedCovers: string;
+    previewGoalsIncluded: string;
+    previewPreferencesIncluded: string;
+    previewYes: string;
+    previewNo: string;
+    conflictModeLabel: string;
+    modeMergeLabel: string;
+    modeMergeDescription: string;
+    modeOverwriteLabel: string;
+    modeOverwriteDescription: string;
+    modeOverwriteWarning: string;
+    autoEnrichAfterImportLabel: string;
+    autoEnrichAfterImportDescription: string;
+    confirmImportAction: string;
+    cancelImportAction: string;
+    importSuccessMessage: string;
+    confirmOverwriteTitle: string;
+    confirmOverwriteMessage: string;
+    confirmOverwriteAction: string;
+    confirmOverwritePreviewTitle: string;
+    confirmOverwritePreviewSubtitle: string;
+    importErrorInvalidFile: string;
+    importErrorNoValidRecords: string;
+    importErrorExecution: string;
+    encryptionToggleLabel: string;
+    encryptionToggleDescription: string;
+    encryptionPasswordLabel: string;
+    encryptionPasswordPlaceholder: string;
+    encryptionConfirmPasswordLabel: string;
+    encryptionConfirmPasswordPlaceholder: string;
+    encryptionShowPasswordLabel: string;
+    encryptionHidePasswordLabel: string;
+    encryptionStrengthLabel: string;
+    encryptionStrengthWeak: string;
+    encryptionStrengthFair: string;
+    encryptionStrengthStrong: string;
+    encryptionMinLengthHint: string;
+    encryptionMismatchError: string;
+    encryptionUnrecoverableWarning: string;
+    encryptionUnavailableError: string;
+    exportSuccessEncryptedJson: string;
+    exportSuccessEncryptedZip: string;
+    decryptCardTitle: string;
+    decryptCardDescription: string;
+    decryptPasswordLabel: string;
+    decryptAction: string;
+    decryptingAction: string;
+    decryptErrorInvalidPassword: string;
+    decryptErrorUnsupportedFormat: string;
+    includeEbooksInZipLabel: string;
+    includeEbooksInZipEmptyHint: string;
+    exportEbookLibraryTitle: string;
+    exportEbookLibraryDescription: string;
+    exportEbookLibraryPreview: string;
+    exportEbookLibraryAction: string;
+    exportEbookLibraryEmptyHint: string;
+    exportSuccessEbookLibrary: string;
+    previewEbooksIncluded: string;
+    unknownAuthorFallback: string;
+    untitledBookFallback: string;
+  };
+}
+
+export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
+  portability: {
+    sectionTitle: 'Portabilidad y copias de seguridad',
+    sectionDescription:
+      'Exporta o restaura tu biblioteca completa en JSON o la tabla de libros en CSV.',
+    includePreferencesLabel: 'Incluir preferencias de la app en copias',
+    includePreferencesDescription:
+      'Guarda tema, acento, dock, vista, privacidad y escáner dentro de las copias JSON y ZIP.',
+    lastBackupLabel: 'Última copia',
+    lastBackupNever: 'Sin copias registradas',
+    restorePreferencesLabel: 'Restaurar preferencias guardadas',
+    restorePreferencesDescription:
+      'Aplica el idioma, tema, diseño y ajustes de privacidad incluidos en este respaldo.',
+    dangerZoneShortcutTitle:
+      '¿Necesitas borrar sesiones, restablecer ajustes o vaciar tu biblioteca?',
+    dangerZoneShortcutDescription:
+      'Accede directamente a la Zona de peligro en Avanzado y sistema.',
+    dangerZoneShortcutAction: 'Ir a Zona de peligro',
+    exportTitle: 'Exportar datos',
+    exportJsonTitle: 'Copia completa (.json)',
+    exportJsonDescription:
+      'Incluye libros, portadas en Base64, sesiones de lectura, metas anuales y preferencias.',
+    exportJsonAction: 'Descargar JSON completo',
+    exportLightJsonTitle: 'JSON ligero (solo texto)',
+    exportLightJsonDescription:
+      'Respaldo compacto sin imágenes Base64, ideal para IA, edición rápida o control de versiones.',
+    exportLightJsonAction: 'Descargar JSON ligero',
+    exportCsvTitle: 'Catálogo completo (.csv)',
+    exportCsvDescription:
+      'Formato compatible con Excel y Google Sheets con editorial, año y género en UTF-8.',
+    exportCsvAction: 'Descargar CSV',
+    exportZipTitle: 'Paquete portátil (.zip)',
+    exportZipDescription:
+      'Archivo 100% offline con backup.json, catalog.csv y carpeta /covers con portadas separadas.',
+    exportZipAction: 'Descargar ZIP portátil',
+    exportSuccessJson: 'Copia de seguridad JSON descargada correctamente.',
+    exportSuccessLightJson: 'Copia JSON ligera descargada correctamente.',
+    exportSuccessCsv: 'Catálogo CSV exportado correctamente.',
+    exportSuccessZip: 'Paquete portátil .ZIP exportado correctamente.',
+    exportErrorGeneric: 'No se pudo generar la copia de seguridad.',
+    importTitle: 'Importar datos',
+    importDescription:
+      'Selecciona un archivo .json, .csv o .zip para previsualizar y validar los registros antes de aplicar cambios.',
+    importDropzoneLabel: 'Selecciona un archivo de respaldo (.json, .csv o .zip)',
+    importFileHint: 'Tus datos actuales no se modificarán hasta confirmar la importación.',
+    importSelectFileAction: 'Elegir archivo',
+    importSelectedFileLabel: 'Archivo seleccionado',
+    previewTitle: 'Resumen de validación',
+    previewValidBooks: 'Libros válidos',
+    previewNewBooks: 'Nuevos',
+    previewDuplicateBooks: 'Existentes / actualizables',
+    previewInvalidBooks: 'Libros descartados',
+    previewValidLogs: 'Sesiones válidas',
+    previewValidSeriesMetadata: 'Sagas personalizadas',
+    previewRehydratedCovers: 'Portadas incluidas',
+    previewGoalsIncluded: 'Metas anuales incluidas',
+    previewPreferencesIncluded: 'Preferencias incluidas',
+    previewYes: 'Sí',
+    previewNo: 'No',
+    conflictModeLabel: 'Modo de importación',
+    modeMergeLabel: 'Combinar (recomendado)',
+    modeMergeDescription:
+      'Actualiza los registros coincidentes e incorpora los nuevos conservando el resto de tu biblioteca.',
+    modeOverwriteLabel: 'Reemplazar todo',
+    modeOverwriteDescription:
+      'Sustituye por completo tu biblioteca y sesiones actuales por el contenido del archivo.',
+    modeOverwriteWarning:
+      'Atención: esta acción sobrescribirá todos tus libros y sesiones actuales.',
+    autoEnrichAfterImportLabel: 'Enriquecer metadatos y portadas automáticamente tras importar',
+    autoEnrichAfterImportDescription:
+      'Completa páginas, año, editorial, ISBN y portadas faltantes consultando los 5 catálogos públicos.',
+    confirmImportAction: 'Confirmar importación',
+    cancelImportAction: 'Cancelar',
+    importSuccessMessage: 'Importación completada correctamente.',
+    confirmOverwriteTitle: 'Sobrescribir biblioteca actual',
+    confirmOverwriteMessage:
+      'El modo sobrescribir reemplazará toda tu biblioteca local actual con la copia de seguridad. Esta acción no se puede deshacer.',
+    confirmOverwriteAction: 'Sobrescribir biblioteca',
+    confirmOverwritePreviewTitle: 'Biblioteca local actual',
+    confirmOverwritePreviewSubtitle: '{books} libros · {logs} sesiones',
+    importErrorInvalidFile: 'El archivo seleccionado no tiene un formato JSON o CSV válido.',
+    importErrorNoValidRecords: 'No se encontraron registros válidos para importar.',
+    importErrorExecution: 'No se pudo completar la importación. Se restauró el estado previo.',
+    encryptionToggleLabel: 'Proteger copia con contraseña (AES-256)',
+    encryptionToggleDescription:
+      'Cifra las exportaciones .JSON y .ZIP localmente con PBKDF2 + AES-GCM-256 antes de descargarlas.',
+    encryptionPasswordLabel: 'Contraseña de cifrado',
+    encryptionPasswordPlaceholder: 'Mínimo 8 caracteres',
+    encryptionConfirmPasswordLabel: 'Confirmar contraseña',
+    encryptionConfirmPasswordPlaceholder: 'Repite la contraseña',
+    encryptionShowPasswordLabel: 'Mostrar contraseña',
+    encryptionHidePasswordLabel: 'Ocultar contraseña',
+    encryptionStrengthLabel: 'Seguridad',
+    encryptionStrengthWeak: 'Débil',
+    encryptionStrengthFair: 'Media',
+    encryptionStrengthStrong: 'Fuerte',
+    encryptionMinLengthHint: 'Introduce al menos 8 caracteres para cifrar la copia.',
+    encryptionMismatchError: 'Las contraseñas no coinciden.',
+    encryptionUnrecoverableWarning:
+      '100% Local-First: BookStack no guarda esta contraseña. Si la olvidas, la copia no podrá recuperarse.',
+    encryptionUnavailableError: 'Web Crypto API no está disponible en este navegador o contexto.',
+    exportSuccessEncryptedJson: 'Copia JSON cifrada (.enc.json) exportada correctamente.',
+    exportSuccessEncryptedZip: 'Paquete .ZIP cifrado (.enc.json) exportado correctamente.',
+    decryptCardTitle: 'Esta copia de seguridad está cifrada',
+    decryptCardDescription:
+      'Introduce tu contraseña para descifrar "{file}" localmente antes de previsualizar los registros.',
+    decryptPasswordLabel: 'Contraseña de la copia',
+    decryptAction: 'Desbloquear y previsualizar',
+    decryptingAction: 'Descifrando...',
+    decryptErrorInvalidPassword:
+      'Contraseña incorrecta o archivo cifrado alterado. Inténtalo de nuevo.',
+    decryptErrorUnsupportedFormat:
+      'El archivo cifrado tiene un formato no compatible o parámetros inválidos.',
+    includeEbooksInZipLabel: 'Incluir archivos eBook adjuntos ({count} archivos · {size})',
+    includeEbooksInZipEmptyHint: 'No hay archivos eBook adjuntos todavía.',
+    exportEbookLibraryTitle: 'Biblioteca de eBooks (.zip por Autor y Saga)',
+    exportEbookLibraryDescription:
+      'Exporta únicamente tus archivos eBook adjuntos organizados desde la raíz en carpetas limpias.',
+    exportEbookLibraryPreview: 'Autor/Saga/01 - Título.epub · Autor/Título.epub',
+    exportEbookLibraryAction: 'Exportar biblioteca eBooks (.ZIP)',
+    exportEbookLibraryEmptyHint:
+      'Adjunta al menos un archivo eBook para habilitar esta exportación.',
+    exportSuccessEbookLibrary: 'Biblioteca de eBooks exportada correctamente en formato .ZIP.',
+    previewEbooksIncluded: 'eBooks incluidos',
+    unknownAuthorFallback: 'Sin autor',
+    untitledBookFallback: 'Sin título',
+  },
+};
+
+export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
+  portability: {
+    sectionTitle: 'Data portability & backups',
+    sectionDescription:
+      'Export or restore your full library in JSON or your book catalog table in CSV.',
+    includePreferencesLabel: 'Include app preferences in backups',
+    includePreferencesDescription:
+      'Saves theme, accent, dock, view, privacy, and scanner settings inside JSON and ZIP backups.',
+    lastBackupLabel: 'Last backup',
+    lastBackupNever: 'No backups recorded yet',
+    restorePreferencesLabel: 'Restore saved app preferences',
+    restorePreferencesDescription:
+      'Applies the language, theme, layout, and privacy settings stored in this backup.',
+    dangerZoneShortcutTitle: 'Need to clear logs, reset preferences, or wipe your library?',
+    dangerZoneShortcutDescription: 'Jump directly to the Danger Zone in Advanced & System.',
+    dangerZoneShortcutAction: 'Go to Danger Zone',
+    exportTitle: 'Export data',
+    exportJsonTitle: 'Full backup (.json)',
+    exportJsonDescription:
+      'Includes books, Base64 covers, reading sessions, annual goals, and preferences.',
+    exportJsonAction: 'Download full JSON',
+    exportLightJsonTitle: 'Lightweight JSON (text-only)',
+    exportLightJsonDescription:
+      'Compact backup without Base64 images, ideal for AI tools, quick editing, or diffs.',
+    exportLightJsonAction: 'Download light JSON',
+    exportCsvTitle: 'Complete catalog (.csv)',
+    exportCsvDescription:
+      'Compatible with Excel and Google Sheets with publisher, year, and genre in UTF-8.',
+    exportCsvAction: 'Download CSV',
+    exportZipTitle: 'Portable bundle (.zip)',
+    exportZipDescription:
+      '100% offline archive with backup.json, catalog.csv, and a /covers folder.',
+    exportZipAction: 'Download portable ZIP',
+    exportSuccessJson: 'JSON backup downloaded successfully.',
+    exportSuccessLightJson: 'Lightweight JSON backup downloaded successfully.',
+    exportSuccessCsv: 'CSV catalog exported successfully.',
+    exportSuccessZip: 'Portable .ZIP bundle exported successfully.',
+    exportErrorGeneric: 'Could not generate the backup file.',
+    importTitle: 'Import data',
+    importDescription:
+      'Select a .json, .csv, or .zip file to preview and validate records before applying changes.',
+    importDropzoneLabel: 'Select a backup file (.json, .csv, or .zip)',
+    importFileHint: 'Your current data will not be modified until you confirm the import.',
+    importSelectFileAction: 'Choose file',
+    importSelectedFileLabel: 'Selected file',
+    previewTitle: 'Validation summary',
+    previewValidBooks: 'Valid books',
+    previewNewBooks: 'New',
+    previewDuplicateBooks: 'Existing / updatable',
+    previewInvalidBooks: 'Skipped books',
+    previewValidLogs: 'Valid sessions',
+    previewValidSeriesMetadata: 'Custom series',
+    previewRehydratedCovers: 'Covers included',
+    previewGoalsIncluded: 'Annual goals included',
+    previewPreferencesIncluded: 'Preferences included',
+    previewYes: 'Yes',
+    previewNo: 'No',
+    conflictModeLabel: 'Import mode',
+    modeMergeLabel: 'Merge (recommended)',
+    modeMergeDescription:
+      'Updates matching records and adds new ones while preserving the rest of your library.',
+    modeOverwriteLabel: 'Overwrite all',
+    modeOverwriteDescription:
+      'Replaces your entire current library and reading sessions with the file contents.',
+    modeOverwriteWarning:
+      'Warning: this action will overwrite all your current books and reading sessions.',
+    autoEnrichAfterImportLabel: 'Automatically enrich missing metadata & covers after import',
+    autoEnrichAfterImportDescription:
+      'Backfills missing pages, year, publisher, ISBN, and covers from the 5 public catalogs.',
+    confirmImportAction: 'Confirm import',
+    cancelImportAction: 'Cancel',
+    importSuccessMessage: 'Import completed successfully.',
+    confirmOverwriteTitle: 'Overwrite current library',
+    confirmOverwriteMessage:
+      'Overwrite mode will replace your entire current local library with the backup contents. This action cannot be undone.',
+    confirmOverwriteAction: 'Overwrite library',
+    confirmOverwritePreviewTitle: 'Current local library',
+    confirmOverwritePreviewSubtitle: '{books} books · {logs} sessions',
+    importErrorInvalidFile: 'The selected file is not a valid JSON or CSV backup.',
+    importErrorNoValidRecords: 'No valid records were found to import.',
+    importErrorExecution: 'Could not complete the import. Previous state was restored.',
+    encryptionToggleLabel: 'Protect backup with a password (AES-256)',
+    encryptionToggleDescription:
+      'Encrypts .JSON and .ZIP exports locally with PBKDF2 + AES-GCM-256 before downloading.',
+    encryptionPasswordLabel: 'Encryption password',
+    encryptionPasswordPlaceholder: 'Minimum 8 characters',
+    encryptionConfirmPasswordLabel: 'Confirm password',
+    encryptionConfirmPasswordPlaceholder: 'Re-enter password',
+    encryptionShowPasswordLabel: 'Show password',
+    encryptionHidePasswordLabel: 'Hide password',
+    encryptionStrengthLabel: 'Strength',
+    encryptionStrengthWeak: 'Weak',
+    encryptionStrengthFair: 'Fair',
+    encryptionStrengthStrong: 'Strong',
+    encryptionMinLengthHint: 'Enter at least 8 characters to encrypt your backup.',
+    encryptionMismatchError: 'Passwords do not match.',
+    encryptionUnrecoverableWarning:
+      '100% Local-First: BookStack never stores this password. If forgotten, the backup cannot be recovered.',
+    encryptionUnavailableError: 'Web Crypto API is unavailable in this browser or context.',
+    exportSuccessEncryptedJson: 'Encrypted JSON backup (.enc.json) exported successfully.',
+    exportSuccessEncryptedZip: 'Encrypted .ZIP bundle (.enc.json) exported successfully.',
+    decryptCardTitle: 'This backup is encrypted',
+    decryptCardDescription:
+      'Enter your password to decrypt "{file}" locally before previewing records.',
+    decryptPasswordLabel: 'Backup password',
+    decryptAction: 'Unlock and preview',
+    decryptingAction: 'Decrypting...',
+    decryptErrorInvalidPassword: 'Incorrect password or tampered encrypted file. Please try again.',
+    decryptErrorUnsupportedFormat:
+      'The encrypted file has an unsupported format or invalid parameters.',
+    includeEbooksInZipLabel: 'Include attached eBook files ({count} files · {size})',
+    includeEbooksInZipEmptyHint: 'No attached eBook files yet.',
+    exportEbookLibraryTitle: 'eBook Library (.zip by Author & Saga)',
+    exportEbookLibraryDescription:
+      'Export only your attached eBook binaries organized from the archive root in clean folders.',
+    exportEbookLibraryPreview: 'Author/Saga/01 - Title.epub · Author/Title.epub',
+    exportEbookLibraryAction: 'Export eBook Library (.ZIP)',
+    exportEbookLibraryEmptyHint: 'Attach at least one eBook file to enable this export.',
+    exportSuccessEbookLibrary: 'eBook library exported successfully as a structured .ZIP archive.',
+    previewEbooksIncluded: 'eBooks included',
+    unknownAuthorFallback: 'Unknown Author',
+    untitledBookFallback: 'Untitled',
+  },
+};

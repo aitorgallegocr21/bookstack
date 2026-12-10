@@ -13,6 +13,7 @@ import { BottomNavComponent } from './core/components/bottom-nav/bottom-nav';
 import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog';
 import { SidebarComponent } from './core/components/sidebar/sidebar';
 import { DockPositionService } from './core/services/dock-position.service';
+import { I18nService } from './core/i18n/i18n.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
 import { BookCreateModalComponent } from './features/books/components/book-create-modal/book-create-modal';
@@ -37,6 +38,7 @@ export class App {
   protected readonly booksService = inject(BooksService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
+  protected readonly i18n = inject(I18nService);
   protected readonly isFallbackTransitionActive = signal(false);
   protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
   private fallbackRafId: number | null = null;

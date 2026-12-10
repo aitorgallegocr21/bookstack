@@ -2,7 +2,7 @@ import {
   BOOK_RATING_MAX,
   BOOK_STATUS_CONFIG,
   BookStatus,
-} from '../../features/books/models/book.model';
+} from '../../core/models/book-status.model';
 
 const FALLBACK_STATUS_BADGE_CLASS = 'bg-slate-100 text-slate-700';
 

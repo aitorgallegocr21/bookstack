@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, Page, test } from '@playwright/test';
 import { Book } from '../../src/app/features/books/models/book.model';
 
 const SAMPLE_EPUB_PATH = resolve(__dirname, 'fixtures/sample-book.epub');
+const APP_VERSION = (
+  JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf-8')) as { version: string }
+).version;
 
 async function seedLibraryForHardening(page: Page, books: Book[]): Promise<void> {
   await page.goto('/books');
@@ -162,13 +166,13 @@ test.describe('Phase 23 Hardening Regressions', () => {
     expect(sandboxWarningsOrErrors).toEqual([]);
   });
 
-  test('/about displays v2.10.0, all 5 metadata providers, foliate-js, ZIP/AES-GCM, and eBook reader in es and en', async ({
+  test('/about displays current version, all 5 metadata providers, foliate-js, ZIP/AES-GCM, and eBook reader in es and en', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/about');
 
-    await expect(page.getByText('2.10.0')).toBeVisible();
+    await expect(page.getByText(APP_VERSION)).toBeVisible();
     for (const provider of [
       'Open Library',
       'Google Books',
@@ -192,7 +196,7 @@ test.describe('Phase 23 Hardening Regressions', () => {
     });
     await page.goto('/about');
 
-    await expect(page.getByText('2.10.0')).toBeVisible();
+    await expect(page.getByText(APP_VERSION)).toBeVisible();
     for (const provider of [
       'Open Library',
       'Google Books',

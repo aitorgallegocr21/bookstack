@@ -1,4 +1,4 @@
-# BookStack Product & Architecture Roadmap (Phases 23B–28)
+# BookStack Product & Architecture Roadmap (Phases 23C–28)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P23B["Phase 23B: rAF Budget, CSP & Anti-FOUC"] --> P23C["Phase 23C: IDB v5 Covers, Tab Sync & Integrity"]
-  P23C --> P23D["Phase 23D: Native PWA, A11y, Shortcuts & Undo"]
+  P23C["Phase 23C: IDB v5 Covers, Tab Sync & Integrity"] --> P23D["Phase 23D: Native PWA, A11y, Shortcuts & Undo"]
   P23D --> P24["Phase 24: Metadata, Synopsis, Notes & Quote Cards"]
   P24 --> P25["Phase 25: Reading Gamification (XP & Levels)"]
   P25 --> P26["Phase 26: Reading Companion (Entity Graph)"]
@@ -21,12 +20,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Platform & Hardening Subphases (Phase 23B–23D)
-
-### [Phase 23B: DevTools Frame-Budget, Search Debounce, Strict CSP & Anti-FOUC (`v2.10.1`)](tasks/phase-23/phase-23b-devtools-raf-frame-budget-and-dev-ergonomics/index.md)
-
-- **Status:** Planned (Ready to Execute)
-- **Summary:** Progressive 36-card catalog windowing (`IntersectionObserver`) and `120ms` omni-search debounce, post-paint `CoverColorService` yield, strict `script-src` CSP without `'unsafe-inline'`, static pre-paint `theme-init.js` eliminating dark-mode/accent FOUC, and `npm run dev:no-hmr` for local `@defer` profiling.
+## 2. Upcoming Platform & Hardening Subphases (Phase 23C–23D)
 
 ### [Phase 23C: Storage v5 `bookCovers` Blob Offloading, Multi-Tab Sync, Backup Integrity & Data Health (`v2.11.0`)](tasks/phase-23/phase-23c-storage-v5-multitab-sync-and-integrity/index.md)
 

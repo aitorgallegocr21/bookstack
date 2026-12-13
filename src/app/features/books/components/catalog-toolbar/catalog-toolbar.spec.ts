@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { vi } from 'vitest';
 import { BookStatus } from '../../models/book.model';
 import {
   CatalogFilterCriteria,
@@ -8,7 +9,7 @@ import {
   CatalogViewMode,
   DEFAULT_CATALOG_FILTER_CRITERIA,
 } from '../../models/catalog-filter.model';
-import { CatalogToolbarComponent } from './catalog-toolbar';
+import { CatalogToolbarComponent, SEARCH_DEBOUNCE_MS } from './catalog-toolbar';
 
 @Component({
   standalone: true,
@@ -92,6 +93,10 @@ describe('CatalogToolbarComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('should render search input, view mode buttons, sort dropdown, and status chips', () => {
     const searchInput = fixture.debugElement.query(By.css('#catalog-search-input'));
     expect(searchInput).toBeTruthy();
@@ -114,18 +119,21 @@ describe('CatalogToolbarComponent', () => {
     ]);
   });
 
-  it('should emit criteriaChange when search query is typed and clearSearch is clicked', () => {
+  it('should emit criteriaChange after debounce when search query is typed and immediately when clearSearch is clicked', () => {
+    vi.useFakeTimers();
     const searchInput = fixture.debugElement.query(By.css('#catalog-search-input')).nativeElement;
 
     searchInput.value = 'Quijote';
     searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(host.lastCriteriaChange).toEqual({ searchQuery: 'Quijote' });
-
-    // Clear button ('x') should now be visible
+    // Clear button ('x') appears immediately via searchDraft, before debounce completes
     const clearBtn = fixture.debugElement.query(By.css('button[title="Limpiar búsqueda"]'));
     expect(clearBtn).toBeTruthy();
+    expect(host.lastCriteriaChange).toBeNull();
+
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    expect(host.lastCriteriaChange).toEqual({ searchQuery: 'Quijote' });
 
     clearBtn.nativeElement.click();
     fixture.detectChanges();
@@ -290,5 +298,42 @@ describe('CatalogToolbarComponent', () => {
     expect(labelSpan!.textContent?.trim()).toBe('Filtros');
     expect(labelSpan!.classList.contains('hidden')).toBe(false);
     expect(labelSpan!.classList.contains('xs:inline')).toBe(false);
+  });
+
+  it('should coalesce rapid search keystrokes, flush immediately on Enter, and cancel timer on destroy', () => {
+    vi.useFakeTimers();
+    const criteriaSpy = vi.spyOn(host, 'onCriteriaChange');
+    const searchInput = fixture.debugElement.query(By.css('#catalog-search-input'))
+      .nativeElement as HTMLInputElement;
+
+    searchInput.value = 'E';
+    searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(50);
+
+    searchInput.value = 'Ela';
+    searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(50);
+
+    searchInput.value = 'Elantris';
+    searchInput.dispatchEvent(new Event('input'));
+    expect(criteriaSpy).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    expect(criteriaSpy).toHaveBeenCalledTimes(1);
+    expect(criteriaSpy).toHaveBeenLastCalledWith({ searchQuery: 'Elantris' });
+
+    // Enter flushes immediately without waiting for debounce
+    searchInput.value = 'Dune';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(criteriaSpy).toHaveBeenCalledTimes(2);
+    expect(criteriaSpy).toHaveBeenLastCalledWith({ searchQuery: 'Dune' });
+
+    // Pending timer is cancelled on destroy
+    searchInput.value = 'Mistborn';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.destroy();
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    expect(criteriaSpy).toHaveBeenCalledTimes(2);
   });
 });

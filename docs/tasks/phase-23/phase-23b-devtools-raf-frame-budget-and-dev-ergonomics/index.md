@@ -23,7 +23,7 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 23B.1: Progressive Catalog Windowing, Search Debounce & Post-Paint Frame-Budget Hardening](task-23b.1-progressive-catalog-windowing-and-raf-budget.md)** — Progressive `36`-card chunked rendering + `IntersectionObserver` sentinel in `BooksPage`, `120ms` search input debounce in `CatalogToolbarComponent`, and post-paint `CoverColorService` yield with Vitest specs.
+- [x] **[Task 23B.1: Progressive Catalog Windowing, Search Debounce & Post-Paint Frame-Budget Hardening](task-23b.1-progressive-catalog-windowing-and-raf-budget.md)** — Progressive `36`-card chunked rendering + `IntersectionObserver` sentinel in `BooksPage`, `120ms` search input debounce in `CatalogToolbarComponent`, and post-paint `CoverColorService` yield with Vitest specs.
 - [ ] **[Task 23B.2: Strict `script-src` CSP, Pre-Paint `theme-init.js` (Zero FOUC) & `dev:no-hmr` Script](task-23b.2-strict-csp-anti-fouc-and-dev-no-hmr.md)** — Extract tiny static `public/theme-init.js` applying `.dark`, `data-accent`, and `data-reduced-motion` before first paint, remove `'unsafe-inline'` from `script-src` in `src/index.html`, and add `dev:no-hmr` to `package.json`.
 - [ ] **[Task 23B.3: Playwright E2E Regressions, `v2.10.1` Bump & Tier-2 Sync](task-23b.3-e2e-regressions-and-release-sync.md)** — Add Playwright E2E tests verifying progressive windowing, search debounce, zero dark-mode FOUC, and zero CSP/console errors; run `npm run verify:quiet` + `npm run test:e2e`; bump to `v2.10.1`; execute Tier-2 sync.
 

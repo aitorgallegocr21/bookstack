@@ -236,15 +236,18 @@ export class CoverColorService {
 
     this.drainScheduled = true;
     if (typeof requestIdleCallback === 'function') {
-      this.idleHandle = requestIdleCallback(() => {
-        this.idleHandle = null;
-        this.drainQueue();
-      });
+      this.idleHandle = requestIdleCallback(
+        () => {
+          this.idleHandle = null;
+          this.drainQueue();
+        },
+        { timeout: 500 }
+      );
     } else {
       this.idleHandle = setTimeout(() => {
         this.idleHandle = null;
         this.drainQueue();
-      }, 16);
+      }, 0);
     }
   }
 

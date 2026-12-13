@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -47,6 +50,9 @@ import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '../../services/reading-log.service';
 import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
 
+export const INITIAL_VISIBLE_BOOKS = 36;
+export const VISIBLE_BOOKS_STEP = 36;
+
 @Component({
   selector: 'app-books-page',
   standalone: true,
@@ -73,8 +79,11 @@ export class BooksPage {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly catalogFilterService = inject(CatalogFilterService);
   protected readonly i18n = inject(I18nService);
+
+  private readonly catalogSentinel = viewChild<ElementRef<HTMLElement>>('catalogSentinel');
 
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -118,6 +127,50 @@ export class BooksPage {
         this.selectedBookForDetailId.set(bookIdParam);
       }
     });
+
+    effect(() => {
+      this.catalogFilterService.criteria();
+      this.catalogFilterService.sortOption();
+      this.catalogFilterService.viewMode();
+      untracked(() => {
+        if (this.visibleLimit() !== INITIAL_VISIBLE_BOOKS) {
+          this.visibleLimit.set(INITIAL_VISIBLE_BOOKS);
+        }
+      });
+    });
+
+    let sentinelObserver: IntersectionObserver | null = null;
+    this.destroyRef.onDestroy(() => {
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+    });
+
+    effect(() => {
+      const sentinelEl = this.catalogSentinel()?.nativeElement ?? null;
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+
+      if (!sentinelEl || !this.hasMoreBooks()) {
+        return;
+      }
+
+      if (typeof IntersectionObserver !== 'function') {
+        untracked(() => {
+          this.visibleLimit.set(this.books().length);
+        });
+        return;
+      }
+
+      sentinelObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this.loadMoreBooks();
+          }
+        },
+        { rootMargin: '400px 0px' }
+      );
+      sentinelObserver.observe(sentinelEl);
+    });
   }
 
   protected onCriteriaChange(partial: Partial<CatalogFilterCriteria>): void {
@@ -155,8 +208,18 @@ export class BooksPage {
   protected readonly RotateCcw = LucideRotateCcw;
 
   protected readonly books = this.catalogFilterService.filteredBooks;
+  protected readonly visibleLimit = signal<number>(INITIAL_VISIBLE_BOOKS);
+  protected readonly visibleBooks = computed(() => this.books().slice(0, this.visibleLimit()));
+  protected readonly hasMoreBooks = computed(
+    () => this.visibleBooks().length < this.books().length
+  );
   protected readonly allBooks = this.booksService.books;
   protected readonly readingLogs = this.readingLogService.readingLogs;
+
+  protected loadMoreBooks(): void {
+    const total = this.books().length;
+    this.visibleLimit.update((current) => Math.min(total, current + VISIBLE_BOOKS_STEP));
+  }
 
   protected readonly availableFormats = computed(() => {
     const formatsSet = new Set<string>(['Físico', 'Ebook', 'Audiolibro']);

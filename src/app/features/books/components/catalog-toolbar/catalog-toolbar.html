@@ -19,14 +19,15 @@
       <input
         id="catalog-search-input"
         type="text"
-        [value]="criteria().searchQuery"
+        [value]="searchDraft()"
         (input)="onSearchInput($event)"
+        (keydown.enter)="flushSearch()"
         [placeholder]="i18n.t().catalog.searchPlaceholder"
         [attr.aria-label]="i18n.t().catalog.searchAria"
         class="field-input h-11 py-0 pr-10 pl-10"
       />
 
-      @if (criteria().searchQuery.length > 0) {
+      @if (searchDraft().length > 0) {
         <button
           type="button"
           (click)="clearSearch()"

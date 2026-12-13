@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideDynamicIcon,
@@ -26,6 +37,8 @@ import {
 import { normalizeGenreKey } from '../../utils/tag-normalization.utils';
 import { SeriesFilterOption } from '../catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
+export const SEARCH_DEBOUNCE_MS = 120;
+
 export interface ActiveFilterChip {
   id: string;
   label: string;
@@ -44,6 +57,25 @@ export interface ActiveFilterChip {
 })
 export class CatalogToolbarComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  protected readonly searchDraft = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const externalQuery = this.criteria().searchQuery;
+      untracked(() => {
+        if (this.searchDraft() !== externalQuery && this.searchDebounceTimer === null) {
+          this.searchDraft.set(externalQuery);
+        }
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.cancelSearchDebounce();
+    });
+  }
 
   // Inputs
   readonly criteria = input.required<CatalogFilterCriteria>();
@@ -208,11 +240,26 @@ export class CatalogToolbarComponent {
   });
 
   protected onSearchInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.criteriaChange.emit({ searchQuery: inputElement.value });
+    const value = (event.target as HTMLInputElement).value;
+    this.searchDraft.set(value);
+    this.cancelSearchDebounce();
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.criteriaChange.emit({ searchQuery: value });
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  protected flushSearch(): void {
+    this.cancelSearchDebounce();
+    const draft = this.searchDraft();
+    if (draft !== this.criteria().searchQuery) {
+      this.criteriaChange.emit({ searchQuery: draft });
+    }
   }
 
   protected clearSearch(): void {
+    this.cancelSearchDebounce();
+    this.searchDraft.set('');
     this.criteriaChange.emit({ searchQuery: '' });
   }
 
@@ -243,7 +290,16 @@ export class CatalogToolbarComponent {
   }
 
   protected onResetFilters(): void {
+    this.cancelSearchDebounce();
+    this.searchDraft.set('');
     this.resetFilters.emit();
+  }
+
+  private cancelSearchDebounce(): void {
+    if (this.searchDebounceTimer !== null) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
   }
 
   private getMetadataLabel(filter: CatalogMetadataFilter): string {

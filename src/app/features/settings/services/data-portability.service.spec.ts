@@ -1241,4 +1241,36 @@ describe('DataPortabilityService', () => {
       expect(ebookStorage.hasFile('prev-book')).toBe(true);
     });
   });
+
+  describe('Phase 23C.1: IndexedDB v5 bookCovers Blob Store Parity', () => {
+    it('exports idb-cover:// books directly from bookCovers blobs in .ZIP bundles and includes blob stats in breakdown', async () => {
+      const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
+      const coverBlobService = TestBed.inject(CoverBlobService);
+      const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const pngBlob = new Blob([pngBytes], { type: 'image/png' });
+
+      vi.spyOn(coverBlobService, 'getCoverRecord').mockResolvedValue({
+        bookId: 'idb-book-1',
+        blob: pngBlob,
+        mimeType: 'image/png',
+        sizeBytes: pngBytes.byteLength,
+        updatedAt: '2026-12-13T10:00:00.000Z',
+      });
+      vi.spyOn(coverBlobService, 'getCoverStorageStats').mockResolvedValue({
+        count: 1,
+        totalBytes: 2048,
+      });
+
+      booksSignal.set([makeBook({ id: 'idb-book-1', coverUrl: 'idb-cover://idb-book-1' })]);
+
+      const breakdown = await service.computeStorageBreakdown();
+      expect(breakdown.coversCount).toBe(1);
+      expect(breakdown.coversBase64Bytes).toBe(2048);
+
+      const zipBytes = await service.exportZipBundle();
+      const preview = await service.analyzeImportZipFile('idb-covers.zip', zipBytes);
+      expect(preview.rehydratedCoversCount).toBe(1);
+      expect(preview.validBooks[0].coverUrl).toMatch(/^data:image\/png;base64,/);
+    });
+  });
 });

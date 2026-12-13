@@ -76,6 +76,8 @@ export interface StorageBreakdownInput {
   readingGoals: ReadingGoals;
   preferences: BackupPreferences;
   coverTintsBytes?: number;
+  storedCoverBlobsBytes?: number;
+  storedCoverBlobsCount?: number;
   ebookFilesBytes: number;
   ebookFilesCount: number;
   usingIndexedDb: boolean;
@@ -87,8 +89,8 @@ export interface StorageBreakdownInput {
 export function computeStorageBreakdownSummary(
   input: StorageBreakdownInput
 ): StorageBreakdownSummary {
-  let coversBase64Bytes = 0;
-  let coversCount = 0;
+  let coversBase64Bytes = input.storedCoverBlobsBytes ?? 0;
+  let coversCount = input.storedCoverBlobsCount ?? 0;
 
   const booksWithoutDataCovers = input.books.map((book) => {
     if (book.coverUrl && book.coverUrl.startsWith('data:image/')) {

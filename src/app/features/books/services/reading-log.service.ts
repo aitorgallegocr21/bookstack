@@ -1,6 +1,7 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { TabSyncService } from '../../../core/services/tab-sync.service';
 import { UiStateService } from '../../../core/services/ui-state.service';
 import { ReadingLog } from '../models/book.model';
 import { parseStoredReadingLogs } from '../schemas/book.schema';
@@ -12,6 +13,8 @@ export class ReadingLogService {
   private readonly booksService = inject(BooksService);
   private readonly uiState = inject(UiStateService);
   private readonly i18n = inject(I18nService);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'readingLogs';
   private initPromise: Promise<void> | null = null;
 
@@ -19,6 +22,23 @@ export class ReadingLogService {
 
   constructor() {
     void this.ensureInitialized();
+    this.tabSync.onRemoteChange(
+      ['readingLogs', 'factoryReset'],
+      () => this.rehydrateFromStorage(),
+      {
+        destroyRef: this.destroyRef,
+      }
+    );
+  }
+
+  async rehydrateFromStorage(): Promise<void> {
+    await this.ensureInitialized();
+    try {
+      const storedLogs = await this.storage.getAll<unknown>(this.storeName);
+      this.readingLogs.set(parseStoredReadingLogs(storedLogs));
+    } catch (error: unknown) {
+      console.error('[ReadingLogService] Failed to rehydrate reading logs from storage:', error);
+    }
   }
 
   private ensureInitialized(): Promise<void> {
@@ -57,6 +77,7 @@ export class ReadingLogService {
       throw new Error('Failed to persist reading log.');
     }
     this.readingLogs.update((current) => [...current, log]);
+    this.tabSync.notify('readingLogs');
     if (!options?.skipBookProgressSync) {
       await this.booksService.applyReadingDelta(log.bookId, log.pagesRead);
     }
@@ -75,6 +96,7 @@ export class ReadingLogService {
       throw new Error('Failed to persist updated reading log.');
     }
     this.readingLogs.update((current) => current.map((log) => (log.id === id ? updatedLog : log)));
+    this.tabSync.notify('readingLogs');
 
     if (previousLog && !options?.skipBookProgressSync) {
       if (previousLog.bookId === updatedLog.bookId) {
@@ -103,6 +125,7 @@ export class ReadingLogService {
 
     const updatedById = new Map<string, ReadingLog>(updatedLogs.map((log) => [log.id, log]));
     this.readingLogs.update((current) => current.map((log) => updatedById.get(log.id) ?? log));
+    this.tabSync.notify('readingLogs');
     return true;
   }
 
@@ -111,6 +134,7 @@ export class ReadingLogService {
     const log = this.readingLogs().find((currentLog) => currentLog.id === id);
     await this.storage.remove(this.storeName, id);
     this.readingLogs.update((current) => current.filter((l) => l.id !== id));
+    this.tabSync.notify('readingLogs');
     if (log) {
       await this.booksService.applyReadingDelta(log.bookId, -log.pagesRead);
     }
@@ -142,6 +166,7 @@ export class ReadingLogService {
     }
     const matchingSet = new Set(matchingIds);
     this.readingLogs.update((current) => current.filter((log) => !matchingSet.has(log.id)));
+    this.tabSync.notify('readingLogs');
   }
 
   async replaceAll(logs: ReadingLog[], options?: { skipStorageWrite?: boolean }): Promise<void> {
@@ -153,12 +178,16 @@ export class ReadingLogService {
       }
     }
     this.readingLogs.set([...logs]);
+    if (!options?.skipStorageWrite) {
+      this.tabSync.notify('readingLogs');
+    }
   }
 
   async clearAll(): Promise<void> {
     await this.ensureInitialized();
     await this.storage.clearStore(this.storeName);
     this.readingLogs.set([]);
+    this.tabSync.notify('readingLogs');
   }
 
   async clearAllLogs(): Promise<void> {

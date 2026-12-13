@@ -7,7 +7,8 @@ export function openBookstackDatabase(
   dbVersion: number,
   ebookFilesStoreName: string,
   ebookMetadataStoreName: string,
-  onReset: () => void
+  onReset: () => void,
+  bookCoversStoreName = 'bookCovers'
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName, dbVersion);
@@ -53,6 +54,9 @@ export function openBookstackDatabase(
       }
       if (!db.objectStoreNames.contains(ebookMetadataStoreName)) {
         db.createObjectStore(ebookMetadataStoreName, { keyPath: 'bookId' });
+      }
+      if (!db.objectStoreNames.contains(bookCoversStoreName)) {
+        db.createObjectStore(bookCoversStoreName, { keyPath: 'bookId' });
       }
 
       if (
@@ -291,6 +295,72 @@ export function idbRunMultiStoreWrite(
       stores[name] = transaction.objectStore(name);
     }
     executor(stores);
+  });
+}
+
+export function idbGetCoverStats(
+  db: IDBDatabase,
+  storeName: string
+): Promise<{ count: number; totalBytes: number }> {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const request = store.openCursor();
+    let count = 0;
+    let totalBytes = 0;
+
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        resolve({ count, totalBytes });
+        return;
+      }
+      const value = cursor.value as { sizeBytes?: unknown; blob?: Blob } | undefined;
+      count++;
+      if (typeof value?.sizeBytes === 'number' && Number.isFinite(value.sizeBytes)) {
+        totalBytes += value.sizeBytes;
+      } else if (value?.blob instanceof Blob) {
+        totalBytes += value.blob.size;
+      }
+      cursor.continue();
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error(`Failed to inspect cursor stats for "${storeName}".`));
+    };
+  });
+}
+
+export function idbListAssetSizes(
+  db: IDBDatabase,
+  storeName: string
+): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const request = store.openCursor();
+    const results: Array<{ bookId: string; sizeBytes: number }> = [];
+
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        resolve(results);
+        return;
+      }
+      const value = cursor.value as
+        { bookId?: unknown; sizeBytes?: unknown; blob?: Blob } | undefined;
+      const key = typeof value?.bookId === 'string' ? value.bookId : String(cursor.key);
+      let sizeBytes = 0;
+      if (typeof value?.sizeBytes === 'number' && Number.isFinite(value.sizeBytes)) {
+        sizeBytes = value.sizeBytes;
+      } else if (value?.blob instanceof Blob) {
+        sizeBytes = value.blob.size;
+      }
+      results.push({ bookId: key, sizeBytes });
+      cursor.continue();
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error(`Failed to list asset sizes for "${storeName}".`));
+    };
   });
 }
 

@@ -60,6 +60,7 @@ import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'handleEscape()',
+    '(window:beforeunload)': 'handleBeforeUnload($event)',
   },
 })
 export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
@@ -129,6 +130,12 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.uiState.releaseScrollLock();
+  }
+
+  protected handleBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.createForm.dirty && !this.isClosing() && !this.isSaving()) {
+      event.preventDefault();
+    }
   }
 
   protected handleEscape(): void {
@@ -336,6 +343,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       if (ebookAttachment) {
         await this.ebookStorage.saveFile(ebookAttachment.record);
       }
+      this.createForm.markAsPristine();
       this.saved.emit(newBook);
       this.closed.emit();
     } catch (error) {

@@ -77,7 +77,22 @@ export interface SettingsPortabilityI18n {
     encryptionStrengthLabel: string;
     encryptionStrengthWeak: string;
     encryptionStrengthFair: string;
+    encryptionStrengthGood: string;
     encryptionStrengthStrong: string;
+    passphraseHints: {
+      minLength: string;
+      addLength: string;
+      addUppercase: string;
+      addLowercase: string;
+      addDigits: string;
+      addSymbols: string;
+      avoidRepetition: string;
+    };
+    zipIntegrityVerifiedLabel: string;
+    zipIntegrityLegacyLabel: string;
+    zipIntegrityCorruptedTitle: string;
+    zipIntegrityCorruptedDescription: string;
+    zipIntegrityBlockedHint: string;
     encryptionMinLengthHint: string;
     encryptionMismatchError: string;
     encryptionUnrecoverableWarning: string;
@@ -200,7 +215,24 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     encryptionStrengthLabel: 'Seguridad',
     encryptionStrengthWeak: 'Débil',
     encryptionStrengthFair: 'Media',
+    encryptionStrengthGood: 'Buena',
     encryptionStrengthStrong: 'Fuerte',
+    passphraseHints: {
+      minLength: 'Al menos 8 caracteres',
+      addLength: 'Usa 12+ caracteres para mayor seguridad',
+      addUppercase: 'Añade mayúsculas',
+      addLowercase: 'Añade minúsculas',
+      addDigits: 'Añade números',
+      addSymbols: 'Añade símbolos',
+      avoidRepetition: 'Evita caracteres repetidos',
+    },
+    zipIntegrityVerifiedLabel: 'Integridad SHA-256 verificada',
+    zipIntegrityLegacyLabel: 'Archivo .ZIP clásico (sin manifiesto SHA-256)',
+    zipIntegrityCorruptedTitle: 'Archivo .ZIP alterado o dañado',
+    zipIntegrityCorruptedDescription:
+      'La verificación SHA-256 falló en los siguientes archivos: {paths}',
+    zipIntegrityBlockedHint:
+      'La importación se ha bloqueado para evitar sobrescribir tu biblioteca con datos dañados.',
     encryptionMinLengthHint: 'Introduce al menos 8 caracteres para cifrar la copia.',
     encryptionMismatchError: 'Las contraseñas no coinciden.',
     encryptionUnrecoverableWarning:
@@ -327,7 +359,24 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     encryptionStrengthLabel: 'Strength',
     encryptionStrengthWeak: 'Weak',
     encryptionStrengthFair: 'Fair',
+    encryptionStrengthGood: 'Good',
     encryptionStrengthStrong: 'Strong',
+    passphraseHints: {
+      minLength: 'At least 8 characters',
+      addLength: 'Use 12+ characters for stronger protection',
+      addUppercase: 'Add uppercase letters',
+      addLowercase: 'Add lowercase letters',
+      addDigits: 'Add numbers',
+      addSymbols: 'Add symbols',
+      avoidRepetition: 'Avoid repeated characters',
+    },
+    zipIntegrityVerifiedLabel: 'SHA-256 integrity verified',
+    zipIntegrityLegacyLabel: 'Legacy .ZIP archive (no SHA-256 manifest)',
+    zipIntegrityCorruptedTitle: 'Corrupted or tampered .ZIP archive',
+    zipIntegrityCorruptedDescription:
+      'SHA-256 verification failed for the following entries: {paths}',
+    zipIntegrityBlockedHint:
+      'Import has been blocked to prevent overwriting your library with corrupted data.',
     encryptionMinLengthHint: 'Enter at least 8 characters to encrypt your backup.',
     encryptionMismatchError: 'Passwords do not match.',
     encryptionUnrecoverableWarning:

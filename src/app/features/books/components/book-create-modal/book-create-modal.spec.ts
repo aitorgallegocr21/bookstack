@@ -323,4 +323,23 @@ describe('BookCreateModalComponent', () => {
     expect(fixture.componentInstance['createForm'].get('format')?.value).toBe('Audiolibro');
     expect(fixture.componentInstance['createForm'].get('status')?.value).toBe('reading');
   });
+
+  it('should guard beforeunload only when the form is dirty', () => {
+    const fixture = TestBed.createComponent(BookCreateModalComponent);
+    fixture.detectChanges();
+
+    const cleanEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(cleanEvent);
+    expect(cleanEvent.defaultPrevented).toBe(false);
+
+    const root = fixture.nativeElement as HTMLElement;
+    const titleInput = root.querySelector('#create-book-title') as HTMLInputElement;
+    titleInput.value = 'Unsaved Book';
+    titleInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const dirtyEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirtyEvent);
+    expect(dirtyEvent.defaultPrevented).toBe(true);
+  });
 });

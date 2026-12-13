@@ -256,4 +256,24 @@ describe('BookEditModalComponent', () => {
     expect(root.querySelector('[data-testid="edit-attach-ebook-btn"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="edit-replace-ebook-btn"]')).toBeNull();
   });
+
+  it('should guard beforeunload only when the form is dirty', () => {
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const cleanEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(cleanEvent);
+    expect(cleanEvent.defaultPrevented).toBe(false);
+
+    const root = fixture.nativeElement as HTMLElement;
+    const titleInput = root.querySelector('#edit-book-title') as HTMLInputElement;
+    titleInput.value = 'Edited Unsaved Title';
+    titleInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const dirtyEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirtyEvent);
+    expect(dirtyEvent.defaultPrevented).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 export type DataHealthIssueCategory =
-  'temporal-anomaly' | 'progress-mismatch' | 'duplicate-book' | 'fragmented-saga';
+  'temporal-anomaly' | 'progress-mismatch' | 'duplicate-book' | 'fragmented-saga' | 'orphan-asset';
 
 export type DataHealthIssueSeverity = 'high' | 'medium' | 'low';
 
@@ -12,6 +12,7 @@ export interface DataHealthIssue {
   affectedBookIds: string[];
   affectedLogIds?: string[];
   suggestedValueLabel?: string;
+  reclaimedBytes?: number;
   canAutoFix: boolean;
 }
 

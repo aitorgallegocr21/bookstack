@@ -3,6 +3,8 @@ import { isPlatformBrowser } from '@angular/common';
 import '../zod-config';
 import * as z from 'zod';
 import { AppPreferencesService } from './app-preferences.service';
+import { CoverBlobService } from './cover-blob.service';
+import { extractIdbCoverBookId, isIdbCoverUrl } from '../utils/cover-blob.utils';
 
 export interface CoverTintBookInput {
   id: string;
@@ -53,6 +55,7 @@ const EDITORIAL_FALLBACK_PALETTE: readonly string[] = [
 export class CoverColorService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly preferences = inject(AppPreferencesService);
+  private readonly coverBlob = inject(CoverBlobService);
   private readonly cache = new Map<string, string>();
   private readonly entrySignals = new Map<string, WritableSignal<string>>();
   private readonly pendingKeys = new Set<string>();
@@ -276,7 +279,12 @@ export class CoverColorService {
     fallback: string
   ): Promise<void> {
     try {
-      const extracted = await this.extractDominantHue(coverUrl);
+      let targetUrl = coverUrl;
+      if (isIdbCoverUrl(coverUrl)) {
+        const targetBookId = extractIdbCoverBookId(coverUrl);
+        targetUrl = targetBookId ? await this.coverBlob.getObjectUrl(targetBookId) : '';
+      }
+      const extracted = targetUrl ? await this.extractDominantHue(targetUrl) : null;
       this.setCacheEntry(cacheKey, extracted ?? fallback);
     } catch {
       this.setCacheEntry(cacheKey, fallback);
@@ -538,6 +546,28 @@ export class CoverColorService {
         this.persistToStorage();
       }
     }, PERSIST_DEBOUNCE_MS);
+  }
+
+  getCachedKeys(): string[] {
+    return Array.from(this.cache.keys());
+  }
+
+  pruneOrphanKeys(validBookIds: ReadonlySet<string>): number {
+    let removedCount = 0;
+    for (const key of Array.from(this.cache.keys())) {
+      const separatorIdx = key.indexOf(':');
+      const bookId = separatorIdx >= 0 ? key.slice(0, separatorIdx) : key;
+      if (!validBookIds.has(bookId)) {
+        this.cache.delete(key);
+        this.entrySignals.delete(key);
+        this.resolvedKeys.delete(key);
+        removedCount++;
+      }
+    }
+    if (removedCount > 0) {
+      this.persistToStorage();
+    }
+    return removedCount;
   }
 
   private persistToStorage(): void {

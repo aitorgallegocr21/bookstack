@@ -9,6 +9,7 @@ import {
 } from '../models/catalog-preferences.model';
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { AppPreferences } from '../models/app-preferences.model';
+import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { EbookFileInfo, EbookFileRecord, EbookStorageError } from '../models/ebook-storage.model';
 import {
@@ -17,6 +18,8 @@ import {
   idbDelete,
   idbGet,
   idbGetAll,
+  idbGetCoverStats,
+  idbListAssetSizes,
   idbPutMany,
   idbReplaceAll,
   idbReplaceMultipleStores,
@@ -43,10 +46,11 @@ import {
 })
 export class StorageAdapterService {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 4;
+  private readonly dbVersion = 5;
   private dbPromise: Promise<IDBDatabase> | null = null;
   readonly ebookFilesStoreName = 'ebookFiles';
   readonly ebookMetadataStoreName = 'ebookMetadata';
+  readonly bookCoversStoreName = 'bookCovers';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -57,7 +61,7 @@ export class StorageAdapterService {
     return {
       dbName: this.dbName,
       version: this.dbVersion,
-      objectStoresCount: 5,
+      objectStoresCount: 6,
     };
   }
 
@@ -73,7 +77,8 @@ export class StorageAdapterService {
       this.ebookMetadataStoreName,
       () => {
         this.dbPromise = null;
-      }
+      },
+      this.bookCoversStoreName
     ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;
@@ -293,6 +298,148 @@ export class StorageAdapterService {
       );
     } catch {
       // Ignore clear errors when IndexedDB is unavailable
+    }
+  }
+
+  async getBookCover(bookId: string): Promise<BookCoverRecord | null> {
+    if (!isIndexedDbAvailable()) {
+      return null;
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGet<BookCoverRecord>(db, this.bookCoversStoreName, bookId);
+    } catch {
+      return null;
+    }
+  }
+
+  async getAllBookCovers(): Promise<BookCoverRecord[]> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGetAll<BookCoverRecord>(db, this.bookCoversStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listEbookFileSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.ebookFilesStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listBookCoverSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.bookCoversStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async getBookCoversStats(): Promise<BookCoverStorageStats> {
+    if (!isIndexedDbAvailable()) {
+      return { count: 0, totalBytes: 0 };
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGetCoverStats(db, this.bookCoversStoreName);
+    } catch {
+      return { count: 0, totalBytes: 0 };
+    }
+  }
+
+  async putBookCover(record: BookCoverRecord): Promise<boolean> {
+    return this.putManyBookCovers([record]);
+  }
+
+  async putManyBookCovers(records: BookCoverRecord[]): Promise<boolean> {
+    if (records.length === 0) {
+      return true;
+    }
+    if (!isIndexedDbAvailable()) {
+      return false;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbPutMany(db, this.bookCoversStoreName, records);
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(this.bookCoversStoreName, 'putManyBookCovers', error);
+      return false;
+    }
+  }
+
+  async deleteBookCover(bookId: string): Promise<void> {
+    await this.deleteManyBookCovers([bookId]);
+  }
+
+  async deleteManyBookCovers(bookIds: string[]): Promise<void> {
+    if (!isIndexedDbAvailable() || bookIds.length === 0) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbRunMultiStoreWrite(
+        db,
+        [this.bookCoversStoreName],
+        'deleteManyBookCovers',
+        (stores) => {
+          const store = stores[this.bookCoversStoreName];
+          for (const bookId of bookIds) {
+            store.delete(bookId);
+          }
+        }
+      );
+    } catch {
+      // Ignore deletion errors when IndexedDB is unavailable
+    }
+  }
+
+  async clearBookCovers(): Promise<void> {
+    if (!isIndexedDbAvailable()) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbClear(db, this.bookCoversStoreName);
+    } catch {
+      // Ignore clear errors when IndexedDB is unavailable
+    }
+  }
+
+  async replaceBookCovers(records: BookCoverRecord[]): Promise<boolean> {
+    if (!isIndexedDbAvailable()) {
+      return false;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbReplaceAll(db, this.bookCoversStoreName, records);
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(this.bookCoversStoreName, 'replaceBookCovers', error);
+      return false;
     }
   }
 

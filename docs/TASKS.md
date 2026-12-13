@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23C: Storage v5 `bookCovers` Blob Offloading, Multi-Tab Sync, Backup Integrity & Data Health (`v2.11.0`)](tasks/phase-23/phase-23c-storage-v5-multitab-sync-and-integrity/index.md)** — _Planned_ (IndexedDB v5 `bookCovers` `Blob` store + lazy `ObjectURL` hydration, cross-tab `BroadcastChannel` sync, `pagehide`/`beforeunload` unsaved-changes & reader flush guards, backup passphrase strength meter, SHA-256 `.ZIP` integrity manifests, and orphan asset cleanup in `DataHealthService`).
+- _None_ (Next planned subphase: **[Phase 23D](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)**)
 
 ---
 
@@ -26,6 +26,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23C: Storage v5 `bookCovers` Blob Offloading, Multi-Tab Sync, Backup Integrity & Data Health (`v2.11.0`)](tasks/phase-23/phase-23c-storage-v5-multitab-sync-and-integrity/index.md)** — _Completed 2026-12_ (Upgraded `bookstackDB` to v5 with isolated `bookCovers` `Blob` store, automatic inline `data:image/*` migration to `idb-cover://<bookId>`, lazy `ObjectURL` hydration via `CoverBlobService` & `ResolveCoverPipe` across `/`, `/books`, and `/series`; added cross-tab `BroadcastChannel('bookstack-sync')` rehydration via `TabSyncService` plus `pagehide` reader flush & `beforeunload` dirty-form guards; added AES-GCM passphrase strength meter, `.ZIP` SHA-256 `integrity.json` manifest generation & tamper-blocking verification, orphan asset auditor/cleanup in `DataHealthService`, and 147/147 Playwright E2E + `verify:quiet` pass).
 
 - [x] **[Phase 23B: DevTools Frame-Budget, Search Debounce, Strict CSP & Anti-FOUC (`v2.10.1`)](tasks/phase-23/phase-23b-devtools-raf-frame-budget-and-dev-ergonomics/index.md)** — _Completed 2026-12_ (Progressive 36-card catalog windowing + `IntersectionObserver`, `120ms` omni-search debounce, post-paint `CoverColorService` yield, strict `script-src 'self' 'wasm-unsafe-eval'` CSP without `'unsafe-inline'`, `optimization.styles.inlineCritical: false` in `angular.json`, static pre-paint `public/theme-init.js` eliminating dark-mode/accent/reduced-motion FOUC, `npm run dev:no-hmr` script, and Playwright E2E regressions).
 

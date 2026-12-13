@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { DataHealthIssueCategory, DataHealthIssueSeverity } from '../../models/data-health.model';
 import { DataHealthService } from '../../services/data-health.service';
+import { formatHealthBytesLabel } from '../../utils/data-health-analyzers.utils';
 
 @Component({
   selector: 'app-data-health-section',
@@ -9,7 +10,7 @@ import { DataHealthService } from '../../services/data-health.service';
   templateUrl: './data-health-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DataHealthSectionComponent {
+export class DataHealthSectionComponent implements OnInit {
   protected readonly i18n = inject(I18nService);
   private readonly dataHealthService = inject(DataHealthService);
 
@@ -21,6 +22,7 @@ export class DataHealthSectionComponent {
     'progress-mismatch': true,
     'duplicate-book': true,
     'fragmented-saga': true,
+    'orphan-asset': true,
   });
 
   readonly categories: readonly DataHealthIssueCategory[] = [
@@ -28,7 +30,14 @@ export class DataHealthSectionComponent {
     'progress-mismatch',
     'duplicate-book',
     'fragmented-saga',
+    'orphan-asset',
   ];
+
+  ngOnInit(): void {
+    if (typeof this.dataHealthService.refreshOrphanAssets === 'function') {
+      void this.dataHealthService.refreshOrphanAssets();
+    }
+  }
 
   toggleCategory(category: DataHealthIssueCategory): void {
     this.expandedCategories.update((current) => ({
@@ -47,7 +56,20 @@ export class DataHealthSectionComponent {
     try {
       const fixed = await this.dataHealthService.applyIssueFix(issueId);
       if (fixed) {
-        this.feedbackMessage.set(this.i18n.t().settings.dataHealth.fixedSingleMessage);
+        const reclaimed =
+          typeof this.dataHealthService.lastReclaimedBytes === 'function'
+            ? this.dataHealthService.lastReclaimedBytes()
+            : 0;
+        this.feedbackMessage.set(
+          reclaimed > 0
+            ? this.i18n
+                .t()
+                .settings.dataHealth.reclaimedBytesMessage.replace(
+                  '{size}',
+                  formatHealthBytesLabel(reclaimed)
+                )
+            : this.i18n.t().settings.dataHealth.fixedSingleMessage
+        );
       }
     } finally {
       this.isApplyingFix.set(false);
@@ -64,8 +86,17 @@ export class DataHealthSectionComponent {
     try {
       const fixedCount = await this.dataHealthService.applyAllAutoFixes();
       if (fixedCount > 0) {
+        const reclaimed =
+          typeof this.dataHealthService.lastReclaimedBytes === 'function'
+            ? this.dataHealthService.lastReclaimedBytes()
+            : 0;
+        const baseMessage = this.i18n
+          .t()
+          .settings.dataHealth.fixedAllMessage.replace('{count}', String(fixedCount));
         this.feedbackMessage.set(
-          this.i18n.t().settings.dataHealth.fixedAllMessage.replace('{count}', String(fixedCount))
+          reclaimed > 0
+            ? `${baseMessage} ${this.i18n.t().settings.dataHealth.reclaimedBytesMessage.replace('{size}', formatHealthBytesLabel(reclaimed))}`
+            : baseMessage
         );
       }
     } finally {

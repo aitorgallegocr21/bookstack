@@ -37,6 +37,9 @@ export function isSafeCoverUrl(url: string): boolean {
   return (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('blob:') ||
+    (trimmed.startsWith('idb-cover://') &&
+      trimmed.length > 'idb-cover://'.length &&
+      !/[\s<>"']/.test(trimmed)) ||
     SAFE_RASTER_DATA_URL_REGEX.test(trimmed)
   );
 }

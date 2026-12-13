@@ -1,5 +1,6 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { TabSyncService } from '../../../core/services/tab-sync.service';
 import { buildReadingYearsByBookMap } from '../../../core/utils/temporal-bounds.utils';
 import { Book } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
@@ -52,6 +53,8 @@ export class SeriesService {
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly storage = inject(StorageAdapterService);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'seriesMetadata';
   private initPromise: Promise<void> | null = null;
 
@@ -92,6 +95,21 @@ export class SeriesService {
 
   constructor() {
     void this.ensureInitialized();
+    this.tabSync.onRemoteChange(
+      ['seriesMetadata', 'factoryReset'],
+      () => this.rehydrateFromStorage(),
+      { destroyRef: this.destroyRef }
+    );
+  }
+
+  async rehydrateFromStorage(): Promise<void> {
+    await this.ensureInitialized();
+    try {
+      const stored = await this.storage.getAll<unknown>(this.storeName);
+      this.metadata.set(parseStoredSeriesMetadata(stored));
+    } catch (error: unknown) {
+      console.error('[SeriesService] Failed to rehydrate series metadata from storage:', error);
+    }
   }
 
   ensureInitialized(): Promise<void> {
@@ -369,6 +387,7 @@ export class SeriesService {
       await this.booksService.updateMany(modifiedBooks);
     }
 
+    this.tabSync.notify('seriesMetadata');
     return nextMetadata;
   }
 
@@ -462,11 +481,15 @@ export class SeriesService {
       }
     }
     this.metadata.set([...items]);
+    if (!options?.skipStorageWrite) {
+      this.tabSync.notify('seriesMetadata');
+    }
   }
 
   async clearAllMetadata(): Promise<void> {
     await this.ensureInitialized();
     await this.storage.clearStore(this.storeName);
     this.metadata.set([]);
+    this.tabSync.notify('seriesMetadata');
   }
 }

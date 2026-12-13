@@ -275,10 +275,49 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 4 with 5 object stores including ebookFiles and ebookMetadata', async () => {
+    it('should report version 5 with 6 object stores including ebookFiles, ebookMetadata, and bookCovers', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(4);
-      expect(diagnostics.objectStoresCount).toBe(5);
+      expect(diagnostics.version).toBe(5);
+      expect(diagnostics.objectStoresCount).toBe(6);
+    });
+
+    it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {
+      const blobA = new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/webp' });
+      const blobB = new Blob([new Uint8Array([5, 6, 7, 8, 9, 10])], { type: 'image/png' });
+
+      expect(
+        await service.putManyBookCovers([
+          {
+            bookId: 'book-a',
+            blob: blobA,
+            mimeType: 'image/webp',
+            sizeBytes: blobA.size,
+            updatedAt: '2026-12-13T10:00:00.000Z',
+          },
+          {
+            bookId: 'book-b',
+            blob: blobB,
+            mimeType: 'image/png',
+            sizeBytes: blobB.size,
+            updatedAt: '2026-12-13T10:00:00.000Z',
+          },
+        ])
+      ).toBe(true);
+
+      const loadedA = await service.getBookCover('book-a');
+      expect(loadedA?.bookId).toBe('book-a');
+      expect(loadedA?.mimeType).toBe('image/webp');
+      expect(loadedA?.sizeBytes).toBe(4);
+
+      const stats = await service.getBookCoversStats();
+      expect(stats).toEqual({ count: 2, totalBytes: 10 });
+
+      await service.deleteBookCover('book-a');
+      expect(await service.getBookCover('book-a')).toBeNull();
+      expect(await service.getBookCoversStats()).toEqual({ count: 1, totalBytes: 6 });
+
+      await service.clearBookCovers();
+      expect(await service.getBookCoversStats()).toEqual({ count: 0, totalBytes: 0 });
     });
 
     it('should migrate existing v3 ebookFiles into ebookMetadata on v4 upgrade and read infos from ebookMetadata', async () => {

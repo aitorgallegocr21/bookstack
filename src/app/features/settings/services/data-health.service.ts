@@ -1,8 +1,12 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { CoverBlobService } from '../../../core/services/cover-blob.service';
+import { CoverColorService } from '../../../core/services/cover-color.service';
+import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { Book, ReadingLog } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
+import { EbookStorageService } from '../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
@@ -19,9 +23,12 @@ import {
   collectBookIssues,
   collectDuplicateBookIssues,
   collectFragmentedSagaIssues,
+  collectOrphanAssetIssues,
   collectReadingLogIssues,
   computeHealthScore,
+  EMPTY_ORPHAN_ASSETS_SNAPSHOT,
   interpolateHealthTemplate,
+  OrphanAssetsSnapshot,
   replaceIsoYearPrefix,
 } from '../utils/data-health-analyzers.utils';
 
@@ -31,7 +38,20 @@ export class DataHealthService {
   private readonly readingLogService = inject(ReadingLogService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly storageAdapter = inject(StorageAdapterService);
+  private readonly ebookStorage = inject(EbookStorageService);
+  private readonly coverBlobService = inject(CoverBlobService);
+  private readonly coverColorService = inject(CoverColorService);
   private readonly i18n = inject(I18nService);
+
+  private readonly orphanAssetsSnapshot = signal<OrphanAssetsSnapshot>(
+    EMPTY_ORPHAN_ASSETS_SNAPSHOT
+  );
+  readonly lastReclaimedBytes = signal<number>(0);
+
+  constructor() {
+    void this.refreshOrphanAssets();
+  }
 
   readonly report = computed<DataHealthReport>(() => {
     const books = this.booksService.books();
@@ -47,18 +67,26 @@ export class DataHealthService {
       'progress-mismatch': [],
       'duplicate-book': [],
       'fragmented-saga': [],
+      'orphan-asset': [],
     };
 
     collectBookIssues(books, t, issuesByCategory);
     collectReadingLogIssues(logs, booksById, t, issuesByCategory['temporal-anomaly']);
     collectDuplicateBookIssues(books, t, issuesByCategory['duplicate-book']);
     collectFragmentedSagaIssues(books, metadataByKey, t, issuesByCategory['fragmented-saga']);
+    collectOrphanAssetIssues(
+      this.orphanAssetsSnapshot(),
+      new Set(booksById.keys()),
+      t,
+      issuesByCategory['orphan-asset']
+    );
 
     const allIssues: DataHealthIssue[] = [
       ...issuesByCategory['temporal-anomaly'],
       ...issuesByCategory['progress-mismatch'],
       ...issuesByCategory['duplicate-book'],
       ...issuesByCategory['fragmented-saga'],
+      ...issuesByCategory['orphan-asset'],
     ];
 
     const autoFixableCount = allIssues.filter((issue) => issue.canAutoFix).length;
@@ -72,6 +100,35 @@ export class DataHealthService {
     };
   });
 
+  async refreshOrphanAssets(): Promise<void> {
+    const [ebookFiles, ebookMetadata, bookCovers] = await Promise.all([
+      typeof this.storageAdapter.listEbookFileSizes === 'function'
+        ? this.storageAdapter.listEbookFileSizes()
+        : Promise.resolve([]),
+      typeof this.storageAdapter.listEbookFileInfos === 'function'
+        ? this.storageAdapter
+            .listEbookFileInfos()
+            .then((infos) =>
+              infos.map((info) => ({ bookId: info.bookId, sizeBytes: info.sizeBytes }))
+            )
+        : Promise.resolve([]),
+      typeof this.storageAdapter.listBookCoverSizes === 'function'
+        ? this.storageAdapter.listBookCoverSizes()
+        : Promise.resolve([]),
+    ]);
+    const tintCacheKeys =
+      typeof this.coverColorService.getCachedKeys === 'function'
+        ? this.coverColorService.getCachedKeys()
+        : [];
+
+    this.orphanAssetsSnapshot.set({
+      ebookFiles,
+      ebookMetadata,
+      bookCovers,
+      tintCacheKeys,
+    });
+  }
+
   async applyIssueFix(issueId: string): Promise<boolean> {
     const issue = this.report().allIssues.find((item) => item.id === issueId);
     if (!issue) {
@@ -82,10 +139,15 @@ export class DataHealthService {
       return this.confirmAndFixDuplicateIssue(issue);
     }
 
+    if (issue.category === 'orphan-asset') {
+      return this.cleanupOrphanAssets(issue.reclaimedBytes ?? 0);
+    }
+
     if (!issue.canAutoFix) {
       return false;
     }
 
+    this.lastReclaimedBytes.set(0);
     return this.executeIssueFix(issue);
   }
 
@@ -118,8 +180,13 @@ export class DataHealthService {
     const dirtyLogIds = new Set<string>();
     const now = new Date().toISOString();
     let fixedCount = 0;
+    let orphanIssueToFix: DataHealthIssue | null = null;
 
     for (const issue of autoFixable) {
+      if (issue.category === 'orphan-asset') {
+        orphanIssueToFix = issue;
+        continue;
+      }
       if (this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
         fixedCount++;
       }
@@ -146,7 +213,60 @@ export class DataHealthService {
       }
     }
 
+    if (orphanIssueToFix) {
+      const cleaned = await this.cleanupOrphanAssets(orphanIssueToFix.reclaimedBytes ?? 0);
+      if (cleaned) {
+        fixedCount++;
+      }
+    } else {
+      this.lastReclaimedBytes.set(0);
+    }
+
     return fixedCount;
+  }
+
+  private async cleanupOrphanAssets(expectedReclaimedBytes: number): Promise<boolean> {
+    const validBookIds = new Set(this.booksService.books().map((book) => book.id));
+    const snapshot = this.orphanAssetsSnapshot();
+
+    const orphanEbookIds = Array.from(
+      new Set<string>([
+        ...snapshot.ebookFiles
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+        ...snapshot.ebookMetadata
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+      ])
+    );
+
+    const orphanCoverIds = Array.from(
+      new Set<string>(
+        snapshot.bookCovers
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId)
+      )
+    );
+
+    if (
+      orphanEbookIds.length > 0 &&
+      typeof this.storageAdapter.deleteManyEbookFiles === 'function'
+    ) {
+      await this.storageAdapter.deleteManyEbookFiles(orphanEbookIds);
+    }
+    if (typeof this.ebookStorage.cleanupOrphans === 'function') {
+      await this.ebookStorage.cleanupOrphans(validBookIds);
+    }
+    if (orphanCoverIds.length > 0 && typeof this.coverBlobService.deleteManyCovers === 'function') {
+      await this.coverBlobService.deleteManyCovers(orphanCoverIds);
+    }
+    if (typeof this.coverColorService.pruneOrphanKeys === 'function') {
+      this.coverColorService.pruneOrphanKeys(validBookIds);
+    }
+
+    this.lastReclaimedBytes.set(expectedReclaimedBytes);
+    await this.refreshOrphanAssets();
+    return true;
   }
 
   private async confirmAndFixDuplicateIssue(issue: DataHealthIssue): Promise<boolean> {

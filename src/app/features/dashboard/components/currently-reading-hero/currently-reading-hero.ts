@@ -11,12 +11,14 @@ import {
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { Book, BOOK_STATUS_CONFIG, BookFormat } from '../../../books/models/book.model';
 import { translateBookFormat } from '../../../books/utils/book-form.utils';
 
 @Component({
   selector: 'app-currently-reading-hero',
   standalone: true,
+  imports: [ResolveCoverPipe],
   templateUrl: './currently-reading-hero.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

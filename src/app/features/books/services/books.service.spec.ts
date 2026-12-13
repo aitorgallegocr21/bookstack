@@ -180,17 +180,36 @@ describe('BooksService', () => {
     const service = TestBed.inject(BooksService);
     const { ReadingLogService } = await import('./reading-log.service');
     const { CoverColorService } = await import('../../../core/services/cover-color.service');
+    const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
     const logService = TestBed.inject(ReadingLogService);
     const coverColor = TestBed.inject(CoverColorService);
+    const coverBlob = TestBed.inject(CoverBlobService);
 
     const removeByBookIdSpy = vi.spyOn(logService, 'removeByBookId').mockResolvedValue(undefined);
     const evictBookSpy = vi.spyOn(coverColor, 'evictBook');
+    const deleteCoverSpy = vi.spyOn(coverBlob, 'deleteCover').mockResolvedValue(undefined);
 
     await service.add(makeBook({ id: 'cascade-1', title: 'Cascade Book' }));
     await service.remove('cascade-1');
 
     expect(removeByBookIdSpy).toHaveBeenCalledWith('cascade-1');
     expect(evictBookSpy).toHaveBeenCalledWith('cascade-1');
+    expect(deleteCoverSpy).toHaveBeenCalledWith('cascade-1');
+  });
+
+  it('should cascade-delete cover blobs on removeMany()', async () => {
+    const service = TestBed.inject(BooksService);
+    const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
+    const coverBlob = TestBed.inject(CoverBlobService);
+    const deleteManyCoversSpy = vi
+      .spyOn(coverBlob, 'deleteManyCovers')
+      .mockResolvedValue(undefined);
+
+    await service.add(makeBook({ id: 'batch-del-1', title: 'Batch 1' }));
+    await service.add(makeBook({ id: 'batch-del-2', title: 'Batch 2' }));
+    await service.removeMany(['batch-del-1', 'batch-del-2']);
+
+    expect(deleteManyCoversSpy).toHaveBeenCalledWith(['batch-del-1', 'batch-del-2']);
   });
 
   it('should keep memory consistent and show toast when storage.set returns false', async () => {
@@ -208,5 +227,22 @@ describe('BooksService', () => {
     await expect(service.add(makeBook({ id: 'fail-1', title: 'Quota Fail' }))).rejects.toThrow();
     expect(service.books().map((b) => b.id)).toEqual(['book-1']);
     expect(toastSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should rehydrate books from storage when rehydrateFromStorage() is triggered', async () => {
+    const service = TestBed.inject(BooksService);
+    const { StorageAdapterService } =
+      await import('../../../core/services/storage-adapter.service');
+    const storage = TestBed.inject(StorageAdapterService);
+
+    await service.getAll();
+    const remoteBook = makeBook({ id: 'remote-book-2', title: 'Synced From Tab B' });
+    vi.spyOn(storage, 'getAll').mockResolvedValueOnce([
+      makeBook({ id: 'book-1', title: 'Existing Book' }),
+      remoteBook,
+    ]);
+
+    await service.rehydrateFromStorage();
+    expect(service.books().map((b) => b.id)).toEqual(['book-1', 'remote-book-2']);
   });
 });

@@ -409,3 +409,116 @@ export function collectFragmentedSagaIssues(
     }
   }
 }
+
+export interface OrphanAssetEntry {
+  bookId: string;
+  sizeBytes: number;
+}
+
+export interface OrphanAssetsSnapshot {
+  ebookFiles: OrphanAssetEntry[];
+  ebookMetadata: OrphanAssetEntry[];
+  bookCovers: OrphanAssetEntry[];
+  tintCacheKeys: string[];
+}
+
+export const EMPTY_ORPHAN_ASSETS_SNAPSHOT: OrphanAssetsSnapshot = {
+  ebookFiles: [],
+  ebookMetadata: [],
+  bookCovers: [],
+  tintCacheKeys: [],
+};
+
+const TINT_ENTRY_ESTIMATED_BYTES = 64;
+
+export function formatHealthBytesLabel(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return '0 B';
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function extractBookIdFromTintCacheKey(cacheKey: string): string {
+  const separatorIdx = cacheKey.indexOf(':');
+  return separatorIdx >= 0 ? cacheKey.slice(0, separatorIdx) : cacheKey;
+}
+
+export function collectOrphanAssetIssues(
+  snapshot: OrphanAssetsSnapshot,
+  validBookIds: ReadonlySet<string>,
+  t: DataHealthTranslations,
+  orphanIssues: DataHealthIssue[]
+): void {
+  const orphanEbookFiles = snapshot.ebookFiles.filter((entry) => !validBookIds.has(entry.bookId));
+  const orphanEbookMetadata = snapshot.ebookMetadata.filter(
+    (entry) => !validBookIds.has(entry.bookId)
+  );
+  const orphanCovers = snapshot.bookCovers.filter((entry) => !validBookIds.has(entry.bookId));
+  const staleTintKeys = snapshot.tintCacheKeys.filter(
+    (key) => !validBookIds.has(extractBookIdFromTintCacheKey(key))
+  );
+
+  const totalOrphans =
+    orphanEbookFiles.length +
+    orphanEbookMetadata.length +
+    orphanCovers.length +
+    staleTintKeys.length;
+  if (totalOrphans === 0) {
+    return;
+  }
+
+  const ebookBytesByBookId = new Map<string, number>();
+  for (const entry of orphanEbookMetadata) {
+    ebookBytesByBookId.set(entry.bookId, Math.max(0, entry.sizeBytes));
+  }
+  for (const entry of orphanEbookFiles) {
+    const existing = ebookBytesByBookId.get(entry.bookId) ?? 0;
+    ebookBytesByBookId.set(entry.bookId, Math.max(existing, Math.max(0, entry.sizeBytes)));
+  }
+
+  let reclaimedBytes = 0;
+  for (const bytes of ebookBytesByBookId.values()) {
+    reclaimedBytes += bytes;
+  }
+  for (const entry of orphanCovers) {
+    reclaimedBytes += Math.max(0, entry.sizeBytes);
+  }
+  reclaimedBytes += staleTintKeys.length * TINT_ENTRY_ESTIMATED_BYTES;
+
+  const affectedBookIds = Array.from(
+    new Set<string>([
+      ...orphanEbookFiles.map((e) => e.bookId),
+      ...orphanEbookMetadata.map((e) => e.bookId),
+      ...orphanCovers.map((e) => e.bookId),
+      ...staleTintKeys.map((key) => extractBookIdFromTintCacheKey(key)),
+    ])
+  );
+
+  const formattedSize = formatHealthBytesLabel(reclaimedBytes);
+
+  orphanIssues.push({
+    id: 'orphan-assets-cleanup',
+    category: 'orphan-asset',
+    severity: reclaimedBytes >= 1024 * 1024 ? 'medium' : 'low',
+    title: interpolateHealthTemplate(t.issues.orphanAssetsTitle, { count: totalOrphans }),
+    description: interpolateHealthTemplate(t.issues.orphanAssetsDescription, {
+      ebooks: orphanEbookFiles.length,
+      metadata: orphanEbookMetadata.length,
+      covers: orphanCovers.length,
+      tints: staleTintKeys.length,
+      size: formattedSize,
+    }),
+    affectedBookIds,
+    suggestedValueLabel: interpolateHealthTemplate(t.issues.orphanAssetsSuggestedAction, {
+      size: formattedSize,
+    }),
+    reclaimedBytes,
+    canAutoFix: true,
+  });
+}

@@ -27,9 +27,9 @@
               "
               class="book-cover-frame absolute top-0 left-0 h-24 w-16 overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             >
-              @if (book.coverUrl) {
+              @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
                 <img
-                  [src]="book.coverUrl"
+                  [src]="resolvedCover"
                   [alt]="book.title"
                   loading="lazy"
                   decoding="async"
@@ -130,9 +130,9 @@
                 [title]="slot.book.title"
                 class="group/vol book-cover-frame relative flex h-[108px] w-[72px] shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-subtle transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-28 sm:w-20"
               >
-                @if (slot.book.coverUrl) {
+                @if (slot.book.coverUrl | resolveCover: slot.book.id; as resolvedCover) {
                   <img
-                    [src]="slot.book.coverUrl"
+                    [src]="resolvedCover"
                     [alt]="slot.book.title"
                     loading="lazy"
                     decoding="async"
@@ -241,9 +241,9 @@
                 [title]="slot.book.title"
                 class="group/vol book-cover-frame relative flex h-[108px] w-[72px] shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-subtle transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-32 sm:w-22"
               >
-                @if (slot.book.coverUrl) {
+                @if (slot.book.coverUrl | resolveCover: slot.book.id; as resolvedCover) {
                   <img
-                    [src]="slot.book.coverUrl"
+                    [src]="resolvedCover"
                     [alt]="slot.book.title"
                     loading="lazy"
                     decoding="async"

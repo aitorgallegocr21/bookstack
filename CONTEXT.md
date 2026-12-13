@@ -23,7 +23,7 @@
 4. **Client-Side Canvas Cover Optimization:** `ImageOptimizerService` scales and compresses uploaded covers ($\le 400\text{px}$, quality `0.75`, WebP/JPEG fallback) before persistence.
 5. **Bidirectional Reading Delta Sync:** Logging, updating, or deleting a `ReadingLog` automatically adjusts `Book.currentPage` and status transitions (`pending` / `reading` / `completed`).
 6. **Accessible Modal & Scroll-Lock Discipline:** Modals implement `host: { '(document:keydown.escape)': ... }`, programmatic initial focus via `viewChild()`, and reference-counted scroll locks via `UiStateService.acquireScrollLock()` / `releaseScrollLock()`.
-7. **Storage Resilience, IndexedDB v4 & Security Hardening:** `StorageAdapterService` (`IndexedDB` v4 with `books`, `readingLogs`, `seriesMetadata`, `ebookFiles`, and lightweight `ebookMetadata` stores) enforces ACID batch transactions, avoids redundant `localStorage` mirroring on normal IndexedDB writes, traps `QuotaExceededError` safely, and supports complete Factory Reset. `zod-config.ts` configures `z.config({ jitless: true })` before any schema evaluates so strict CSP (`script-src 'self'`) passes with zero `eval` violations; `isSafeCoverUrl` blocks `javascript:`/`data:text/html`; `foliate-sanitizer.utils.ts` strips active scripts/handlers and injects `<meta CSP script-src 'none'>` into eBook XHTML; and `zip-archive.utils.ts` enforces entry/byte/path-traversal bounds.
+7. **Storage Resilience, IndexedDB v5, Multi-Tab Sync & Security Hardening:** `StorageAdapterService` (`IndexedDB` v5 with `books`, `readingLogs`, `seriesMetadata`, `ebookFiles`, `ebookMetadata`, and `bookCovers` `Blob` store) enforces ACID batch transactions, avoids redundant `localStorage` mirroring on normal IndexedDB writes, traps `QuotaExceededError` safely, and supports complete Factory Reset. `CoverBlobService` + `ResolveCoverPipe` lazily hydrate `idb-cover://<bookId>` `ObjectURL`s and transparently migrate legacy base64 covers. `TabSyncService` broadcasts cross-tab updates via `BroadcastChannel('bookstack-sync')`, while `pagehide` flushes active reader sessions and `beforeunload` guards dirty book modals. `zod-config.ts` configures `z.config({ jitless: true })` before any schema evaluates so strict CSP (`script-src 'self'`) passes with zero `eval` violations; `isSafeCoverUrl` blocks `javascript:`/`data:text/html`; `foliate-sanitizer.utils.ts` strips active scripts/handlers and injects `<meta CSP script-src 'none'>` into eBook XHTML; and `zip-archive.utils.ts` + `zip-backup.utils.ts` enforce entry/byte/path-traversal bounds and SHA-256 `integrity.json` manifest verification.
 8. **Bilingual Signal i18n (`es` default, `en` lazy-loaded mirror):** Resolved via `I18nService` (`preloadInitialLocale()` + lazy dynamic `import('./en')`) + memoized `Intl.DateTimeFormat` (`date-formatter.ts`).
 9. **5-Source Metadata Waterfall & Browser-Native `.ZIP` Portability:** Public metadata lookup queries Open Library (Bibkey, Search, Work Editions, direct ISBN cover probe), Google Books, Wikidata SPARQL, Apple Books ES, and Internet Archive/Crossref with cross-source fusion (`merged` candidate) and balanced 8-result quota; `DataPortabilityService` supports Lightweight JSON, Full Base64 JSON, expanded RFC 4180 CSV, and zero-dependency `.ZIP` bundles (`zip-archive.utils.ts` via Web `CompressionStream`/`DecompressionStream`).
 
@@ -71,6 +71,7 @@ src/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
     ├── shared/
+    │   ├── pipes/resolve-cover.pipe.ts        # Reactive pipe resolving idb-cover://<bookId> references via CoverBlobService
     │   └── utils/book-display.utils.ts        # Shared getStatusBadgeClass & formatRatingBadge helpers
     └── features/
         ├── dashboard/                         # Home launchpad (/)
@@ -165,7 +166,7 @@ src/
             ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel
             └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, hardening-regressions, phase-23b-regressions (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, hardening-regressions, phase-23b-regressions, phase-23c-regressions (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 ```

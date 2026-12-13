@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { Book, ReadingLog } from '../../../books/models/book.model';
 
 export interface RecentSessionItem {
@@ -15,6 +16,7 @@ export interface RecentSessionItem {
 @Component({
   selector: 'app-recent-activity-feed',
   standalone: true,
+  imports: [ResolveCoverPipe],
   templateUrl: './recent-activity-feed.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

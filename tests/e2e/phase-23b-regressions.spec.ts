@@ -25,7 +25,7 @@ async function seedCatalog(page: Page, books: Book[]): Promise<void> {
   await page.goto('/books');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 4);
+      const openReq = indexedDB.open('bookstackDB', 5);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -33,7 +33,7 @@ async function seedCatalog(page: Page, books: Book[]): Promise<void> {
             db.createObjectStore(storeName, { keyPath: 'id' });
           }
         }
-        for (const storeName of ['ebookFiles', 'ebookMetadata']) {
+        for (const storeName of ['ebookFiles', 'ebookMetadata', 'bookCovers']) {
           if (!db.objectStoreNames.contains(storeName)) {
             db.createObjectStore(storeName, { keyPath: 'bookId' });
           }

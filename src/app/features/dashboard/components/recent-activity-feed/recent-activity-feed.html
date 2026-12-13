@@ -54,9 +54,9 @@
             <div
               class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs sm:h-16 sm:w-11"
             >
-              @if (item.coverUrl) {
+              @if (item.coverUrl | resolveCover: item.log.bookId; as resolvedCover) {
                 <img
-                  [src]="item.coverUrl"
+                  [src]="resolvedCover"
                   [alt]="item.bookTitle"
                   loading="lazy"
                   decoding="async"

@@ -1,4 +1,4 @@
-# BookStack Product & Architecture Roadmap (Phases 23C–28)
+# BookStack Product & Architecture Roadmap (Phases 23D–28)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P23C["Phase 23C: IDB v5 Covers, Tab Sync & Integrity"] --> P23D["Phase 23D: Native PWA, A11y, Shortcuts & Undo"]
-  P23D --> P24["Phase 24: Metadata, Synopsis, Notes & Quote Cards"]
+  P23D["Phase 23D: Native PWA, A11y, Shortcuts & Undo"] --> P24["Phase 24: Metadata, Synopsis, Notes & Quote Cards"]
   P24 --> P25["Phase 25: Reading Gamification (XP & Levels)"]
   P25 --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
@@ -20,12 +19,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Platform & Hardening Subphases (Phase 23C–23D)
-
-### [Phase 23C: Storage v5 `bookCovers` Blob Offloading, Multi-Tab Sync, Backup Integrity & Data Health (`v2.11.0`)](tasks/phase-23/phase-23c-storage-v5-multitab-sync-and-integrity/index.md)
-
-- **Status:** Planned (Ready to Execute)
-- **Summary:** IndexedDB v5 `bookCovers` `Blob` store + lazy `ObjectURL` hydration slashing startup RAM, real-time cross-tab sync via `BroadcastChannel`, `pagehide`/`beforeunload` reader-flush and dirty-form guards, backup passphrase strength meter, SHA-256 `.ZIP` integrity manifests, and orphan binary asset cleanup in `DataHealthService`.
+## 2. Upcoming Platform & Hardening Subphase (Phase 23D)
 
 ### [Phase 23D: Native-Grade PWA, Dynamic Route Titles, WCAG Skip-Link, Connectivity Indicator, Shortcuts & Undo (`v2.12.0`)](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)
 

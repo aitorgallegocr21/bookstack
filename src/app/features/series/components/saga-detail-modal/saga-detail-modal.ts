@@ -30,6 +30,7 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
 import { Book, BookStatus } from '../../../books/models/book.model';
 import { BooksService } from '../../../books/services/books.service';
@@ -39,7 +40,7 @@ import { SeriesService } from '../../services/series.service';
 @Component({
   selector: 'app-saga-detail-modal',
   standalone: true,
-  imports: [FormsModule, LucideDynamicIcon],
+  imports: [FormsModule, LucideDynamicIcon, ResolveCoverPipe],
   templateUrl: './saga-detail-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

@@ -1,4 +1,4 @@
-# BookStack Product & Architecture Roadmap (Phases 23D–28)
+# BookStack Product & Architecture Roadmap (Phases 24–28)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P23D["Phase 23D: Native PWA, A11y, Shortcuts & Undo"] --> P24["Phase 24: Metadata, Synopsis, Notes & Quote Cards"]
-  P24 --> P25["Phase 25: Reading Gamification (XP & Levels)"]
+  P24["Phase 24: Metadata, Synopsis, Notes & Quote Cards"] --> P25["Phase 25: Reading Gamification (XP & Levels)"]
   P25 --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
@@ -19,16 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Platform & Hardening Subphase (Phase 23D)
-
-### [Phase 23D: Native-Grade PWA, Dynamic Route Titles, WCAG Skip-Link, Connectivity Indicator, Shortcuts & Undo (`v2.12.0`)](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)
-
-- **Status:** Planned (Ready to Execute)
-- **Summary:** `SwUpdate` new-version toast, in-app `beforeinstallprompt` install button, manifest launcher `shortcuts` and `.epub`/`.cbz` `file_handlers`, locale-aware `TitleStrategy` route/book `<title>`, WCAG `Skip to main content` link, passive online/offline connectivity indicator, global keyboard shortcuts + `@defer` `Ctrl/Cmd+K` Command Palette, and 5-second delete Undo toast.
-
----
-
-## 3. Upcoming Feature Phases (Phases 24–28)
+## 2. Upcoming Feature Phases (Phases 24–28)
 
 ### [Phase 24: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)
 

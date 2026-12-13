@@ -123,6 +123,12 @@ export class SettingsPreferencesSectionComponent {
     });
   }
 
+  protected toggleKeyboardShortcuts(): void {
+    this.appPreferences.updatePreferences({
+      keyboardShortcutsEnabled: !this.appPreferences.keyboardShortcutsEnabled(),
+    });
+  }
+
   protected setReducedMotion(mode: ReducedMotionPreference): void {
     this.appPreferences.updatePreferences({ reducedMotion: mode });
   }

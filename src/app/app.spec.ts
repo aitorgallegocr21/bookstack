@@ -191,4 +191,20 @@ describe('App', () => {
     expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
     expect(main.className).not.toContain('pb-24');
   });
+
+  it('should render a WCAG skip-to-main-content link targeting #main-content', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const skipLink = root.querySelector('[data-testid="skip-to-main-link"]') as HTMLAnchorElement;
+    const main = root.querySelector('main#main-content') as HTMLElement;
+
+    expect(skipLink).not.toBeNull();
+    expect(skipLink.getAttribute('href')).toBe('#main-content');
+    expect(skipLink.className).toContain('sr-only');
+    expect(skipLink.className).toContain('focus:not-sr-only');
+    expect(main).not.toBeNull();
+    expect(main.getAttribute('tabindex')).toBe('-1');
+  });
 });

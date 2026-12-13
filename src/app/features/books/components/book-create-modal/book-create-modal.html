@@ -158,6 +158,7 @@
   @if (isEbookAttachOpen()) {
     <app-ebook-attach-modal
       mode="create"
+      [initialFile]="launchedEbookFile()"
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
     />

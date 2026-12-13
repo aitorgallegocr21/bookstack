@@ -4,6 +4,18 @@ import { StorageAdapterService } from './storage-adapter.service';
 export interface CreateBookPrefill {
   seriesName?: string;
   seriesVolumeNumber?: number;
+  openEbookImport?: boolean;
+}
+
+export interface ToastOptions {
+  actionLabel?: string;
+  onAction?: () => void | Promise<void>;
+  durationMs?: number;
+}
+
+export interface ToastAction {
+  label: string;
+  onAction: () => void | Promise<void>;
 }
 
 @Injectable({
@@ -22,6 +34,7 @@ export class UiStateService {
   readonly isCreateModalOpen = signal<boolean>(false);
   readonly createModalPrefill = signal<CreateBookPrefill | null>(null);
   readonly toastMessage = signal<string | null>(null);
+  readonly toastAction = signal<ToastAction | null>(null);
 
   constructor() {
     effect(() => {
@@ -87,17 +100,42 @@ export class UiStateService {
     }
   }
 
-  showToast(message: string, durationMs = 4000): void {
+  showToast(message: string, durationOrOptions: number | ToastOptions = 4000): void {
     if (this.toastTimeoutId !== null) {
       clearTimeout(this.toastTimeoutId);
       this.toastTimeoutId = null;
     }
+
+    const options: ToastOptions =
+      typeof durationOrOptions === 'number' ? { durationMs: durationOrOptions } : durationOrOptions;
+    const durationMs = options.durationMs ?? (options.onAction ? 5000 : 4000);
+
     this.toastMessage.set(message);
+    if (options.actionLabel && options.onAction) {
+      this.toastAction.set({
+        label: options.actionLabel,
+        onAction: options.onAction,
+      });
+    } else {
+      this.toastAction.set(null);
+    }
+
     if (durationMs > 0) {
       this.toastTimeoutId = setTimeout(() => {
         this.toastMessage.set(null);
+        this.toastAction.set(null);
         this.toastTimeoutId = null;
       }, durationMs);
+    }
+  }
+
+  triggerToastAction(): void {
+    const action = this.toastAction();
+    this.dismissToast();
+    if (action) {
+      void Promise.resolve(action.onAction()).catch(() => {
+        // Restore errors are surfaced by the owning service.
+      });
     }
   }
 
@@ -107,5 +145,6 @@ export class UiStateService {
       this.toastTimeoutId = null;
     }
     this.toastMessage.set(null);
+    this.toastAction.set(null);
   }
 }

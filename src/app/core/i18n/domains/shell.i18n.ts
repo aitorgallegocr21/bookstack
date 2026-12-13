@@ -47,6 +47,55 @@ export interface ShellI18n {
     dontAskAgainMinor: string;
     entityPreviewFallbackAlt: string;
   };
+  skipToMain: string;
+  routeTitles: {
+    dashboard: string;
+    books: string;
+    series: string;
+    stats: string;
+    settings: string;
+    about: string;
+    reader: string;
+  };
+  network: {
+    browserOfflineTitle: string;
+    browserOfflineNotice: string;
+  };
+  pwaUpdate: {
+    title: string;
+    message: string;
+    reloadAction: string;
+    reloadingAction: string;
+    dismissAria: string;
+  };
+  toast: {
+    undoAction: string;
+    bookDeleted: string;
+    readingLogDeleted: string;
+  };
+  commandPalette: {
+    dialogAria: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    emptyTitle: string;
+    emptyHint: string;
+    sectionBooks: string;
+    sectionSeries: string;
+    sectionRoutes: string;
+    sectionSettings: string;
+    sectionShortcuts: string;
+    shortcutsTitle: string;
+    shortcutsSubtitle: string;
+    backToSearch: string;
+    shortcutCommandPalette: string;
+    shortcutNewBook: string;
+    shortcutSearchCatalog: string;
+    shortcutHelp: string;
+    shortcutEscape: string;
+    navigateHint: string;
+    selectHint: string;
+    closeHint: string;
+  };
 }
 
 export const ES_SHELL: ShellI18n = {
@@ -98,6 +147,56 @@ export const ES_SHELL: ShellI18n = {
     dontAskAgainMinor: 'No volver a preguntar para esta acción',
     entityPreviewFallbackAlt: 'Portada del elemento',
   },
+  skipToMain: 'Saltar al contenido principal',
+  routeTitles: {
+    dashboard: 'Inicio',
+    books: 'Biblioteca',
+    series: 'Sagas',
+    stats: 'Estadísticas',
+    settings: 'Ajustes',
+    about: 'Acerca de',
+    reader: 'Lector',
+  },
+  network: {
+    browserOfflineTitle: 'Sin conexión a internet',
+    browserOfflineNotice:
+      'Tu navegador está sin conexión. Los metadatos y portadas online no se pueden consultar ahora, pero tu biblioteca local sigue funcionando con normalidad.',
+  },
+  pwaUpdate: {
+    title: 'Nueva versión disponible',
+    message: 'Hay una actualización de BookStack lista para cargar.',
+    reloadAction: 'Actualizar ahora',
+    reloadingAction: 'Actualizando...',
+    dismissAria: 'Descartar aviso de actualización',
+  },
+  toast: {
+    undoAction: 'Deshacer',
+    bookDeleted: 'Libro eliminado',
+    readingLogDeleted: 'Sesión de lectura eliminada',
+  },
+  commandPalette: {
+    dialogAria: 'Paleta de comandos y atajos de teclado',
+    searchPlaceholder: 'Buscar libros, sagas, rutas o ajustes...',
+    searchAria: 'Buscar en la paleta de comandos',
+    emptyTitle: 'Sin resultados',
+    emptyHint: 'Prueba con el título de un libro, una saga, una sección o un ajuste.',
+    sectionBooks: 'Libros',
+    sectionSeries: 'Sagas',
+    sectionRoutes: 'Navegación',
+    sectionSettings: 'Ajustes',
+    sectionShortcuts: 'Atajos de teclado',
+    shortcutsTitle: 'Atajos de teclado',
+    shortcutsSubtitle: 'Disponibles fuera de campos de texto, modales y el lector.',
+    backToSearch: 'Volver al buscador',
+    shortcutCommandPalette: 'Abrir o cerrar la paleta de comandos',
+    shortcutNewBook: 'Crear un nuevo libro',
+    shortcutSearchCatalog: 'Ir al catálogo y enfocar el buscador',
+    shortcutHelp: 'Mostrar esta guía de atajos',
+    shortcutEscape: 'Cerrar paleta o diálogo activo',
+    navigateHint: 'Navegar',
+    selectHint: 'Abrir',
+    closeHint: 'Cerrar',
+  },
 };
 
 export const EN_SHELL: ShellI18n = {
@@ -148,5 +247,55 @@ export const EN_SHELL: ShellI18n = {
     delete: 'Delete',
     dontAskAgainMinor: 'Do not ask again for this action',
     entityPreviewFallbackAlt: 'Item cover',
+  },
+  skipToMain: 'Skip to main content',
+  routeTitles: {
+    dashboard: 'Dashboard',
+    books: 'Library',
+    series: 'Series',
+    stats: 'Statistics',
+    settings: 'Settings',
+    about: 'About',
+    reader: 'Reader',
+  },
+  network: {
+    browserOfflineTitle: 'No internet connection',
+    browserOfflineNotice:
+      'Your browser appears to be offline. Online metadata and cover lookups are unavailable right now, while your local library continues to work normally.',
+  },
+  pwaUpdate: {
+    title: 'New version available',
+    message: 'A BookStack update is ready to load.',
+    reloadAction: 'Update now',
+    reloadingAction: 'Updating...',
+    dismissAria: 'Dismiss update notice',
+  },
+  toast: {
+    undoAction: 'Undo',
+    bookDeleted: 'Book deleted',
+    readingLogDeleted: 'Reading session deleted',
+  },
+  commandPalette: {
+    dialogAria: 'Command palette and keyboard shortcuts',
+    searchPlaceholder: 'Search books, series, routes, or settings...',
+    searchAria: 'Search command palette',
+    emptyTitle: 'No results',
+    emptyHint: 'Try a book title, series name, section, or setting.',
+    sectionBooks: 'Books',
+    sectionSeries: 'Series',
+    sectionRoutes: 'Navigation',
+    sectionSettings: 'Settings',
+    sectionShortcuts: 'Keyboard shortcuts',
+    shortcutsTitle: 'Keyboard shortcuts',
+    shortcutsSubtitle: 'Active outside text inputs, modals, and the reader.',
+    backToSearch: 'Back to search',
+    shortcutCommandPalette: 'Toggle command palette',
+    shortcutNewBook: 'Create a new book',
+    shortcutSearchCatalog: 'Go to catalog and focus search',
+    shortcutHelp: 'Show this shortcuts guide',
+    shortcutEscape: 'Close active palette or dialog',
+    navigateHint: 'Navigate',
+    selectHint: 'Open',
+    closeHint: 'Close',
   },
 };

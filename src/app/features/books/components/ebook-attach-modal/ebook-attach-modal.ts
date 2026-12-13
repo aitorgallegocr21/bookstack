@@ -60,6 +60,7 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
 
   readonly mode = input<EbookAttachMode>('attach');
   readonly existingBook = input<Book | null>(null);
+  readonly initialFile = input<File | null>(null);
 
   readonly closed = output<void>();
   readonly confirmed = output<EbookAttachConfirmEvent>();
@@ -142,6 +143,11 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    const initial = this.initialFile();
+    if (initial) {
+      void this.processFile(initial);
+      return;
+    }
     this.selectFileButton()?.nativeElement.focus({ preventScroll: true });
   }
 

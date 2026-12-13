@@ -101,6 +101,12 @@ export interface SettingsSystemI18n {
     diagnosticsAction: string;
     diagnosticsExporting: string;
     diagnosticsSuccess: string;
+    installTitle: string;
+    installDescription: string;
+    installAction: string;
+    installingAction: string;
+    installAccepted: string;
+    installDismissed: string;
   };
 }
 
@@ -247,6 +253,13 @@ export const ES_SETTINGS_SYSTEM: SettingsSystemI18n = {
     diagnosticsAction: 'Exportar informe de diagnóstico (.json)',
     diagnosticsExporting: 'Generando informe...',
     diagnosticsSuccess: 'Informe técnico de diagnóstico descargado correctamente.',
+    installTitle: 'Instalar BookStack como aplicación',
+    installDescription:
+      'Instala BookStack en tu dispositivo para acceso directo sin barras del navegador y apertura nativa de archivos .epub y .cbz.',
+    installAction: 'Instalar BookStack',
+    installingAction: 'Instalando...',
+    installAccepted: 'BookStack se ha instalado correctamente en tu dispositivo.',
+    installDismissed: 'Instalación cancelada. Puedes volver a intentarlo cuando quieras.',
   },
 };
 
@@ -393,5 +406,12 @@ export const EN_SETTINGS_SYSTEM: SettingsSystemI18n = {
     diagnosticsAction: 'Export Diagnostic Report (.json)',
     diagnosticsExporting: 'Generating report...',
     diagnosticsSuccess: 'Technical diagnostic report downloaded successfully.',
+    installTitle: 'Install BookStack as an app',
+    installDescription:
+      'Install BookStack on your device for standalone launch without browser chrome and native .epub / .cbz file opening.',
+    installAction: 'Install BookStack',
+    installingAction: 'Installing...',
+    installAccepted: 'BookStack has been installed on your device.',
+    installDismissed: 'Installation dismissed. You can try again anytime.',
   },
 };

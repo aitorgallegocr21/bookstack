@@ -108,6 +108,7 @@ describe('SettingsPage', () => {
             isBackupOverdue: isBackupOverdueSignal.asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
+            keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
             defaultBookFormat: signal<'physical' | 'ebook' | 'audiobook'>('physical').asReadonly(),
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),

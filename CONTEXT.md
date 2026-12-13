@@ -44,7 +44,7 @@ src/
     ├── app.ts / app.html / app.spec.ts        # Root shell (<app-sidebar>, <main>, <app-bottom-nav>, snap preview, @defer modal)
     ├── core/
     │   ├── zod-config.ts                      # L1-7: Global Zod jitless: true configuration before schema evaluation
-    │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog}/  # 4-edge desktop dock, 2-edge mobile dock, brand logo & <app-confirm-dialog>
+    │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/  # Docks, brand logo, confirm dialog, @defer Ctrl/Cmd+K Command Palette & SwUpdate banner
     │   ├── errors/
     │   │   └── global-error-handler.ts        # GlobalErrorHandler filtering benign ResizeObserver loop ErrorEvents
     │   ├── i18n/                              # i18n.types.ts (L1-21), es.ts (L1-20), en.ts (L1-20, lazy), i18n.service.ts (L1-93)
@@ -54,7 +54,10 @@ src/
     │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
     │   │   ├── catalog-preferences.model.ts   # CatalogViewMode, CatalogSortOption & runtime guards
+    │   │   ├── command-palette.model.ts       # COMMAND_PALETTE_SOURCES token & CommandPaletteItem
     │   │   └── confirm-dialog.model.ts        # ConfirmDialogOptions, ConfirmEntityPreview & ConfirmSuppressionKey
+    │   ├── routing/
+    │   │   └── bookstack-title.strategy.ts    # BookstackTitleStrategy reactive localized <title> resolver
     │   ├── schemas/
     │   │   └── app-preferences.schema.ts      # Zod AppPreferencesSchema runtime validation
     │   ├── services/
@@ -63,10 +66,13 @@ src/
     │   │   ├── cover-blob.service.ts          # L1-325: IndexedDB v5 bookCovers Blob store, lazy ObjectURLs & base64 migration
     │   │   ├── cover-color.service.ts         # L1-557: Per-key O(1) cover hue signals, idle queue & debounced persistence
     │   │   ├── dock-position.service.ts       # L1-108: 4-edge desktop & 2-edge mobile dock position + drag preview signals
+    │   │   ├── keyboard-shortcuts.service.ts  # Global Ctrl/Cmd+K, N, /, ? & Escape shortcuts honoring editable/modal/reader guards
+    │   │   ├── network-status.service.ts      # Reactive navigator.onLine status + passive offline metadata warning
+    │   │   ├── pwa-install.service.ts         # beforeinstallprompt capture & launchQueue file handling
     │   │   ├── storage-adapter.service.ts     # L1-577: IndexedDB v5 (6 stores) + LocalStorage fallback + ACID batching
     │   │   ├── tab-sync.service.ts            # L1-139: BroadcastChannel('bookstack-sync') cross-tab sync with self-echo filter & 100ms debounce
     │   │   ├── theme.service.ts               # L1-176: Light/dark/system theme mode, 5 accent palettes & reduced motion
-    │   │   └── ui-state.service.ts            # L1-111: Sidebar collapse, create modal state/prefill & scroll lock
+    │   │   └── ui-state.service.ts            # Sidebar collapse, modals, scroll lock & 5s Undo action toasts
     │   └── utils/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
@@ -97,6 +103,7 @@ src/
         │   │   ├── reading-stats.service.ts   # L1-490: Computed stats, streaks & annual goals progress
         │   │   ├── catalog-filter.service.ts  # L1-306: Omni-search, status/format/rating filters, 7 sorts & view mode state
         │   │   ├── image-optimizer.service.ts # L1-198: Canvas WebP/JPEG compression & offline-aware remote cover fetch
+        │   │   ├── command-palette-data.service.ts # Provides book & saga search entries to COMMAND_PALETTE_SOURCES
         │   │   ├── book-metadata.service.ts   # L1-351: 5-source metadata waterfall, cross-edition fusion, 8-result quota & duplicate detector
         │   │   └── ebook-metadata-extractor.service.ts # L1-340: Lazy-loaded foliate-js metadata/cover extractor & DRM detector
         │   ├── types/

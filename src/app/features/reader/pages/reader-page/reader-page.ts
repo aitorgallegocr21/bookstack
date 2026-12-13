@@ -19,6 +19,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { map } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { BookstackTitleStrategy } from '../../../../core/routing/bookstack-title.strategy';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
@@ -106,6 +107,7 @@ export class ReaderPageComponent {
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly uiState = inject(UiStateService);
+  private readonly titleStrategy = inject(BookstackTitleStrategy);
   private readonly sessionTracker = inject(ReaderSessionTrackerService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly themeService = inject(ThemeService);
@@ -215,6 +217,15 @@ export class ReaderPageComponent {
   } | null = null;
 
   constructor() {
+    effect(() => {
+      const title = this.book()?.title?.trim() || null;
+      untracked(() => this.titleStrategy.setDynamicTitlePrefix(title));
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.titleStrategy.setDynamicTitlePrefix(null);
+    });
+
     effect(() => {
       const id = this.routeBookId();
       untracked(() => void this.loadReaderContext(id));

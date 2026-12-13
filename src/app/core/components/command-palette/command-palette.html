@@ -1,0 +1,182 @@
+<div class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[min(12vh,6rem)]">
+  <button
+    type="button"
+    tabindex="-1"
+    [attr.aria-label]="i18n.t().common.close"
+    (click)="shortcuts.closeCommandPalette()"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs"
+  ></button>
+  <div
+    role="dialog"
+    aria-modal="true"
+    data-command-palette-dialog="true"
+    data-testid="command-palette-dialog"
+    [attr.aria-label]="i18n.t().commandPalette.dialogAria"
+    class="relative z-10 flex max-h-[min(78dvh,36rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+  >
+    @if (shortcuts.commandPaletteMode() === 'search') {
+      <div class="flex items-center gap-2.5 border-b border-subtle px-4 py-3">
+        <svg
+          [lucideIcon]="SearchIcon"
+          [size]="18"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+        <input
+          #searchInput
+          id="command-palette-search-input"
+          name="commandPaletteQuery"
+          type="search"
+          data-testid="command-palette-input"
+          [value]="query()"
+          (input)="onSearchInput($event)"
+          (keydown)="onSearchKeydown($event)"
+          [placeholder]="i18n.t().commandPalette.searchPlaceholder"
+          [attr.aria-label]="i18n.t().commandPalette.searchAria"
+          autocomplete="off"
+          class="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+        />
+        <button
+          type="button"
+          data-testid="command-palette-shortcuts-btn"
+          (click)="switchToMode('shortcuts')"
+          [attr.aria-label]="i18n.t().commandPalette.shortcutsTitle"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="KeyboardIcon" [size]="16" aria-hidden="true"></svg>
+        </button>
+        <button
+          type="button"
+          data-testid="command-palette-close-btn"
+          (click)="shortcuts.closeCommandPalette()"
+          [attr.aria-label]="i18n.t().common.close"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="CloseIcon" [size]="16" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div
+        class="flex-1 overflow-y-auto p-2"
+        role="listbox"
+        [attr.aria-label]="i18n.t().commandPalette.dialogAria"
+      >
+        @if (filteredItems().length === 0) {
+          <div class="px-4 py-8 text-center">
+            <p class="text-sm font-semibold text-ink">{{ i18n.t().commandPalette.emptyTitle }}</p>
+            <p class="mt-1 text-xs text-ink-secondary">{{ i18n.t().commandPalette.emptyHint }}</p>
+          </div>
+        } @else {
+          @for (item of filteredItems(); track item.id; let idx = $index) {
+            <button
+              type="button"
+              role="option"
+              [attr.aria-selected]="activeIndex() === idx"
+              [attr.data-testid]="'command-palette-item-' + idx"
+              (mouseenter)="activeIndex.set(idx)"
+              (click)="selectItem(item)"
+              [class]="
+                activeIndex() === idx
+                  ? 'bg-accent-soft text-ink'
+                  : 'text-ink hover:bg-surface-subtle'
+              "
+              class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <svg
+                  [lucideIcon]="getCategoryIcon(item.category)"
+                  [size]="16"
+                  class="shrink-0 text-ink-secondary"
+                  aria-hidden="true"
+                ></svg>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-ink">{{ item.title }}</p>
+                  @if (item.subtitle) {
+                    <p class="truncate text-xs text-ink-secondary">{{ item.subtitle }}</p>
+                  }
+                </div>
+              </div>
+              <span
+                class="shrink-0 rounded-md border border-subtle bg-surface-subtle px-2 py-0.5 text-[0.6875rem] font-medium text-ink-secondary"
+              >
+                {{ getCategoryLabel(item.category) }}
+              </span>
+            </button>
+          }
+        }
+      </div>
+
+      <div
+        class="hidden items-center justify-between border-t border-subtle bg-surface-subtle/60 px-4 py-2 text-[0.6875rem] text-ink-secondary sm:flex"
+      >
+        <span>↑↓ {{ i18n.t().commandPalette.navigateHint }}</span>
+        <span>Enter {{ i18n.t().commandPalette.selectHint }}</span>
+        <span>Esc {{ i18n.t().commandPalette.closeHint }}</span>
+      </div>
+    } @else {
+      <div class="flex items-center justify-between gap-3 border-b border-subtle px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <svg
+            [lucideIcon]="KeyboardIcon"
+            [size]="18"
+            class="shrink-0 text-accent"
+            aria-hidden="true"
+          ></svg>
+          <div>
+            <h2 class="text-sm font-semibold text-ink">
+              {{ i18n.t().commandPalette.shortcutsTitle }}
+            </h2>
+            <p class="text-xs text-ink-secondary">
+              {{ i18n.t().commandPalette.shortcutsSubtitle }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          data-testid="command-palette-close-btn"
+          (click)="shortcuts.closeCommandPalette()"
+          [attr.aria-label]="i18n.t().common.close"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="CloseIcon" [size]="16" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div
+        class="flex-1 space-y-2 overflow-y-auto p-4"
+        data-testid="command-palette-shortcuts-view"
+      >
+        @for (row of shortcutRows(); track row.keys) {
+          <div
+            class="flex items-center justify-between gap-4 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2.5"
+          >
+            <span class="text-sm text-ink">{{ row.label }}</span>
+            <kbd
+              class="shrink-0 rounded-lg border border-subtle bg-surface px-2 py-1 font-mono text-xs font-semibold text-ink"
+            >
+              {{ row.keys }}
+            </kbd>
+          </div>
+        }
+      </div>
+
+      <div class="flex items-center justify-between border-t border-subtle px-4 py-2.5">
+        <button
+          type="button"
+          data-testid="command-palette-back-to-search-btn"
+          (click)="switchToMode('search')"
+          class="inline-flex min-h-[36px] items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          {{ i18n.t().commandPalette.backToSearch }}
+        </button>
+        <button
+          type="button"
+          (click)="shortcuts.closeCommandPalette()"
+          class="inline-flex min-h-[36px] items-center rounded-xl border border-subtle px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          {{ i18n.t().common.close }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

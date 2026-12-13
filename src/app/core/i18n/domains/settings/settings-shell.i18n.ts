@@ -45,6 +45,8 @@ export interface SettingsShellI18n {
     mobileDockLabel: string;
     adaptiveTintLabel: string;
     adaptiveTintDescription: string;
+    keyboardShortcutsLabel: string;
+    keyboardShortcutsDescription: string;
     reducedMotionLabel: string;
     reducedMotionDescription: string;
     reducedMotionSystem: string;
@@ -106,6 +108,9 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     adaptiveTintLabel: 'Tinte adaptativo por portada',
     adaptiveTintDescription:
       'Aplica un sutil halo cromático (--book-tint) extraído de cada portada en tarjetas y sagas.',
+    keyboardShortcutsLabel: 'Atajos de teclado y paleta de comandos',
+    keyboardShortcutsDescription:
+      'Habilita Ctrl/Cmd+K para buscar y atajos rápidos (N, /, ?) fuera de campos de texto.',
     reducedMotionLabel: 'Movimiento y animaciones',
     reducedMotionDescription:
       'Reduce las transiciones y animaciones de la interfaz o sigue la preferencia del sistema.',
@@ -169,6 +174,9 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     adaptiveTintLabel: 'Adaptive cover tinting',
     adaptiveTintDescription:
       'Applies a subtle chromatic halo (--book-tint) extracted from each cover to cards and sagas.',
+    keyboardShortcutsLabel: 'Keyboard shortcuts & command palette',
+    keyboardShortcutsDescription:
+      'Enable Ctrl/Cmd+K quick search and single-key shortcuts (N, /, ?) outside text inputs.',
     reducedMotionLabel: 'Motion & animations',
     reducedMotionDescription:
       'Reduce interface transitions and motion effects or follow your system preference.',

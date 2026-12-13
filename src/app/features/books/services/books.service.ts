@@ -7,7 +7,7 @@ import { StorageAdapterService } from '../../../core/services/storage-adapter.se
 import { TabSyncService } from '../../../core/services/tab-sync.service';
 import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
-import { Book } from '../models/book.model';
+import { Book, ReadingLog } from '../models/book.model';
 import { parseStoredBooks } from '../schemas/book.schema';
 import { EbookStorageService } from './ebook-storage.service';
 import { ReadingLogService } from './reading-log.service';
@@ -191,13 +191,53 @@ export class BooksService {
 
   async remove(id: string): Promise<void> {
     await this.ensureInitialized();
+    const bookSnapshot = this.books().find((b) => b.id === id);
+    const readingLogService = this.injector.get(ReadingLogService);
+    const logsSnapshot = bookSnapshot
+      ? readingLogService.readingLogs().filter((log) => log.bookId === id)
+      : [];
+    const coverSnapshot =
+      bookSnapshot && typeof this.coverBlob.getCoverRecord === 'function'
+        ? await this.coverBlob.getCoverRecord(id)
+        : null;
+
     await this.storage.remove(this.storeName, id);
     await this.coverBlob.deleteCover(id);
     await this.injector.get(EbookStorageService).deleteFile(id);
-    await this.injector.get(ReadingLogService).removeByBookId(id);
+    await readingLogService.removeByBookId(id);
     this.coverColor.evictBook(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
     this.tabSync.notify('books');
+
+    if (bookSnapshot) {
+      this.uiState.showToast(this.i18n.t().toast.bookDeleted, {
+        actionLabel: this.i18n.t().toast.undoAction,
+        onAction: () =>
+          this.restoreDeletedBook(bookSnapshot, logsSnapshot, coverSnapshot?.blob ?? null),
+        durationMs: 5000,
+      });
+    }
+  }
+
+  private async restoreDeletedBook(
+    book: Book,
+    logs: readonly ReadingLog[],
+    coverBlob: Blob | null
+  ): Promise<void> {
+    await this.ensureInitialized();
+    if (coverBlob && typeof this.coverBlob.saveCoverBlob === 'function') {
+      await this.coverBlob.saveCoverBlob(book.id, coverBlob);
+    }
+    const persisted = await this.storage.set(this.storeName, book);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return;
+    }
+    this.books.update((current) => [book, ...current.filter((b) => b.id !== book.id)]);
+    this.tabSync.notify('books');
+    if (logs.length > 0) {
+      await this.injector.get(ReadingLogService).restoreMany(logs);
+    }
   }
 
   async removeMany(ids: string[]): Promise<void> {

@@ -50,6 +50,10 @@ Build and maintain **BookStack**, a minimalist, visual, private, high-performanc
   - `html[data-reduced-motion='reduce']` and `@media (prefers-reduced-motion: reduce)` (neutralizing both `animation`/`transition` durations AND jarring `transform` or intense visual hover effects).
   - `adaptiveCoverTint` (falling back to a clean neutral surface when disabled) and `offlineMode` (blocking external network calls when enabled), whenever applicable.
 
+12. **Living Anti-Regression Guardrails (Mandatory on Easily Regressed Fixes):**
+
+- Whenever a fix resolves a DevTools warning, CSP/security gap, IndexedDB/portability bug, bundle bloat, or runtime/frame-budget pitfall that could easily regress during future edits, you MUST distill a concise 1-line rule into **Section 6 (Anti-Regression Guardrails)** below (and add any deep audit check to `.agents/skills/periodic-project-hardening/SKILL.md` when relevant) alongside the mandatory regression test (Rule 4). Keep entries short and non-redundant to preserve token efficiency.
+
 ---
 
 ## 3. Dynamic Model Routing, Subagent Delegation & Quota Optimization
@@ -95,7 +99,21 @@ Agents operating in Antigravity MUST actively optimize token consumption and mod
 
 ---
 
-## 6. Reference Scripts
+## 6. Anti-Regression Guardrails (Do Not Reintroduce)
+
+Hard-won invariants established in Phase 22–23 hardening; preserve them on every edit:
+
+- **DevTools & Form A11y:** Every `<input>`, `<select>`, and `<textarea>` MUST declare `id` or `name` (never omit both).
+- **Strict CSP & Zod v4:** Keep `import './app/core/zod-config'` (`z.config({ jitless: true })`) as the **first** import in `src/main.ts` and `src/test-setup.ts`. Import only needed Zod primitives (never bundle all 64 Zod locales) and enforce `.min()`/`.max()` bounds on every `z.string()`, `z.number()`, `z.array()`, and `z.record()`. Never add `'unsafe-eval'` or inline `<script>` tags.
+- **Bundle, Icons & Lazy i18n:** Register UI icons in `src/app/core/icons/lucide-icons.ts` and render via `<svg [lucideIcon]>`; **never** import `@lucide/angular` component classes. Keep `en.ts` lazy-loaded inside `I18nService` (never statically import `EN_TRANSLATIONS` in eager code). Wrap secondary modals, non-default tabs, and below-the-fold widgets in `@defer`.
+- **Security, Offline & eBook Sandboxing:** Every `fetch()` and remote `new Image()` MUST check `appPreferences.offlineMode()` first. Untrusted eBook/HTML rendered in `blob:` iframes MUST pass through `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>` (avoid `sandbox="allow-same-origin allow-scripts"` on non-WebKit). Enforce ZIP entry/byte/path-traversal bounds and file-size/MIME whitelists in the service layer.
+- **IndexedDB & ACID Batching:** Never call `getAll()` on binary blob stores (`ebookFiles`, future `bookCovers`) at startup; maintain lightweight metadata stores. Bulk mutations MUST use single-transaction batch helpers (`putMany`, `deleteMany`, multi-store ACID) with 1 signal emission—never sequential `await storage.set()` loops. Always cascade-delete dependent logs/covers/eBooks and include every new store/preference/cache in `factoryResetAllData()` and backup export/import.
+- **Runtime & Frame-Budget Hygiene:** Never call `new Intl.*`, `toLocaleDateString('sv')`, or un-memoized `.localeCompare()` inside templates, `computed()`, or `.sort()` loops—use memoized helpers in `src/app/core/utils/date-formatter.ts`. Never run side effects inside `computed()`, always clean up timers/listeners/observers via `DestroyRef.onDestroy()`, and avoid mounting unbounded lists or heavy canvas work in a single `requestAnimationFrame` tick.
+- **Clean Architecture & CSS:** `src/app/core/` and `src/app/shared/` MUST NEVER import from `src/app/features/`. Never use undefined Tailwind tokens or `transition-all`. Keep source files modular (`< 400 lines`).
+
+---
+
+## 7. Reference Scripts
 
 - `npm run verify:quiet`: **Default agent gate** — auto-fixes format/lint, runs `check` + `lint` + `format` + `test` + `build` with compact 6-line output.
 - `npm run verify:fast:quiet`: Fast agent gate without production build.

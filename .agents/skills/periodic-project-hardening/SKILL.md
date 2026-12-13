@@ -135,7 +135,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **Unit & Playwright E2E Regression Specs:**
   - Audit for any non-model/non-i18n `.ts` file missing a `.spec.ts` (target ~100% file coverage on schemas/services/utils).
   - Every hardened security guard (Zod `jitless`, ZIP bomb, eBook XSS, `offlineMode`), batch transaction, rollback fix, or Rule 11 fix MUST include a targeted unit spec and/or Playwright E2E regression test (including zero-CSP/console-error boot check and `/about` parity check).
-- **Full Tier-2 Sync:** Bump version in `package.json` / `package-lock.json` (`AGENTS.md` Rule 10), update `CONTEXT.md` (with exact new line numbers), `docs/TASKS.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`, and execute Autonomous Branch Hygiene (`AGENTS.md` Rule 5).
+- **Full Tier-2 Sync & Anti-Regression Rules:** Bump version in `package.json` / `package-lock.json` (`AGENTS.md` Rule 10), distill any newly fixed easily-regressed pitfalls into `AGENTS.md` Section 6 (`AGENTS.md` Rule 12), update `CONTEXT.md` (with exact new line numbers), `docs/TASKS.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`, and execute Autonomous Branch Hygiene (`AGENTS.md` Rule 5).
 
 ---
 

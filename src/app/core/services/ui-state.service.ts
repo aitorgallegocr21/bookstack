@@ -4,6 +4,7 @@ import { StorageAdapterService } from './storage-adapter.service';
 export interface CreateBookPrefill {
   seriesName?: string;
   seriesVolumeNumber?: number;
+  openEbookImport?: boolean;
 }
 
 @Injectable({

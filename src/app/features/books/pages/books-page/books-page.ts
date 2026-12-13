@@ -114,6 +114,25 @@ export class BooksPage {
             this.catalogFilterService.setStatus(validStatus);
           }
         }
+
+        const actionParam = params.get('action')?.trim();
+        if (actionParam === 'add') {
+          this.booksService.openCreateModal();
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { action: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        } else if (actionParam === 'import-ebook') {
+          this.booksService.openCreateModal({ openEbookImport: true });
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { action: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
       });
     });
 

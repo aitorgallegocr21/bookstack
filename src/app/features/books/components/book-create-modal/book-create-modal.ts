@@ -14,6 +14,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { SeriesService } from '../../../series/services/series.service';
 import { normalizeSeriesKey } from '../../../series/utils/series.utils';
@@ -65,6 +66,7 @@ import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
 })
 export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   private readonly uiState = inject(UiStateService);
+  private readonly pwaLifecycle = inject(PwaLifecycleService);
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
@@ -88,6 +90,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
   protected readonly isEbookAttachOpen = signal<boolean>(false);
+  protected readonly launchedEbookFile = signal<File | null>(null);
   protected readonly stagedEbook = signal<{
     file: File;
     extracted: EbookExtractedMetadata;
@@ -111,16 +114,34 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(() => {
+      const launchedFile = this.pwaLifecycle.pendingLaunchEbookFile();
+      if (launchedFile) {
+        this.launchedEbookFile.set(this.pwaLifecycle.consumePendingLaunchEbookFile());
+        this.isEbookAttachOpen.set(true);
+      }
+    });
+
+    effect(() => {
       const prefill = this.booksService.createModalPrefill();
       if (!prefill) {
         return;
       }
 
-      this.createForm.patchValue({
-        seriesEnabled: true,
-        seriesName: prefill.seriesName ?? '',
-        seriesVolumeNumber: prefill.seriesVolumeNumber ?? null,
-      });
+      if (prefill.seriesName !== undefined || prefill.seriesVolumeNumber !== undefined) {
+        this.createForm.patchValue({
+          seriesEnabled: true,
+          seriesName: prefill.seriesName ?? '',
+          seriesVolumeNumber: prefill.seriesVolumeNumber ?? null,
+        });
+      }
+
+      if (prefill.openEbookImport) {
+        const launchedFile = this.pwaLifecycle.consumePendingLaunchEbookFile();
+        if (launchedFile) {
+          this.launchedEbookFile.set(launchedFile);
+        }
+        this.isEbookAttachOpen.set(true);
+      }
     });
   }
 
@@ -159,6 +180,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
 
   protected closeEbookAttachModal(): void {
     this.isEbookAttachOpen.set(false);
+    this.launchedEbookFile.set(null);
   }
 
   protected clearStagedEbook(): void {
@@ -171,6 +193,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
 
   protected onEbookAttachConfirmed(event: EbookAttachConfirmEvent): void {
     this.isEbookAttachOpen.set(false);
+    this.launchedEbookFile.set(null);
     this.stagedEbook.set({ file: event.file, extracted: event.extracted });
 
     const merged = applyEbookMetadataMergePlan(

@@ -47,6 +47,13 @@ export interface ShellI18n {
     dontAskAgainMinor: string;
     entityPreviewFallbackAlt: string;
   };
+  pwaUpdate: {
+    title: string;
+    message: string;
+    reloadAction: string;
+    reloadingAction: string;
+    dismissAria: string;
+  };
 }
 
 export const ES_SHELL: ShellI18n = {
@@ -98,6 +105,13 @@ export const ES_SHELL: ShellI18n = {
     dontAskAgainMinor: 'No volver a preguntar para esta acción',
     entityPreviewFallbackAlt: 'Portada del elemento',
   },
+  pwaUpdate: {
+    title: 'Nueva versión disponible',
+    message: 'Hay una actualización de BookStack lista para cargar.',
+    reloadAction: 'Actualizar ahora',
+    reloadingAction: 'Actualizando...',
+    dismissAria: 'Descartar aviso de actualización',
+  },
 };
 
 export const EN_SHELL: ShellI18n = {
@@ -148,5 +162,12 @@ export const EN_SHELL: ShellI18n = {
     delete: 'Delete',
     dontAskAgainMinor: 'Do not ask again for this action',
     entityPreviewFallbackAlt: 'Item cover',
+  },
+  pwaUpdate: {
+    title: 'New version available',
+    message: 'A BookStack update is ready to load.',
+    reloadAction: 'Update now',
+    reloadingAction: 'Updating...',
+    dismissAria: 'Dismiss update notice',
   },
 };

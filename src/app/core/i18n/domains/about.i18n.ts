@@ -53,6 +53,10 @@ export interface AboutI18n {
     attributionsHeading: string;
     attributionsText: string;
     footerTagline: string;
+    installTitle: string;
+    installDescription: string;
+    installAction: string;
+    installingAction: string;
   };
 }
 
@@ -124,6 +128,11 @@ export const ES_ABOUT: AboutI18n = {
     attributionsText:
       'Metadatos opcionales proporcionados por Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API. Construido con Angular, Tailwind CSS v4, Zod, foliate-js y barcode-detector (zxing-wasm).',
     footerTagline: 'Construido con dedicación. Propiedad tuya. Siempre.',
+    installTitle: 'Instalar aplicación',
+    installDescription:
+      'Añade BookStack a tu escritorio o pantalla de inicio para abrirlo como aplicación independiente.',
+    installAction: 'Instalar BookStack',
+    installingAction: 'Instalando...',
   },
 };
 
@@ -195,5 +204,10 @@ export const EN_ABOUT: AboutI18n = {
     attributionsText:
       'Optional metadata provided by Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API. Built with Angular, Tailwind CSS v4, Zod, foliate-js, and barcode-detector (zxing-wasm).',
     footerTagline: 'Built with care. Yours forever.',
+    installTitle: 'Install application',
+    installDescription:
+      'Add BookStack to your desktop or home screen to launch it as a standalone app.',
+    installAction: 'Install BookStack',
+    installingAction: 'Installing...',
   },
 };

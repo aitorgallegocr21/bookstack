@@ -28,6 +28,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
+import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import {
   DEFAULT_CATALOG_SORT,
@@ -96,6 +97,7 @@ export class SettingsAdvancedSectionComponent {
   private readonly catalogFilterService = inject(CatalogFilterService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly dataPortabilityService = inject(DataPortabilityService);
+  protected readonly pwaLifecycle = inject(PwaLifecycleService);
   private readonly document = inject(DOCUMENT);
 
   readonly dataReset = output<void>();
@@ -125,6 +127,15 @@ export class SettingsAdvancedSectionComponent {
 
   setCoverMaxDimension(dimension: CoverMaxDimension): void {
     this.appPreferences.setPreference('coverMaxDimension', dimension);
+  }
+
+  async installApp(): Promise<void> {
+    const outcome = await this.pwaLifecycle.promptInstall();
+    if (outcome === 'accepted') {
+      this.statusMessage.set(this.i18n.t().settings.advanced.installAccepted);
+    } else if (outcome === 'dismissed') {
+      this.statusMessage.set(this.i18n.t().settings.advanced.installDismissed);
+    }
   }
 
   onQualityInput(event: Event): void {

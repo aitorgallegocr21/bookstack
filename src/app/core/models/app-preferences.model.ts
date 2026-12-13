@@ -61,6 +61,7 @@ export type DefaultBookStatus = 'pending' | 'reading';
 
 export interface AppPreferences {
   adaptiveCoverTint: boolean;
+  keyboardShortcutsEnabled: boolean;
   reducedMotion: ReducedMotionPreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
@@ -88,6 +89,7 @@ export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   adaptiveCoverTint: true,
+  keyboardShortcutsEnabled: true,
   reducedMotion: 'system',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',

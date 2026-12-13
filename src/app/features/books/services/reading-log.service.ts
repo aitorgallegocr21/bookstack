@@ -137,7 +137,37 @@ export class ReadingLogService {
     this.tabSync.notify('readingLogs');
     if (log) {
       await this.booksService.applyReadingDelta(log.bookId, -log.pagesRead);
+      this.uiState.showToast(this.i18n.t().toast.readingLogDeleted, {
+        actionLabel: this.i18n.t().toast.undoAction,
+        onAction: () => this.add(log),
+        durationMs: 5000,
+      });
     }
+  }
+
+  async restoreMany(logs: readonly ReadingLog[]): Promise<void> {
+    await this.ensureInitialized();
+    if (logs.length === 0) {
+      return;
+    }
+
+    const logList = [...logs];
+    if (typeof this.storage.putMany === 'function') {
+      const persisted = await this.storage.putMany(this.storeName, logList);
+      if (persisted === false) {
+        this.uiState.showToast(this.i18n.t().books.persistenceError);
+        return;
+      }
+    } else {
+      await Promise.all(logList.map((log) => this.storage.set(this.storeName, log)));
+    }
+
+    const restoredIds = new Set(logList.map((log) => log.id));
+    this.readingLogs.update((current) => [
+      ...current.filter((log) => !restoredIds.has(log.id)),
+      ...logList,
+    ]);
+    this.tabSync.notify('readingLogs');
   }
 
   async removeByBookId(bookId: string): Promise<void> {

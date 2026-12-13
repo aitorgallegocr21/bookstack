@@ -162,7 +162,47 @@
       </button>
     </div>
 
-    <!-- Row 5: Reduced Motion Override -->
+    <!-- Row 5: Keyboard Shortcuts -->
+    <div
+      data-setting-id="pref-keyboard-shortcuts"
+      data-testid="pref-row-keyboard-shortcuts"
+      class="flex items-center justify-between gap-4 border-b border-subtle py-4"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-keyboard-shortcuts-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.preferences.keyboardShortcutsLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.keyboardShortcutsDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="keyboard-shortcuts-toggle"
+        [attr.aria-checked]="appPreferences.keyboardShortcutsEnabled()"
+        aria-labelledby="settings-keyboard-shortcuts-label"
+        (click)="toggleKeyboardShortcuts()"
+        [class]="
+          appPreferences.keyboardShortcutsEnabled()
+            ? 'border-accent bg-accent'
+            : 'border-subtle bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.preferences.keyboardShortcutsLabel }}</span>
+        <span
+          [class]="
+            appPreferences.keyboardShortcutsEnabled()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Row 6: Reduced Motion Override -->
     <div
       data-setting-id="pref-reduced-motion"
       data-testid="pref-row-reduced-motion"

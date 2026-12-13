@@ -245,4 +245,36 @@ describe('BooksService', () => {
     await service.rehydrateFromStorage();
     expect(service.books().map((b) => b.id)).toEqual(['book-1', 'remote-book-2']);
   });
+
+  it('should show 5-second Undo toast on remove() and restore book, logs, and cover', async () => {
+    const service = TestBed.inject(BooksService);
+    const { ReadingLogService } = await import('./reading-log.service');
+    const { UiStateService } = await import('../../../core/services/ui-state.service');
+    const logService = TestBed.inject(ReadingLogService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await service.add(makeBook({ id: 'undo-book-1', title: 'Undo Book' }));
+    await logService.add(
+      {
+        id: 'undo-log-1',
+        bookId: 'undo-book-1',
+        date: '2026-04-01',
+        pagesRead: 30,
+        notes: 'Chapter 1',
+        createdAt: '2026-04-01T10:00:00.000Z',
+      },
+      { skipBookProgressSync: true }
+    );
+
+    await service.remove('undo-book-1');
+    expect(service.books().some((b) => b.id === 'undo-book-1')).toBe(false);
+    expect(logService.readingLogs().some((l) => l.id === 'undo-log-1')).toBe(false);
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(service.books().some((b) => b.id === 'undo-book-1')).toBe(true);
+    expect(logService.readingLogs().some((l) => l.id === 'undo-log-1')).toBe(true);
+  });
 });

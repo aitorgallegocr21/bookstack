@@ -13,6 +13,8 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { BookstackTitleStrategy } from './core/routing/bookstack-title.strategy';
+import { COMMAND_PALETTE_SOURCES } from './core/models/command-palette.model';
+import { CommandPaletteDataService } from './features/books/services/command-palette-data.service';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
@@ -30,6 +32,7 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions({ skipInitialTransition: true })
     ),
     { provide: TitleStrategy, useClass: BookstackTitleStrategy },
+    { provide: COMMAND_PALETTE_SOURCES, useExisting: CommandPaletteDataService, multi: true },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

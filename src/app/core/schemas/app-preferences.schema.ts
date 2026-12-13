@@ -152,6 +152,7 @@ function normalizeMetadataProviders(raw: unknown): MetadataProviderPreference[] 
 
 export const AppPreferencesSchema = z.object({
   adaptiveCoverTint: z.boolean().catch(DEFAULT_APP_PREFERENCES.adaptiveCoverTint),
+  keyboardShortcutsEnabled: z.boolean().catch(DEFAULT_APP_PREFERENCES.keyboardShortcutsEnabled),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),

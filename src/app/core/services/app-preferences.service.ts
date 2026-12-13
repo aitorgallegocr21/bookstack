@@ -36,6 +36,7 @@ export class AppPreferencesService {
   readonly preferences = this._preferences.asReadonly();
 
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
+  readonly keyboardShortcutsEnabled = computed(() => this._preferences().keyboardShortcutsEnabled);
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);

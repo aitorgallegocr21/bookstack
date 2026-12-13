@@ -119,4 +119,30 @@ describe('ReadingLogService', () => {
     expect(logService.readingLogs()).toEqual([]);
     expect(await logService.getAll()).toEqual([]);
   });
+
+  it('should restore a deleted reading log via 5-second Undo toast', async () => {
+    const { UiStateService } = await import('../../../core/services/ui-state.service');
+    const logService = TestBed.inject(ReadingLogService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await logService.add(
+      makeLog({
+        id: 'undo-session-1',
+        bookId: 'book-1',
+        date: '2026-04-02',
+        pagesRead: 25,
+        notes: 'Session',
+      })
+    );
+    expect(logService.readingLogs().some((l) => l.id === 'undo-session-1')).toBe(true);
+
+    await logService.remove('undo-session-1');
+    expect(logService.readingLogs().some((l) => l.id === 'undo-session-1')).toBe(false);
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(logService.readingLogs().some((l) => l.id === 'undo-session-1')).toBe(true);
+  });
 });

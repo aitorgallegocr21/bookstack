@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None_ (Next planned subphase: **[Phase 23D](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)**)
+- _None_ (Next planned phase: **[Phase 24](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)**)
 
 ---
 
@@ -16,7 +16,6 @@
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 23D: Native-Grade PWA, Dynamic Route Titles, WCAG Skip-Link, Connectivity Indicator, Shortcuts & Undo (`v2.12.0`)](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)** — _Planned_ (`SwUpdate` update toast, `beforeinstallprompt` install button, manifest `shortcuts` & `.epub`/`.cbz` `file_handlers`, locale-aware `TitleStrategy`, WCAG `Skip to main content` link, passive online/offline connectivity indicator, global keyboard shortcuts + `@defer` `Ctrl/Cmd+K` Command Palette, and 5-second delete Undo toast).
 - [ ] **[Phase 24: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)** — _Planned (Draft Concept)_ (Smarter book metadata + new saga metadata lookup, dedicated `synopsis` field, unified notes/quotes/bookmarks, direct Dashboard "Currently Reading" detail shortcut, Home random quote/note recall widget, and local PNG Quote Card export).
 - [ ] **[Phase 25: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-25-reading-gamification-xp-and-levels/index.md)** — _Planned (Draft Concept)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
 - [ ] **[Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)** — _Planned (Draft Concept)_ (Interactive relationship graph for characters, places, and proper nouns inspired by Liseur's _Compañero_, enhanced with spoiler-safe progress filtering and Local-First `.ZIP` portability).
@@ -26,6 +25,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23D: Native-Grade PWA, Dynamic Route Titles, WCAG Skip-Link, Connectivity Indicator, Shortcuts & Undo (`v2.12.0`)](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)** — _Completed 2026-12_ (Added `SwUpdate` update banner, `beforeinstallprompt` in-app install button, OS launcher `shortcuts` + `.epub`/`.cbz` `file_handlers` & `window.launchQueue`; added reactive `BookstackTitleStrategy`, WCAG `skip-to-main-link` -> `#main-content`, and `NetworkStatusService` passive offline feedback; added `KeyboardShortcutsService` (`N`, `/`, `?`, `Ctrl/Cmd+K`), `@defer` `CommandPaletteComponent` with `COMMAND_PALETTE_SOURCES`, `keyboardShortcutsEnabled` preference in `/settings?tab=general`, 5-second delete Undo toast for books & reading logs, and 152/152 Playwright E2E + `verify:quiet` pass).
 
 - [x] **[Phase 23C: Storage v5 `bookCovers` Blob Offloading, Multi-Tab Sync, Backup Integrity & Data Health (`v2.11.0`)](tasks/phase-23/phase-23c-storage-v5-multitab-sync-and-integrity/index.md)** — _Completed 2026-12_ (Upgraded `bookstackDB` to v5 with isolated `bookCovers` `Blob` store, automatic inline `data:image/*` migration to `idb-cover://<bookId>`, lazy `ObjectURL` hydration via `CoverBlobService` & `ResolveCoverPipe` across `/`, `/books`, and `/series`; added cross-tab `BroadcastChannel('bookstack-sync')` rehydration via `TabSyncService` plus `pagehide` reader flush & `beforeunload` dirty-form guards; added AES-GCM passphrase strength meter, `.ZIP` SHA-256 `integrity.json` manifest generation & tamper-blocking verification, orphan asset auditor/cleanup in `DataHealthService`, and 147/147 Playwright E2E + `verify:quiet` pass).
 

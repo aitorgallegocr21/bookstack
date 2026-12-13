@@ -60,6 +60,7 @@ import { IsbnScannerComponent } from '../isbn-scanner/isbn-scanner';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'handleEscape()',
+    '(window:beforeunload)': 'handleBeforeUnload($event)',
   },
 })
 export class BookEditModalComponent implements AfterViewInit, OnDestroy {
@@ -148,6 +149,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           seriesVolumeNumber: currentBook.series?.volumeNumber || null,
         });
         this.selectedGenres.set(normalizeGenreList(currentBook.genre));
+        this.editForm.markAsPristine();
       }
     });
   }
@@ -268,6 +270,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
 
     try {
       await this.booksService.update(currentBook.id, updatedBook);
+      this.editForm.markAsPristine();
       this.saved.emit(updatedBook);
       this.closed.emit();
     } catch (error) {
@@ -295,6 +298,12 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected onBackdropClick(event: Event): void {
     if (event.target === event.currentTarget) {
       this.cancel();
+    }
+  }
+
+  protected handleBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.editForm.dirty && !this.isClosing() && !this.isSaving()) {
+      event.preventDefault();
     }
   }
 

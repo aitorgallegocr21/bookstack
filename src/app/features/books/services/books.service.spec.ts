@@ -228,4 +228,21 @@ describe('BooksService', () => {
     expect(service.books().map((b) => b.id)).toEqual(['book-1']);
     expect(toastSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('should rehydrate books from storage when rehydrateFromStorage() is triggered', async () => {
+    const service = TestBed.inject(BooksService);
+    const { StorageAdapterService } =
+      await import('../../../core/services/storage-adapter.service');
+    const storage = TestBed.inject(StorageAdapterService);
+
+    await service.getAll();
+    const remoteBook = makeBook({ id: 'remote-book-2', title: 'Synced From Tab B' });
+    vi.spyOn(storage, 'getAll').mockResolvedValueOnce([
+      makeBook({ id: 'book-1', title: 'Existing Book' }),
+      remoteBook,
+    ]);
+
+    await service.rehydrateFromStorage();
+    expect(service.books().map((b) => b.id)).toEqual(['book-1', 'remote-book-2']);
+  });
 });

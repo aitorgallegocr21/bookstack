@@ -196,4 +196,22 @@ describe('ReaderSessionTrackerService', () => {
       { skipBookProgressSync: true }
     );
   });
+
+  it('flushes active session progress immediately on pagehide', async () => {
+    service.startSession('book-1', 10);
+    vi.advanceTimersByTime(120_000);
+    service.updateCurrentPage(22);
+
+    window.dispatchEvent(new Event('pagehide'));
+    await service.flushSession();
+
+    expect(readingLogServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-1',
+        pagesRead: 12,
+        timeSpentMinutes: 2,
+      }),
+      { skipBookProgressSync: true }
+    );
+  });
 });

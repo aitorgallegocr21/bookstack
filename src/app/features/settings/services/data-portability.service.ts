@@ -7,6 +7,7 @@ import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../core/services/dock-position.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { TabSyncService } from '../../../core/services/tab-sync.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { UiStateService } from '../../../core/services/ui-state.service';
 import {
@@ -100,6 +101,7 @@ export class DataPortabilityService {
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly uiStateService = inject(UiStateService);
   private readonly i18n = inject(I18nService);
+  private readonly tabSync = inject(TabSyncService);
 
   async buildJsonBackupEnvelope(
     options: { includeCovers?: boolean } = {}
@@ -408,6 +410,12 @@ export class DataPortabilityService {
           ? (this.applyPreferences(preview.preferences!), true)
           : false;
       const coverageStats = computePostImportCoverageStats(this.booksService.books());
+      this.tabSync.notify('books');
+      this.tabSync.notify('readingLogs');
+      this.tabSync.notify('seriesMetadata');
+      if (preferencesRestored) {
+        this.tabSync.notify('preferences');
+      }
 
       return {
         mode,
@@ -455,6 +463,7 @@ export class DataPortabilityService {
     this.i18n.setLocale('es');
     this.catalogFilterService.setViewMode(DEFAULT_CATALOG_VIEW_MODE);
     this.catalogFilterService.setSortOption(DEFAULT_CATALOG_SORT);
+    this.tabSync.notify('factoryReset');
   }
 
   async requestPersistentStorage(): Promise<PersistentStorageRequestResult> {

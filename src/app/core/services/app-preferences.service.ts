@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import {
   ANALYTICS_WIDGET_REGISTRY,
   AnalyticsBuiltinPresetId,
@@ -16,6 +16,7 @@ import {
 } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { StorageAdapterService } from './storage-adapter.service';
+import { TabSyncService } from './tab-sync.service';
 
 const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -24,6 +25,8 @@ const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 })
 export class AppPreferencesService {
   private readonly storage = inject(StorageAdapterService);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly _preferences = signal<AppPreferences>(
     typeof this.storage.loadAppPreferences === 'function'
@@ -79,6 +82,24 @@ export class AppPreferencesService {
     return Date.now() - parsedTime > BACKUP_OVERDUE_MS;
   });
 
+  constructor() {
+    this.tabSync.onRemoteChange(
+      ['preferences', 'factoryReset'],
+      () => this.rehydrateFromStorage(),
+      {
+        destroyRef: this.destroyRef,
+      }
+    );
+  }
+
+  rehydrateFromStorage(): void {
+    const loaded =
+      typeof this.storage.loadAppPreferences === 'function'
+        ? this.storage.loadAppPreferences()
+        : parseAppPreferences(null);
+    this._preferences.set(loaded);
+  }
+
   updatePreferences(patch: Partial<AppPreferences>): void {
     const next = parseAppPreferences({
       ...this._preferences(),
@@ -86,6 +107,7 @@ export class AppPreferencesService {
     });
     this._preferences.set(next);
     this.storage.saveAppPreferences(next);
+    this.tabSync.notify('preferences');
   }
 
   setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]): void {
@@ -226,6 +248,7 @@ export class AppPreferencesService {
     if (typeof this.storage.clearAppPreferences === 'function') {
       this.storage.clearAppPreferences();
     }
+    this.tabSync.notify('preferences');
   }
 
   getSnapshot(): AppPreferences {
@@ -238,6 +261,7 @@ export class AppPreferencesService {
     if (typeof this.storage.saveAppPreferences === 'function') {
       this.storage.saveAppPreferences(restored);
     }
+    this.tabSync.notify('preferences');
     return restored;
   }
 }

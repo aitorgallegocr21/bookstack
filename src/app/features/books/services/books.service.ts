@@ -1,9 +1,10 @@
-import { Injectable, Injector, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { formatLocalIsoDate } from '../../../core/utils/date-formatter';
 import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { TabSyncService } from '../../../core/services/tab-sync.service';
 import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
 import { Book } from '../models/book.model';
@@ -21,6 +22,8 @@ export class BooksService {
   private readonly coverBlob = inject(CoverBlobService);
   private readonly i18n = inject(I18nService);
   private readonly injector = inject(Injector);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'books';
   private initPromise: Promise<void> | null = null;
 
@@ -30,6 +33,19 @@ export class BooksService {
 
   constructor() {
     void this.ensureInitialized();
+    this.tabSync.onRemoteChange(['books', 'factoryReset'], () => this.rehydrateFromStorage(), {
+      destroyRef: this.destroyRef,
+    });
+  }
+
+  async rehydrateFromStorage(): Promise<void> {
+    await this.ensureInitialized();
+    try {
+      const storedBooks = await this.storage.getAll<unknown>(this.storeName);
+      this.books.set(parseStoredBooks(storedBooks));
+    } catch (error: unknown) {
+      console.error('[BooksService] Failed to rehydrate books from storage:', error);
+    }
   }
 
   private ensureInitialized(): Promise<void> {
@@ -86,6 +102,7 @@ export class BooksService {
       throw new Error('Failed to persist new book.');
     }
     this.books.update((current) => [...current, bookToPersist]);
+    this.tabSync.notify('books');
   }
 
   async update(id: string, updatedBook: Book): Promise<void> {
@@ -109,6 +126,7 @@ export class BooksService {
       }
     }
     this.books.update((current) => current.map((b) => (b.id === id ? bookToPersist : b)));
+    this.tabSync.notify('books');
   }
 
   async updateMany(updatedBooks: Book[]): Promise<boolean> {
@@ -124,6 +142,7 @@ export class BooksService {
 
     const updatedById = new Map<string, Book>(updatedBooks.map((book) => [book.id, book]));
     this.books.update((current) => current.map((book) => updatedById.get(book.id) ?? book));
+    this.tabSync.notify('books');
     return true;
   }
 
@@ -167,6 +186,7 @@ export class BooksService {
     this.books.update((current) =>
       current.map((currentBook) => (currentBook.id === bookId ? updatedBook : currentBook))
     );
+    this.tabSync.notify('books');
   }
 
   async remove(id: string): Promise<void> {
@@ -177,6 +197,7 @@ export class BooksService {
     await this.injector.get(ReadingLogService).removeByBookId(id);
     this.coverColor.evictBook(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
+    this.tabSync.notify('books');
   }
 
   async removeMany(ids: string[]): Promise<void> {
@@ -198,6 +219,7 @@ export class BooksService {
       this.coverColor.evictBook(id);
     }
     this.books.update((current) => current.filter((b) => !idSet.has(b.id)));
+    this.tabSync.notify('books');
   }
 
   async replaceAll(books: Book[], options?: { skipStorageWrite?: boolean }): Promise<void> {
@@ -209,6 +231,9 @@ export class BooksService {
       }
     }
     this.books.set([...books]);
+    if (!options?.skipStorageWrite) {
+      this.tabSync.notify('books');
+    }
   }
 
   async clearAll(): Promise<void> {
@@ -217,6 +242,7 @@ export class BooksService {
     await this.coverBlob.clearAll();
     await this.injector.get(EbookStorageService).clearAll();
     this.books.set([]);
+    this.tabSync.notify('books');
   }
 
   openCreateModal(prefill?: CreateBookPrefill): void {

@@ -21,6 +21,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { NetworkStatusService } from '../../../../core/services/network-status.service';
 import {
   BookMetadataApplyMode,
   BookMetadataCandidate,
@@ -42,9 +43,11 @@ import { BookMetadataError, BookMetadataService } from '../../services/book-meta
 export class BookMetadataLookupComponent {
   private readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly networkStatus = inject(NetworkStatusService);
   private readonly bookMetadataService = inject(BookMetadataService);
 
   readonly offlineMode = this.appPreferences.offlineMode;
+  readonly isBrowserOffline = this.networkStatus.isOffline;
 
   readonly mode = input<'create' | 'edit'>('create');
   readonly currentBookId = input<string | undefined>(undefined);

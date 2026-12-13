@@ -47,6 +47,20 @@ export interface ShellI18n {
     dontAskAgainMinor: string;
     entityPreviewFallbackAlt: string;
   };
+  skipToMain: string;
+  routeTitles: {
+    dashboard: string;
+    books: string;
+    series: string;
+    stats: string;
+    settings: string;
+    about: string;
+    reader: string;
+  };
+  network: {
+    browserOfflineTitle: string;
+    browserOfflineNotice: string;
+  };
   pwaUpdate: {
     title: string;
     message: string;
@@ -105,6 +119,21 @@ export const ES_SHELL: ShellI18n = {
     dontAskAgainMinor: 'No volver a preguntar para esta acción',
     entityPreviewFallbackAlt: 'Portada del elemento',
   },
+  skipToMain: 'Saltar al contenido principal',
+  routeTitles: {
+    dashboard: 'Inicio',
+    books: 'Biblioteca',
+    series: 'Sagas',
+    stats: 'Estadísticas',
+    settings: 'Ajustes',
+    about: 'Acerca de',
+    reader: 'Lector',
+  },
+  network: {
+    browserOfflineTitle: 'Sin conexión a internet',
+    browserOfflineNotice:
+      'Tu navegador está sin conexión. Los metadatos y portadas online no se pueden consultar ahora, pero tu biblioteca local sigue funcionando con normalidad.',
+  },
   pwaUpdate: {
     title: 'Nueva versión disponible',
     message: 'Hay una actualización de BookStack lista para cargar.',
@@ -162,6 +191,21 @@ export const EN_SHELL: ShellI18n = {
     delete: 'Delete',
     dontAskAgainMinor: 'Do not ask again for this action',
     entityPreviewFallbackAlt: 'Item cover',
+  },
+  skipToMain: 'Skip to main content',
+  routeTitles: {
+    dashboard: 'Dashboard',
+    books: 'Library',
+    series: 'Series',
+    stats: 'Statistics',
+    settings: 'Settings',
+    about: 'About',
+    reader: 'Reader',
+  },
+  network: {
+    browserOfflineTitle: 'No internet connection',
+    browserOfflineNotice:
+      'Your browser appears to be offline. Online metadata and cover lookups are unavailable right now, while your local library continues to work normally.',
   },
   pwaUpdate: {
     title: 'New version available',

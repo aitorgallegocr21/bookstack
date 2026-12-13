@@ -1,4 +1,11 @@
 <div class="min-h-[100dvh] bg-canvas text-ink">
+  <a
+    href="#main-content"
+    data-testid="skip-to-main-link"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-xl focus:border focus:border-accent-border focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+  >
+    {{ i18n.t().skipToMain }}
+  </a>
   @if (!isReaderRoute()) {
     <app-sidebar class="hidden md:flex"></app-sidebar>
 
@@ -17,7 +24,9 @@
   }
 
   <main
-    class="min-w-0 transition-[margin,padding] duration-200"
+    id="main-content"
+    tabindex="-1"
+    class="min-w-0 transition-[margin,padding] duration-200 focus:outline-none"
     [class]="mainOffsetClasses()"
     [style.--sidebar-width]="uiState.isSidebarCollapsed() ? '68px' : '240px'"
   >

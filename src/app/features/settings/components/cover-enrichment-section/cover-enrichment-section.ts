@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { NetworkStatusService } from '../../../../core/services/network-status.service';
 import {
   BookMetadataCandidate,
   MetadataProviderSource,
@@ -25,10 +26,12 @@ import { CoverEnrichmentService } from '../../services/cover-enrichment.service'
 })
 export class CoverEnrichmentSectionComponent {
   protected readonly appPreferences = inject(AppPreferencesService);
+  protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly coverEnrichmentService = inject(CoverEnrichmentService);
   protected readonly i18n = inject(I18nService);
 
   readonly offlineMode = this.appPreferences.offlineMode;
+  readonly isBrowserOffline = this.networkStatus.isOffline;
 
   readonly showStrictTitleWarning = signal<boolean>(false);
   readonly reportExpanded = signal<boolean>(false);

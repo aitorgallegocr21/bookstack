@@ -122,6 +122,15 @@
               {{ t().bookForm.lookup.offlineModeSettingsLink }}
             </a>
           </div>
+        } @else if (isBrowserOffline()) {
+          <div
+            role="status"
+            data-testid="lookup-browser-offline-banner"
+            class="mb-3 rounded-xl border border-subtle bg-surface-subtle px-3 py-2.5 text-xs text-ink-secondary"
+          >
+            <p class="font-semibold text-ink">{{ t().network.browserOfflineTitle }}</p>
+            <p class="mt-0.5 leading-relaxed">{{ t().network.browserOfflineNotice }}</p>
+          </div>
         }
 
         <!-- Unified ISBN / Title / Author Search Form -->

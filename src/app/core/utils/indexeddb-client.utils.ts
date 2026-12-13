@@ -330,6 +330,40 @@ export function idbGetCoverStats(
   });
 }
 
+export function idbListAssetSizes(
+  db: IDBDatabase,
+  storeName: string
+): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const request = store.openCursor();
+    const results: Array<{ bookId: string; sizeBytes: number }> = [];
+
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        resolve(results);
+        return;
+      }
+      const value = cursor.value as
+        { bookId?: unknown; sizeBytes?: unknown; blob?: Blob } | undefined;
+      const key = typeof value?.bookId === 'string' ? value.bookId : String(cursor.key);
+      let sizeBytes = 0;
+      if (typeof value?.sizeBytes === 'number' && Number.isFinite(value.sizeBytes)) {
+        sizeBytes = value.sizeBytes;
+      } else if (value?.blob instanceof Blob) {
+        sizeBytes = value.blob.size;
+      }
+      results.push({ bookId: key, sizeBytes });
+      cursor.continue();
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error(`Failed to list asset sizes for "${storeName}".`));
+    };
+  });
+}
+
 export async function estimateBrowserStorageQuota(): Promise<{
   usageBytes: number | null;
   quotaBytes: number | null;

@@ -3,8 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { CoverBlobService } from '../../../core/services/cover-blob.service';
+import { CoverColorService } from '../../../core/services/cover-color.service';
+import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { Book, ReadingLog } from '../../books/models/book.model';
 import { BooksService } from '../../books/services/books.service';
+import { EbookStorageService } from '../../books/services/ebook-storage.service';
 import { ReadingLogService } from '../../books/services/reading-log.service';
 import { SeriesMetadata } from '../../series/models/series.model';
 import { SeriesService } from '../../series/services/series.service';
@@ -49,6 +53,17 @@ describe('DataHealthService', () => {
   const updateLogMock = vi.fn<(id: string, log: ReadingLog) => Promise<void>>();
   const updateManyLogsMock = vi.fn<(logs: ReadingLog[]) => Promise<boolean>>();
   const confirmMock = vi.fn<() => Promise<boolean>>();
+  const listEbookFileSizesMock =
+    vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
+  const listEbookFileInfosMock =
+    vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
+  const listBookCoverSizesMock =
+    vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
+  const deleteManyEbookFilesMock = vi.fn<(bookIds: string[]) => Promise<void>>();
+  const cleanupEbookOrphansMock = vi.fn<(validBookIds: Set<string>) => Promise<number>>();
+  const deleteManyCoversMock = vi.fn<(bookIds: string[]) => Promise<void>>();
+  const getCachedTintKeysMock = vi.fn<() => string[]>();
+  const pruneOrphanTintKeysMock = vi.fn<(validBookIds: ReadonlySet<string>) => number>();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -63,6 +78,14 @@ describe('DataHealthService', () => {
     updateLogMock.mockResolvedValue(undefined);
     updateManyLogsMock.mockResolvedValue(true);
     confirmMock.mockResolvedValue(true);
+    listEbookFileSizesMock.mockResolvedValue([]);
+    listEbookFileInfosMock.mockResolvedValue([]);
+    listBookCoverSizesMock.mockResolvedValue([]);
+    deleteManyEbookFilesMock.mockResolvedValue(undefined);
+    cleanupEbookOrphansMock.mockResolvedValue(0);
+    deleteManyCoversMock.mockResolvedValue(undefined);
+    getCachedTintKeysMock.mockReturnValue([]);
+    pruneOrphanTintKeysMock.mockReturnValue(0);
 
     TestBed.configureTestingModule({
       providers: [
@@ -95,6 +118,34 @@ describe('DataHealthService', () => {
           provide: ConfirmDialogService,
           useValue: {
             confirm: confirmMock,
+          },
+        },
+        {
+          provide: StorageAdapterService,
+          useValue: {
+            listEbookFileSizes: listEbookFileSizesMock,
+            listEbookFileInfos: listEbookFileInfosMock,
+            listBookCoverSizes: listBookCoverSizesMock,
+            deleteManyEbookFiles: deleteManyEbookFilesMock,
+          },
+        },
+        {
+          provide: EbookStorageService,
+          useValue: {
+            cleanupOrphans: cleanupEbookOrphansMock,
+          },
+        },
+        {
+          provide: CoverBlobService,
+          useValue: {
+            deleteManyCovers: deleteManyCoversMock,
+          },
+        },
+        {
+          provide: CoverColorService,
+          useValue: {
+            getCachedKeys: getCachedTintKeysMock,
+            pruneOrphanKeys: pruneOrphanTintKeysMock,
           },
         },
       ],
@@ -308,5 +359,40 @@ describe('DataHealthService', () => {
     confirmMock.mockResolvedValueOnce(true);
     expect(await service.applyAllAutoFixes()).toBe(1);
     expect(updateManyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('detects orphan ebookFiles, ebookMetadata, bookCovers, and CoverColorService keys and purges them in 1 click', async () => {
+    booksSignal.set([makeBook({ id: 'book-1' })]);
+    listEbookFileSizesMock.mockResolvedValue([
+      { bookId: 'book-1', sizeBytes: 1000 },
+      { bookId: 'orphan-ebook', sizeBytes: 4096 },
+    ]);
+    listEbookFileInfosMock.mockResolvedValue([{ bookId: 'orphan-meta', sizeBytes: 2048 }]);
+    listBookCoverSizesMock.mockResolvedValue([
+      { bookId: 'book-1', sizeBytes: 500 },
+      { bookId: 'orphan-cover', sizeBytes: 1024 },
+    ]);
+    getCachedTintKeysMock.mockReturnValue(['book-1:fallback', 'orphan-tint:12:abc:xyz']);
+
+    await service.refreshOrphanAssets();
+
+    const orphanIssues = service.report().issuesByCategory['orphan-asset'];
+    expect(orphanIssues).toHaveLength(1);
+    expect(orphanIssues[0].canAutoFix).toBe(true);
+    expect(orphanIssues[0].reclaimedBytes).toBe(4096 + 2048 + 1024 + 64);
+
+    listEbookFileSizesMock.mockResolvedValue([{ bookId: 'book-1', sizeBytes: 1000 }]);
+    listEbookFileInfosMock.mockResolvedValue([]);
+    listBookCoverSizesMock.mockResolvedValue([{ bookId: 'book-1', sizeBytes: 500 }]);
+    getCachedTintKeysMock.mockReturnValue(['book-1:fallback']);
+
+    const fixed = await service.applyIssueFix(orphanIssues[0].id);
+    expect(fixed).toBe(true);
+    expect(deleteManyEbookFilesMock).toHaveBeenCalledWith(['orphan-ebook', 'orphan-meta']);
+    expect(cleanupEbookOrphansMock).toHaveBeenCalledWith(new Set(['book-1']));
+    expect(deleteManyCoversMock).toHaveBeenCalledWith(['orphan-cover']);
+    expect(pruneOrphanTintKeysMock).toHaveBeenCalledWith(new Set(['book-1']));
+    expect(service.lastReclaimedBytes()).toBe(4096 + 2048 + 1024 + 64);
+    expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
   });
 });

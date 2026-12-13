@@ -67,6 +67,7 @@ export interface SettingsMaintenanceI18n {
     resolveDuplicateAction: string;
     fixedSingleMessage: string;
     fixedAllMessage: string;
+    reclaimedBytesMessage: string;
     confirmFixAllTitle: string;
     confirmFixAllMessage: string;
     confirmFixAllAction: string;
@@ -79,6 +80,7 @@ export interface SettingsMaintenanceI18n {
       'progress-mismatch': string;
       'duplicate-book': string;
       'fragmented-saga': string;
+      'orphan-asset': string;
     };
     severities: {
       high: string;
@@ -108,6 +110,9 @@ export interface SettingsMaintenanceI18n {
       fragmentedSagaNameDescription: string;
       missingSagaVolumeTitle: string;
       missingSagaVolumeDescription: string;
+      orphanAssetsTitle: string;
+      orphanAssetsDescription: string;
+      orphanAssetsSuggestedAction: string;
       manualFixHint: string;
     };
   };
@@ -191,6 +196,7 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     resolveDuplicateAction: 'Conservar mejor registro',
     fixedSingleMessage: 'Incidencia corregida correctamente.',
     fixedAllMessage: 'Se corrigieron {count} incidencias automáticamente.',
+    reclaimedBytesMessage: 'Limpieza completada: {size} liberados.',
     confirmFixAllTitle: '¿Aplicar {count} correcciones automáticas?',
     confirmFixAllMessage:
       'Se corregirán las anomalías temporales, inconsistencias de progreso y nombres de sagas detectados sin eliminar ningún libro.',
@@ -205,6 +211,7 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       'progress-mismatch': 'Progreso y páginas',
       'duplicate-book': 'Libros duplicados',
       'fragmented-saga': 'Sagas fragmentadas',
+      'orphan-asset': 'Activos huérfanos',
     },
     severities: {
       high: 'Alta',
@@ -243,6 +250,10 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       missingSagaVolumeTitle: 'Volúmenes sin número en saga: {saga}',
       missingSagaVolumeDescription:
         '{count} libro(s) de esta saga no tienen número de volumen asignado.',
+      orphanAssetsTitle: '{count} activos binarios o de caché huérfanos',
+      orphanAssetsDescription:
+        'eBooks: {ebooks} · Metadatos eBook: {metadata} · Portadas: {covers} · Caché de tintes: {tints} ({size} recuperables).',
+      orphanAssetsSuggestedAction: 'Liberar {size}',
       manualFixHint: 'Requiere revisión manual',
     },
   },
@@ -326,6 +337,7 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     resolveDuplicateAction: 'Keep best record',
     fixedSingleMessage: 'Issue fixed successfully.',
     fixedAllMessage: 'Automatically fixed {count} issues.',
+    reclaimedBytesMessage: 'Cleanup completed: {size} reclaimed.',
     confirmFixAllTitle: 'Apply {count} automatic fixes?',
     confirmFixAllMessage:
       'Detected temporal anomalies, progress mismatches, and fragmented saga names will be repaired without deleting any books.',
@@ -340,6 +352,7 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       'progress-mismatch': 'Progress & pages',
       'duplicate-book': 'Duplicate books',
       'fragmented-saga': 'Fragmented sagas',
+      'orphan-asset': 'Orphan assets',
     },
     severities: {
       high: 'High',
@@ -374,6 +387,10 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       missingSagaVolumeTitle: 'Saga volumes missing volume number: {saga}',
       missingSagaVolumeDescription:
         '{count} book(s) in this saga do not have a volume number assigned.',
+      orphanAssetsTitle: '{count} orphan binary or cache assets',
+      orphanAssetsDescription:
+        'eBooks: {ebooks} · eBook metadata: {metadata} · Covers: {covers} · Tint cache: {tints} ({size} reclaimable).',
+      orphanAssetsSuggestedAction: 'Reclaim {size}',
       manualFixHint: 'Manual review required',
     },
   },

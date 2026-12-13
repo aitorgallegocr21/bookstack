@@ -138,6 +138,7 @@ src/
         │   ├── services/data-portability.service.ts   # Light/Full JSON, expanded CSV, .ZIP bundle, AES-GCM encrypted export/import & quota inspector
         │   ├── utils/
         │   │   ├── backup-crypto.utils.ts             # L1-236: Zero-dependency Web Crypto PBKDF2 + AES-GCM-256 backup encryption/decryption
+        │   │   ├── passphrase-strength.utils.ts       # Pure local passphrase strength & entropy evaluator (0-4 score + hints)
         │   │   ├── backup-merge.utils.ts              # L1-274: Pure backup import merge/overwrite reconciliation & rollback helpers
         │   │   ├── cover-enrichment-merge.utils.ts    # L1-417: Pure enrichment candidate scoring & field merge helpers
         │   │   ├── cover-visual-assistant.utils.ts    # L1-125: Pure visual cover picker queue & state helpers

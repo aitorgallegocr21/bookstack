@@ -25,9 +25,9 @@ import { DataPortabilityService } from '../../services/data-portability.service'
 import {
   BACKUP_MIN_PASSWORD_LENGTH,
   BackupCryptoError,
-  evaluatePasswordStrength,
   isWebCryptoAvailable,
 } from '../../utils/backup-crypto.utils';
+import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.utils';
 
 const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
 
@@ -40,6 +40,25 @@ interface PendingEncryptedBackup {
   selector: 'app-data-portability-section',
   standalone: true,
   templateUrl: './data-portability-section.html',
+  styles: [
+    `
+      .passphrase-meter-fill {
+        transition:
+          width 200ms ease-out,
+          background-color 200ms ease-out;
+      }
+
+      :host-context(html[data-reduced-motion='reduce']) .passphrase-meter-fill {
+        transition: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .passphrase-meter-fill {
+          transition: none;
+        }
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -94,7 +113,27 @@ export class DataPortabilitySectionComponent {
   readonly webCryptoSupported = isWebCryptoAvailable();
   readonly minPasswordLength = BACKUP_MIN_PASSWORD_LENGTH;
 
-  readonly passwordStrength = computed(() => evaluatePasswordStrength(this.exportPassword()));
+  readonly passphraseEvaluation = computed(() => evaluatePassphraseStrength(this.exportPassword()));
+  readonly passwordStrength = computed(() => this.passphraseEvaluation().level);
+  readonly passphraseLevelLabel = computed(() => {
+    const portability = this.i18n.t().settings.portability;
+    switch (this.passphraseEvaluation().level) {
+      case 'strong':
+        return portability.encryptionStrengthStrong;
+      case 'good':
+        return portability.encryptionStrengthGood;
+      case 'fair':
+        return portability.encryptionStrengthFair;
+      default:
+        return portability.encryptionStrengthWeak;
+    }
+  });
+  readonly passphraseHintLabels = computed(() => {
+    const hintsDict = this.i18n.t().settings.portability.passphraseHints;
+    return this.passphraseEvaluation()
+      .hints.slice(0, 2)
+      .map((hint) => hintsDict[hint]);
+  });
   readonly passwordsMismatch = computed(
     () =>
       this.exportConfirmPassword().length > 0 &&
@@ -443,7 +482,7 @@ export class DataPortabilitySectionComponent {
 
   async confirmImport(): Promise<void> {
     const preview = this.previewSummary();
-    if (!preview || this.isImporting()) {
+    if (!preview || this.isImporting() || preview.integrityStatus === 'corrupted') {
       return;
     }
 
@@ -559,6 +598,13 @@ export class DataPortabilitySectionComponent {
     }
 
     return false;
+  }
+
+  formatCorruptedIntegrityDescription(paths?: string[]): string {
+    const joined = paths && paths.length > 0 ? paths.join(', ') : 'backup.json';
+    return this.i18n
+      .t()
+      .settings.portability.zipIntegrityCorruptedDescription.replace('{paths}', joined);
   }
 
   formatBytesLabel(bytes: number): string {

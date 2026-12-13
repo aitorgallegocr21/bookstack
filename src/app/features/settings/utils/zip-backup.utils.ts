@@ -1,3 +1,5 @@
+import '../../../core/zod-config';
+import * as z from 'zod';
 import { BookCoverRecord } from '../../../core/models/cover-blob.model';
 import {
   extractIdbCoverBookId,
@@ -18,6 +20,7 @@ import {
   ImportConflictMode,
   ImportPreviewSummary,
   StagedZipEbook,
+  ZipIntegrityStatus,
 } from '../models/data-portability.model';
 import { parseBackupJson } from '../schemas/backup.schema';
 import { countBookConflicts } from './backup-merge.utils';
@@ -300,12 +303,106 @@ export function extractZipEbooks(
   return staged;
 }
 
+export const ZIP_INTEGRITY_MANIFEST_PATH = 'integrity.json';
+const MAX_INTEGRITY_ENTRIES = 10_000;
+
+export interface ZipIntegrityManifest {
+  algorithm: 'SHA-256';
+  version: 1;
+  generatedAt: string;
+  entries: Record<string, string>;
+}
+
+const ZipIntegrityManifestSchema = z.object({
+  algorithm: z.literal('SHA-256'),
+  version: z.literal(1),
+  generatedAt: z.string().min(1).max(64),
+  entries: z
+    .record(z.string().min(1).max(512), z.string().regex(/^[a-f0-9]{64}$/i))
+    .refine(
+      (record) => Object.keys(record).length <= MAX_INTEGRITY_ENTRIES,
+      'Too many integrity entries'
+    ),
+});
+
+export async function computeSha256Hex(data: Uint8Array | string): Promise<string | null> {
+  if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle?.digest) {
+    return null;
+  }
+  const rawBytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  const copy = new Uint8Array(rawBytes.byteLength);
+  copy.set(rawBytes);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', copy.buffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function buildZipIntegrityManifest(
+  entries: readonly ZipEntryInput[]
+): Promise<ZipIntegrityManifest | null> {
+  const digestMap: Record<string, string> = {};
+  for (const entry of entries) {
+    if (entry.path === ZIP_INTEGRITY_MANIFEST_PATH) {
+      continue;
+    }
+    const hex = await computeSha256Hex(entry.data);
+    if (!hex) {
+      return null;
+    }
+    digestMap[entry.path] = hex;
+  }
+  return {
+    algorithm: 'SHA-256',
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    entries: digestMap,
+  };
+}
+
+export async function verifyZipIntegrityManifest(
+  entries: ReadonlyMap<string, Uint8Array>
+): Promise<{ status: ZipIntegrityStatus; mismatchPaths: string[] }> {
+  const manifestBytes = findZipEntryByRelativePath(entries, ZIP_INTEGRITY_MANIFEST_PATH);
+  if (!manifestBytes) {
+    return { status: 'legacy', mismatchPaths: [] };
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(new TextDecoder('utf-8').decode(manifestBytes));
+  } catch {
+    return { status: 'corrupted', mismatchPaths: [ZIP_INTEGRITY_MANIFEST_PATH] };
+  }
+
+  const parsed = ZipIntegrityManifestSchema.safeParse(parsedJson);
+  if (!parsed.success) {
+    return { status: 'corrupted', mismatchPaths: [ZIP_INTEGRITY_MANIFEST_PATH] };
+  }
+
+  const mismatchPaths: string[] = [];
+  for (const [entryPath, expectedHex] of Object.entries(parsed.data.entries)) {
+    const entryBytes = findZipEntryByRelativePath(entries, entryPath);
+    if (!entryBytes) {
+      mismatchPaths.push(entryPath);
+      continue;
+    }
+    const actualHex = await computeSha256Hex(entryBytes);
+    if (actualHex && actualHex.toLowerCase() !== expectedHex.toLowerCase()) {
+      mismatchPaths.push(entryPath);
+    }
+  }
+
+  return mismatchPaths.length > 0
+    ? { status: 'corrupted', mismatchPaths }
+    : { status: 'verified', mismatchPaths: [] };
+}
+
 export async function analyzeZipBackupArchive(
   fileName: string,
   zipBytes: Uint8Array,
   existingBooks: readonly Book[]
 ): Promise<ImportPreviewSummary> {
   const entries = await readZipArchive(zipBytes);
+  const integrity = await verifyZipIntegrityManifest(entries);
   const jsonEntry = findZipEntry(entries, 'backup.json', '.json');
 
   if (jsonEntry) {
@@ -348,6 +445,8 @@ export async function analyzeZipBackupArchive(
       ebookFilesCount: stagedEbooks.length,
       ebookTotalBytes: stagedEbooks.reduce((sum, item) => sum + item.bytes.byteLength, 0),
       stagedEbooks,
+      integrityStatus: integrity.status,
+      integrityMismatchPaths: integrity.mismatchPaths,
     };
   }
 
@@ -377,6 +476,8 @@ export async function analyzeZipBackupArchive(
       duplicateBooksCount,
       newBooksCount,
       rehydratedCoversCount,
+      integrityStatus: integrity.status,
+      integrityMismatchPaths: integrity.mismatchPaths,
     };
   }
 
@@ -557,10 +658,18 @@ export async function buildZipBackupArchive(
     books: booksForZip,
     ...(ebookManifest.length > 0 ? { ebooks: ebookManifest } : {}),
   };
-  return createZipArchive([
+  const archiveEntries: ZipEntryInput[] = [
     { path: 'backup.json', data: JSON.stringify(zipEnvelope, null, 2) },
     { path: 'catalog.csv', data: csvCatalog },
     ...coverEntries,
     ...ebookEntries,
-  ]);
+  ];
+  const integrityManifest = await buildZipIntegrityManifest(archiveEntries);
+  if (integrityManifest) {
+    archiveEntries.push({
+      path: ZIP_INTEGRITY_MANIFEST_PATH,
+      data: JSON.stringify(integrityManifest, null, 2),
+    });
+  }
+  return createZipArchive(archiveEntries);
 }

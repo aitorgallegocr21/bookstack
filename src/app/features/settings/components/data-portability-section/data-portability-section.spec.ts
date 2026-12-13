@@ -733,4 +733,55 @@ describe('DataPortabilitySectionComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.exportSuccessEbookLibrary);
   });
+
+  it('renders an accessible passphrase strength meter and blocks corrupted ZIP imports', async () => {
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="pref-backup-encryption"]'
+    ) as HTMLButtonElement;
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    const passwordInput = fixture.nativeElement.querySelector(
+      '[data-testid="export-encryption-password"]'
+    ) as HTMLInputElement;
+    passwordInput.value = 'BookStack#2026!Secure';
+    passwordInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const meter = fixture.nativeElement.querySelector(
+      '[data-testid="password-strength-meter"]'
+    ) as HTMLElement;
+    expect(meter).not.toBeNull();
+    expect(meter.getAttribute('role')).toBe('meter');
+    expect(meter.getAttribute('aria-valuenow')).toBe('4');
+
+    const corruptedPreview = buildPreview({
+      format: 'zip',
+      fileName: 'corrupted.zip',
+      integrityStatus: 'corrupted',
+      integrityMismatchPaths: ['backup.json'],
+    });
+    mockPortabilityService.analyzeImportZipFile.mockResolvedValueOnce(corruptedPreview);
+    const zipFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'corrupted.zip', {
+      type: 'application/zip',
+    });
+    await component.onFileSelected({
+      target: { files: [zipFile], value: '' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    const alertEl = fixture.nativeElement.querySelector(
+      '[data-testid="zip-integrity-corrupted"]'
+    ) as HTMLElement;
+    const confirmBtn = fixture.nativeElement.querySelector(
+      '[data-testid="confirm-import-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(alertEl).not.toBeNull();
+    expect(alertEl.textContent).toContain('backup.json');
+    expect(confirmBtn.disabled).toBe(true);
+
+    await component.confirmImport();
+    expect(mockPortabilityService.executeImport).not.toHaveBeenCalled();
+  });
 });

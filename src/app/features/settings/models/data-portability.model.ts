@@ -9,6 +9,7 @@ import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-f
 import { SeriesMetadata } from '../../series/models/series.model';
 
 export type ImportFormat = 'json' | 'csv' | 'zip';
+export type ZipIntegrityStatus = 'verified' | 'legacy' | 'corrupted';
 export type EncryptedBackupPayloadType = 'json' | 'zip';
 export type ImportConflictMode = 'merge' | 'overwrite';
 export type StorageHealthStatus = 'healthy' | 'moderate' | 'near-limit';
@@ -105,6 +106,8 @@ export interface ImportPreviewSummary {
   ebookFilesCount?: number;
   ebookTotalBytes?: number;
   stagedEbooks?: StagedZipEbook[];
+  integrityStatus?: ZipIntegrityStatus;
+  integrityMismatchPaths?: string[];
 }
 
 export interface ImportExecutionResult {

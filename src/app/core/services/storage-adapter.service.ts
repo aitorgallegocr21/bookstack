@@ -19,6 +19,7 @@ import {
   idbGet,
   idbGetAll,
   idbGetCoverStats,
+  idbListAssetSizes,
   idbPutMany,
   idbReplaceAll,
   idbReplaceMultipleStores,
@@ -321,6 +322,32 @@ export class StorageAdapterService {
     try {
       const db = await this.getDB();
       return await idbGetAll<BookCoverRecord>(db, this.bookCoversStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listEbookFileSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.ebookFilesStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listBookCoverSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.bookCoversStoreName);
     } catch {
       return [];
     }

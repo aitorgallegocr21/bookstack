@@ -548,6 +548,28 @@ export class CoverColorService {
     }, PERSIST_DEBOUNCE_MS);
   }
 
+  getCachedKeys(): string[] {
+    return Array.from(this.cache.keys());
+  }
+
+  pruneOrphanKeys(validBookIds: ReadonlySet<string>): number {
+    let removedCount = 0;
+    for (const key of Array.from(this.cache.keys())) {
+      const separatorIdx = key.indexOf(':');
+      const bookId = separatorIdx >= 0 ? key.slice(0, separatorIdx) : key;
+      if (!validBookIds.has(bookId)) {
+        this.cache.delete(key);
+        this.entrySignals.delete(key);
+        this.resolvedKeys.delete(key);
+        removedCount++;
+      }
+    }
+    if (removedCount > 0) {
+      this.persistToStorage();
+    }
+    return removedCount;
+  }
+
   private persistToStorage(): void {
     if (!this.isBrowser) return;
     try {

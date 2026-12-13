@@ -1,8 +1,10 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { formatLocalIsoDate } from '../../../core/utils/date-formatter';
+import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '../../../core/services/ui-state.service';
 import { Book } from '../models/book.model';
 import { parseStoredBooks } from '../schemas/book.schema';
@@ -16,6 +18,7 @@ export class BooksService {
   private readonly storage = inject(StorageAdapterService);
   private readonly uiState = inject(UiStateService);
   private readonly coverColor = inject(CoverColorService);
+  private readonly coverBlob = inject(CoverBlobService);
   private readonly i18n = inject(I18nService);
   private readonly injector = inject(Injector);
   private readonly storeName = 'books';
@@ -33,13 +36,31 @@ export class BooksService {
     this.initPromise ??= this.storage
       .getAll<unknown>(this.storeName)
       .then((storedBooks) => {
-        this.books.set(parseStoredBooks(storedBooks));
+        const parsed = parseStoredBooks(storedBooks);
+        this.books.set(parsed);
+        queueMicrotask(() => {
+          void this.migrateInlineCovers(parsed);
+        });
       })
       .catch((error: unknown) => {
         console.error('[BooksService] Failed to initialize books list:', error);
         this.books.set([]);
       });
     return this.initPromise;
+  }
+
+  private async migrateInlineCovers(books: Book[]): Promise<void> {
+    if (typeof this.coverBlob.migrateInlineBase64Covers !== 'function') {
+      return;
+    }
+    try {
+      const migrated = await this.coverBlob.migrateInlineBase64Covers(books);
+      if (migrated.length > 0) {
+        await this.updateMany(migrated);
+      }
+    } catch (error: unknown) {
+      console.warn('[BooksService] Background cover migration failed:', error);
+    }
   }
 
   async getAll(): Promise<Book[]> {
@@ -54,26 +75,40 @@ export class BooksService {
 
   async add(book: Book): Promise<void> {
     await this.ensureInitialized();
-    const persisted = await this.storage.set(this.storeName, book);
+    let bookToPersist = book;
+    if (book.coverUrl?.startsWith('data:image/') && (await this.coverBlob.canStoreBlobs())) {
+      const offloadedUrl = await this.coverBlob.offloadDataUrl(book.id, book.coverUrl);
+      bookToPersist = { ...book, coverUrl: offloadedUrl };
+    }
+    const persisted = await this.storage.set(this.storeName, bookToPersist);
     if (persisted === false) {
       this.uiState.showToast(this.i18n.t().books.persistenceError);
       throw new Error('Failed to persist new book.');
     }
-    this.books.update((current) => [...current, book]);
+    this.books.update((current) => [...current, bookToPersist]);
   }
 
   async update(id: string, updatedBook: Book): Promise<void> {
     await this.ensureInitialized();
     const previousBook = this.books().find((b) => b.id === id);
-    const persisted = await this.storage.set(this.storeName, updatedBook);
+    let bookToPersist = updatedBook;
+    if (updatedBook.coverUrl?.startsWith('data:image/') && (await this.coverBlob.canStoreBlobs())) {
+      const offloadedUrl = await this.coverBlob.offloadDataUrl(id, updatedBook.coverUrl);
+      bookToPersist = { ...updatedBook, coverUrl: offloadedUrl };
+    }
+
+    const persisted = await this.storage.set(this.storeName, bookToPersist);
     if (persisted === false) {
       this.uiState.showToast(this.i18n.t().books.persistenceError);
       throw new Error('Failed to persist updated book.');
     }
-    if (previousBook && previousBook.coverUrl !== updatedBook.coverUrl) {
+    if (previousBook && previousBook.coverUrl !== bookToPersist.coverUrl) {
       this.coverColor.evictBook(id);
+      if (!isIdbCoverUrl(bookToPersist.coverUrl)) {
+        await this.coverBlob.deleteCover(id);
+      }
     }
-    this.books.update((current) => current.map((b) => (b.id === id ? updatedBook : b)));
+    this.books.update((current) => current.map((b) => (b.id === id ? bookToPersist : b)));
   }
 
   async updateMany(updatedBooks: Book[]): Promise<boolean> {
@@ -137,6 +172,7 @@ export class BooksService {
   async remove(id: string): Promise<void> {
     await this.ensureInitialized();
     await this.storage.remove(this.storeName, id);
+    await this.coverBlob.deleteCover(id);
     await this.injector.get(EbookStorageService).deleteFile(id);
     await this.injector.get(ReadingLogService).removeByBookId(id);
     this.coverColor.evictBook(id);
@@ -155,6 +191,7 @@ export class BooksService {
     } else {
       await Promise.all(ids.map((id) => this.storage.remove(this.storeName, id)));
     }
+    await this.coverBlob.deleteManyCovers(ids);
     await this.injector.get(EbookStorageService).deleteManyFiles(ids);
     await this.injector.get(ReadingLogService).removeByBookIds(ids);
     for (const id of ids) {
@@ -177,6 +214,7 @@ export class BooksService {
   async clearAll(): Promise<void> {
     await this.ensureInitialized();
     await this.storage.clearStore(this.storeName);
+    await this.coverBlob.clearAll();
     await this.injector.get(EbookStorageService).clearAll();
     this.books.set([]);
   }

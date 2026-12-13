@@ -1,3 +1,4 @@
+import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
 import { SeriesMetadata } from '../../series/models/series.model';
@@ -233,7 +234,8 @@ export function buildBookstackBackupEnvelope(input: {
   preferences?: BackupPreferences;
 }): BookstackBackupEnvelope {
   const books = input.books.map((book) => {
-    if (input.includeCovers || !book.coverUrl?.startsWith('data:image/')) return { ...book };
+    const isLocalCover = book.coverUrl?.startsWith('data:image/') || isIdbCoverUrl(book.coverUrl);
+    if (input.includeCovers || !isLocalCover) return { ...book };
     const stripped = { ...book };
     delete stripped.coverUrl;
     return stripped;

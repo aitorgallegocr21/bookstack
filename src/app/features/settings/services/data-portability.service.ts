@@ -1,12 +1,20 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { BookCoverRecord } from '../../../core/models/cover-blob.model';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
+import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../core/services/dock-position.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { UiStateService } from '../../../core/services/ui-state.service';
+import {
+  buildIdbCoverUrl,
+  dataUrlToCoverBlob,
+  extractIdbCoverBookId,
+  isIdbCoverUrl,
+} from '../../../core/utils/cover-blob.utils';
 import {
   Book,
   DEFAULT_READING_GOALS,
@@ -66,6 +74,7 @@ interface DataSnapshot {
   seriesMetadata: SeriesMetadata[];
   readingGoals: ReadingGoals;
   preferences: BackupPreferences;
+  coverBlobs?: BookCoverRecord[];
 }
 
 export const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
@@ -86,6 +95,7 @@ export class DataPortabilityService {
   private readonly dockPositionService = inject(DockPositionService);
   private readonly appPreferencesService = inject(AppPreferencesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly coverBlobService = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly uiStateService = inject(UiStateService);
@@ -95,12 +105,16 @@ export class DataPortabilityService {
     options: { includeCovers?: boolean } = {}
   ): Promise<BookstackBackupEnvelope> {
     await this.seriesService.ensureInitialized();
+    const includeCovers = options.includeCovers ?? true;
+    const rawBooks = this.booksService.books();
+    const books = includeCovers ? await this.hydrateIdbCoversForJson(rawBooks) : rawBooks;
+
     return buildBookstackBackupEnvelope({
-      books: this.booksService.books(),
+      books,
       readingLogs: this.readingLogService.readingLogs(),
       seriesMetadata: this.seriesService.metadata(),
       readingGoals: this.readingStatsService.goals(),
-      includeCovers: options.includeCovers ?? true,
+      includeCovers,
       preferences: this.appPreferencesService.includePreferencesInBackup()
         ? this.captureCurrentPreferences()
         : undefined,
@@ -130,7 +144,17 @@ export class DataPortabilityService {
   }
 
   async exportZipBundle(options: ExportZipOptions = {}): Promise<Uint8Array> {
-    const envelope = await this.buildJsonBackupEnvelope({ includeCovers: true });
+    await this.seriesService.ensureInitialized();
+    const envelope = buildBookstackBackupEnvelope({
+      books: this.booksService.books(),
+      readingLogs: this.readingLogService.readingLogs(),
+      seriesMetadata: this.seriesService.metadata(),
+      readingGoals: this.readingStatsService.goals(),
+      includeCovers: true,
+      preferences: this.appPreferencesService.includePreferencesInBackup()
+        ? this.captureCurrentPreferences()
+        : undefined,
+    });
     return buildZipBackupArchive(
       envelope,
       this.exportCsvCatalog(),
@@ -140,7 +164,10 @@ export class DataPortabilityService {
             infos: () => Array.from(this.ebookStorage.ebookIndex().values()),
             getFile: (bookId) => this.ebookStorage.getFile(bookId),
           }
-        : undefined
+        : undefined,
+      {
+        getCover: (bookId) => this.coverBlobService.getCoverRecord(bookId),
+      }
     );
   }
 
@@ -281,7 +308,8 @@ export class DataPortabilityService {
     mode: ImportConflictMode,
     options: { applyPreferences?: boolean } = {}
   ): Promise<ImportExecutionResult> {
-    const snapshot = await this.captureSnapshot();
+    const canStoreCoverBlobs = await this.coverBlobService.canStoreBlobs();
+    const snapshot = await this.captureSnapshot(mode === 'overwrite' && canStoreCoverBlobs);
     const shouldApplyPreferences = options.applyPreferences ?? true;
     const stagedEbooks = preview.stagedEbooks ?? [];
 
@@ -326,6 +354,22 @@ export class DataPortabilityService {
           idRemap,
           this.ebookStorage
         );
+      }
+
+      if (canStoreCoverBlobs) {
+        if (mode === 'overwrite') {
+          const { books: offloadedBooks, records: coverRecords } =
+            this.prepareCoverRecordsForOverwrite(nextBooks);
+          nextBooks = offloadedBooks;
+          const coversReplaced = await this.coverBlobService.replaceAll(coverRecords);
+          if (!coversReplaced) {
+            throw new Error('Failed to persist imported cover blobs.');
+          }
+        } else {
+          const { books: offloadedBooks } =
+            await this.coverBlobService.offloadBooksInlineCovers(nextBooks);
+          nextBooks = offloadedBooks;
+        }
       }
 
       if (typeof this.storageAdapter.replaceLibraryStores === 'function') {
@@ -422,10 +466,11 @@ export class DataPortabilityService {
       this.seriesService.ensureInitialized(),
       this.ebookStorage.ensureInitialized(),
     ]);
-    const [usingIndexedDb, quotaEstimate, persistenceStatus] = await Promise.all([
+    const [usingIndexedDb, quotaEstimate, persistenceStatus, coverStats] = await Promise.all([
       this.storageAdapter.isUsingIndexedDb(),
       this.storageAdapter.estimateBrowserQuota(),
       queryStoragePersistenceStatus(),
+      this.coverBlobService.getCoverStorageStats(),
     ]);
 
     let coverTintsBytes = 0;
@@ -445,6 +490,8 @@ export class DataPortabilityService {
       readingGoals: this.readingStatsService.goals(),
       preferences: this.captureCurrentPreferences(),
       coverTintsBytes,
+      storedCoverBlobsBytes: coverStats.totalBytes,
+      storedCoverBlobsCount: coverStats.count,
       ebookFilesBytes: this.ebookStorage.totalBytes(),
       ebookFilesCount: this.ebookStorage.fileCount(),
       usingIndexedDb,
@@ -468,19 +515,26 @@ export class DataPortabilityService {
     };
   }
 
-  private async captureSnapshot(): Promise<DataSnapshot> {
+  private async captureSnapshot(includeCoverBlobs = false): Promise<DataSnapshot> {
     await this.seriesService.ensureInitialized();
+    const coverBlobs = includeCoverBlobs
+      ? await this.coverBlobService.getAllCoverRecords()
+      : undefined;
     return {
       books: [...this.booksService.books()],
       readingLogs: [...this.readingLogService.readingLogs()],
       seriesMetadata: [...this.seriesService.metadata()],
       readingGoals: { ...this.readingStatsService.goals() },
       preferences: this.captureCurrentPreferences(),
+      ...(coverBlobs ? { coverBlobs } : {}),
     };
   }
 
   private async restoreSnapshot(snapshot: DataSnapshot): Promise<void> {
     try {
+      if (snapshot.coverBlobs) {
+        await this.coverBlobService.replaceAll(snapshot.coverBlobs);
+      }
       if (typeof this.storageAdapter.replaceLibraryStores === 'function') {
         await this.storageAdapter.replaceLibraryStores({
           books: snapshot.books,
@@ -526,6 +580,56 @@ export class DataPortabilityService {
     if (preferences.confirmSuppressions) {
       this.confirmDialogService.setSuppressedKeys(preferences.confirmSuppressions);
     }
+  }
+
+  private async hydrateIdbCoversForJson(books: readonly Book[]): Promise<Book[]> {
+    const result: Book[] = [];
+    for (const book of books) {
+      if (isIdbCoverUrl(book.coverUrl)) {
+        const targetId = extractIdbCoverBookId(book.coverUrl) ?? book.id;
+        const dataUrl = await this.coverBlobService.exportCoverAsDataUrl(targetId);
+        if (dataUrl) {
+          result.push({ ...book, coverUrl: dataUrl });
+        } else {
+          const withoutMissing = { ...book };
+          delete withoutMissing.coverUrl;
+          result.push(withoutMissing);
+        }
+        continue;
+      }
+      result.push(book);
+    }
+    return result;
+  }
+
+  private prepareCoverRecordsForOverwrite(books: readonly Book[]): {
+    books: Book[];
+    records: BookCoverRecord[];
+  } {
+    const now = new Date().toISOString();
+    const records: BookCoverRecord[] = [];
+    const nextBooks: Book[] = [];
+
+    for (const book of books) {
+      const rawCover = book.coverUrl?.trim();
+      if (rawCover && rawCover.startsWith('data:image/')) {
+        const converted = dataUrlToCoverBlob(rawCover);
+        if (converted) {
+          records.push({
+            bookId: book.id,
+            blob: converted.blob,
+            mimeType: converted.mimeType,
+            sizeBytes: converted.blob.size,
+            updatedAt: now,
+          });
+          nextBooks.push({ ...book, coverUrl: buildIdbCoverUrl(book.id) });
+          continue;
+        }
+      }
+      nextBooks.push(book);
+    }
+
+    return { books: nextBooks, records };
   }
 
   private downloadExportFile(

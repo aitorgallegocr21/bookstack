@@ -14,9 +14,9 @@
       role="button"
       [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
     >
-      @if (book().coverUrl) {
+      @if (book().coverUrl | resolveCover: book().id; as resolvedCover) {
         <img
-          [src]="book().coverUrl"
+          [src]="resolvedCover"
           [alt]="book().title"
           loading="lazy"
           decoding="async"

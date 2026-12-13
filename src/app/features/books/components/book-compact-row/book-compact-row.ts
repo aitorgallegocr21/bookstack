@@ -10,6 +10,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
 import { BOOK_STATUS_CONFIG, Book } from '../../models/book.model';
 import { translateBookFormat } from '../../utils/book-form.utils';
@@ -17,7 +18,7 @@ import { translateBookFormat } from '../../utils/book-form.utils';
 @Component({
   selector: 'app-book-compact-row',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon],
+  imports: [CommonModule, LucideDynamicIcon, ResolveCoverPipe],
   templateUrl: './book-compact-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

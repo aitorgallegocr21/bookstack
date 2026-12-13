@@ -16,6 +16,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import {
   formatRatingBadge,
   getStatusBadgeClass,
@@ -39,7 +40,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
 @Component({
   selector: 'app-book-detail-modal',
   standalone: true,
-  imports: [CommonModule, EbookAttachModalComponent, ReadingLogEditorComponent],
+  imports: [CommonModule, EbookAttachModalComponent, ReadingLogEditorComponent, ResolveCoverPipe],
   templateUrl: './book-detail-modal.html',
   styleUrl: './book-detail-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

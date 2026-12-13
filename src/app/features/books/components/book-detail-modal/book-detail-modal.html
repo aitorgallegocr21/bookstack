@@ -59,9 +59,9 @@
             <div
               class="book-cover-frame w-28 shrink-0 self-start overflow-hidden rounded-xl border border-subtle bg-surface-subtle shadow-lg sm:w-32"
             >
-              @if (currentBook.coverUrl) {
+              @if (currentBook.coverUrl | resolveCover: currentBook.id; as resolvedCover) {
                 <img
-                  [src]="currentBook.coverUrl"
+                  [src]="resolvedCover"
                   [alt]="i18n.t().bookDetail.coverAltPrefix + ' ' + currentBook.title"
                   loading="lazy"
                   decoding="async"

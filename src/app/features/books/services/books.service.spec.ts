@@ -180,17 +180,36 @@ describe('BooksService', () => {
     const service = TestBed.inject(BooksService);
     const { ReadingLogService } = await import('./reading-log.service');
     const { CoverColorService } = await import('../../../core/services/cover-color.service');
+    const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
     const logService = TestBed.inject(ReadingLogService);
     const coverColor = TestBed.inject(CoverColorService);
+    const coverBlob = TestBed.inject(CoverBlobService);
 
     const removeByBookIdSpy = vi.spyOn(logService, 'removeByBookId').mockResolvedValue(undefined);
     const evictBookSpy = vi.spyOn(coverColor, 'evictBook');
+    const deleteCoverSpy = vi.spyOn(coverBlob, 'deleteCover').mockResolvedValue(undefined);
 
     await service.add(makeBook({ id: 'cascade-1', title: 'Cascade Book' }));
     await service.remove('cascade-1');
 
     expect(removeByBookIdSpy).toHaveBeenCalledWith('cascade-1');
     expect(evictBookSpy).toHaveBeenCalledWith('cascade-1');
+    expect(deleteCoverSpy).toHaveBeenCalledWith('cascade-1');
+  });
+
+  it('should cascade-delete cover blobs on removeMany()', async () => {
+    const service = TestBed.inject(BooksService);
+    const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
+    const coverBlob = TestBed.inject(CoverBlobService);
+    const deleteManyCoversSpy = vi
+      .spyOn(coverBlob, 'deleteManyCovers')
+      .mockResolvedValue(undefined);
+
+    await service.add(makeBook({ id: 'batch-del-1', title: 'Batch 1' }));
+    await service.add(makeBook({ id: 'batch-del-2', title: 'Batch 2' }));
+    await service.removeMany(['batch-del-1', 'batch-del-2']);
+
+    expect(deleteManyCoversSpy).toHaveBeenCalledWith(['batch-del-1', 'batch-del-2']);
   });
 
   it('should keep memory consistent and show toast when storage.set returns false', async () => {

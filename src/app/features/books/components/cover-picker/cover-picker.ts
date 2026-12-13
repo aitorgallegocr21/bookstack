@@ -10,6 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { CoverBlobService } from '../../../../core/services/cover-blob.service';
+import { isIdbCoverUrl } from '../../../../core/utils/cover-blob.utils';
 import { isSafeCoverUrl } from '../../schemas/book.schema';
 import { ImageOptimizerService } from '../../services/image-optimizer.service';
 
@@ -24,6 +26,7 @@ import { ImageOptimizerService } from '../../services/image-optimizer.service';
 })
 export class CoverPickerComponent implements OnInit {
   protected readonly i18n = inject(I18nService);
+  private readonly coverBlobService = inject(CoverBlobService);
   private readonly imageOptimizerService = inject(ImageOptimizerService);
 
   readonly idPrefix = input<string>('book');
@@ -39,13 +42,16 @@ export class CoverPickerComponent implements OnInit {
     if (!trimmed || !isSafeCoverUrl(trimmed)) {
       return '';
     }
+    if (isIdbCoverUrl(trimmed)) {
+      return this.coverBlobService.getResolvedCover(trimmed);
+    }
 
     return trimmed;
   });
 
   protected readonly urlInputValue = computed<string>(() => {
     const current = this.coverUrl();
-    return current.startsWith('data:image/') ? '' : current;
+    return current.startsWith('data:image/') || isIdbCoverUrl(current) ? '' : current;
   });
 
   constructor() {
@@ -57,7 +63,8 @@ export class CoverPickerComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.coverUrl().startsWith('data:image/')) {
+    const current = this.coverUrl();
+    if (current.startsWith('data:image/') || isIdbCoverUrl(current)) {
       this.coverMode.set('upload');
     }
   }

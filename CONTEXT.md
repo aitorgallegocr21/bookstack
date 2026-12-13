@@ -60,9 +60,10 @@ src/
     │   ├── services/
     │   │   ├── app-preferences.service.ts     # L1-243: Unified reactive preferences store (Signals + localStorage)
     │   │   ├── confirm-dialog.service.ts      # L1-117: Promise-based Signal confirmation dialog & suppression preferences
-    │   │   ├── cover-color.service.ts         # L1-549: Per-key O(1) cover hue signals, idle queue & debounced persistence
+    │   │   ├── cover-blob.service.ts          # L1-325: IndexedDB v5 bookCovers Blob store, lazy ObjectURLs & base64 migration
+    │   │   ├── cover-color.service.ts         # L1-557: Per-key O(1) cover hue signals, idle queue & debounced persistence
     │   │   ├── dock-position.service.ts       # L1-108: 4-edge desktop & 2-edge mobile dock position + drag preview signals
-    │   │   ├── storage-adapter.service.ts     # L1-457: IndexedDB v4 (5 stores) + LocalStorage fallback + ACID batching
+    │   │   ├── storage-adapter.service.ts     # L1-577: IndexedDB v5 (6 stores) + LocalStorage fallback + ACID batching
     │   │   ├── theme.service.ts               # L1-176: Light/dark/system theme mode, 5 accent palettes & reduced motion
     │   │   └── ui-state.service.ts            # L1-111: Sidebar collapse, create modal state/prefill & scroll lock
     │   └── utils/

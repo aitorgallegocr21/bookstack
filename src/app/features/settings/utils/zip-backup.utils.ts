@@ -1,3 +1,10 @@
+import { BookCoverRecord } from '../../../core/models/cover-blob.model';
+import {
+  extractIdbCoverBookId,
+  isIdbCoverUrl,
+  mimeTypeToCoverExtension,
+  readCoverBlobBytes,
+} from '../../../core/utils/cover-blob.utils';
 import { Book } from '../../books/models/book.model';
 import {
   EBOOK_MIME_TYPES,
@@ -474,6 +481,53 @@ export async function restoreStagedZipEbooks(
   return recordsToSave.length;
 }
 
+export async function packZipCoversAsync(
+  books: readonly Book[],
+  getCoverBlob?: (bookId: string) => Promise<BookCoverRecord | null>
+): Promise<{
+  booksForZip: Book[];
+  coverEntries: ZipEntryInput[];
+}> {
+  const coverEntries: ZipEntryInput[] = [];
+  const booksForZip: Book[] = [];
+
+  for (const book of books) {
+    if (isIdbCoverUrl(book.coverUrl) && getCoverBlob) {
+      const targetBookId = extractIdbCoverBookId(book.coverUrl) ?? book.id;
+      const record = await getCoverBlob(targetBookId);
+      if (record?.blob) {
+        const bytes = await readCoverBlobBytes(record.blob);
+        const ext = mimeTypeToCoverExtension(record.mimeType);
+        const relativePath = `covers/${book.id}.${ext}`;
+        coverEntries.push({ path: relativePath, data: bytes });
+        booksForZip.push({ ...book, coverUrl: relativePath });
+        continue;
+      }
+      const withoutMissingCover = { ...book };
+      delete withoutMissingCover.coverUrl;
+      booksForZip.push(withoutMissingCover);
+      continue;
+    }
+
+    if (!book.coverUrl?.startsWith('data:image/')) {
+      booksForZip.push(book);
+      continue;
+    }
+
+    const binary = dataUrlToBinary(book.coverUrl);
+    if (!binary) {
+      booksForZip.push(book);
+      continue;
+    }
+
+    const relativePath = `covers/${book.id}.${binary.extension}`;
+    coverEntries.push({ path: relativePath, data: binary.bytes });
+    booksForZip.push({ ...book, coverUrl: relativePath });
+  }
+
+  return { booksForZip, coverEntries };
+}
+
 export async function buildZipBackupArchive(
   envelope: BookstackBackupEnvelope,
   csvCatalog: string,
@@ -481,9 +535,15 @@ export async function buildZipBackupArchive(
     ensureInitialized: () => Promise<void>;
     infos: () => EbookFileInfo[];
     getFile: (bookId: string) => Promise<EbookFileRecord | null>;
+  },
+  coverBlobStorage?: {
+    getCover: (bookId: string) => Promise<BookCoverRecord | null>;
   }
 ): Promise<Uint8Array> {
-  const { booksForZip, coverEntries } = packZipCovers(envelope.books);
+  const { booksForZip, coverEntries } = await packZipCoversAsync(
+    envelope.books,
+    coverBlobStorage?.getCover
+  );
   let ebookEntries: ZipEntryInput[] = [];
   let ebookManifest: BookstackBackupEnvelope['ebooks'] = [];
   if (ebookStorage) {

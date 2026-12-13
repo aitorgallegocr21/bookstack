@@ -77,6 +77,13 @@ describe('book.schema', () => {
     expect(
       BookSchema.safeParse({ ...validBook, coverUrl: 'data:image/webp;base64,abc' }).success
     ).toBe(true);
+    expect(BookSchema.safeParse({ ...validBook, coverUrl: 'idb-cover://book-1' }).success).toBe(
+      true
+    );
+    expect(BookSchema.safeParse({ ...validBook, coverUrl: 'idb-cover://' }).success).toBe(false);
+    expect(
+      BookSchema.safeParse({ ...validBook, coverUrl: 'idb-cover://bad<script>' }).success
+    ).toBe(false);
   });
 
   it('should reject invalid ReadingLog payloads', () => {

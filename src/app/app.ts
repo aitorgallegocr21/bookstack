@@ -23,7 +23,7 @@ import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.ser
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
-import { BookCreateModalComponent } from './features/books/components/book-create-modal/book-create-modal';
+import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
 import { BooksService } from '@domain/books/services/books.service';
 
 @Component({

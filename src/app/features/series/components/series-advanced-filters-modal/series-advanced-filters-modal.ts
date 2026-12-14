@@ -24,7 +24,7 @@ import { UiStateService } from '../../../../core/services/ui-state.service';
 import {
   GenreFrequencyItem,
   NamedCountOption,
-} from '../../../books/components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+} from '@features/books/components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,

@@ -8,9 +8,9 @@ import {
   LucideSearch,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
-import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';
-import { ReadingLogEditorComponent } from '../../../books/components/reading-log-editor/reading-log-editor';
+import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
+import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
+import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { SagaBentoCardComponent } from '../../components/saga-bento-card/saga-bento-card';

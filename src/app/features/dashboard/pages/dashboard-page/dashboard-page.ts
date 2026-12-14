@@ -16,8 +16,8 @@ import { CurrentlyReadingHeroComponent } from '../../components/currently-readin
 import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';
 import { RecentActivityFeedComponent } from '../../components/recent-activity-feed/recent-activity-feed';
-import { ReadingLogEditorComponent } from '../../../books/components/reading-log-editor/reading-log-editor';
-import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
+import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
+import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 
 @Component({
   selector: 'app-dashboard-page',

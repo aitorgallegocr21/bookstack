@@ -29,14 +29,14 @@ import {
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../shared/utils/book-display.utils';
-import { BookCompactRowComponent } from '../../components/book-compact-row/book-compact-row';
-import { BookDetailModalComponent } from '../../components/book-detail-modal/book-detail-modal';
-import { BookDetailedCardComponent } from '../../components/book-detailed-card/book-detailed-card';
-import { BookEditModalComponent } from '../../components/book-edit-modal/book-edit-modal';
-import { BookGridCardComponent } from '../../components/book-grid-card/book-grid-card';
-import { CatalogAdvancedFiltersModalComponent } from '../../components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
-import { CatalogToolbarComponent } from '../../components/catalog-toolbar/catalog-toolbar';
-import { ReadingLogEditorComponent } from '../../components/reading-log-editor/reading-log-editor';
+import { BookCompactRowComponent } from '../../components/cards/book-compact-row/book-compact-row';
+import { BookDetailModalComponent } from '../../components/modals/book-detail-modal/book-detail-modal';
+import { BookDetailedCardComponent } from '../../components/cards/book-detailed-card/book-detailed-card';
+import { BookEditModalComponent } from '../../components/modals/book-edit-modal/book-edit-modal';
+import { BookGridCardComponent } from '../../components/cards/book-grid-card/book-grid-card';
+import { CatalogAdvancedFiltersModalComponent } from '../../components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+import { CatalogToolbarComponent } from '../../components/catalog/catalog-toolbar/catalog-toolbar';
+import { ReadingLogEditorComponent } from '../../components/modals/reading-log-editor/reading-log-editor';
 import {
   BOOK_STATUS_CONFIG,
   Book,

@@ -27,7 +27,7 @@ import { formatLocalIsoDate } from '../../../../core/utils/date-formatter';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
-} from '../../../books/components/ebook-attach-modal/ebook-attach-modal';
+} from '@features/books/components/modals/ebook-attach-modal/ebook-attach-modal';
 import { Book } from '@domain/books/models/book.model';
 import { EbookBookmark } from '@domain/books/models/ebook.model';
 import { BooksService } from '@domain/books/services/books.service';

@@ -6,7 +6,6 @@ import { SagaAggregation } from '@domain/series/models/series.model';
 import {
   AllTimeRecordsScope,
   AllTimeRecordsSummary,
-  AnalyticsDrilldownFilter,
   BacklogAndPublishersSummary,
   BookPagesRecord,
   BookPublicationRecord,
@@ -17,18 +16,12 @@ import {
   SessionRecord,
   TopBookRankItem,
 } from '../models/analytics.model';
-import {
-  classifyLengthBucket,
-  classifyPublicationEra,
-  estimateTbrMonthsToClear,
-  normalizeGenreLabel,
-} from './analytics-metrics.utils';
-import {
-  BaseHybridData,
-  formatMonthKey,
-  HybridDataset,
-  mapAnalyticsFormatKeys,
-} from './analytics-period.utils';
+import { estimateTbrMonthsToClear } from './analytics-metrics.utils';
+import { BaseHybridData, formatMonthKey, HybridDataset } from './analytics-period.utils';
+export {
+  getAnalyticsDrilldownBooks,
+  getAnalyticsDrilldownItems,
+} from './analytics-drilldown.utils';
 
 function toTopBookRankItem(book: Book): TopBookRankItem {
   const normalizedRating = normalizeBookRating(book.rating);
@@ -270,69 +263,6 @@ export function computeAllTimeRecords(
     mostProlificYear,
     highestRatedBook,
   };
-}
-
-export function getAnalyticsDrilldownBooks(
-  filter: AnalyticsDrilldownFilter,
-  dataset: HybridDataset,
-  refDate: Date
-): Book[] {
-  const { periodBooks, allBooks, periodEntries, completedBooksInPeriod } = dataset;
-
-  switch (filter.kind) {
-    case 'genre': {
-      const target = normalizeGenreLabel(filter.genre).toLowerCase();
-      return periodBooks.filter((book) =>
-        (book.genre ?? []).some((g) => normalizeGenreLabel(g).toLowerCase() === target)
-      );
-    }
-    case 'author': {
-      const target = filter.author.trim().toLowerCase();
-      return periodBooks.filter((book) => book.author.trim().toLowerCase() === target);
-    }
-    case 'format':
-      return periodBooks.filter((book) => mapAnalyticsFormatKeys(book).includes(filter.formatKey));
-    case 'status':
-      return periodBooks.filter((book) => book.status === filter.status);
-    case 'rating-bucket':
-      return periodBooks.filter((book) => {
-        const rating = normalizeBookRating(book.rating);
-        return rating !== undefined && rating > 0 && rating >= filter.min && rating <= filter.max;
-      });
-    case 'length-bucket':
-      return periodBooks.filter((book) => classifyLengthBucket(book.totalPages) === filter.bucket);
-    case 'era': {
-      const maxAllowedYear = refDate.getFullYear() + 2;
-      return periodBooks.filter(
-        (book) =>
-          book.publicationYear !== undefined &&
-          Number.isFinite(book.publicationYear) &&
-          book.publicationYear > 0 &&
-          book.publicationYear <= maxAllowedYear &&
-          classifyPublicationEra(book.publicationYear) === filter.era
-      );
-    }
-    case 'date': {
-      const bookIds = new Set<string>();
-      for (const entry of periodEntries) {
-        if (entry.date === filter.date && entry.pages > 0) bookIds.add(entry.bookId);
-      }
-      for (const item of completedBooksInPeriod) {
-        if (item.completionIso === filter.date) bookIds.add(item.book.id);
-      }
-      return allBooks.filter((book) => bookIds.has(book.id));
-    }
-    case 'publisher': {
-      const target = filter.publisher.trim().toLowerCase();
-      return periodBooks.filter((book) => (book.publisher?.trim().toLowerCase() ?? '') === target);
-    }
-    case 'book-ids': {
-      const byId = new Map(allBooks.map((book) => [book.id, book]));
-      return filter.bookIds
-        .map((id) => byId.get(id))
-        .filter((book): book is Book => book !== undefined);
-    }
-  }
 }
 
 export function computeSagaAnalytics(sagas: readonly SagaAggregation[]): SagaAnalyticsSummary {

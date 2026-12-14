@@ -1,4 +1,4 @@
-import { BookStatus } from '@domain/books/models/book.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 
 export type AnalyticsPeriodMode = 'current-year' | 'last-12-months' | 'all-time' | 'specific-year';
 
@@ -326,3 +326,12 @@ export type AnalyticsDrilldownFilter =
   | { kind: 'date'; date: string }
   | { kind: 'publisher'; publisher: string }
   | { kind: 'book-ids'; bookIds: string[]; title: string };
+
+export interface AnalyticsDrilldownItem {
+  book: Book;
+  pagesInContext?: number;
+  minutesInContext?: number;
+  isEstimated?: boolean;
+  sagaId?: string;
+  sagaName?: string;
+}

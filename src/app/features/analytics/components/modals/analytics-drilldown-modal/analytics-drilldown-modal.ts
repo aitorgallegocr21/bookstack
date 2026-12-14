@@ -15,7 +15,7 @@ import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { getStatusBadgeClass } from '../../../../../shared/utils/book-display.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import { Book, BookStatus } from '@domain/books/models/book.model';
-import { AnalyticsDrilldownFilter } from '../../../models/analytics.model';
+import { AnalyticsDrilldownFilter, AnalyticsDrilldownItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
 
 @Component({
@@ -52,9 +52,35 @@ export class AnalyticsDrilldownModalComponent implements OnDestroy {
     this.uiState.releaseScrollLock();
   }
 
-  protected readonly matchingBooks = computed<Book[]>(() =>
-    this.analyticsService.getDrilldownBooks(this.filter())
+  protected readonly matchingItems = computed<AnalyticsDrilldownItem[]>(() =>
+    this.analyticsService.getDrilldownItems(this.filter())
   );
+
+  protected readonly matchingBooks = computed<Book[]>(() =>
+    this.matchingItems().map((item) => item.book)
+  );
+
+  protected readonly dateSummary = computed<{
+    totalPages: number;
+    totalMinutes: number;
+    hasEstimated: boolean;
+  } | null>(() => {
+    if (this.filter().kind !== 'date') {
+      return null;
+    }
+    const items = this.matchingItems();
+    let totalPages = 0;
+    let totalMinutes = 0;
+    let hasEstimated = false;
+    for (const item of items) {
+      totalPages += item.pagesInContext ?? 0;
+      totalMinutes += item.minutesInContext ?? 0;
+      if (item.isEstimated) {
+        hasEstimated = true;
+      }
+    }
+    return { totalPages, totalMinutes, hasEstimated };
+  });
 
   protected readonly filterHeading = computed<string>(() => {
     const f = this.filter();

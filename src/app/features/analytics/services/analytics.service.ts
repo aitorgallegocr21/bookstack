@@ -10,6 +10,7 @@ import {
   AllTimeRecordsScope,
   AllTimeRecordsSummary,
   AnalyticsDrilldownFilter,
+  AnalyticsDrilldownItem,
   AnalyticsGoalProjection,
   AnalyticsHeatmapSummary,
   AnalyticsHighlights,
@@ -64,6 +65,7 @@ import {
   computeTopLongestBooks,
   computeTopRatedBooks,
   getAnalyticsDrilldownBooks,
+  getAnalyticsDrilldownItems,
 } from '../utils/analytics-records.utils';
 
 function isSameTrendMetrics(a: AnalyticsTrendMetric[], b: AnalyticsTrendMetric[]): boolean {
@@ -392,6 +394,10 @@ export class AnalyticsService {
 
   getDrilldownBooks(filter: AnalyticsDrilldownFilter): Book[] {
     return getAnalyticsDrilldownBooks(filter, this.hybridDataset(), this.referenceDate());
+  }
+
+  getDrilldownItems(filter: AnalyticsDrilldownFilter): AnalyticsDrilldownItem[] {
+    return getAnalyticsDrilldownItems(filter, this.hybridDataset(), this.referenceDate());
   }
 
   setReferenceDate(date: Date): void {

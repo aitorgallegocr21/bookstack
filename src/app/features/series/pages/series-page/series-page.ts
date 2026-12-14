@@ -10,7 +10,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideLibrary,
@@ -55,7 +56,12 @@ export class SeriesPage {
   protected readonly seriesService = inject(SeriesService);
   protected readonly booksService = inject(BooksService);
   protected readonly i18n = inject(I18nService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
 
   private readonly seriesSentinel = viewChild<ElementRef<HTMLElement>>('seriesSentinel');
 
@@ -117,6 +123,25 @@ export class SeriesPage {
       );
       sentinelObserver.observe(sentinelEl);
     });
+
+    effect(() => {
+      const sagaParam = this.queryParams().get('saga')?.trim();
+      if (!sagaParam) {
+        return;
+      }
+      const lowerParam = sagaParam.toLowerCase();
+      const matchedSaga = this.sagas().find(
+        (s) =>
+          s.id === sagaParam ||
+          s.normalizedKey === sagaParam ||
+          s.name.trim().toLowerCase() === lowerParam
+      );
+      if (matchedSaga) {
+        untracked(() => {
+          this.openSagaModal(matchedSaga);
+        });
+      }
+    });
   }
 
   protected loadMoreSagas(): void {
@@ -161,6 +186,12 @@ export class SeriesPage {
   protected closeSagaModal(): void {
     this.selectedSagaNormalizedKey.set(null);
     this.selectedSagaId.set(null);
+    if (this.queryParams().has('saga')) {
+      void this.router.navigate([], {
+        queryParams: { saga: null },
+        queryParamsHandling: 'merge',
+      });
+    }
   }
 
   protected openDetailModal(bookId: string): void {

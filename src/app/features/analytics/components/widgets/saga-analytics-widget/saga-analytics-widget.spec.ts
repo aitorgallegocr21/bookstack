@@ -74,5 +74,11 @@ describe('SagaAnalyticsWidgetComponent', () => {
     expect(el.querySelector('[data-testid="sagas-kpi-grid"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid^="saga-row-"]').length).toBe(4);
     expect(el.querySelector('[data-testid="saga-row-saga-1"]')?.textContent).toContain('Saga 1');
+
+    const sagaLink = el.querySelector(
+      '[data-testid="saga-link-saga-1"]'
+    ) as HTMLAnchorElement | null;
+    expect(sagaLink).not.toBeNull();
+    expect(sagaLink?.getAttribute('href')).toContain('/series?saga=saga-1');
   });
 });

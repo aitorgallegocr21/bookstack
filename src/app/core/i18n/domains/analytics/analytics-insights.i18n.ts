@@ -60,6 +60,12 @@ export interface AnalyticsInsightsI18n {
     close: string;
     openBook: string;
     openInCatalog: string;
+    openSaga: string;
+    pagesOnDay: string;
+    pagesInPeriod: string;
+    estimated: string;
+    minutesShort: string;
+    daySummaryPages: string;
     empty: string;
   };
   readingCard: {
@@ -162,6 +168,12 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     close: 'Cerrar',
     openBook: 'Ver detalle',
     openInCatalog: 'Ver catálogo',
+    openSaga: 'Ver saga',
+    pagesOnDay: 'págs. ese día',
+    pagesInPeriod: 'págs. en período',
+    estimated: 'Estimado',
+    minutesShort: 'min',
+    daySummaryPages: 'Total del día',
     empty: 'Sin coincidencias.',
   },
   readingCard: {
@@ -264,6 +276,12 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     close: 'Close',
     openBook: 'View details',
     openInCatalog: 'View catalog',
+    openSaga: 'Open saga',
+    pagesOnDay: 'pages on day',
+    pagesInPeriod: 'pages in period',
+    estimated: 'Estimated',
+    minutesShort: 'min',
+    daySummaryPages: 'Day total',
     empty: 'No matching books.',
   },
   readingCard: {

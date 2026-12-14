@@ -30,13 +30,34 @@
       </div>
     </div>
 
-    <div class="mt-4 flex flex-wrap gap-2">
-      @for (pill of techPills; track pill) {
-        <span
-          class="inline-flex items-center rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2">
+        @for (pill of techPills; track pill) {
+          <span
+            class="inline-flex items-center rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
+          >
+            {{ pill }}
+          </span>
+        }
+      </div>
+
+      @if (pwaLifecycle.canInstall()) {
+        <button
+          type="button"
+          data-testid="about-pwa-install-btn"
+          [disabled]="pwaLifecycle.isInstalling()"
+          (click)="pwaLifecycle.promptInstall()"
+          class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {{ pill }}
-        </span>
+          <svg [lucideIcon]="Download" size="16" aria-hidden="true"></svg>
+          <span>
+            {{
+              pwaLifecycle.isInstalling()
+                ? i18n.t().about.installingAction
+                : i18n.t().about.installAction
+            }}
+          </span>
+        </button>
       }
     </div>
   </header>

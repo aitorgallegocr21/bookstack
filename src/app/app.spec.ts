@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
-import { BooksService } from './features/books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 
 @Component({ standalone: true, template: '' })
 class DummyReaderRouteComponent {}
@@ -103,7 +103,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('app-confirm-dialog')).not.toBeNull();
+    expect(root.querySelector('app-confirm-dialog')).toBeNull();
     expect(root.querySelector('[role="alertdialog"]')).toBeNull();
 
     const confirmPromise = confirmDialogService.confirm({
@@ -111,7 +111,10 @@ describe('App', () => {
       message: '¿Deseas continuar?',
     });
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
+    expect(root.querySelector('app-confirm-dialog')).not.toBeNull();
     expect(root.querySelector('[role="alertdialog"]')).not.toBeNull();
     confirmDialogService.cancel();
     fixture.detectChanges();
@@ -187,5 +190,21 @@ describe('App', () => {
     expect(root.querySelector('app-bottom-nav')).toBeNull();
     expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
     expect(main.className).not.toContain('pb-24');
+  });
+
+  it('should render a WCAG skip-to-main-content link targeting #main-content', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const skipLink = root.querySelector('[data-testid="skip-to-main-link"]') as HTMLAnchorElement;
+    const main = root.querySelector('main#main-content') as HTMLElement;
+
+    expect(skipLink).not.toBeNull();
+    expect(skipLink.getAttribute('href')).toBe('#main-content');
+    expect(skipLink.className).toContain('sr-only');
+    expect(skipLink.className).toContain('focus:not-sr-only');
+    expect(main).not.toBeNull();
+    expect(main.getAttribute('tabindex')).toBe('-1');
   });
 });

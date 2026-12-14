@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import {
   ANALYTICS_WIDGET_REGISTRY,
   AnalyticsBuiltinPresetId,
@@ -16,6 +16,7 @@ import {
 } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { StorageAdapterService } from './storage-adapter.service';
+import { TabSyncService } from './tab-sync.service';
 
 const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -24,24 +25,34 @@ const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 })
 export class AppPreferencesService {
   private readonly storage = inject(StorageAdapterService);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly _preferences = signal<AppPreferences>(this.storage.loadAppPreferences());
+  private readonly _preferences = signal<AppPreferences>(
+    typeof this.storage.loadAppPreferences === 'function'
+      ? this.storage.loadAppPreferences()
+      : parseAppPreferences(null)
+  );
   readonly preferences = this._preferences.asReadonly();
 
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
+  readonly keyboardShortcutsEnabled = computed(() => this._preferences().keyboardShortcutsEnabled);
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
-  readonly quickPageStep = computed(() => this._preferences().quickPageStep);
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
   readonly offlineMode = computed(() => this._preferences().offlineMode);
   readonly metadataProviders = computed(() => this._preferences().metadataProviders);
-  readonly enabledMetadataProviders = computed<ConfigurableMetadataProvider[]>(() =>
-    this._preferences()
-      .metadataProviders.filter((provider) => provider.enabled)
-      .map((provider) => provider.id)
+  readonly enabledMetadataProviders = computed<ConfigurableMetadataProvider[]>(
+    () =>
+      this._preferences()
+        .metadataProviders.filter((provider) => provider.enabled)
+        .map((provider) => provider.id),
+    {
+      equal: (a, b) => a.length === b.length && a.every((id, index) => id === b[index]),
+    }
   );
   readonly scannerPreferPhotoMode = computed(() => this._preferences().scannerPreferPhotoMode);
   readonly scannerAutoTorch = computed(() => this._preferences().scannerAutoTorch);
@@ -72,6 +83,24 @@ export class AppPreferencesService {
     return Date.now() - parsedTime > BACKUP_OVERDUE_MS;
   });
 
+  constructor() {
+    this.tabSync.onRemoteChange(
+      ['preferences', 'factoryReset'],
+      () => this.rehydrateFromStorage(),
+      {
+        destroyRef: this.destroyRef,
+      }
+    );
+  }
+
+  rehydrateFromStorage(): void {
+    const loaded =
+      typeof this.storage.loadAppPreferences === 'function'
+        ? this.storage.loadAppPreferences()
+        : parseAppPreferences(null);
+    this._preferences.set(loaded);
+  }
+
   updatePreferences(patch: Partial<AppPreferences>): void {
     const next = parseAppPreferences({
       ...this._preferences(),
@@ -79,6 +108,7 @@ export class AppPreferencesService {
     });
     this._preferences.set(next);
     this.storage.saveAppPreferences(next);
+    this.tabSync.notify('preferences');
   }
 
   setPreference<K extends keyof AppPreferences>(key: K, value: AppPreferences[K]): void {
@@ -216,7 +246,10 @@ export class AppPreferencesService {
   resetToDefaults(): void {
     const defaults = parseAppPreferences(DEFAULT_APP_PREFERENCES);
     this._preferences.set(defaults);
-    this.storage.clearAppPreferences();
+    if (typeof this.storage.clearAppPreferences === 'function') {
+      this.storage.clearAppPreferences();
+    }
+    this.tabSync.notify('preferences');
   }
 
   getSnapshot(): AppPreferences {
@@ -226,7 +259,10 @@ export class AppPreferencesService {
   restoreSnapshot(raw: unknown): AppPreferences {
     const restored = parseAppPreferences(raw);
     this._preferences.set(restored);
-    this.storage.saveAppPreferences(restored);
+    if (typeof this.storage.saveAppPreferences === 'function') {
+      this.storage.saveAppPreferences(restored);
+    }
+    this.tabSync.notify('preferences');
     return restored;
   }
 }

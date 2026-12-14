@@ -1,0 +1,181 @@
+<div
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+  [class.modal-backdrop--closing]="isClosing()"
+  tabindex="-1"
+  aria-labelledby="edit-modal-title"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="handleEscape()"
+>
+  <div
+    class="modal-panel relative max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+  >
+    <div
+      class="flex items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-4"
+    >
+      <div>
+        <p class="text-[10px] font-extrabold tracking-[0.2em] text-ink-muted uppercase">
+          {{ i18n.t().bookForm.libraryBadge }}
+        </p>
+        <h2 id="edit-modal-title" class="font-editorial text-xl font-bold text-ink">
+          {{ i18n.t().bookForm.editTitle }}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        (click)="cancel()"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [attr.aria-label]="i18n.t().bookForm.closeModalAria"
+        [title]="i18n.t().common.close"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </div>
+
+    @if (book(); as currentBook) {
+      <form
+        [formGroup]="editForm"
+        (ngSubmit)="save()"
+        class="modal-form flex max-h-[calc(90dvh-76px)] flex-col"
+      >
+        <div class="modal-scroll-area no-scrollbar space-y-5 overflow-y-auto p-6">
+          <app-book-form-fields
+            [form]="editForm"
+            mode="edit"
+            idPrefix="edit"
+            [currentBookId]="currentBook.id"
+            [(selectedGenres)]="selectedGenres"
+            [maxAllowedYear]="maxAllowedYear"
+            [maxAllowedIsoDate]="maxAllowedIsoDate"
+            (scanRequested)="openScanner()"
+            (candidateApplied)="onMetadataCandidateApplied($event)"
+          >
+            <section
+              bookFormBeforeNotes
+              data-testid="edit-ebook-section"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4"
+            >
+              <div class="flex items-center gap-2">
+                <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+                <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+                  {{ i18n.t().ebookAttach.attachedSectionTitle }}
+                </h3>
+              </div>
+
+              @if (currentBook.ebook; as ebook) {
+                <div
+                  class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-3"
+                >
+                  <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span
+                      data-testid="edit-ebook-format-badge"
+                      class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+                    >
+                      {{ ebook.format }}
+                    </span>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
+                        {{ ebook.fileName }}
+                      </p>
+                      <p class="text-[11px] text-ink-muted">
+                        {{ formatEbookSize(ebook.sizeBytes) }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="edit-replace-ebook-btn"
+                      [disabled]="isEbookBusy()"
+                      (click)="requestReplaceEbook()"
+                      class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                    >
+                      {{ i18n.t().ebookAttach.replaceAction }}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="edit-remove-ebook-btn"
+                      [disabled]="isEbookBusy()"
+                      (click)="requestRemoveEbook()"
+                      class="min-h-[44px] rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                    >
+                      {{ i18n.t().ebookAttach.removeAction }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  data-testid="edit-attach-ebook-btn"
+                  [disabled]="isEbookBusy()"
+                  (click)="openEbookAttach()"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                >
+                  <svg
+                    class="h-4 w-4 shrink-0 text-accent"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1"
+                    />
+                  </svg>
+                  <span>{{ i18n.t().ebookAttach.attachAction }}</span>
+                </button>
+              }
+            </section>
+          </app-book-form-fields>
+        </div>
+
+        <div
+          class="flex items-center justify-end gap-3 border-t border-subtle bg-surface px-6 py-4"
+        >
+          <button
+            type="button"
+            (click)="cancel()"
+            class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-4 py-2 text-xs font-bold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [title]="i18n.t().common.cancel"
+          >
+            {{ i18n.t().common.cancel }}
+          </button>
+          <button
+            type="submit"
+            [disabled]="editForm.invalid || isSaving()"
+            class="min-h-[44px] rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+            [title]="i18n.t().bookForm.saveChanges"
+          >
+            {{ isSaving() ? i18n.t().common.saving : i18n.t().bookForm.saveChanges }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</div>
+
+@defer (when isScannerOpen()) {
+  @if (isScannerOpen()) {
+    <app-isbn-scanner (isbnDetected)="onScannerIsbnDetected($event)" (closed)="closeScanner()" />
+  }
+}
+
+@defer (when isEbookAttachOpen()) {
+  @if (isEbookAttachOpen() && book(); as currentBook) {
+    <app-ebook-attach-modal
+      [mode]="ebookAttachMode()"
+      [existingBook]="currentBook"
+      (confirmed)="onEbookAttachConfirmed($event)"
+      (closed)="closeEbookAttachModal()"
+    />
+  }
+}

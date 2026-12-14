@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { StreakInfo } from '../../../books/models/book.model';
+import { StreakInfo } from '@domain/books/models/book.model';
 import { ReadingStreakWidgetComponent } from './reading-streak-widget';
 
 describe('ReadingStreakWidgetComponent', () => {

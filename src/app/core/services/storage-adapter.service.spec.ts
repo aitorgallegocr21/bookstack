@@ -275,10 +275,99 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 3 with 4 object stores including ebookFiles', async () => {
+    it('should report version 6 with 6 object stores including ebookFiles, ebookMetadata, and bookCovers', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(3);
-      expect(diagnostics.objectStoresCount).toBe(4);
+      expect(diagnostics.version).toBe(6);
+      expect(diagnostics.objectStoresCount).toBe(6);
+    });
+
+    it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {
+      const blobA = new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/webp' });
+      const blobB = new Blob([new Uint8Array([5, 6, 7, 8, 9, 10])], { type: 'image/png' });
+
+      expect(
+        await service.putManyBookCovers([
+          {
+            bookId: 'book-a',
+            blob: blobA,
+            mimeType: 'image/webp',
+            sizeBytes: blobA.size,
+            updatedAt: '2026-12-13T10:00:00.000Z',
+          },
+          {
+            bookId: 'book-b',
+            blob: blobB,
+            mimeType: 'image/png',
+            sizeBytes: blobB.size,
+            updatedAt: '2026-12-13T10:00:00.000Z',
+          },
+        ])
+      ).toBe(true);
+
+      const loadedA = await service.getBookCover('book-a');
+      expect(loadedA?.bookId).toBe('book-a');
+      expect(loadedA?.mimeType).toBe('image/webp');
+      expect(loadedA?.sizeBytes).toBe(4);
+
+      const stats = await service.getBookCoversStats();
+      expect(stats).toEqual({ count: 2, totalBytes: 10 });
+
+      await service.deleteBookCover('book-a');
+      expect(await service.getBookCover('book-a')).toBeNull();
+      expect(await service.getBookCoversStats()).toEqual({ count: 1, totalBytes: 6 });
+
+      await service.clearBookCovers();
+      expect(await service.getBookCoversStats()).toEqual({ count: 0, totalBytes: 0 });
+    });
+
+    it('should migrate existing v3 ebookFiles into ebookMetadata on v4 upgrade and read infos from ebookMetadata', async () => {
+      // Seed a v3 database directly before StorageAdapterService opens v4
+      const seedDbName = 'bookstackDB_v3_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 3);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          db.createObjectStore('books', { keyPath: 'id' });
+          db.createObjectStore('readingLogs', { keyPath: 'id' });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('ebookFiles', 'readwrite');
+          const blob = new Blob(['v3-binary'], { type: 'application/epub+zip' });
+          tx.objectStore('ebookFiles').put({
+            bookId: 'legacy-book-1',
+            fileName: 'legacy.epub',
+            mimeType: 'application/epub+zip',
+            format: 'epub',
+            sizeBytes: blob.size,
+            uploadedAt: '2026-11-01T10:00:00.000Z',
+            blob,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const { openBookstackDatabase, idbGetAll } = await import('../utils/indexeddb-client.utils');
+      const upgradedDb = await openBookstackDatabase(
+        seedDbName,
+        4,
+        'ebookFiles',
+        'ebookMetadata',
+        () => {}
+      );
+      expect(upgradedDb.objectStoreNames.contains('ebookMetadata')).toBe(true);
+      const migratedInfos = await idbGetAll<Record<string, unknown>>(upgradedDb, 'ebookMetadata');
+      expect(migratedInfos).toHaveLength(1);
+      expect(migratedInfos[0]['bookId']).toBe('legacy-book-1');
+      expect(migratedInfos[0]).not.toHaveProperty('blob');
+      upgradedDb.close();
     });
 
     it('should store, read, list info without blob, delete, and clear eBook files in IndexedDB only', async () => {
@@ -344,6 +433,140 @@ describe('StorageAdapterService', () => {
         })
       ).rejects.toMatchObject({ code: 'INDEXEDDB_UNAVAILABLE' });
       expect(localStorage.length).toBe(0);
+    });
+
+    it('should upgrade v5 database to v6, preserve records, and create by_bookId, by_date, and by_status indexes', async () => {
+      const seedDbName = 'bookstackDB_v5_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 5);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          db.createObjectStore('books', { keyPath: 'id' });
+          db.createObjectStore('readingLogs', { keyPath: 'id' });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          db.createObjectStore('bookCovers', { keyPath: 'bookId' });
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(['books', 'readingLogs'], 'readwrite');
+          tx.objectStore('books').put({ id: 'b-1', title: 'Dune', status: 'reading' });
+          tx.objectStore('readingLogs').put({
+            id: 'log-1',
+            bookId: 'b-1',
+            date: '2026-12-10',
+            pagesRead: 42,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const mutableService = service as unknown as {
+        dbName: string;
+        dbPromise: Promise<IDBDatabase> | null;
+      };
+      mutableService.dbName = seedDbName;
+      mutableService.dbPromise = null;
+
+      const books = await service.getAllByIndex<{ id: string; title: string; status: string }>(
+        'books',
+        'by_status',
+        'reading'
+      );
+      expect(books).toEqual([{ id: 'b-1', title: 'Dune', status: 'reading' }]);
+
+      const logsByBook = await service.getAllByIndex<{
+        id: string;
+        bookId: string;
+        date: string;
+        pagesRead: number;
+      }>('readingLogs', 'by_bookId', 'b-1');
+      expect(logsByBook).toHaveLength(1);
+      expect(logsByBook[0].id).toBe('log-1');
+
+      const logsByDate = await service.getAllByIndex<{ id: string }>(
+        'readingLogs',
+        'by_date',
+        '2026-12-10'
+      );
+      expect(logsByDate.map((item) => item.id)).toEqual(['log-1']);
+
+      const upgradedDb = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 6);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const tx = upgradedDb.transaction(['books', 'readingLogs'], 'readonly');
+      expect(tx.objectStore('books').indexNames.contains('by_status')).toBe(true);
+      expect(tx.objectStore('readingLogs').indexNames.contains('by_bookId')).toBe(true);
+      expect(tx.objectStore('readingLogs').indexNames.contains('by_date')).toBe(true);
+      upgradedDb.close();
+    });
+
+    it('should query exact matching records via getAllByIndex in IndexedDB and localStorage fallback', async () => {
+      await service.putMany('readingLogs', [
+        { id: 'l1', bookId: 'book-1', date: '2026-12-01', pagesRead: 10 },
+        { id: 'l2', bookId: 'book-2', date: '2026-12-01', pagesRead: 20 },
+        { id: 'l3', bookId: 'book-1', date: '2026-12-02', pagesRead: 30 },
+      ]);
+
+      const forBook1 = await service.getAllByIndex<{ id: string }>(
+        'readingLogs',
+        'by_bookId',
+        'book-1'
+      );
+      expect(forBook1.map((l) => l.id).sort()).toEqual(['l1', 'l3']);
+
+      const forDate = await service.getAllByIndex<{ id: string }>(
+        'readingLogs',
+        'by_date',
+        '2026-12-01'
+      );
+      expect(forDate.map((l) => l.id).sort()).toEqual(['l1', 'l2']);
+
+      Object.defineProperty(globalThis, 'indexedDB', {
+        writable: true,
+        configurable: true,
+        value: undefined,
+      });
+      const fallbackService = TestBed.resetTestingModule().inject(StorageAdapterService);
+      await fallbackService.putMany('books', [
+        { id: 'fb-1', status: 'finished' },
+        { id: 'fb-2', status: 'reading' },
+      ]);
+
+      const finishedBooks = await fallbackService.getAllByIndex<{ id: string; status: string }>(
+        'books',
+        'by_status',
+        'finished'
+      );
+      expect(finishedBooks).toEqual([{ id: 'fb-1', status: 'finished' }]);
+    });
+
+    it('should skip redundant localStorage.removeItem calls in putMany when no legacy fallback keys exist', async () => {
+      const removeSpy = vi.spyOn(Storage.prototype, 'removeItem');
+
+      await service.putMany('books', [
+        { id: 'fast-1', title: 'Book 1' },
+        { id: 'fast-2', title: 'Book 2' },
+        { id: 'fast-3', title: 'Book 3' },
+      ]);
+
+      expect(removeSpy).not.toHaveBeenCalled();
+
+      // Now seed a legacy fallback key on a fresh service instance and verify cleanup still runs
+      localStorage.setItem('books_legacy-1', JSON.stringify({ id: 'legacy-1', title: 'Old' }));
+      const freshService = TestBed.resetTestingModule().inject(StorageAdapterService);
+
+      await freshService.putMany('books', [{ id: 'legacy-1', title: 'Migrated' }]);
+      expect(removeSpy).toHaveBeenCalledWith('books_legacy-1');
+      expect(localStorage.getItem('books_legacy-1')).toBeNull();
     });
   });
 });

@@ -2,9 +2,9 @@ import { signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
@@ -12,9 +12,9 @@ import {
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
-} from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
-import { SeriesPage } from './series-page';
+} from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
+import { INITIAL_VISIBLE_SAGAS, SeriesPage, VISIBLE_SAGAS_STEP } from './series-page';
 
 function makeBook(overrides: Partial<Book> = {}): Book {
   return {
@@ -281,5 +281,46 @@ describe('SeriesPage', () => {
     (fixture.componentInstance as unknown as { closeSagaModal: () => void }).closeSagaModal();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-saga-detail-modal')).toBeNull();
+  });
+
+  it('should progressively window sagas and reset visibleLimit when filters or sort change', () => {
+    const total = INITIAL_VISIBLE_SAGAS + VISIBLE_SAGAS_STEP + 5;
+    const manySagas: SagaAggregation[] = Array.from({ length: total }, (_, index) => {
+      const b = makeBook({
+        id: `b-${index}`,
+        series: { id: `saga-${index}`, name: `Saga ${index}`, volumeNumber: 1 },
+      });
+      return {
+        ...makeSaga(b),
+        id: `saga-${index}`,
+        normalizedKey: `saga-${index}`,
+        name: `Saga ${index}`,
+      };
+    });
+
+    booksSig.set(manySagas.flatMap((s) => s.books));
+    sagasSig.set(manySagas);
+    filteredSagasSig.set(manySagas);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('app-saga-bento-card').length).toBe(
+      INITIAL_VISIBLE_SAGAS
+    );
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="series-load-more-sentinel"]')
+    ).toBeTruthy();
+
+    (fixture.componentInstance as unknown as { loadMoreSagas: () => void }).loadMoreSagas();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('app-saga-bento-card').length).toBe(
+      INITIAL_VISIBLE_SAGAS + VISIBLE_SAGAS_STEP
+    );
+
+    // Changing sort resets visible window back to INITIAL_VISIBLE_SAGAS
+    sortOptionSig.set('title-asc');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('app-saga-bento-card').length).toBe(
+      INITIAL_VISIBLE_SAGAS
+    );
   });
 });

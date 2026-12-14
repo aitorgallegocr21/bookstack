@@ -1,0 +1,121 @@
+<div>
+  <span [id]="idPrefix() + '-book-cover-label'" class="field-label">{{
+    i18n.t().bookForm.cover.label
+  }}</span>
+  <div
+    role="group"
+    [attr.aria-labelledby]="idPrefix() + '-book-cover-label'"
+    class="flex gap-2 rounded-xl border border-subtle bg-surface-subtle p-1"
+  >
+    <button
+      type="button"
+      class="min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.bg-accent]="coverMode() === 'url'"
+      [class.text-white]="coverMode() === 'url'"
+      [class.text-ink-secondary]="coverMode() !== 'url'"
+      [class.hover:bg-surface-elevated]="coverMode() !== 'url'"
+      [class.hover:text-ink]="coverMode() !== 'url'"
+      [attr.aria-pressed]="coverMode() === 'url'"
+      (click)="setCoverMode('url')"
+      [title]="i18n.t().bookForm.cover.webUrlTabTitle"
+    >
+      {{ i18n.t().bookForm.cover.webUrlTab }}
+    </button>
+    <button
+      type="button"
+      class="min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.bg-accent]="coverMode() === 'upload'"
+      [class.text-white]="coverMode() === 'upload'"
+      [class.text-ink-secondary]="coverMode() !== 'upload'"
+      [class.hover:bg-surface-elevated]="coverMode() !== 'upload'"
+      [class.hover:text-ink]="coverMode() !== 'upload'"
+      [attr.aria-pressed]="coverMode() === 'upload'"
+      (click)="setCoverMode('upload')"
+      [title]="i18n.t().bookForm.cover.uploadFileTabTitle"
+    >
+      {{ i18n.t().bookForm.cover.uploadFileTab }}
+    </button>
+  </div>
+</div>
+
+@if (coverMode() === 'url') {
+  <div>
+    <label [for]="idPrefix() + '-book-cover-url'" class="field-label">{{
+      i18n.t().bookForm.cover.urlLabel
+    }}</label>
+    <input
+      [id]="idPrefix() + '-book-cover-url'"
+      type="url"
+      [value]="urlInputValue()"
+      (input)="onUrlInput($any($event.target).value)"
+      [placeholder]="i18n.t().bookForm.cover.urlPlaceholder"
+      class="field-input"
+    />
+  </div>
+} @else {
+  <div
+    class="cover-dropzone"
+    [class.cover-dropzone--active]="isDraggingCover()"
+    (dragover)="onCoverDragOver($event)"
+    (dragleave)="onCoverDragLeave($event)"
+    (drop)="onCoverDrop($event)"
+  >
+    <input
+      #coverFileInput
+      [id]="idPrefix() + '-book-cover-file'"
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/avif"
+      class="hidden"
+      (change)="onCoverSelected($event)"
+    />
+    <span class="text-sm font-semibold text-ink">{{ i18n.t().bookForm.cover.dropzoneTitle }}</span>
+    <span class="text-xs text-ink-muted">{{ i18n.t().bookForm.cover.dropzoneFormats }}</span>
+    <button
+      type="button"
+      class="cover-file-button min-h-[44px] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      (click)="coverFileInput.click()"
+    >
+      {{ i18n.t().bookForm.cover.chooseFile }}
+    </button>
+    @if (coverFileName()) {
+      <span class="cover-file-badge" [title]="i18n.t().bookForm.cover.selectedFileTitle">{{
+        coverFileName()
+      }}</span>
+    }
+    @if (uploadError()) {
+      <p role="alert" class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+        {{ uploadError() }}
+      </p>
+    }
+  </div>
+}
+
+@if (displayedCover()) {
+  <div class="rounded-2xl border border-subtle bg-surface-elevated p-3">
+    <div class="mb-2 flex items-center justify-between">
+      <span class="text-xs font-bold tracking-[0.14em] text-ink-muted uppercase">{{
+        i18n.t().bookForm.cover.preview
+      }}</span>
+      <button
+        type="button"
+        (click)="clearCover()"
+        class="rounded px-2 py-1 text-xs font-medium text-rose-600 hover:text-rose-700 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:text-rose-400 dark:hover:text-rose-300"
+        [attr.aria-label]="i18n.t().bookForm.cover.removeAria"
+        [title]="i18n.t().bookForm.cover.removeAria"
+      >
+        {{ i18n.t().bookForm.cover.remove }}
+      </button>
+    </div>
+    <div
+      class="mx-auto w-32 overflow-hidden rounded-xl border border-subtle bg-surface-subtle shadow-sm"
+    >
+      <img
+        [src]="displayedCover()"
+        [alt]="i18n.t().bookForm.cover.previewAlt"
+        loading="lazy"
+        decoding="async"
+        class="aspect-[2/3] w-full object-cover"
+      />
+    </div>
+  </div>
+}

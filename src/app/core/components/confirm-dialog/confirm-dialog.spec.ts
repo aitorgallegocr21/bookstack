@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../services/confirm-dialog.service';
+import { CoverBlobService } from '../../services/cover-blob.service';
 import { ConfirmDialogComponent } from './confirm-dialog';
 
 describe('ConfirmDialogComponent', () => {
@@ -147,5 +149,30 @@ describe('ConfirmDialogComponent', () => {
     } finally {
       document.removeEventListener('keydown', parentSpy);
     }
+  });
+
+  it('resolves idb-cover:// preview URLs via CoverBlobService', async () => {
+    const coverBlob = TestBed.inject(CoverBlobService);
+    const resolveSpy = vi
+      .spyOn(coverBlob, 'getResolvedCover')
+      .mockReturnValue('blob:confirm-preview-1');
+
+    const fixture = TestBed.createComponent(ConfirmDialogComponent);
+    const confirmPromise = service.confirm({
+      title: 'Eliminar libro',
+      message: 'Confirmación',
+      entityPreview: {
+        title: 'Elantris',
+        coverUrl: 'idb-cover://elantris-1',
+      },
+    });
+    fixture.detectChanges();
+
+    const img = (fixture.nativeElement as HTMLElement).querySelector('img');
+    expect(resolveSpy).toHaveBeenCalledWith('idb-cover://elantris-1');
+    expect(img?.getAttribute('src')).toBe('blob:confirm-preview-1');
+
+    service.cancel();
+    await expect(confirmPromise).resolves.toBe(false);
   });
 });

@@ -19,7 +19,7 @@ describe('SettingsPreferencesSectionComponent', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('should render Spanish preferences copy by default and switch interface language dynamically', () => {
+  it('should render Spanish preferences copy by default and switch interface language dynamically', async () => {
     const fixture = TestBed.createComponent(SettingsPreferencesSectionComponent);
     const i18n = TestBed.inject(I18nService);
     fixture.detectChanges();
@@ -34,9 +34,10 @@ describe('SettingsPreferencesSectionComponent', () => {
 
     select.value = 'en';
     select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(i18n.locale()).toBe('en');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(i18n.locale()).toBe('en');
+    });
     expect(root.querySelector('#settings-preferences-heading')?.textContent?.trim()).toBe(
       'Interface preferences'
     );

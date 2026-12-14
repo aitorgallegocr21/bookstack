@@ -27,10 +27,10 @@ describe('I18nService', () => {
     expect(service.locale()).toBe('es');
   });
 
-  it('should update dictionary, intlLocale, document lang, and localStorage on setLocale', () => {
+  it('should update dictionary, intlLocale, document lang, and localStorage on setLocale', async () => {
     const service = TestBed.inject(I18nService);
 
-    service.setLocale('en');
+    await service.setLocale('en');
     TestBed.flushEffects();
 
     expect(service.locale()).toBe('en');
@@ -38,5 +38,15 @@ describe('I18nService', () => {
     expect(service.t().nav.books).toBe('Books');
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+  });
+
+  it('should preload persisted English dictionary via preloadInitialLocale', async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    const service = TestBed.inject(I18nService);
+
+    expect(service.locale()).toBe('en');
+    await service.preloadInitialLocale();
+
+    expect(service.t().nav.books).toBe('Books');
   });
 });

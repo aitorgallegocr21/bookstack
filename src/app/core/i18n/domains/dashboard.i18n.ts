@@ -3,7 +3,6 @@ export interface DashboardI18n {
     title: string;
     subtitle: string;
     metricsAria: string;
-    statsAria: string;
     books: string;
     reading: string;
     completed: string;
@@ -28,7 +27,6 @@ export interface DashboardI18n {
     addFirstBook: string;
     noActiveReadsTitle: string;
     noActiveReadsSubtitle: string;
-    pickNextRead: string;
     startReadingAction: string;
     allCompletedTitle: string;
     allCompletedSubtitle: string;
@@ -76,7 +74,6 @@ export const ES_DASHBOARD: DashboardI18n = {
     title: 'Resumen de lectura',
     subtitle: 'Tu actividad y progreso en un solo vistazo.',
     metricsAria: 'Resumen de lectura',
-    statsAria: 'Estadísticas de lectura',
     books: 'Libros',
     reading: 'Leyendo',
     completed: 'Completados',
@@ -102,7 +99,6 @@ export const ES_DASHBOARD: DashboardI18n = {
     addFirstBook: 'Añadir mi primer libro',
     noActiveReadsTitle: 'Sin lecturas en curso',
     noActiveReadsSubtitle: 'Elige un libro de tu lista de pendientes para empezar a leer:',
-    pickNextRead: 'Elige tu próxima lectura',
     startReadingAction: 'Empezar a leer',
     allCompletedTitle: '¡Biblioteca al día!',
     allCompletedSubtitle: 'Has completado todos tus libros registrados. ¡Enhorabuena!',
@@ -151,7 +147,6 @@ export const EN_DASHBOARD: DashboardI18n = {
     title: 'Reading Overview',
     subtitle: 'Your reading activity and progress at a glance.',
     metricsAria: 'Reading summary',
-    statsAria: 'Reading statistics',
     books: 'Books',
     reading: 'Reading',
     completed: 'Completed',
@@ -177,7 +172,6 @@ export const EN_DASHBOARD: DashboardI18n = {
     addFirstBook: 'Add my first book',
     noActiveReadsTitle: 'No active reads',
     noActiveReadsSubtitle: 'Pick a book from your pending list to start reading:',
-    pickNextRead: 'Pick your next read',
     startReadingAction: 'Start reading',
     allCompletedTitle: 'All caught up!',
     allCompletedSubtitle: 'You have completed all registered books in your library. Great job!',

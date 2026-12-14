@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 
 export type OptimizedImageMimeType = 'image/webp' | 'image/jpeg';
 
@@ -24,33 +25,12 @@ export class ImageOptimizerService {
     file: File,
     options?: Pick<RemoteCoverOptimizationOptions, 'minWidth' | 'minHeight'>
   ): Promise<string> {
-    this.validateFile(file);
-
-    const image = await this.loadImage(file);
-    const naturalWidth = image.naturalWidth || image.width;
-    const naturalHeight = image.naturalHeight || image.height;
-
-    if (
-      (options?.minWidth !== undefined && naturalWidth < options.minWidth) ||
-      (options?.minHeight !== undefined && naturalHeight < options.minHeight)
-    ) {
+    const rendered = await this.renderToCanvas(file, options);
+    if (!rendered) {
       return '';
     }
 
-    const targetFormat = this.getPreferredOutputFormat(file.type);
-    const { width, height } = this.calculateScaledDimensions(naturalWidth, naturalHeight);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-
-    const context = canvas.getContext('2d');
-    if (!context) {
-      throw new Error('Could not initialize 2D canvas context for cover optimization.');
-    }
-
-    context.drawImage(image, 0, 0, width, height);
-
+    const { canvas, targetFormat } = rendered;
     const quality = this.appPreferences.coverQuality();
     const dataUrl = canvas.toDataURL(targetFormat, quality);
     if (!dataUrl || dataUrl === 'data:,') {
@@ -59,6 +39,25 @@ export class ImageOptimizerService {
     }
 
     return dataUrl;
+  }
+
+  async optimizeToBlob(
+    file: File,
+    options?: Pick<RemoteCoverOptimizationOptions, 'minWidth' | 'minHeight'>
+  ): Promise<Blob | null> {
+    const rendered = await this.renderToCanvas(file, options);
+    if (!rendered) {
+      return null;
+    }
+
+    const { canvas, targetFormat } = rendered;
+    const quality = this.appPreferences.coverQuality();
+    const primaryBlob = await this.canvasToBlob(canvas, targetFormat, quality);
+    if (primaryBlob) {
+      return primaryBlob;
+    }
+
+    return this.canvasToBlob(canvas, 'image/jpeg', quality);
   }
 
   /**
@@ -71,9 +70,58 @@ export class ImageOptimizerService {
     remoteUrl: string,
     optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
   ): Promise<string> {
+    const { file, minWidth, minHeight } = await this.fetchRemoteCoverFile(
+      remoteUrl,
+      optionsOrTimeout
+    );
+    if (!file) {
+      return '';
+    }
+
+    try {
+      return minWidth !== undefined || minHeight !== undefined
+        ? await this.optimize(file, { minWidth, minHeight })
+        : await this.optimize(file);
+    } catch {
+      return '';
+    }
+  }
+
+  async optimizeRemoteUrlToBlob(
+    remoteUrl: string,
+    optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
+  ): Promise<Blob | null> {
+    const { file, minWidth, minHeight } = await this.fetchRemoteCoverFile(
+      remoteUrl,
+      optionsOrTimeout
+    );
+    if (!file) {
+      return null;
+    }
+
+    try {
+      return minWidth !== undefined || minHeight !== undefined
+        ? await this.optimizeToBlob(file, { minWidth, minHeight })
+        : await this.optimizeToBlob(file);
+    } catch {
+      return null;
+    }
+  }
+
+  private async fetchRemoteCoverFile(
+    remoteUrl: string,
+    optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
+  ): Promise<{ file: File | null; minWidth?: number; minHeight?: number }> {
+    if (this.appPreferences.offlineMode()) {
+      return { file: null };
+    }
+
     const trimmed = remoteUrl.trim();
     if (!trimmed.startsWith('https://')) {
       throw new Error('Remote cover URL must use HTTPS.');
+    }
+    if (!isSafeCoverUrl(trimmed)) {
+      return { file: null };
     }
 
     const {
@@ -94,27 +142,83 @@ export class ImageOptimizerService {
       });
 
       if (!response.ok) {
-        return '';
+        return { file: null };
+      }
+
+      const contentLengthHeader = response.headers?.get('content-length') ?? null;
+      if (contentLengthHeader !== null) {
+        const contentLength = Number(contentLengthHeader);
+        if (Number.isFinite(contentLength) && contentLength > this.maxInputSizeBytes) {
+          return { file: null };
+        }
       }
 
       const blob = await response.blob();
+      if (blob.size > this.maxInputSizeBytes) {
+        return { file: null };
+      }
       const mimeType = blob.type.toLowerCase();
       if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') {
-        return '';
+        return { file: null };
       }
 
-      const file = new File([blob], 'remote-cover', { type: mimeType });
-
-      if (minWidth !== undefined || minHeight !== undefined) {
-        return await this.optimize(file, { minWidth, minHeight });
-      }
-
-      return await this.optimize(file);
+      return {
+        file: new File([blob], 'remote-cover', { type: mimeType }),
+        minWidth,
+        minHeight,
+      };
     } catch {
-      return '';
+      return { file: null };
     } finally {
       clearTimeout(timeoutId);
     }
+  }
+
+  private async renderToCanvas(
+    file: File,
+    options?: Pick<RemoteCoverOptimizationOptions, 'minWidth' | 'minHeight'>
+  ): Promise<{ canvas: HTMLCanvasElement; targetFormat: OptimizedImageMimeType } | null> {
+    this.validateFile(file);
+
+    const image = await this.loadImage(file);
+    const naturalWidth = image.naturalWidth || image.width;
+    const naturalHeight = image.naturalHeight || image.height;
+
+    if (
+      (options?.minWidth !== undefined && naturalWidth < options.minWidth) ||
+      (options?.minHeight !== undefined && naturalHeight < options.minHeight)
+    ) {
+      return null;
+    }
+
+    const targetFormat = this.getPreferredOutputFormat(file.type);
+    const { width, height } = this.calculateScaledDimensions(naturalWidth, naturalHeight);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Could not initialize 2D canvas context for cover optimization.');
+    }
+
+    context.drawImage(image, 0, 0, width, height);
+    return { canvas, targetFormat };
+  }
+
+  private canvasToBlob(
+    canvas: HTMLCanvasElement,
+    mimeType: OptimizedImageMimeType,
+    quality: number
+  ): Promise<Blob | null> {
+    return new Promise((resolve) => {
+      if (typeof canvas.toBlob !== 'function') {
+        resolve(null);
+        return;
+      }
+      canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+    });
   }
 
   private validateFile(file: File): void {

@@ -50,6 +50,10 @@ Build and maintain **BookStack**, a minimalist, visual, private, high-performanc
   - `html[data-reduced-motion='reduce']` and `@media (prefers-reduced-motion: reduce)` (neutralizing both `animation`/`transition` durations AND jarring `transform` or intense visual hover effects).
   - `adaptiveCoverTint` (falling back to a clean neutral surface when disabled) and `offlineMode` (blocking external network calls when enabled), whenever applicable.
 
+12. **Living Anti-Regression Guardrails (Mandatory on Easily Regressed Fixes):**
+
+- Whenever a fix resolves a DevTools warning, CSP/security gap, IndexedDB/portability bug, bundle bloat, or runtime/frame-budget pitfall that could easily regress during future edits, you MUST distill a concise 1-line rule into **Section 6 (Anti-Regression Guardrails)** below (and add any deep audit check to `.agents/skills/periodic-project-hardening/SKILL.md` when relevant) alongside the mandatory regression test (Rule 4). Keep entries short and non-redundant to preserve token efficiency.
+
 ---
 
 ## 3. Dynamic Model Routing, Subagent Delegation & Quota Optimization
@@ -95,10 +99,27 @@ Agents operating in Antigravity MUST actively optimize token consumption and mod
 
 ---
 
-## 6. Reference Scripts
+## 6. Anti-Regression Guardrails (Do Not Reintroduce)
+
+Hard-won invariants established in Phase 22–23 hardening; preserve them on every edit:
+
+- **DevTools & Form A11y:** Every `<input>`, `<select>`, and `<textarea>` MUST declare `id` or `name` (never omit both).
+- **Strict CSP & Zod v4:** Keep `import './app/core/zod-config'` (`z.config({ jitless: true })`) as the **first** import in `src/main.ts` and `src/test-setup.ts`. Import only needed Zod primitives (never bundle all 64 Zod locales) and enforce `.min()`/`.max()` bounds on every `z.string()`, `z.number()`, `z.array()`, and `z.record()`. Never add `'unsafe-eval'`, `'unsafe-inline'` to `script-src`, or inline `<script>` tags (keep `optimization.styles.inlineCritical: false` in `angular.json`).
+- **Bundle, Icons & Lazy i18n:** Register UI icons in `src/app/core/icons/lucide-icons.ts` and render via `<svg [lucideIcon]>` (which caches parsed `DocumentFragment`s per `(Document, icon)` for `cloneNode(true)` mounts); **never** import `@lucide/angular` component classes or `CommonModule` in standalone components. Keep `en.ts` lazy-loaded inside `I18nService` (never statically import `EN_TRANSLATIONS` in eager code). Wrap secondary modals, non-default tabs, and below-the-fold widgets in `@defer`.
+- **Security, Crypto, Offline & eBook Sandboxing:** Every `fetch()` and remote `new Image()` MUST check `appPreferences.offlineMode()` first. Untrusted eBook/HTML rendered in `blob:` iframes MUST pass through `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>` (avoid `sandbox="allow-same-origin allow-scripts"` on non-WebKit). Enforce ZIP entry/byte/path-traversal bounds, file-size/MIME whitelists, and CSV Formula Injection neutralization (`=`, `+`, `-`, `@`) in the service layer. New encrypted backups MUST target OWASP PBKDF2-SHA256 (`>= 600_000` iterations, preserving legacy decryption) and bind envelope headers via AES-GCM `additionalData` (AAD).
+- **IndexedDB, Memory & ACID Batching:** Never call `getAll()` on binary blob stores (`ebookFiles`, `bookCovers`) at startup; maintain lightweight metadata stores and indexed lookups for large stores. Bulk mutations MUST use single-transaction batch helpers (`putMany`, `deleteMany`, multi-store ACID) with 1 signal emission—never sequential `await storage.set()` loops or redundant per-item `localStorage` deletes once IDB is clean. Enforce reference-counted LRU caps on `ObjectURL` caches (`CoverBlobService`, never evicting `refCount > 0` mounted covers), defer reactive blob hydration via microtask, and ALWAYS resolve `Book.coverUrl` through `ResolveCoverPipe` or `CoverBlobService` (never bind raw `coverUrl` to `<img [src]>`). Always cascade-delete dependent logs/covers/eBooks and include every new store/preference/cache in `factoryResetAllData()` and backup export/import.
+- **Runtime, Large-Scale & Frame-Budget Hygiene:** Never call `new Intl.*`, `toLocaleDateString('sv')`, or un-memoized `.localeCompare()` inside templates, `computed()`, or `.sort()` loops—use memoized helpers in `src/app/core/utils/date-formatter.ts`. Never run side effects inside `computed()`, always clean up timers/listeners/observers via `DestroyRef.onDestroy()`, short-circuit filter pipelines when search/secondary criteria are empty (fast-path), debounce interactive search inputs, and use progressive windowing + `content-visibility: auto` on all catalog/saga galleries so 5,000+ records stay smooth. Offload heavy CPU tasks (ZIP, PBKDF2/AES-GCM, massive CSV/JSON) to Web Workers when feasible.
+- **Opt-In Performance Benchmarking (Silent-Friendly):** Heavy stress/performance suites (Vitest synthetic micro-benchmarks & Playwright `--workers=1` browser stress/heap/LCP metrics) are strictly **on-demand (`opt-in`)**—NEVER run them inside `npm run verify:quiet` or intermediate `Task X.Y` loops. Run them only manually, during Periodic Hardening phases, or when recommended at the end of high-impact data/UI phases.
+- **Clean Architecture, Path Aliases & CSS:** Enforce `@core/*`, `@shared/*`, `@domain/*`, and `@features/*` layer boundaries via ESLint `no-restricted-imports` (`core`/`shared` MUST NEVER import from `domain`/`features`, and `domain` MUST NEVER import from `features`). Never use undefined Tailwind tokens or `transition-all`. Keep source files modular (`< 400 lines`).
+
+---
+
+## 7. Reference Scripts
 
 - `npm run verify:quiet`: **Default agent gate** — auto-fixes format/lint, runs `check` + `lint` + `format` + `test` + `build` with compact 6-line output.
 - `npm run verify:fast:quiet`: Fast agent gate without production build.
 - `npm run test:file -- <spec-path>`: Run Vitest on a single spec file with zero progress noise.
 - `npm run verify` / `npm run verify:fast`: Verbose quality gates used by CI (`ci.yml`).
 - `npm run test:e2e`: Run Playwright End-to-End browser tests.
+- `npm run test:perf`: **Opt-in / on-demand** synthetic Vitest micro-benchmarks (5,000 books / 15,000 logs). Never run inside `verify:quiet`.
+- `npm run test:e2e:perf`: **Opt-in / on-demand** single-worker (`--workers=1`) Playwright browser stress & CDP telemetry suite. Run only during hardening phases or when explicitly requested.

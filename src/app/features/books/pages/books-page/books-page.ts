@@ -1,14 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
@@ -18,7 +20,7 @@ import {
   LucideRotateCcw,
   LucideSearch,
   LucideTrash2,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
@@ -26,32 +28,34 @@ import {
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../shared/utils/book-display.utils';
-import { BookCompactRowComponent } from '../../components/book-compact-row/book-compact-row';
-import { BookDetailModalComponent } from '../../components/book-detail-modal/book-detail-modal';
-import { BookDetailedCardComponent } from '../../components/book-detailed-card/book-detailed-card';
-import { BookEditModalComponent } from '../../components/book-edit-modal/book-edit-modal';
-import { BookGridCardComponent } from '../../components/book-grid-card/book-grid-card';
-import { CatalogAdvancedFiltersModalComponent } from '../../components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
-import { CatalogToolbarComponent } from '../../components/catalog-toolbar/catalog-toolbar';
-import { ReadingLogEditorComponent } from '../../components/reading-log-editor/reading-log-editor';
+import { BookCompactRowComponent } from '../../components/cards/book-compact-row/book-compact-row';
+import { BookDetailModalComponent } from '../../components/modals/book-detail-modal/book-detail-modal';
+import { BookDetailedCardComponent } from '../../components/cards/book-detailed-card/book-detailed-card';
+import { BookEditModalComponent } from '../../components/modals/book-edit-modal/book-edit-modal';
+import { BookGridCardComponent } from '../../components/cards/book-grid-card/book-grid-card';
+import { CatalogAdvancedFiltersModalComponent } from '../../components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+import { CatalogToolbarComponent } from '../../components/catalog/catalog-toolbar/catalog-toolbar';
+import { ReadingLogEditorComponent } from '../../components/modals/reading-log-editor/reading-log-editor';
 import {
   BOOK_STATUS_CONFIG,
   Book,
   BookFormat,
   BookStatus,
   ReadingLog,
-} from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
+} from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
+
+export const INITIAL_VISIBLE_BOOKS = 36;
+export const VISIBLE_BOOKS_STEP = 36;
 
 @Component({
   selector: 'app-books-page',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     LucideDynamicIcon,
     BookEditModalComponent,
@@ -73,8 +77,11 @@ export class BooksPage {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly catalogFilterService = inject(CatalogFilterService);
   protected readonly i18n = inject(I18nService);
+
+  private readonly catalogSentinel = viewChild<ElementRef<HTMLElement>>('catalogSentinel');
 
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -84,34 +91,102 @@ export class BooksPage {
     effect(() => {
       const params = this.queryParams();
 
-      const genreParam = params.get('genre')?.trim() || undefined;
-      if (genreParam !== this.catalogFilterService.selectedGenre()) {
-        this.catalogFilterService.setGenre(genreParam);
+      untracked(() => {
+        const genreParam = params.get('genre')?.trim() || undefined;
+        if (genreParam !== this.catalogFilterService.selectedGenre()) {
+          this.catalogFilterService.setGenre(genreParam);
+        }
+
+        if (params.has('q')) {
+          const queryParam = params.get('q')?.trim() ?? '';
+          if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
+            this.catalogFilterService.setSearchQuery(queryParam);
+          }
+        }
+
+        if (params.has('status')) {
+          const statusParam = params.get('status')?.trim();
+          const validStatus: BookStatus | 'all' =
+            statusParam && statusParam in BOOK_STATUS_CONFIG ? (statusParam as BookStatus) : 'all';
+          if (validStatus !== this.catalogFilterService.criteria().status) {
+            this.catalogFilterService.setStatus(validStatus);
+          }
+        }
+
+        const actionParam = params.get('action')?.trim();
+        if (actionParam === 'add') {
+          this.booksService.openCreateModal();
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { action: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        } else if (actionParam === 'import-ebook') {
+          this.booksService.openCreateModal({ openEbookImport: true });
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { action: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
+      });
+    });
+
+    effect(() => {
+      const bookIdParam = this.queryParams().get('bookId')?.trim();
+      if (!bookIdParam) {
+        return;
+      }
+      const matched = this.booksService.books().some((book) => book.id === bookIdParam);
+      if (matched && untracked(() => this.selectedBookForDetailId()) !== bookIdParam) {
+        this.selectedBookForDetailId.set(bookIdParam);
+      }
+    });
+
+    effect(() => {
+      this.catalogFilterService.criteria();
+      this.catalogFilterService.sortOption();
+      this.catalogFilterService.viewMode();
+      untracked(() => {
+        if (this.visibleLimit() !== INITIAL_VISIBLE_BOOKS) {
+          this.visibleLimit.set(INITIAL_VISIBLE_BOOKS);
+        }
+      });
+    });
+
+    let sentinelObserver: IntersectionObserver | null = null;
+    this.destroyRef.onDestroy(() => {
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+    });
+
+    effect(() => {
+      const sentinelEl = this.catalogSentinel()?.nativeElement ?? null;
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+
+      if (!sentinelEl || !this.hasMoreBooks()) {
+        return;
       }
 
-      if (params.has('q')) {
-        const queryParam = params.get('q')?.trim() ?? '';
-        if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
-          this.catalogFilterService.setSearchQuery(queryParam);
-        }
+      if (typeof IntersectionObserver !== 'function') {
+        untracked(() => {
+          this.visibleLimit.set(this.books().length);
+        });
+        return;
       }
 
-      if (params.has('status')) {
-        const statusParam = params.get('status')?.trim();
-        const validStatus: BookStatus | 'all' =
-          statusParam && statusParam in BOOK_STATUS_CONFIG ? (statusParam as BookStatus) : 'all';
-        if (validStatus !== this.catalogFilterService.criteria().status) {
-          this.catalogFilterService.setStatus(validStatus);
-        }
-      }
-
-      const bookIdParam = params.get('bookId')?.trim();
-      if (bookIdParam) {
-        const matched = this.booksService.books().some((book) => book.id === bookIdParam);
-        if (matched && untracked(() => this.selectedBookForDetailId()) !== bookIdParam) {
-          this.selectedBookForDetailId.set(bookIdParam);
-        }
-      }
+      sentinelObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this.loadMoreBooks();
+          }
+        },
+        { rootMargin: '400px 0px' }
+      );
+      sentinelObserver.observe(sentinelEl);
     });
   }
 
@@ -150,8 +225,18 @@ export class BooksPage {
   protected readonly RotateCcw = LucideRotateCcw;
 
   protected readonly books = this.catalogFilterService.filteredBooks;
+  protected readonly visibleLimit = signal<number>(INITIAL_VISIBLE_BOOKS);
+  protected readonly visibleBooks = computed(() => this.books().slice(0, this.visibleLimit()));
+  protected readonly hasMoreBooks = computed(
+    () => this.visibleBooks().length < this.books().length
+  );
   protected readonly allBooks = this.booksService.books;
   protected readonly readingLogs = this.readingLogService.readingLogs;
+
+  protected loadMoreBooks(): void {
+    const total = this.books().length;
+    this.visibleLimit.update((current) => Math.min(total, current + VISIBLE_BOOKS_STEP));
+  }
 
   protected readonly availableFormats = computed(() => {
     const formatsSet = new Set<string>(['Físico', 'Ebook', 'Audiolibro']);
@@ -163,18 +248,21 @@ export class BooksPage {
     return Array.from(formatsSet);
   });
 
-  protected readonly publicationYearBounds = computed(() => {
-    let min: number | undefined;
-    let max: number | undefined;
-    for (const book of this.booksService.books()) {
-      const y = book.publicationYear;
-      if (typeof y === 'number' && Number.isFinite(y)) {
-        min = min === undefined ? y : Math.min(min, y);
-        max = max === undefined ? y : Math.max(max, y);
+  protected readonly publicationYearBounds = computed(
+    () => {
+      let min: number | undefined;
+      let max: number | undefined;
+      for (const book of this.booksService.books()) {
+        const y = book.publicationYear;
+        if (typeof y === 'number' && Number.isFinite(y)) {
+          min = min === undefined ? y : Math.min(min, y);
+          max = max === undefined ? y : Math.max(max, y);
+        }
       }
-    }
-    return { min, max };
-  });
+      return { min, max };
+    },
+    { equal: (a, b) => a.min === b.min && a.max === b.max }
+  );
 
   protected readonly isAdvancedFiltersOpen = signal<boolean>(false);
   protected readonly selectedBookForDetailId = signal<string | null>(null);

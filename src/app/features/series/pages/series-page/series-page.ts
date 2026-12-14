@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
@@ -6,19 +17,22 @@ import {
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
-import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';
-import { ReadingLogEditorComponent } from '../../../books/components/reading-log-editor/reading-log-editor';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
+import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
+import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
+import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { SagaBentoCardComponent } from '../../components/saga-bento-card/saga-bento-card';
 import { SagaDetailModalComponent } from '../../components/saga-detail-modal/saga-detail-modal';
 import { SeriesAdvancedFiltersModalComponent } from '../../components/series-advanced-filters-modal/series-advanced-filters-modal';
 import { SeriesToolbarComponent } from '../../components/series-toolbar/series-toolbar';
-import { SagaAggregation } from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
+
+export const INITIAL_VISIBLE_SAGAS = 24;
+export const VISIBLE_SAGAS_STEP = 24;
 
 @Component({
   selector: 'app-series-page',
@@ -41,6 +55,9 @@ export class SeriesPage {
   protected readonly seriesService = inject(SeriesService);
   protected readonly booksService = inject(BooksService);
   protected readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly seriesSentinel = viewChild<ElementRef<HTMLElement>>('seriesSentinel');
 
   protected readonly Library = LucideLibrary;
   protected readonly Plus = LucidePlus;
@@ -49,6 +66,63 @@ export class SeriesPage {
 
   protected readonly sagas = this.seriesService.sagas;
   protected readonly filteredSagas = this.seriesService.filteredSagas;
+  protected readonly visibleLimit = signal<number>(INITIAL_VISIBLE_SAGAS);
+  protected readonly visibleSagas = computed(() =>
+    this.filteredSagas().slice(0, this.visibleLimit())
+  );
+  protected readonly hasMoreSagas = computed(
+    () => this.visibleSagas().length < this.filteredSagas().length
+  );
+
+  constructor() {
+    effect(() => {
+      this.seriesService.filterState();
+      this.seriesService.sortOption();
+      untracked(() => {
+        if (this.visibleLimit() !== INITIAL_VISIBLE_SAGAS) {
+          this.visibleLimit.set(INITIAL_VISIBLE_SAGAS);
+        }
+      });
+    });
+
+    let sentinelObserver: IntersectionObserver | null = null;
+    this.destroyRef.onDestroy(() => {
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+    });
+
+    effect(() => {
+      const sentinelEl = this.seriesSentinel()?.nativeElement ?? null;
+      sentinelObserver?.disconnect();
+      sentinelObserver = null;
+
+      if (!sentinelEl || !this.hasMoreSagas()) {
+        return;
+      }
+
+      if (typeof IntersectionObserver !== 'function') {
+        untracked(() => {
+          this.visibleLimit.set(this.filteredSagas().length);
+        });
+        return;
+      }
+
+      sentinelObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this.loadMoreSagas();
+          }
+        },
+        { rootMargin: '400px 0px' }
+      );
+      sentinelObserver.observe(sentinelEl);
+    });
+  }
+
+  protected loadMoreSagas(): void {
+    const total = this.filteredSagas().length;
+    this.visibleLimit.update((current) => Math.min(total, current + VISIBLE_SAGAS_STEP));
+  }
 
   protected readonly selectedSagaNormalizedKey = signal<string | null>(null);
   private readonly selectedSagaId = signal<string | null>(null);

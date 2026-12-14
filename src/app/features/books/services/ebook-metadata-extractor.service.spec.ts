@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EbookExtractorError } from '../models/ebook.model';
+import { EbookExtractorError } from '@domain/books/models/ebook.model';
 import { EbookMetadataExtractorService } from './ebook-metadata-extractor.service';
 import { ImageOptimizerService } from './image-optimizer.service';
 

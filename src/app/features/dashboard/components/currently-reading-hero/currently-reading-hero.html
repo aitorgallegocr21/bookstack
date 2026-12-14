@@ -79,9 +79,9 @@
             <div
               class="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
             >
-              @if (book.coverUrl) {
+              @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
                 <img
-                  [src]="book.coverUrl"
+                  [src]="resolvedCover"
                   [alt]="book.title"
                   loading="lazy"
                   decoding="async"
@@ -230,9 +230,9 @@
         <div
           class="mx-auto w-32 shrink-0 overflow-hidden rounded-2xl border border-subtle bg-surface-subtle shadow-md sm:mx-0 sm:w-36"
         >
-          @if (currentBook.coverUrl) {
+          @if (currentBook.coverUrl | resolveCover: currentBook.id; as resolvedCover) {
             <img
-              [src]="currentBook.coverUrl"
+              [src]="resolvedCover"
               [alt]="currentBook.title"
               loading="lazy"
               decoding="async"
@@ -342,9 +342,9 @@
                 <div
                   class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
                 >
-                  @if (otherBook.coverUrl) {
+                  @if (otherBook.coverUrl | resolveCover: otherBook.id; as resolvedCover) {
                     <img
-                      [src]="otherBook.coverUrl"
+                      [src]="resolvedCover"
                       [alt]="otherBook.title"
                       loading="lazy"
                       decoding="async"

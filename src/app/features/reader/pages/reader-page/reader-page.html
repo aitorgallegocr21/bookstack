@@ -169,44 +169,52 @@
     />
 
     <!-- Hierarchical Table of Contents Drawer -->
-    <app-reader-toc-drawer
-      [isOpen]="activeDrawer() === 'toc'"
-      [toc]="toc()"
-      [activeHref]="location().chapterHref"
-      [activeLabel]="location().chapterLabel"
-      (chapterSelected)="onTocChapterSelected($event)"
-      (closed)="closeDrawer()"
-    />
+    @defer (when hasOpenedToc()) {
+      <app-reader-toc-drawer
+        [isOpen]="activeDrawer() === 'toc'"
+        [toc]="toc()"
+        [activeHref]="location().chapterHref"
+        [activeLabel]="location().chapterLabel"
+        (chapterSelected)="onTocChapterSelected($event)"
+        (closed)="closeDrawer()"
+      />
+    }
 
     <!-- Full-Text In-Book Search Drawer -->
-    <app-reader-search-drawer
-      [isOpen]="activeDrawer() === 'search'"
-      [searchFn]="searchStreamFn"
-      (matchSelected)="onSearchMatchSelected($event)"
-      (searchCleared)="onSearchCleared()"
-      (closed)="closeDrawer()"
-    />
+    @defer (when hasOpenedSearch()) {
+      <app-reader-search-drawer
+        [isOpen]="activeDrawer() === 'search'"
+        [searchFn]="searchStreamFn"
+        (matchSelected)="onSearchMatchSelected($event)"
+        (searchCleared)="onSearchCleared()"
+        (closed)="closeDrawer()"
+      />
+    }
 
     <!-- Lightweight CFI Bookmarks Drawer -->
-    <app-reader-bookmarks-drawer
-      [isOpen]="activeDrawer() === 'bookmarks'"
-      [bookmarks]="bookmarks()"
-      [currentCfi]="location().cfi ?? null"
-      [canBookmarkCurrent]="!!location().cfi"
-      (toggleCurrentRequested)="toggleCurrentBookmark()"
-      (bookmarkSelected)="jumpToBookmark($event)"
-      (bookmarkDeleted)="deleteBookmark($event)"
-      (closed)="closeDrawer()"
-    />
+    @defer (when hasOpenedBookmarks()) {
+      <app-reader-bookmarks-drawer
+        [isOpen]="activeDrawer() === 'bookmarks'"
+        [bookmarks]="bookmarks()"
+        [currentCfi]="location().cfi ?? null"
+        [canBookmarkCurrent]="!!location().cfi"
+        (toggleCurrentRequested)="toggleCurrentBookmark()"
+        (bookmarkSelected)="jumpToBookmark($event)"
+        (bookmarkDeleted)="deleteBookmark($event)"
+        (closed)="closeDrawer()"
+      />
+    }
 
     <!-- Reading Appearance & Typography Panel -->
-    <app-reader-appearance-panel
-      [isOpen]="activeDrawer() === 'appearance'"
-      [maxColumnCount]="columnSpread()"
-      [isFixedLayout]="isFixedLayout()"
-      (maxColumnCountChange)="onColumnSpreadSelected($event)"
-      (closeRequested)="closeDrawer()"
-    />
+    @defer (when hasOpenedAppearance()) {
+      <app-reader-appearance-panel
+        [isOpen]="activeDrawer() === 'appearance'"
+        [maxColumnCount]="columnSpread()"
+        [isFixedLayout]="isFixedLayout()"
+        (maxColumnCountChange)="onColumnSpreadSelected($event)"
+        (closeRequested)="closeDrawer()"
+      />
+    }
   }
 </div>
 

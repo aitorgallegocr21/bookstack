@@ -3,20 +3,21 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  formatLocalIsoDate,
   formatLocalizedMonth,
   formatShortMonth,
   getCurrentLocalDateTime,
 } from '../../../../core/utils/date-formatter';
-import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../../books/services/reading-stats.service';
+import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { CurrentlyReadingHeroComponent } from '../../components/currently-reading-hero/currently-reading-hero';
 import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';
 import { RecentActivityFeedComponent } from '../../components/recent-activity-feed/recent-activity-feed';
-import { ReadingLogEditorComponent } from '../../../books/components/reading-log-editor/reading-log-editor';
-import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
+import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
+import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -54,7 +55,7 @@ export class DashboardPage {
   protected readonly activeReadingBooks = computed<Book[]>(() => {
     return this.allBooks()
       .filter((book) => book.status === 'reading')
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      .sort((a, b) => (b.updatedAt > a.updatedAt ? 1 : b.updatedAt < a.updatedAt ? -1 : 0));
   });
 
   protected readonly primaryActiveBook = computed<Book | null>(() => {
@@ -145,7 +146,7 @@ export class DashboardPage {
     const updated: Book = {
       ...book,
       status: 'reading',
-      startDate: book.startDate || new Date().toLocaleDateString('sv'),
+      startDate: book.startDate || formatLocalIsoDate(),
       updatedAt: new Date().toISOString(),
     };
     await this.booksService.update(book.id, updated);

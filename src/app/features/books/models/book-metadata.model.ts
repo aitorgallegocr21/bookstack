@@ -1,4 +1,4 @@
-import { BookStatus } from './book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 
 export type MetadataProviderSource =
   'openlibrary' | 'googlebooks' | 'wikidata' | 'applebooks' | 'archive' | 'crossref' | 'merged';
@@ -22,6 +22,18 @@ export interface BookMetadataCandidate {
   genre?: string[];
   source: MetadataProviderSource;
   sources?: MetadataProviderSource[];
+}
+
+export interface MetadataSearchProgress {
+  candidates: BookMetadataCandidate[];
+  completedProviders: number;
+  totalProviders: number;
+  isFinal: boolean;
+}
+
+export interface MetadataSearchOptions {
+  signal?: AbortSignal;
+  onProgress?: (progress: MetadataSearchProgress) => void;
 }
 
 export interface DuplicateLibraryMatch {

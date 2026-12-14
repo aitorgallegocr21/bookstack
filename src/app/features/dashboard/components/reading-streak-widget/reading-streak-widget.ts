@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { StreakInfo } from '../../../books/models/book.model';
+import { StreakInfo } from '@domain/books/models/book.model';
 
 @Component({
   selector: 'app-reading-streak-widget',

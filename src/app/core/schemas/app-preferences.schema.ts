@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import '../zod-config';
+import * as z from 'zod';
 import { getAnalyticsLayoutPreset } from '../models/analytics-layout.model';
 import {
   AppPreferences,
@@ -10,7 +11,6 @@ import {
   EbookReaderPreferences,
   MetadataProviderPreference,
   MetadataSearchQuota,
-  QuickPageStep,
 } from '../models/app-preferences.model';
 import { parseAnalyticsLayoutPreferences } from './analytics-layout.schema';
 
@@ -108,10 +108,6 @@ function parseEbookReaderPreferences(raw: unknown): EbookReaderPreferences {
   return parsed.success ? parsed.data : { ...DEFAULT_EBOOK_READER_PREFERENCES };
 }
 
-const QuickPageStepSchema = z
-  .number()
-  .refine((v): v is QuickPageStep => v === 1 || v === 5 || v === 10 || v === 25);
-
 const CoverMaxDimensionSchema = z
   .number()
   .refine((v): v is CoverMaxDimension => v === 300 || v === 360 || v === 400 || v === 600);
@@ -136,7 +132,7 @@ function normalizeMetadataProviders(raw: unknown): MetadataProviderPreference[] 
   const normalized: MetadataProviderPreference[] = [];
 
   if (Array.isArray(raw)) {
-    for (const item of raw) {
+    for (const item of raw.slice(0, 64)) {
       const parsed = MetadataProviderPreferenceSchema.safeParse(item);
       if (parsed.success && !seen.has(parsed.data.id)) {
         seen.add(parsed.data.id);
@@ -156,12 +152,12 @@ function normalizeMetadataProviders(raw: unknown): MetadataProviderPreference[] 
 
 export const AppPreferencesSchema = z.object({
   adaptiveCoverTint: z.boolean().catch(DEFAULT_APP_PREFERENCES.adaptiveCoverTint),
+  keyboardShortcutsEnabled: z.boolean().catch(DEFAULT_APP_PREFERENCES.keyboardShortcutsEnabled),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
-  quickPageStep: QuickPageStepSchema.catch(DEFAULT_APP_PREFERENCES.quickPageStep),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   offlineMode: z.boolean().catch(DEFAULT_APP_PREFERENCES.offlineMode),
   metadataProviders: z
@@ -177,7 +173,11 @@ export const AppPreferencesSchema = z.object({
     .transform((val) => clampCoverQuality(val)),
   metadataSearchQuota: MetadataSearchQuotaSchema.catch(DEFAULT_APP_PREFERENCES.metadataSearchQuota),
   includePreferencesInBackup: z.boolean().catch(DEFAULT_APP_PREFERENCES.includePreferencesInBackup),
-  lastBackupExportedAt: z.string().nullable().catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
+  lastBackupExportedAt: z
+    .string()
+    .max(64)
+    .nullable()
+    .catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
   analyticsLayout: z
     .unknown()
     .optional()

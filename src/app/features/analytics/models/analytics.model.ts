@@ -1,4 +1,4 @@
-import { BookStatus } from '../../books/models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 
 export type AnalyticsPeriodMode = 'current-year' | 'last-12-months' | 'all-time' | 'specific-year';
 

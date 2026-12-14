@@ -3,31 +3,21 @@ import { AppPreferences } from '../../../core/models/app-preferences.model';
 import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model';
 import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { EbookFormat } from '../../books/models/ebook.model';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { EbookFormat } from '@domain/books/models/ebook.model';
 import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-filter.model';
-import { SeriesMetadata } from '../../series/models/series.model';
+import { SeriesMetadata } from '@domain/series/models/series.model';
 
+import { EncryptedBackupEnvelope, EncryptedBackupPayloadType } from './backup-crypto.model';
+
+export type { EncryptedBackupEnvelope, EncryptedBackupPayloadType };
 export type ImportFormat = 'json' | 'csv' | 'zip';
-export type EncryptedBackupPayloadType = 'json' | 'zip';
+export type ZipIntegrityStatus = 'verified' | 'legacy' | 'corrupted';
 export type ImportConflictMode = 'merge' | 'overwrite';
 export type StorageHealthStatus = 'healthy' | 'moderate' | 'near-limit';
 export type StorageEngineKind = 'indexeddb' | 'localstorage';
 export type StoragePersistenceStatus = 'persisted' | 'best-effort' | 'unsupported';
 export type PersistentStorageRequestResult = 'persisted' | 'denied' | 'unsupported';
-
-export interface EncryptedBackupEnvelope {
-  format: 'bookstack-encrypted-backup';
-  version: 1;
-  payloadType: EncryptedBackupPayloadType;
-  kdf: 'PBKDF2-SHA256';
-  iterations: number;
-  cipher: 'AES-GCM-256';
-  salt: string;
-  iv: string;
-  ciphertext: string;
-  exportedAt: string;
-}
 
 export interface BackupExportEncryptionOptions {
   password?: string;
@@ -105,6 +95,8 @@ export interface ImportPreviewSummary {
   ebookFilesCount?: number;
   ebookTotalBytes?: number;
   stagedEbooks?: StagedZipEbook[];
+  integrityStatus?: ZipIntegrityStatus;
+  integrityMismatchPaths?: string[];
 }
 
 export interface ImportExecutionResult {

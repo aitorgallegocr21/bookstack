@@ -3,20 +3,28 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { BottomNavComponent } from './core/components/bottom-nav/bottom-nav';
+import { CommandPaletteComponent } from './core/components/command-palette/command-palette';
 import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog';
 import { SidebarComponent } from './core/components/sidebar/sidebar';
+import { LucideDynamicIcon, LucideRefreshCw, LucideX } from './core/icons/lucide-icons';
+import { I18nService } from './core/i18n/i18n.service';
+import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
+import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.service';
+import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
-import { BookCreateModalComponent } from './features/books/components/book-create-modal/book-create-modal';
-import { BooksService } from './features/books/services/books.service';
+import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
+import { BooksService } from '@domain/books/services/books.service';
 
 @Component({
   selector: 'app-root',
@@ -25,7 +33,9 @@ import { BooksService } from './features/books/services/books.service';
     SidebarComponent,
     BottomNavComponent,
     BookCreateModalComponent,
+    CommandPaletteComponent,
     ConfirmDialogComponent,
+    LucideDynamicIcon,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -35,13 +45,32 @@ export class App {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   protected readonly booksService = inject(BooksService);
+  protected readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
+  protected readonly keyboardShortcuts = inject(KeyboardShortcutsService);
+  protected readonly pwaLifecycle = inject(PwaLifecycleService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly RefreshCwIcon = LucideRefreshCw;
+  protected readonly CloseIcon = LucideX;
   protected readonly isFallbackTransitionActive = signal(false);
   protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
   private fallbackRafId: number | null = null;
 
   constructor() {
+    effect(() => {
+      const launchedFile = this.pwaLifecycle.pendingLaunchEbookFile();
+      if (!launchedFile) {
+        return;
+      }
+
+      untracked(() => {
+        if (!this.booksService.isCreateModalOpen()) {
+          this.booksService.openCreateModal({ openEbookImport: true });
+        }
+      });
+    });
+
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),

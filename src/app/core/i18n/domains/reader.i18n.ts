@@ -10,7 +10,6 @@ export interface ReaderI18n {
     nextPage: string;
     comicFitPage: string;
     comicFitWidth: string;
-    progressLabel: string;
     untitledChapter: string;
     errorBookNotFoundTitle: string;
     errorBookNotFoundDesc: string;
@@ -21,7 +20,6 @@ export interface ReaderI18n {
     attachEbookAction: string;
     retryAction: string;
     viewportAria: string;
-    toggleHudAria: string;
     tocTitle: string;
     tocOpenAria: string;
     tocCloseAria: string;
@@ -58,7 +56,6 @@ export interface ReaderI18n {
     remainingMinutes: string;
     remainingHoursMinutes: string;
     remainingLessThanMinute: string;
-    previousChapter: string;
     appearanceTitle: string;
     appearanceCloseAria: string;
     appearanceThemeLabel: string;
@@ -116,7 +113,6 @@ export const ES_READER: ReaderI18n = {
     nextPage: 'Página siguiente',
     comicFitPage: 'Ajustar al alto',
     comicFitWidth: 'Ajustar al ancho',
-    progressLabel: 'Progreso',
     untitledChapter: 'Inicio',
     errorBookNotFoundTitle: 'Libro no encontrado',
     errorBookNotFoundDesc:
@@ -130,7 +126,6 @@ export const ES_READER: ReaderI18n = {
     attachEbookAction: 'Adjuntar archivo eBook',
     retryAction: 'Reintentar',
     viewportAria: 'Visor de lectura de eBook',
-    toggleHudAria: 'Mostrar u ocultar controles del lector',
     tocTitle: 'Índice',
     tocOpenAria: 'Abrir índice de capítulos',
     tocCloseAria: 'Cerrar índice de capítulos',
@@ -167,7 +162,6 @@ export const ES_READER: ReaderI18n = {
     remainingMinutes: '~{minutes} min restantes',
     remainingHoursMinutes: '~{hours} h {minutes} min restantes',
     remainingLessThanMinute: '< 1 min restante',
-    previousChapter: 'Capítulo',
     appearanceTitle: 'Apariencia de lectura',
     appearanceCloseAria: 'Cerrar panel de apariencia',
     appearanceThemeLabel: 'Tema',
@@ -226,7 +220,6 @@ export const EN_READER: ReaderI18n = {
     nextPage: 'Next page',
     comicFitPage: 'Fit height',
     comicFitWidth: 'Fit width',
-    progressLabel: 'Progress',
     untitledChapter: 'Beginning',
     errorBookNotFoundTitle: 'Book not found',
     errorBookNotFoundDesc:
@@ -240,7 +233,6 @@ export const EN_READER: ReaderI18n = {
     attachEbookAction: 'Attach eBook file',
     retryAction: 'Retry',
     viewportAria: 'eBook reader viewport',
-    toggleHudAria: 'Show or hide reader controls',
     tocTitle: 'Table of Contents',
     tocOpenAria: 'Open table of contents',
     tocCloseAria: 'Close table of contents',
@@ -277,7 +269,6 @@ export const EN_READER: ReaderI18n = {
     remainingMinutes: '~{minutes} min left',
     remainingHoursMinutes: '~{hours}h {minutes}m left',
     remainingLessThanMinute: '< 1 min left',
-    previousChapter: 'Chapter',
     appearanceTitle: 'Reading appearance',
     appearanceCloseAria: 'Close appearance panel',
     appearanceThemeLabel: 'Theme',

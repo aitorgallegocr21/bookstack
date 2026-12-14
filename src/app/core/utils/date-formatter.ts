@@ -1,6 +1,17 @@
+const MAX_INTL_CACHE_SIZE = 64;
 const dateTimeFormatterCache = new Map<string, Intl.DateTimeFormat>();
 const numberFormatterCache = new Map<string, Intl.NumberFormat>();
 const collatorCache = new Map<string, Intl.Collator>();
+
+function setBoundedCache<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.size >= MAX_INTL_CACHE_SIZE) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, value);
+}
 
 function buildIntlCacheKey(locale: string, options?: object): string {
   if (!options) {
@@ -34,7 +45,7 @@ export function getDateTimeFormatter(
   let formatter = dateTimeFormatterCache.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, options);
-    dateTimeFormatterCache.set(key, formatter);
+    setBoundedCache(dateTimeFormatterCache, key, formatter);
   }
   return formatter;
 }
@@ -50,7 +61,7 @@ export function getNumberFormatter(
   let formatter = numberFormatterCache.get(key);
   if (!formatter) {
     formatter = new Intl.NumberFormat(locale, options);
-    numberFormatterCache.set(key, formatter);
+    setBoundedCache(numberFormatterCache, key, formatter);
   }
   return formatter;
 }
@@ -63,7 +74,7 @@ export function getLocaleCollator(locale = 'es-ES', options?: Intl.CollatorOptio
   let collator = collatorCache.get(key);
   if (!collator) {
     collator = new Intl.Collator(locale, options);
-    collatorCache.set(key, collator);
+    setBoundedCache(collatorCache, key, collator);
   }
   return collator;
 }
@@ -119,6 +130,16 @@ export function formatLocalizedDate(
     year: 'numeric',
     ...(shouldFormatTime ? { hour: '2-digit', minute: '2-digit' } : {}),
   }).format(date);
+}
+
+/**
+ * Returns a Date formatted as YYYY-MM-DD using local device time.
+ */
+export function formatLocalIsoDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**

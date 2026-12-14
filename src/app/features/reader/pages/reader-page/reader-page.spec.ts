@@ -4,9 +4,9 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReaderPageComponent } from './reader-page';
 
 class StubFoliateView extends HTMLElement {

@@ -1,109 +1,36 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
-import { Book, ReadingLog } from '../../books/models/book.model';
-import { BooksService } from '../../books/services/books.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { normalizeIsbn } from '../../books/utils/isbn.utils';
+import { CoverBlobService } from '../../../core/services/cover-blob.service';
+import { CoverColorService } from '../../../core/services/cover-color.service';
+import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
-  isValidPublicationYear,
-  isValidReadingActivityYear,
   suggestCorrectedYear,
 } from '../../books/utils/temporal-bounds.utils';
-import { SeriesService } from '../../series/services/series.service';
-import { normalizeSeriesKey } from '../../series/utils/series.utils';
+import { SeriesService } from '@domain/series/services/series.service';
+import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import {
   DataHealthIssue,
   DataHealthIssueCategory,
   DataHealthReport,
 } from '../models/data-health.model';
-
-function interpolate(template: string, params: Record<string, string | number>): string {
-  let result = template;
-  for (const [key, value] of Object.entries(params)) {
-    result = result.replaceAll(`{${key}}`, String(value));
-  }
-  return result;
-}
-
-function replaceIsoYearPrefix(rawDate: string, correctedYear: number): string {
-  const paddedYear = String(correctedYear).padStart(4, '0');
-  return `${paddedYear}${rawDate.slice(4)}`;
-}
-
-function normalizeBookText(value: string | null | undefined): string {
-  if (!value) {
-    return '';
-  }
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
-function scoreBookCompleteness(book: Book): number {
-  let score = 0;
-  if (book.coverUrl?.trim()) score += 3;
-  if (book.totalPages > 1) score += 2;
-  if (normalizeIsbn(book.isbn ?? '')) score += 2;
-  if (book.publicationYear) score += 1;
-  if (book.publisher?.trim()) score += 1;
-  if (book.series?.name?.trim()) score += 1;
-  score += Math.min(0.99, Math.max(0, book.currentPage) / 10000);
-  return score;
-}
-
-function pickCanonicalSagaName(books: Book[], existingMetadataName?: string): string {
-  const trimmedMeta = existingMetadataName?.trim();
-  if (trimmedMeta) {
-    return trimmedMeta;
-  }
-
-  const frequency = new Map<string, number>();
-  for (const book of books) {
-    const trimmed = book.series?.name?.trim();
-    if (!trimmed) {
-      continue;
-    }
-    frequency.set(trimmed, (frequency.get(trimmed) ?? 0) + 1);
-  }
-
-  let bestName = '';
-  let bestCount = -1;
-  for (const [name, count] of frequency.entries()) {
-    if (count > bestCount) {
-      bestCount = count;
-      bestName = name;
-    }
-  }
-  return bestName;
-}
-
-function computeHealthScore(issues: DataHealthIssue[]): number {
-  if (issues.length === 0) {
-    return 100;
-  }
-
-  let penalty = 0;
-  for (const issue of issues) {
-    switch (issue.severity) {
-      case 'high':
-        penalty += 15;
-        break;
-      case 'medium':
-        penalty += 8;
-        break;
-      case 'low':
-        penalty += 4;
-        break;
-    }
-  }
-
-  return Math.max(0, Math.min(99, 100 - penalty));
-}
+import {
+  collectBookIssues,
+  collectDuplicateBookIssues,
+  collectFragmentedSagaIssues,
+  collectOrphanAssetIssues,
+  collectReadingLogIssues,
+  computeHealthScore,
+  EMPTY_ORPHAN_ASSETS_SNAPSHOT,
+  interpolateHealthTemplate,
+  OrphanAssetsSnapshot,
+  replaceIsoYearPrefix,
+} from '../utils/data-health-analyzers.utils';
 
 @Injectable({ providedIn: 'root' })
 export class DataHealthService {
@@ -111,7 +38,20 @@ export class DataHealthService {
   private readonly readingLogService = inject(ReadingLogService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly storageAdapter = inject(StorageAdapterService);
+  private readonly ebookStorage = inject(EbookStorageService);
+  private readonly coverBlobService = inject(CoverBlobService);
+  private readonly coverColorService = inject(CoverColorService);
   private readonly i18n = inject(I18nService);
+
+  private readonly orphanAssetsSnapshot = signal<OrphanAssetsSnapshot>(
+    EMPTY_ORPHAN_ASSETS_SNAPSHOT
+  );
+  readonly lastReclaimedBytes = signal<number>(0);
+
+  constructor() {
+    void this.refreshOrphanAssets();
+  }
 
   readonly report = computed<DataHealthReport>(() => {
     const books = this.booksService.books();
@@ -127,18 +67,26 @@ export class DataHealthService {
       'progress-mismatch': [],
       'duplicate-book': [],
       'fragmented-saga': [],
+      'orphan-asset': [],
     };
 
-    this.collectBookIssues(books, t, issuesByCategory);
-    this.collectReadingLogIssues(logs, booksById, t, issuesByCategory['temporal-anomaly']);
-    this.collectDuplicateBookIssues(books, t, issuesByCategory['duplicate-book']);
-    this.collectFragmentedSagaIssues(books, metadataByKey, t, issuesByCategory['fragmented-saga']);
+    collectBookIssues(books, t, issuesByCategory);
+    collectReadingLogIssues(logs, booksById, t, issuesByCategory['temporal-anomaly']);
+    collectDuplicateBookIssues(books, t, issuesByCategory['duplicate-book']);
+    collectFragmentedSagaIssues(books, metadataByKey, t, issuesByCategory['fragmented-saga']);
+    collectOrphanAssetIssues(
+      this.orphanAssetsSnapshot(),
+      new Set(booksById.keys()),
+      t,
+      issuesByCategory['orphan-asset']
+    );
 
     const allIssues: DataHealthIssue[] = [
       ...issuesByCategory['temporal-anomaly'],
       ...issuesByCategory['progress-mismatch'],
       ...issuesByCategory['duplicate-book'],
       ...issuesByCategory['fragmented-saga'],
+      ...issuesByCategory['orphan-asset'],
     ];
 
     const autoFixableCount = allIssues.filter((issue) => issue.canAutoFix).length;
@@ -152,6 +100,35 @@ export class DataHealthService {
     };
   });
 
+  async refreshOrphanAssets(): Promise<void> {
+    const [ebookFiles, ebookMetadata, bookCovers] = await Promise.all([
+      typeof this.storageAdapter.listEbookFileSizes === 'function'
+        ? this.storageAdapter.listEbookFileSizes()
+        : Promise.resolve([]),
+      typeof this.storageAdapter.listEbookFileInfos === 'function'
+        ? this.storageAdapter
+            .listEbookFileInfos()
+            .then((infos) =>
+              infos.map((info) => ({ bookId: info.bookId, sizeBytes: info.sizeBytes }))
+            )
+        : Promise.resolve([]),
+      typeof this.storageAdapter.listBookCoverSizes === 'function'
+        ? this.storageAdapter.listBookCoverSizes()
+        : Promise.resolve([]),
+    ]);
+    const tintCacheKeys =
+      typeof this.coverColorService.getCachedKeys === 'function'
+        ? this.coverColorService.getCachedKeys()
+        : [];
+
+    this.orphanAssetsSnapshot.set({
+      ebookFiles,
+      ebookMetadata,
+      bookCovers,
+      tintCacheKeys,
+    });
+  }
+
   async applyIssueFix(issueId: string): Promise<boolean> {
     const issue = this.report().allIssues.find((item) => item.id === issueId);
     if (!issue) {
@@ -162,10 +139,15 @@ export class DataHealthService {
       return this.confirmAndFixDuplicateIssue(issue);
     }
 
+    if (issue.category === 'orphan-asset') {
+      return this.cleanupOrphanAssets(issue.reclaimedBytes ?? 0);
+    }
+
     if (!issue.canAutoFix) {
       return false;
     }
 
+    this.lastReclaimedBytes.set(0);
     return this.executeIssueFix(issue);
   }
 
@@ -177,7 +159,7 @@ export class DataHealthService {
 
     const t = this.i18n.t().settings.dataHealth;
     const confirmed = await this.confirmDialogService.confirm({
-      title: interpolate(t.confirmFixAllTitle, { count: autoFixable.length }),
+      title: interpolateHealthTemplate(t.confirmFixAllTitle, { count: autoFixable.length }),
       message: t.confirmFixAllMessage,
       confirmLabel: t.confirmFixAllAction,
       cancelLabel: t.cancelAction,
@@ -188,320 +170,103 @@ export class DataHealthService {
       return 0;
     }
 
+    const repairedBooks = new Map<string, Book>(
+      this.booksService.books().map((book) => [book.id, book])
+    );
+    const repairedLogs = new Map<string, ReadingLog>(
+      this.readingLogService.readingLogs().map((log) => [log.id, log])
+    );
+    const dirtyBookIds = new Set<string>();
+    const dirtyLogIds = new Set<string>();
+    const now = new Date().toISOString();
     let fixedCount = 0;
+    let orphanIssueToFix: DataHealthIssue | null = null;
+
     for (const issue of autoFixable) {
-      const fixed = await this.executeIssueFix(issue);
-      if (fixed) {
+      if (issue.category === 'orphan-asset') {
+        orphanIssueToFix = issue;
+        continue;
+      }
+      if (this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
         fixedCount++;
       }
+    }
+
+    const updatedBooks = Array.from(dirtyBookIds)
+      .map((id) => repairedBooks.get(id))
+      .filter((book): book is Book => Boolean(book));
+    const updatedLogs = Array.from(dirtyLogIds)
+      .map((id) => repairedLogs.get(id))
+      .filter((log): log is ReadingLog => Boolean(log));
+
+    if (updatedBooks.length > 0) {
+      const booksPersisted = await this.booksService.updateMany(updatedBooks);
+      if (!booksPersisted) {
+        return 0;
+      }
+    }
+
+    if (updatedLogs.length > 0) {
+      const logsPersisted = await this.readingLogService.updateMany(updatedLogs);
+      if (!logsPersisted) {
+        return 0;
+      }
+    }
+
+    if (orphanIssueToFix) {
+      const cleaned = await this.cleanupOrphanAssets(orphanIssueToFix.reclaimedBytes ?? 0);
+      if (cleaned) {
+        fixedCount++;
+      }
+    } else {
+      this.lastReclaimedBytes.set(0);
     }
 
     return fixedCount;
   }
 
-  private collectBookIssues(
-    books: Book[],
-    t: ReturnType<I18nService['t']>['settings']['dataHealth'],
-    issuesByCategory: Record<DataHealthIssueCategory, DataHealthIssue[]>
-  ): void {
-    const temporal = issuesByCategory['temporal-anomaly'];
-    const progress = issuesByCategory['progress-mismatch'];
+  private async cleanupOrphanAssets(expectedReclaimedBytes: number): Promise<boolean> {
+    const validBookIds = new Set(this.booksService.books().map((book) => book.id));
+    const snapshot = this.orphanAssetsSnapshot();
 
-    for (const book of books) {
-      if (
-        typeof book.publicationYear === 'number' &&
-        !isValidPublicationYear(book.publicationYear)
-      ) {
-        const suggestedYear = suggestCorrectedYear(book.publicationYear);
-        temporal.push({
-          id: `temporal-book-pubyear:${book.id}`,
-          category: 'temporal-anomaly',
-          severity: 'high',
-          title: interpolate(t.issues.pubYearAnomalyTitle, { title: book.title }),
-          description: interpolate(t.issues.pubYearAnomalyDescription, {
-            year: book.publicationYear,
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: `${book.publicationYear} → ${suggestedYear}`,
-          canAutoFix: true,
-        });
-      }
+    const orphanEbookIds = Array.from(
+      new Set<string>([
+        ...snapshot.ebookFiles
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+        ...snapshot.ebookMetadata
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+      ])
+    );
 
-      const startYear = extractYearFromIsoPrefix(book.startDate);
-      if (startYear !== null && !isValidReadingActivityYear(startYear)) {
-        const suggestedYear = suggestCorrectedYear(startYear);
-        temporal.push({
-          id: `temporal-book-startdate:${book.id}`,
-          category: 'temporal-anomaly',
-          severity: 'high',
-          title: interpolate(t.issues.startDateAnomalyTitle, { title: book.title }),
-          description: interpolate(t.issues.startDateAnomalyDescription, {
-            date: book.startDate ?? '',
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: `${startYear} → ${suggestedYear}`,
-          canAutoFix: true,
-        });
-      }
+    const orphanCoverIds = Array.from(
+      new Set<string>(
+        snapshot.bookCovers
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId)
+      )
+    );
 
-      const endYear = extractYearFromIsoPrefix(book.endDate);
-      if (endYear !== null && !isValidReadingActivityYear(endYear)) {
-        const suggestedYear = suggestCorrectedYear(endYear);
-        temporal.push({
-          id: `temporal-book-enddate:${book.id}`,
-          category: 'temporal-anomaly',
-          severity: 'high',
-          title: interpolate(t.issues.endDateAnomalyTitle, { title: book.title }),
-          description: interpolate(t.issues.endDateAnomalyDescription, {
-            date: book.endDate ?? '',
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: `${endYear} → ${suggestedYear}`,
-          canAutoFix: true,
-        });
-      }
-
-      if (book.startDate && book.endDate && book.endDate < book.startDate) {
-        temporal.push({
-          id: `temporal-book-inverted:${book.id}`,
-          category: 'temporal-anomaly',
-          severity: 'medium',
-          title: interpolate(t.issues.invertedDatesTitle, { title: book.title }),
-          description: interpolate(t.issues.invertedDatesDescription, {
-            startDate: book.startDate,
-            endDate: book.endDate,
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: `${book.startDate} ↔ ${book.endDate}`,
-          canAutoFix: true,
-        });
-      }
-
-      if (book.status === 'completed' && book.totalPages <= 1) {
-        progress.push({
-          id: `progress-completed-placeholder:${book.id}`,
-          category: 'progress-mismatch',
-          severity: 'low',
-          title: interpolate(t.issues.completedPlaceholderPagesTitle, { title: book.title }),
-          description: interpolate(t.issues.completedPlaceholderPagesDescription, {
-            totalPages: book.totalPages,
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: t.issues.manualFixHint,
-          canAutoFix: false,
-        });
-      } else if (book.status === 'completed' && book.currentPage < book.totalPages) {
-        progress.push({
-          id: `progress-completed-pages:${book.id}`,
-          category: 'progress-mismatch',
-          severity: 'medium',
-          title: interpolate(t.issues.completedPagesMismatchTitle, { title: book.title }),
-          description: interpolate(t.issues.completedPagesMismatchDescription, {
-            currentPage: book.currentPage,
-            totalPages: book.totalPages,
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: `${book.currentPage} → ${book.totalPages} p.`,
-          canAutoFix: true,
-        });
-      }
-
-      if (book.status === 'pending' && book.currentPage > 0) {
-        progress.push({
-          id: `progress-pending-progress:${book.id}`,
-          category: 'progress-mismatch',
-          severity: 'medium',
-          title: interpolate(t.issues.pendingWithProgressTitle, { title: book.title }),
-          description: interpolate(t.issues.pendingWithProgressDescription, {
-            currentPage: book.currentPage,
-          }),
-          affectedBookIds: [book.id],
-          suggestedValueLabel: 'pending → reading',
-          canAutoFix: true,
-        });
-      }
+    if (
+      orphanEbookIds.length > 0 &&
+      typeof this.storageAdapter.deleteManyEbookFiles === 'function'
+    ) {
+      await this.storageAdapter.deleteManyEbookFiles(orphanEbookIds);
     }
-  }
-
-  private collectReadingLogIssues(
-    logs: ReadingLog[],
-    booksById: Map<string, Book>,
-    t: ReturnType<I18nService['t']>['settings']['dataHealth'],
-    temporalIssues: DataHealthIssue[]
-  ): void {
-    for (const log of logs) {
-      const year = extractYearFromIsoPrefix(log.date);
-      if (year !== null && !isValidReadingActivityYear(year)) {
-        const suggestedYear = suggestCorrectedYear(year);
-        const bookTitle = booksById.get(log.bookId)?.title ?? log.bookId;
-        temporalIssues.push({
-          id: `temporal-log-date:${log.id}`,
-          category: 'temporal-anomaly',
-          severity: 'high',
-          title: interpolate(t.issues.logDateAnomalyTitle, { title: bookTitle }),
-          description: interpolate(t.issues.logDateAnomalyDescription, { date: log.date }),
-          affectedBookIds: [log.bookId],
-          affectedLogIds: [log.id],
-          suggestedValueLabel: `${year} → ${suggestedYear}`,
-          canAutoFix: true,
-        });
-      }
+    if (typeof this.ebookStorage.cleanupOrphans === 'function') {
+      await this.ebookStorage.cleanupOrphans(validBookIds);
     }
-  }
-
-  private collectDuplicateBookIssues(
-    books: Book[],
-    t: ReturnType<I18nService['t']>['settings']['dataHealth'],
-    duplicateIssues: DataHealthIssue[]
-  ): void {
-    const byIsbn = new Map<string, Book[]>();
-    const groupedBookIds = new Set<string>();
-
-    for (const book of books) {
-      const normalized = normalizeIsbn(book.isbn ?? '');
-      if (!normalized) {
-        continue;
-      }
-      const group = byIsbn.get(normalized);
-      if (group) {
-        group.push(book);
-      } else {
-        byIsbn.set(normalized, [book]);
-      }
+    if (orphanCoverIds.length > 0 && typeof this.coverBlobService.deleteManyCovers === 'function') {
+      await this.coverBlobService.deleteManyCovers(orphanCoverIds);
+    }
+    if (typeof this.coverColorService.pruneOrphanKeys === 'function') {
+      this.coverColorService.pruneOrphanKeys(validBookIds);
     }
 
-    for (const [isbnKey, group] of byIsbn.entries()) {
-      if (group.length < 2) {
-        continue;
-      }
-      const sorted = [...group].sort((a, b) => scoreBookCompleteness(b) - scoreBookCompleteness(a));
-      for (const b of sorted) {
-        groupedBookIds.add(b.id);
-      }
-      duplicateIssues.push({
-        id: `duplicate-book:isbn:${isbnKey}`,
-        category: 'duplicate-book',
-        severity: 'medium',
-        title: interpolate(t.issues.duplicateBookTitle, { title: sorted[0].title }),
-        description: interpolate(t.issues.duplicateBookDescription, {
-          count: sorted.length,
-          reason: `ISBN ${isbnKey}`,
-        }),
-        affectedBookIds: sorted.map((b) => b.id),
-        suggestedValueLabel: sorted[0].title,
-        canAutoFix: false,
-      });
-    }
-
-    const byTitleAuthor = new Map<string, Book[]>();
-    for (const book of books) {
-      if (groupedBookIds.has(book.id)) {
-        continue;
-      }
-      const titleKey = normalizeBookText(book.title);
-      const authorKey = normalizeBookText(book.author);
-      if (!titleKey) {
-        continue;
-      }
-      const compositeKey = `${titleKey}::${authorKey}`;
-      const group = byTitleAuthor.get(compositeKey);
-      if (group) {
-        group.push(book);
-      } else {
-        byTitleAuthor.set(compositeKey, [book]);
-      }
-    }
-
-    for (const [compositeKey, group] of byTitleAuthor.entries()) {
-      if (group.length < 2) {
-        continue;
-      }
-      const sorted = [...group].sort((a, b) => scoreBookCompleteness(b) - scoreBookCompleteness(a));
-      duplicateIssues.push({
-        id: `duplicate-book:title:${compositeKey}`,
-        category: 'duplicate-book',
-        severity: 'medium',
-        title: interpolate(t.issues.duplicateBookTitle, { title: sorted[0].title }),
-        description: interpolate(t.issues.duplicateBookDescription, {
-          count: sorted.length,
-          reason: sorted[0].author || sorted[0].title,
-        }),
-        affectedBookIds: sorted.map((b) => b.id),
-        suggestedValueLabel: sorted[0].title,
-        canAutoFix: false,
-      });
-    }
-  }
-
-  private collectFragmentedSagaIssues(
-    books: Book[],
-    metadataByKey: Map<string, { name: string }>,
-    t: ReturnType<I18nService['t']>['settings']['dataHealth'],
-    sagaIssues: DataHealthIssue[]
-  ): void {
-    const groupedBySaga = new Map<string, Book[]>();
-
-    for (const book of books) {
-      const rawName = book.series?.name?.trim();
-      if (!rawName) {
-        continue;
-      }
-      const key = normalizeSeriesKey(rawName);
-      if (!key) {
-        continue;
-      }
-      const group = groupedBySaga.get(key);
-      if (group) {
-        group.push(book);
-      } else {
-        groupedBySaga.set(key, [book]);
-      }
-    }
-
-    for (const [normalizedKey, groupBooks] of groupedBySaga.entries()) {
-      const distinctRawNames = new Set(groupBooks.map((b) => b.series?.name ?? ''));
-      const canonicalName = pickCanonicalSagaName(
-        groupBooks,
-        metadataByKey.get(normalizedKey)?.name
-      );
-
-      if (distinctRawNames.size > 1 && canonicalName) {
-        sagaIssues.push({
-          id: `saga-fragmented-name:${normalizedKey}`,
-          category: 'fragmented-saga',
-          severity: 'low',
-          title: interpolate(t.issues.fragmentedSagaNameTitle, { saga: canonicalName }),
-          description: interpolate(t.issues.fragmentedSagaNameDescription, {
-            count: groupBooks.length,
-          }),
-          affectedBookIds: groupBooks.map((b) => b.id),
-          suggestedValueLabel: canonicalName,
-          canAutoFix: true,
-        });
-      }
-
-      const missingVolumeBooks = groupBooks.filter(
-        (b) =>
-          typeof b.series?.volumeNumber !== 'number' ||
-          !Number.isInteger(b.series.volumeNumber) ||
-          b.series.volumeNumber <= 0
-      );
-
-      if (missingVolumeBooks.length > 0 && canonicalName) {
-        sagaIssues.push({
-          id: `saga-missing-volume:${normalizedKey}`,
-          category: 'fragmented-saga',
-          severity: 'low',
-          title: interpolate(t.issues.missingSagaVolumeTitle, { saga: canonicalName }),
-          description: interpolate(t.issues.missingSagaVolumeDescription, {
-            count: missingVolumeBooks.length,
-          }),
-          affectedBookIds: missingVolumeBooks.map((b) => b.id),
-          suggestedValueLabel: t.issues.manualFixHint,
-          canAutoFix: false,
-        });
-      }
-    }
+    this.lastReclaimedBytes.set(expectedReclaimedBytes);
+    await this.refreshOrphanAssets();
+    return true;
   }
 
   private async confirmAndFixDuplicateIssue(issue: DataHealthIssue): Promise<boolean> {
@@ -519,7 +284,7 @@ export class DataHealthService {
     const t = this.i18n.t().settings.dataHealth;
     const confirmed = await this.confirmDialogService.confirm({
       title: t.confirmDuplicateTitle,
-      message: interpolate(t.confirmDuplicateMessage, {
+      message: interpolateHealthTemplate(t.confirmDuplicateMessage, {
         keeper: keeper.title,
         count: duplicateIds.length,
       }),
@@ -532,14 +297,75 @@ export class DataHealthService {
       return false;
     }
 
-    for (const dupId of duplicateIds) {
-      await this.booksService.remove(dupId);
+    const duplicateSet = new Set(duplicateIds);
+    const migratedLogs = this.readingLogService
+      .readingLogs()
+      .filter((log) => duplicateSet.has(log.bookId))
+      .map((log) => ({ ...log, bookId: keeperId }));
+
+    if (migratedLogs.length > 0) {
+      const migrated = await this.readingLogService.updateMany(migratedLogs);
+      if (!migrated) {
+        return false;
+      }
     }
+
+    await this.booksService.removeMany(duplicateIds);
 
     return true;
   }
 
   private async executeIssueFix(issue: DataHealthIssue): Promise<boolean> {
+    const repairedBooks = new Map<string, Book>(
+      this.booksService.books().map((book) => [book.id, book])
+    );
+    const repairedLogs = new Map<string, ReadingLog>(
+      this.readingLogService.readingLogs().map((log) => [log.id, log])
+    );
+    const dirtyBookIds = new Set<string>();
+    const dirtyLogIds = new Set<string>();
+    const now = new Date().toISOString();
+
+    if (!this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
+      return false;
+    }
+
+    const updatedBooks = Array.from(dirtyBookIds)
+      .map((id) => repairedBooks.get(id))
+      .filter((book): book is Book => Boolean(book));
+    const updatedLogs = Array.from(dirtyLogIds)
+      .map((id) => repairedLogs.get(id))
+      .filter((log): log is ReadingLog => Boolean(log));
+
+    if (
+      updatedBooks.length > 1 ||
+      (updatedBooks.length === 1 && issue.id.startsWith('saga-fragmented-name:'))
+    ) {
+      return this.booksService.updateMany(updatedBooks);
+    }
+    if (updatedBooks.length === 1 && updatedLogs.length === 0) {
+      await this.booksService.update(updatedBooks[0].id, updatedBooks[0]);
+      return true;
+    }
+    if (updatedLogs.length === 1) {
+      await this.readingLogService.update(updatedLogs[0].id, updatedLogs[0]);
+      return true;
+    }
+    if (updatedLogs.length > 1) {
+      return this.readingLogService.updateMany(updatedLogs);
+    }
+
+    return false;
+  }
+
+  private stageIssueFix(
+    issue: DataHealthIssue,
+    now: string,
+    repairedBooks: Map<string, Book>,
+    repairedLogs: Map<string, ReadingLog>,
+    dirtyBookIds: Set<string>,
+    dirtyLogIds: Set<string>
+  ): boolean {
     const colonIndex = issue.id.indexOf(':');
     if (colonIndex < 0) {
       return false;
@@ -547,104 +373,110 @@ export class DataHealthService {
 
     const prefix = issue.id.slice(0, colonIndex);
     const targetKey = issue.id.slice(colonIndex + 1);
-    const now = new Date().toISOString();
 
     switch (prefix) {
       case 'temporal-book-pubyear': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book || typeof book.publicationYear !== 'number') {
           return false;
         }
         const correctedYear = suggestCorrectedYear(book.publicationYear);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           publicationYear: correctedYear,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-startdate': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         const year = extractYearFromIsoPrefix(book?.startDate);
         if (!book || !book.startDate || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           startDate: replaceIsoYearPrefix(book.startDate, correctedYear),
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-enddate': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         const year = extractYearFromIsoPrefix(book?.endDate);
         if (!book || !book.endDate || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           endDate: replaceIsoYearPrefix(book.endDate, correctedYear),
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-book-inverted': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book || !book.startDate || !book.endDate) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           startDate: book.endDate,
           endDate: book.startDate,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'temporal-log-date': {
-        const log = this.readingLogService.readingLogs().find((l) => l.id === targetKey);
+        const log = repairedLogs.get(targetKey);
         const year = extractYearFromIsoPrefix(log?.date);
         if (!log || year === null) {
           return false;
         }
         const correctedYear = suggestCorrectedYear(year);
-        await this.readingLogService.update(log.id, {
+        repairedLogs.set(log.id, {
           ...log,
           date: replaceIsoYearPrefix(log.date, correctedYear),
         });
+        dirtyLogIds.add(log.id);
         return true;
       }
 
       case 'progress-completed-pages': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           currentPage: book.totalPages,
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
       case 'progress-pending-progress': {
-        const book = this.booksService.books().find((b) => b.id === targetKey);
+        const book = repairedBooks.get(targetKey);
         if (!book) {
           return false;
         }
-        await this.booksService.update(book.id, {
+        repairedBooks.set(book.id, {
           ...book,
           status: 'reading',
           updatedAt: now,
         });
+        dirtyBookIds.add(book.id);
         return true;
       }
 
@@ -653,30 +485,26 @@ export class DataHealthService {
         if (!canonicalName) {
           return false;
         }
-        const affectedBooks = this.booksService
-          .books()
-          .filter(
-            (b) =>
-              b.series?.name &&
-              normalizeSeriesKey(b.series.name) === targetKey &&
-              b.series.name !== canonicalName
-          );
-        if (affectedBooks.length === 0) {
-          return false;
+        let changed = false;
+        for (const [id, book] of repairedBooks.entries()) {
+          if (
+            book.series?.name &&
+            normalizeSeriesKey(book.series.name) === targetKey &&
+            book.series.name !== canonicalName
+          ) {
+            repairedBooks.set(id, {
+              ...book,
+              series: {
+                ...book.series,
+                name: canonicalName,
+              },
+              updatedAt: now,
+            });
+            dirtyBookIds.add(id);
+            changed = true;
+          }
         }
-        const updatedBooks: Book[] = affectedBooks
-          .filter((book): book is Book & { series: NonNullable<Book['series']> } =>
-            Boolean(book.series)
-          )
-          .map((book) => ({
-            ...book,
-            series: {
-              ...book.series,
-              name: canonicalName,
-            },
-            updatedAt: now,
-          }));
-        return this.booksService.updateMany(updatedBooks);
+        return changed;
       }
 
       default:

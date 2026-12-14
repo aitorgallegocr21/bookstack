@@ -17,7 +17,7 @@ import {
   LucideShieldCheck,
   LucideTrash2,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import packageJson from '../../../../../../package.json';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
@@ -28,13 +28,14 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
+import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import {
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../../books/models/catalog-filter.model';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 
 export interface DiagnosticReportPayload {
@@ -96,6 +97,7 @@ export class SettingsAdvancedSectionComponent {
   private readonly catalogFilterService = inject(CatalogFilterService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly dataPortabilityService = inject(DataPortabilityService);
+  protected readonly pwaLifecycle = inject(PwaLifecycleService);
   private readonly document = inject(DOCUMENT);
 
   readonly dataReset = output<void>();
@@ -125,6 +127,15 @@ export class SettingsAdvancedSectionComponent {
 
   setCoverMaxDimension(dimension: CoverMaxDimension): void {
     this.appPreferences.setPreference('coverMaxDimension', dimension);
+  }
+
+  async installApp(): Promise<void> {
+    const outcome = await this.pwaLifecycle.promptInstall();
+    if (outcome === 'accepted') {
+      this.statusMessage.set(this.i18n.t().settings.advanced.installAccepted);
+    } else if (outcome === 'dismissed') {
+      this.statusMessage.set(this.i18n.t().settings.advanced.installDismissed);
+    }
   }
 
   onQualityInput(event: Event): void {
@@ -272,10 +283,15 @@ export class SettingsAdvancedSectionComponent {
       const link = this.document.createElement('a');
       link.href = url;
       link.download = filename;
-      this.document.body.appendChild(link);
-      link.click();
-      this.document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      try {
+        this.document.body.appendChild(link);
+        link.click();
+      } finally {
+        if (link.parentNode) {
+          link.parentNode.removeChild(link);
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
 
       this.statusMessage.set(this.i18n.t().settings.advanced.diagnosticsSuccess);
     } finally {

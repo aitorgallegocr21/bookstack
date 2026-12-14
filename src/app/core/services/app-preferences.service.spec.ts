@@ -23,7 +23,6 @@ describe('AppPreferencesService', () => {
     expect(service.preferences()).toEqual(DEFAULT_APP_PREFERENCES);
     expect(service.adaptiveCoverTint()).toBe(true);
     expect(service.reducedMotion()).toBe('system');
-    expect(service.quickPageStep()).toBe(10);
     expect(service.enabledMetadataProviders()).toEqual([
       'googlebooks',
       'openlibrary',
@@ -38,13 +37,11 @@ describe('AppPreferencesService', () => {
     service.updatePreferences({
       adaptiveCoverTint: false,
       reducedMotion: 'reduce',
-      quickPageStep: 25,
       offlineMode: true,
     });
 
     expect(service.adaptiveCoverTint()).toBe(false);
     expect(service.reducedMotion()).toBe('reduce');
-    expect(service.quickPageStep()).toBe(25);
     expect(service.offlineMode()).toBe(true);
 
     TestBed.resetTestingModule();
@@ -52,7 +49,6 @@ describe('AppPreferencesService', () => {
     const freshService = TestBed.inject(AppPreferencesService);
     expect(freshService.adaptiveCoverTint()).toBe(false);
     expect(freshService.reducedMotion()).toBe('reduce');
-    expect(freshService.quickPageStep()).toBe(25);
     expect(freshService.offlineMode()).toBe(true);
   });
 
@@ -68,7 +64,7 @@ describe('AppPreferencesService', () => {
     });
 
     expect(parsed.coverQuality).toBe(0.95);
-    expect(parsed.quickPageStep).toBe(10);
+    expect('quickPageStep' in parsed).toBe(false);
     expect(parsed.metadataProviders).toEqual([
       { id: 'wikidata', enabled: false },
       { id: 'googlebooks', enabled: true },

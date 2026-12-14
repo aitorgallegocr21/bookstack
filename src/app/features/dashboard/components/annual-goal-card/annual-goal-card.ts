@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { AnnualProgress, ReadingGoals } from '../../../books/models/book.model';
+import { AnnualProgress, ReadingGoals } from '@domain/books/models/book.model';
 
 /**
  * Parses an annual goal string into a non-negative integer, stripping locale grouping

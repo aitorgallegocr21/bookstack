@@ -1,14 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ImportPreviewSummary } from '../../models/data-portability.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { BackupCryptoError } from '../../utils/backup-crypto.utils';
+import { BackupExportPanelComponent } from '../backup-export-panel/backup-export-panel';
+import { BackupImportPanelComponent } from '../backup-import-panel/backup-import-panel';
 import { DataPortabilitySectionComponent } from './data-portability-section';
 
 function buildPreview(overrides: Partial<ImportPreviewSummary> = {}): ImportPreviewSummary {
@@ -57,6 +60,12 @@ function buildPreview(overrides: Partial<ImportPreviewSummary> = {}): ImportPrev
 describe('DataPortabilitySectionComponent', () => {
   let fixture: ComponentFixture<DataPortabilitySectionComponent>;
   let component: DataPortabilitySectionComponent;
+  const exportPanel = () =>
+    fixture.debugElement.query(By.directive(BackupExportPanelComponent))
+      .componentInstance as BackupExportPanelComponent;
+  const importPanel = () =>
+    fixture.debugElement.query(By.directive(BackupImportPanelComponent))
+      .componentInstance as BackupImportPanelComponent;
   let i18n: I18nService;
 
   const mockPortabilityService = {
@@ -153,7 +162,7 @@ describe('DataPortabilitySectionComponent', () => {
     const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
     const zipFile = new File([zipBytes], 'library.zip', { type: 'application/zip' });
 
-    await component.onFileSelected({ target: { files: [zipFile] } } as unknown as Event);
+    await importPanel().onFileSelected({ target: { files: [zipFile] } } as unknown as Event);
     fixture.detectChanges();
 
     expect(mockPortabilityService.analyzeImportZipFile).toHaveBeenCalledWith(
@@ -186,7 +195,7 @@ describe('DataPortabilitySectionComponent', () => {
     const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
     const extensionlessZip = new File([zipBytes], 'backup-bundle', { type: '' });
 
-    await component.onFileSelected({
+    await importPanel().onFileSelected({
       target: { files: [extensionlessZip] },
     } as unknown as Event);
     fixture.detectChanges();
@@ -208,13 +217,13 @@ describe('DataPortabilitySectionComponent', () => {
   it('shows exportErrorGeneric when async ZIP export rejects', async () => {
     mockPortabilityService.downloadZipBundle.mockRejectedValue(new Error('Export failed'));
 
-    await component.onExportZip();
+    await exportPanel().onExportZip();
     fixture.detectChanges();
 
     expect(
       fixture.nativeElement.querySelector('[data-testid="portability-error-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.exportErrorGeneric);
-    expect(component.isExporting()).toBe(false);
+    expect(exportPanel().isExporting()).toBe(false);
   });
 
   it('analyzes selected file and renders the validation preview panel', async () => {
@@ -231,7 +240,7 @@ describe('DataPortabilitySectionComponent', () => {
       configurable: true,
     });
 
-    await component.onFileSelected({ target: fileInput } as unknown as Event);
+    await importPanel().onFileSelected({ target: fileInput } as unknown as Event);
     fixture.detectChanges();
 
     expect(mockPortabilityService.analyzeImportFile).toHaveBeenCalledWith(
@@ -247,7 +256,7 @@ describe('DataPortabilitySectionComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="import-preview-format"]')?.textContent
     ).toContain('json');
-    expect(component.conflictMode()).toBe('merge');
+    expect(importPanel().conflictMode()).toBe('merge');
   });
 
   it('shows an error banner when file analysis fails or yields no valid records', async () => {
@@ -256,7 +265,7 @@ describe('DataPortabilitySectionComponent', () => {
     });
 
     const invalidFile = new File(['{bad'], 'broken.json', { type: 'application/json' });
-    await component.onFileSelected({
+    await importPanel().onFileSelected({
       target: { files: [invalidFile] },
     } as unknown as Event);
     fixture.detectChanges();
@@ -270,7 +279,7 @@ describe('DataPortabilitySectionComponent', () => {
       buildPreview({ validBooks: [], validReadingLogs: [] })
     );
     const emptyFile = new File(['{}'], 'empty.json', { type: 'application/json' });
-    await component.onFileSelected({
+    await importPanel().onFileSelected({
       target: { files: [emptyFile] },
     } as unknown as Event);
     fixture.detectChanges();
@@ -284,7 +293,7 @@ describe('DataPortabilitySectionComponent', () => {
     const hugeFile = new File(['{}'], 'huge.json', { type: 'application/json' });
     Object.defineProperty(hugeFile, 'size', { value: 101 * 1024 * 1024 });
 
-    await component.onFileSelected({
+    await importPanel().onFileSelected({
       target: { files: [hugeFile] },
     } as unknown as Event);
     fixture.detectChanges();
@@ -296,7 +305,7 @@ describe('DataPortabilitySectionComponent', () => {
   });
 
   it('toggles between merge and overwrite conflict modes with overwrite warning', () => {
-    component.previewSummary.set(buildPreview());
+    importPanel().previewSummary.set(buildPreview());
     fixture.detectChanges();
 
     const mergeBtn = fixture.nativeElement.querySelector(
@@ -315,7 +324,7 @@ describe('DataPortabilitySectionComponent', () => {
     overwriteBtn.click();
     fixture.detectChanges();
 
-    expect(component.conflictMode()).toBe('overwrite');
+    expect(importPanel().conflictMode()).toBe('overwrite');
     expect(overwriteBtn.getAttribute('aria-checked')).toBe('true');
     expect(
       fixture.nativeElement.querySelector('[data-testid="import-overwrite-warning"]')?.textContent
@@ -324,8 +333,8 @@ describe('DataPortabilitySectionComponent', () => {
 
   it('executes import, emits dataChanged, and clears preview on confirm', async () => {
     const preview = buildPreview();
-    component.previewSummary.set(preview);
-    component.setConflictMode('overwrite');
+    importPanel().previewSummary.set(preview);
+    importPanel().setConflictMode('overwrite');
     mockPortabilityService.executeImport.mockResolvedValue({
       mode: 'overwrite',
       format: 'json',
@@ -352,15 +361,15 @@ describe('DataPortabilitySectionComponent', () => {
       applyPreferences: true,
     });
     expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(component.previewSummary()).toBeNull();
+    expect(importPanel().previewSummary()).toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.importSuccessMessage);
   });
 
   it('clears preview and resets conflict mode on cancel', () => {
-    component.previewSummary.set(buildPreview());
-    component.setConflictMode('overwrite');
+    importPanel().previewSummary.set(buildPreview());
+    importPanel().setConflictMode('overwrite');
     fixture.detectChanges();
 
     const cancelBtn = fixture.nativeElement.querySelector(
@@ -369,14 +378,14 @@ describe('DataPortabilitySectionComponent', () => {
     cancelBtn.click();
     fixture.detectChanges();
 
-    expect(component.previewSummary()).toBeNull();
-    expect(component.conflictMode()).toBe('merge');
+    expect(importPanel().previewSummary()).toBeNull();
+    expect(importPanel().conflictMode()).toBe('merge');
     expect(fixture.nativeElement.querySelector('[data-testid="import-preview-panel"]')).toBeNull();
   });
 
   it('renders post-import cover enrichment prompt when missingCoversCount > 0 and emits requestCoverEnrichment', async () => {
-    component.previewSummary.set(buildPreview());
-    component.autoEnrichOnImport.set(false);
+    importPanel().previewSummary.set(buildPreview());
+    importPanel().autoEnrichOnImport.set(false);
     mockPortabilityService.executeImport.mockResolvedValue({
       mode: 'merge',
       format: 'csv',
@@ -414,8 +423,8 @@ describe('DataPortabilitySectionComponent', () => {
   });
 
   it('does not render post-import cover enrichment prompt when missingCoversCount is 0', async () => {
-    component.previewSummary.set(buildPreview());
-    component.autoEnrichOnImport.set(false);
+    importPanel().previewSummary.set(buildPreview());
+    importPanel().autoEnrichOnImport.set(false);
     mockPortabilityService.executeImport.mockResolvedValue({
       mode: 'merge',
       format: 'json',
@@ -444,7 +453,7 @@ describe('DataPortabilitySectionComponent', () => {
 
   it('auto-enriches when import-auto-enrich-checkbox is checked and skips when unchecked', async () => {
     const preview = buildPreview();
-    component.previewSummary.set(preview);
+    importPanel().previewSummary.set(preview);
     mockPortabilityService.executeImport.mockResolvedValue({
       mode: 'merge',
       format: 'json',
@@ -480,8 +489,8 @@ describe('DataPortabilitySectionComponent', () => {
 
     expect(mockCoverEnrichmentService.runIntegralEnrichment).not.toHaveBeenCalled();
 
-    component.previewSummary.set(preview);
-    component.autoEnrichOnImport.set(true);
+    importPanel().previewSummary.set(preview);
+    importPanel().autoEnrichOnImport.set(true);
     fixture.detectChanges();
 
     const confirmBtnAgain = fixture.nativeElement.querySelector(
@@ -503,8 +512,8 @@ describe('DataPortabilitySectionComponent', () => {
     vi.spyOn(booksService, 'books').mockReturnValue(preview.validBooks);
     vi.spyOn(readingLogService, 'readingLogs').mockReturnValue(preview.validReadingLogs);
 
-    component.previewSummary.set(preview);
-    component.setConflictMode('overwrite');
+    importPanel().previewSummary.set(preview);
+    importPanel().setConflictMode('overwrite');
     mockPortabilityService.executeImport.mockResolvedValue({
       mode: 'overwrite',
       format: 'json',
@@ -518,7 +527,7 @@ describe('DataPortabilitySectionComponent', () => {
       incompleteMetadataCount: 0,
     });
 
-    const importPromise = component.confirmImport();
+    const importPromise = importPanel().confirmImport();
     const dialog = confirmDialogService.activeDialog();
     expect(dialog).not.toBeNull();
     expect(dialog?.severity).toBe('danger');
@@ -528,7 +537,7 @@ describe('DataPortabilitySectionComponent', () => {
     await importPromise;
     expect(mockPortabilityService.executeImport).not.toHaveBeenCalled();
 
-    const confirmedPromise = component.confirmImport();
+    const confirmedPromise = importPanel().confirmImport();
     confirmDialogService.accept();
     await confirmedPromise;
     expect(mockPortabilityService.executeImport).toHaveBeenCalledWith(preview, 'overwrite', {
@@ -554,7 +563,7 @@ describe('DataPortabilitySectionComponent', () => {
       hasPreferences: true,
       preferences: { locale: 'en', theme: 'dark' },
     });
-    component.previewSummary.set(previewWithPrefs);
+    importPanel().previewSummary.set(previewWithPrefs);
     fixture.detectChanges();
 
     const restoreCheckbox = fixture.nativeElement.querySelector(
@@ -581,7 +590,7 @@ describe('DataPortabilitySectionComponent', () => {
       incompleteMetadataCount: 0,
     });
 
-    await component.confirmImport();
+    await importPanel().confirmImport();
     expect(mockPortabilityService.executeImport).toHaveBeenCalledWith(previewWithPrefs, 'merge', {
       applyPreferences: false,
     });
@@ -622,7 +631,7 @@ describe('DataPortabilitySectionComponent', () => {
     fixture.detectChanges();
 
     expect(jsonBtn.disabled).toBe(false);
-    await component.onExportJson();
+    await exportPanel().onExportJson();
     fixture.detectChanges();
 
     expect(mockPortabilityService.downloadEncryptedJsonBackup).toHaveBeenCalledWith(
@@ -631,8 +640,8 @@ describe('DataPortabilitySectionComponent', () => {
         includeCovers: true,
       }
     );
-    expect(component.exportPassword()).toBe('');
-    expect(component.exportConfirmPassword()).toBe('');
+    expect(exportPanel().exportPassword()).toBe('');
+    expect(exportPanel().exportConfirmPassword()).toBe('');
 
     passwordInput.value = 'ZipSecret!123';
     passwordInput.dispatchEvent(new Event('input'));
@@ -640,11 +649,11 @@ describe('DataPortabilitySectionComponent', () => {
     confirmInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    await component.onExportZip();
+    await exportPanel().onExportZip();
     fixture.detectChanges();
 
     expect(mockPortabilityService.downloadEncryptedZipBackup).toHaveBeenCalledWith('ZipSecret!123');
-    expect(component.exportPassword()).toBe('');
+    expect(exportPanel().exportPassword()).toBe('');
   });
 
   it('prompts inline password for encrypted backup files and handles wrong password retry', async () => {
@@ -652,12 +661,12 @@ describe('DataPortabilitySectionComponent', () => {
     mockPortabilityService.detectEncryptedBackup.mockReturnValue(true);
 
     const file = new File([encryptedContent], 'backup.enc.json', { type: 'application/json' });
-    await component.onFileSelected({
+    await importPanel().onFileSelected({
       target: { files: [file], value: '' },
     } as unknown as Event);
     fixture.detectChanges();
 
-    expect(component.pendingEncryptedBackup()).not.toBeNull();
+    expect(importPanel().pendingEncryptedBackup()).not.toBeNull();
     expect(
       fixture.nativeElement.querySelector('[data-testid="encrypted-backup-prompt"]')
     ).not.toBeNull();
@@ -674,10 +683,10 @@ describe('DataPortabilitySectionComponent', () => {
     ) as HTMLInputElement;
     decryptInput.value = 'WrongPass';
     decryptInput.dispatchEvent(new Event('input'));
-    await component.unlockEncryptedBackup();
+    await importPanel().unlockEncryptedBackup();
     fixture.detectChanges();
 
-    expect(component.pendingEncryptedBackup()).not.toBeNull();
+    expect(importPanel().pendingEncryptedBackup()).not.toBeNull();
     expect(component.errorMessage()).toBe(
       i18n.t().settings.portability.decryptErrorInvalidPassword
     );
@@ -686,12 +695,12 @@ describe('DataPortabilitySectionComponent', () => {
     mockPortabilityService.decryptBackupFile.mockResolvedValueOnce(expectedPreview);
     decryptInput.value = 'CorrectPass1!';
     decryptInput.dispatchEvent(new Event('input'));
-    await component.unlockEncryptedBackup();
+    await importPanel().unlockEncryptedBackup();
     fixture.detectChanges();
 
-    expect(component.pendingEncryptedBackup()).toBeNull();
-    expect(component.decryptPassword()).toBe('');
-    expect(component.previewSummary()).toEqual(expectedPreview);
+    expect(importPanel().pendingEncryptedBackup()).toBeNull();
+    expect(importPanel().decryptPassword()).toBe('');
+    expect(importPanel().previewSummary()).toEqual(expectedPreview);
   });
 
   it('disables eBook ZIP options when no eBooks are attached and enables them when eBooks exist', async () => {
@@ -722,7 +731,7 @@ describe('DataPortabilitySectionComponent', () => {
 
     checkbox.click();
     fixture.detectChanges();
-    await component.onExportZip();
+    await exportPanel().onExportZip();
     expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledWith({ includeEbooks: true });
 
     libraryBtn.click();
@@ -732,5 +741,56 @@ describe('DataPortabilitySectionComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.exportSuccessEbookLibrary);
+  });
+
+  it('renders an accessible passphrase strength meter and blocks corrupted ZIP imports', async () => {
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="pref-backup-encryption"]'
+    ) as HTMLButtonElement;
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    const passwordInput = fixture.nativeElement.querySelector(
+      '[data-testid="export-encryption-password"]'
+    ) as HTMLInputElement;
+    passwordInput.value = 'BookStack#2026!Secure';
+    passwordInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const meter = fixture.nativeElement.querySelector(
+      '[data-testid="password-strength-meter"]'
+    ) as HTMLElement;
+    expect(meter).not.toBeNull();
+    expect(meter.getAttribute('role')).toBe('meter');
+    expect(meter.getAttribute('aria-valuenow')).toBe('4');
+
+    const corruptedPreview = buildPreview({
+      format: 'zip',
+      fileName: 'corrupted.zip',
+      integrityStatus: 'corrupted',
+      integrityMismatchPaths: ['backup.json'],
+    });
+    mockPortabilityService.analyzeImportZipFile.mockResolvedValueOnce(corruptedPreview);
+    const zipFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'corrupted.zip', {
+      type: 'application/zip',
+    });
+    await importPanel().onFileSelected({
+      target: { files: [zipFile], value: '' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    const alertEl = fixture.nativeElement.querySelector(
+      '[data-testid="zip-integrity-corrupted"]'
+    ) as HTMLElement;
+    const confirmBtn = fixture.nativeElement.querySelector(
+      '[data-testid="confirm-import-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(alertEl).not.toBeNull();
+    expect(alertEl.textContent).toContain('backup.json');
+    expect(confirmBtn.disabled).toBe(true);
+
+    await importPanel().confirmImport();
+    expect(mockPortabilityService.executeImport).not.toHaveBeenCalled();
   });
 });

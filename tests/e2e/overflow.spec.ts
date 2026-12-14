@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { Book } from '../../src/app/features/books/models/book.model';
+import { Book } from '../../src/app/domain/books/models/book.model';
 
 const ROUTES = [
   '/',
@@ -82,7 +82,7 @@ async function seedPopulatedLibrary(page: Page): Promise<void> {
   await page.goto('/books');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 3);
+      const openReq = indexedDB.open('bookstackDB', 6);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -96,6 +96,12 @@ async function seedPopulatedLibrary(page: Page): Promise<void> {
         }
         if (!db.objectStoreNames.contains('ebookFiles')) {
           db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+        }
+        if (!db.objectStoreNames.contains('ebookMetadata')) {
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+        }
+        if (!db.objectStoreNames.contains('bookCovers')) {
+          db.createObjectStore('bookCovers', { keyPath: 'bookId' });
         }
       };
       openReq.onsuccess = () => {

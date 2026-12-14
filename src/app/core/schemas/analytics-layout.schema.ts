@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import '../zod-config';
+import * as z from 'zod';
 import {
   ANALYTICS_WIDGET_IDS,
   ANALYTICS_WIDGET_REGISTRY,
@@ -31,7 +32,7 @@ export function normalizeAnalyticsWidgetSlots(raw: unknown): AnalyticsWidgetSlot
   const normalized: AnalyticsWidgetSlot[] = [];
 
   if (Array.isArray(raw)) {
-    for (const item of raw) {
+    for (const item of raw.slice(0, 64)) {
       const parsed = AnalyticsWidgetSlotSchema.safeParse(item);
       if (parsed.success && !seen.has(parsed.data.id)) {
         seen.add(parsed.data.id);

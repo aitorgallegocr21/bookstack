@@ -26,6 +26,15 @@
         {{ i18n.t().settings.coverEnrichment.offlineBlockedLink }}
       </a>
     </div>
+  } @else if (isBrowserOffline()) {
+    <div
+      role="status"
+      data-testid="cover-enrichment-browser-offline-banner"
+      class="mb-4 rounded-xl border border-subtle bg-surface-subtle px-4 py-3 text-sm text-ink-secondary"
+    >
+      <p class="font-semibold text-ink">{{ i18n.t().network.browserOfflineTitle }}</p>
+      <p class="mt-0.5 leading-relaxed">{{ i18n.t().network.browserOfflineNotice }}</p>
+    </div>
   }
 
   <!-- Audit Summary -->

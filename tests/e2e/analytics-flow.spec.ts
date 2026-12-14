@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
 
 function createSeedData(): { books: Book[]; logs: ReadingLog[]; currentYear: number } {
   const currentYear = new Date().getFullYear();
@@ -94,12 +94,25 @@ function createSeedData(): { books: Book[]; logs: ReadingLog[]; currentYear: num
   return { books, logs, currentYear };
 }
 
+async function hydrateDeferredWidgets(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const step = Math.max(300, Math.floor(window.innerHeight * 0.7));
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise((r) => setTimeout(r, 80));
+    window.scrollTo(0, 0);
+  });
+}
+
 async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[]): Promise<void> {
   await page.goto('/stats');
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 3);
+        const openReq = indexedDB.open('bookstackDB', 6);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -113,6 +126,12 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
           }
           if (!db.objectStoreNames.contains('ebookFiles')) {
             db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('ebookMetadata')) {
+            db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('bookCovers')) {
+            db.createObjectStore('bookCovers', { keyPath: 'bookId' });
           }
         };
         openReq.onerror = () => reject(openReq.error);
@@ -147,6 +166,7 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
     { bookList: books, logList: logs }
   );
   await page.reload();
+  await hydrateDeferredWidgets(page);
 }
 
 test.describe('Advanced Analytics (/stats) Flow', () => {
@@ -414,6 +434,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await page.getByTestId('analytics-customize-btn').click();
     await page.getByTestId('preset-btn-editorial').click();
     await page.getByTestId('layout-done-btn').click();
+    await hydrateDeferredWidgets(page);
     await expect(page.getByTestId('genre-distribution-widget')).toBeVisible();
   });
 
@@ -580,6 +601,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
 
     const assertFormatLegendLabelsNotTruncated = async (contextLabel: string) => {
       const legendItems = page.locator('[data-testid^="format-legend-item-"]');
+      await expect(legendItems.first()).toBeVisible();
       const count = await legendItems.count();
       expect(count, `Expected format legend items (${contextLabel})`).toBeGreaterThanOrEqual(3);
 

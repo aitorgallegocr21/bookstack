@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideDynamicIcon, LucideSearch, LucideX } from '@lucide/angular';
+import { LucideDynamicIcon, LucideSearch, LucideX } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ReaderSearchMatch } from '../../models/reader.model';
 

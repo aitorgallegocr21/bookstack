@@ -1,7 +1,10 @@
 import { Injectable, PLATFORM_ID, WritableSignal, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { z } from 'zod';
+import '../zod-config';
+import * as z from 'zod';
 import { AppPreferencesService } from './app-preferences.service';
+import { CoverBlobService } from './cover-blob.service';
+import { extractIdbCoverBookId, isIdbCoverUrl } from '../utils/cover-blob.utils';
 
 export interface CoverTintBookInput {
   id: string;
@@ -21,6 +24,7 @@ interface ExtractionJob {
 const COVER_TINT_STORAGE_KEY = 'bookstack_cover_tints_v1';
 const MAX_PERSISTED_ENTRIES = 500;
 const MAX_CONCURRENT_EXTRACTIONS = 2;
+const EXTRACTION_TIMEOUT_MS = 5_000;
 const PERSIST_DEBOUNCE_MS = 500;
 const CANVAS_SAMPLE_SIZE = 16;
 
@@ -51,6 +55,7 @@ const EDITORIAL_FALLBACK_PALETTE: readonly string[] = [
 export class CoverColorService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly preferences = inject(AppPreferencesService);
+  private readonly coverBlob = inject(CoverBlobService);
   private readonly cache = new Map<string, string>();
   private readonly entrySignals = new Map<string, WritableSignal<string>>();
   private readonly pendingKeys = new Set<string>();
@@ -60,6 +65,7 @@ export class CoverColorService {
   private drainScheduled = false;
   private idleHandle: number | ReturnType<typeof setTimeout> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
+  private persistIdleHandle: number | null = null;
   private sampleCanvas: HTMLCanvasElement | null = null;
 
   constructor() {
@@ -82,17 +88,26 @@ export class CoverColorService {
 
     let entrySignal = this.entrySignals.get(cacheKey);
     if (!entrySignal) {
+      if (this.entrySignals.size >= MAX_PERSISTED_ENTRIES) {
+        this.evictOldestSignalEntry();
+      }
       const initial = this.cache.get(cacheKey) ?? fallback;
       entrySignal = signal(initial);
       this.entrySignals.set(cacheKey, entrySignal);
     }
 
     if (this.isBrowser && book.coverUrl && !this.resolvedKeys.has(cacheKey)) {
-      if (!this.pendingKeys.has(cacheKey)) {
-        this.enqueueExtraction({ cacheKey, coverUrl: book.coverUrl, fallback }, priority);
-      } else if (priority === 'high') {
-        this.promoteQueuedJob(cacheKey);
-      }
+      const coverUrl = book.coverUrl;
+      queueMicrotask(() => {
+        if (this.resolvedKeys.has(cacheKey)) {
+          return;
+        }
+        if (!this.pendingKeys.has(cacheKey)) {
+          this.enqueueExtraction({ cacheKey, coverUrl, fallback }, priority);
+        } else if (priority === 'high') {
+          this.promoteQueuedJob(cacheKey);
+        }
+      });
     }
 
     return entrySignal();
@@ -113,6 +128,45 @@ export class CoverColorService {
   }
 
   /**
+   * Evicts all cached tint entries and pending extraction jobs for a specific book.
+   */
+  evictBook(bookId: string): void {
+    const prefix = `${bookId}:`;
+    let removedFromCache = false;
+
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(prefix)) {
+        this.cache.delete(key);
+        removedFromCache = true;
+      }
+    }
+    for (const key of this.entrySignals.keys()) {
+      if (key.startsWith(prefix)) {
+        this.entrySignals.delete(key);
+      }
+    }
+    for (const key of this.resolvedKeys) {
+      if (key.startsWith(prefix)) {
+        this.resolvedKeys.delete(key);
+      }
+    }
+    for (const key of this.pendingKeys) {
+      if (key.startsWith(prefix)) {
+        this.pendingKeys.delete(key);
+      }
+    }
+    for (let i = this.queue.length - 1; i >= 0; i -= 1) {
+      if (this.queue[i].cacheKey.startsWith(prefix)) {
+        this.queue.splice(i, 1);
+      }
+    }
+
+    if (removedFromCache) {
+      this.schedulePersist();
+    }
+  }
+
+  /**
    * Clears in-memory and persisted tint caches (primarily for testing or reset).
    */
   clearCache(): void {
@@ -124,6 +178,14 @@ export class CoverColorService {
     this.queue.length = 0;
     this.activeExtractions = 0;
     this.drainScheduled = false;
+    if (this.persistTimer !== null) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.persistIdleHandle);
+      this.persistIdleHandle = null;
+    }
     this.cache.clear();
     this.entrySignals.clear();
     this.pendingKeys.clear();
@@ -177,15 +239,18 @@ export class CoverColorService {
 
     this.drainScheduled = true;
     if (typeof requestIdleCallback === 'function') {
-      this.idleHandle = requestIdleCallback(() => {
-        this.idleHandle = null;
-        this.drainQueue();
-      });
+      this.idleHandle = requestIdleCallback(
+        () => {
+          this.idleHandle = null;
+          this.drainQueue();
+        },
+        { timeout: 500 }
+      );
     } else {
       this.idleHandle = setTimeout(() => {
         this.idleHandle = null;
         this.drainQueue();
-      }, 16);
+      }, 0);
     }
   }
 
@@ -214,7 +279,12 @@ export class CoverColorService {
     fallback: string
   ): Promise<void> {
     try {
-      const extracted = await this.extractDominantHue(coverUrl);
+      let targetUrl = coverUrl;
+      if (isIdbCoverUrl(coverUrl)) {
+        const targetBookId = extractIdbCoverBookId(coverUrl);
+        targetUrl = targetBookId ? await this.coverBlob.getObjectUrl(targetBookId) : '';
+      }
+      const extracted = targetUrl ? await this.extractDominantHue(targetUrl) : null;
       this.setCacheEntry(cacheKey, extracted ?? fallback);
     } catch {
       this.setCacheEntry(cacheKey, fallback);
@@ -245,32 +315,53 @@ export class CoverColorService {
         return;
       }
 
+      const trimmedUrl = coverUrl.trim();
+      if (this.preferences.offlineMode() && /^https?:/i.test(trimmedUrl)) {
+        resolve(null);
+        return;
+      }
+
       const img = new Image();
-      if (!coverUrl.startsWith('data:')) {
+      if (!trimmedUrl.startsWith('data:')) {
         img.crossOrigin = 'anonymous';
       }
+
+      let settled = false;
+      const finish = (value: string | null): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        img.onload = null;
+        img.onerror = null;
+        resolve(value);
+      };
+
+      const timeoutId = setTimeout(() => {
+        img.src = '';
+        finish(null);
+      }, EXTRACTION_TIMEOUT_MS);
 
       img.onload = () => {
         try {
           const canvas = this.getSampleCanvas();
           const ctx = canvas?.getContext('2d', { willReadFrequently: true });
           if (!ctx) {
-            resolve(null);
+            finish(null);
             return;
           }
 
           ctx.clearRect?.(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
           ctx.drawImage(img, 0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
           const { data } = ctx.getImageData(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
-          resolve(this.computeMutedHexFromPixels(data));
+          finish(this.computeMutedHexFromPixels(data));
         } catch {
           // CORS-tainted canvas or unsupported context falls back cleanly.
-          resolve(null);
+          finish(null);
         }
       };
 
-      img.onerror = () => resolve(null);
-      img.src = coverUrl;
+      img.onerror = () => finish(null);
+      img.src = trimmedUrl;
     });
   }
 
@@ -387,6 +478,16 @@ export class CoverColorService {
     this.cache.set(key, color);
     this.resolvedKeys.add(key);
 
+    while (this.cache.size > MAX_PERSISTED_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey === undefined) {
+        break;
+      }
+      this.cache.delete(oldestKey);
+      this.entrySignals.delete(oldestKey);
+      this.resolvedKeys.delete(oldestKey);
+    }
+
     const existingSignal = this.entrySignals.get(key);
     if (existingSignal) {
       existingSignal.set(color);
@@ -395,6 +496,17 @@ export class CoverColorService {
     }
 
     this.schedulePersist();
+  }
+
+  private evictOldestSignalEntry(): void {
+    for (const key of this.entrySignals.keys()) {
+      if (!this.pendingKeys.has(key)) {
+        this.entrySignals.delete(key);
+        this.cache.delete(key);
+        this.resolvedKeys.delete(key);
+        return;
+      }
+    }
   }
 
   private hydrateFromStorage(): void {
@@ -408,7 +520,6 @@ export class CoverColorService {
       for (const [key, value] of parsed.data.slice(-MAX_PERSISTED_ENTRIES)) {
         this.cache.set(key, value);
         this.resolvedKeys.add(key);
-        this.entrySignals.set(key, signal(value));
       }
     } catch {
       // Ignore malformed or inaccessible storage.
@@ -420,10 +531,43 @@ export class CoverColorService {
     if (this.persistTimer !== null) {
       clearTimeout(this.persistTimer);
     }
+    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.persistIdleHandle);
+      this.persistIdleHandle = null;
+    }
     this.persistTimer = setTimeout(() => {
       this.persistTimer = null;
-      this.persistToStorage();
+      if (typeof requestIdleCallback === 'function') {
+        this.persistIdleHandle = requestIdleCallback(() => {
+          this.persistIdleHandle = null;
+          this.persistToStorage();
+        });
+      } else {
+        this.persistToStorage();
+      }
     }, PERSIST_DEBOUNCE_MS);
+  }
+
+  getCachedKeys(): string[] {
+    return Array.from(this.cache.keys());
+  }
+
+  pruneOrphanKeys(validBookIds: ReadonlySet<string>): number {
+    let removedCount = 0;
+    for (const key of Array.from(this.cache.keys())) {
+      const separatorIdx = key.indexOf(':');
+      const bookId = separatorIdx >= 0 ? key.slice(0, separatorIdx) : key;
+      if (!validBookIds.has(bookId)) {
+        this.cache.delete(key);
+        this.entrySignals.delete(key);
+        this.resolvedKeys.delete(key);
+        removedCount++;
+      }
+    }
+    if (removedCount > 0) {
+      this.persistToStorage();
+    }
+    return removedCount;
   }
 
   private persistToStorage(): void {

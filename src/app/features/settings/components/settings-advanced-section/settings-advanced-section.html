@@ -44,7 +44,7 @@
           [class]="
             appPreferences.coverMaxDimension() === dimension
               ? 'border-accent bg-accent/10 font-semibold text-accent'
-              : 'hover:bg-surface-hover border-subtle bg-canvas text-ink-secondary'
+              : 'border-subtle bg-canvas text-ink-secondary hover:bg-surface-subtle'
           "
         >
           {{ dimension }} {{ i18n.t().settings.advanced.maxDimensionUnit }}
@@ -124,7 +124,7 @@
           [class]="
             appPreferences.metadataSearchQuota() === quota
               ? 'border-accent bg-accent/10 font-semibold text-accent'
-              : 'hover:bg-surface-hover border-subtle bg-canvas text-ink-secondary'
+              : 'border-subtle bg-canvas text-ink-secondary hover:bg-surface-subtle'
           "
         >
           {{ quota }} {{ i18n.t().settings.advanced.quotaOptionSuffix }}
@@ -197,7 +197,7 @@
         type="button"
         data-testid="reset-color-cache-btn"
         (click)="clearCoverColorCache()"
-        class="hover:bg-surface-hover inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
       >
         <svg [lucideIcon]="Trash2Icon" [size]="16" aria-hidden="true"></svg>
         {{ i18n.t().settings.advanced.clearColorCacheAction }}
@@ -291,3 +291,43 @@
     </button>
   </div>
 </section>
+
+@if (pwaLifecycle.canInstall()) {
+  <!-- Card 5: Install PWA -->
+  <section
+    data-setting-id="pref-pwa-install"
+    class="space-y-4 rounded-2xl border border-accent-border bg-surface p-5 shadow-sm sm:p-6"
+    aria-labelledby="settings-pwa-install-heading"
+  >
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="min-w-0 space-y-1.5">
+        <h2
+          id="settings-pwa-install-heading"
+          class="font-editorial text-xl leading-snug font-bold text-ink"
+        >
+          {{ i18n.t().settings.advanced.installTitle }}
+        </h2>
+        <p class="max-w-2xl text-sm text-ink-secondary">
+          {{ i18n.t().settings.advanced.installDescription }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        data-testid="settings-pwa-install-btn"
+        [disabled]="pwaLifecycle.isInstalling()"
+        (click)="installApp()"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <svg [lucideIcon]="DownloadIcon" [size]="16" aria-hidden="true"></svg>
+        <span>
+          {{
+            pwaLifecycle.isInstalling()
+              ? i18n.t().settings.advanced.installingAction
+              : i18n.t().settings.advanced.installAction
+          }}
+        </span>
+      </button>
+    </div>
+  </section>
+}

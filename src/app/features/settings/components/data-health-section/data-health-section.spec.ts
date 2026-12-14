@@ -16,6 +16,7 @@ function makeHealthyReport(): DataHealthReport {
       'progress-mismatch': [],
       'duplicate-book': [],
       'fragmented-saga': [],
+      'orphan-asset': [],
     },
     allIssues: [],
   };
@@ -86,6 +87,7 @@ describe('DataHealthSectionComponent', () => {
         'progress-mismatch': [],
         'duplicate-book': [],
         'fragmented-saga': [],
+        'orphan-asset': [],
       },
       allIssues: [issue],
     });

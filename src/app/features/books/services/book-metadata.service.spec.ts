@@ -2,9 +2,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { Book } from '../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataError, BookMetadataService } from './book-metadata.service';
-import { BooksService } from './books.service';
+import { MetadataSearchProgress } from '../models/book-metadata.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from './image-optimizer.service';
 
 function makeBook(overrides: Partial<Book> = {}): Book {
@@ -170,23 +171,26 @@ describe('BookMetadataService', () => {
     });
 
     it('falls back to Google Books when Open Library fails or returns empty', async () => {
-      fetchSpy.mockRejectedValueOnce(new Error('Open Library timeout')).mockResolvedValueOnce(
-        jsonResponse({
-          items: [
-            {
-              id: 'gb-dune',
-              volumeInfo: {
-                title: 'Dune',
-                authors: ['Frank Herbert'],
-                publisher: 'Ace',
-                publishedDate: '1990',
-                pageCount: 896,
-                industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780441172719' }],
+      fetchSpy
+        .mockRejectedValueOnce(new Error('Open Library timeout'))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            items: [
+              {
+                id: 'gb-dune',
+                volumeInfo: {
+                  title: 'Dune',
+                  authors: ['Frank Herbert'],
+                  publisher: 'Ace',
+                  publishedDate: '1990',
+                  pageCount: 896,
+                  industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780441172719' }],
+                },
               },
-            },
-          ],
-        })
-      );
+            ],
+          })
+        )
+        .mockResolvedValue(jsonResponse({}, 404));
 
       const result = await service.lookupByIsbn('9780441172719');
       expect(result).toMatchObject({
@@ -597,7 +601,7 @@ describe('BookMetadataService', () => {
   });
 
   describe('Phase 15.2 multi-source fusion, edition fallback, and balanced quota', () => {
-    it('uses structured title/author hints and enriches top Open Library hit from Work Editions', async () => {
+    it('uses structured title/author hints and returns base Open Library hit without blocking on Work Editions', async () => {
       fetchSpy.mockImplementation(async (input: string | URL | Request) => {
         const url = String(input);
         if (url.includes('openlibrary.org/search.json')) {
@@ -608,21 +612,6 @@ describe('BookMetadataService', () => {
                 title: 'Dune',
                 author_name: ['Frank Herbert'],
                 first_publish_year: 1965,
-              },
-            ],
-          });
-        }
-        if (url.includes('openlibrary.org/works/OL82563W/editions.json')) {
-          return jsonResponse({
-            entries: [
-              {
-                key: '/books/OL1M',
-                title: 'Dune',
-                number_of_pages: 412,
-                publishers: ['Chilton Books'],
-                publish_date: '1965',
-                isbn_13: ['9780441172719'],
-                covers: [12345],
               },
             ],
           });
@@ -651,12 +640,16 @@ describe('BookMetadataService', () => {
         'intitle:"Dune" inauthor:"Frank Herbert"'
       );
 
+      const editionsCall = fetchSpy.mock.calls.find((call: unknown[]) =>
+        String(call[0]).includes('/editions.json')
+      );
+      expect(editionsCall).toBeUndefined();
+
       expect(results[0]).toMatchObject({
         title: 'Dune',
         author: 'Frank Herbert',
-        totalPages: 412,
-        publisher: 'Chilton Books',
-        coverUrl: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
+        publicationYear: 1965,
+        workKey: '/works/OL82563W',
       });
     });
 
@@ -937,6 +930,257 @@ describe('BookMetadataService', () => {
       expect(calledUrls.some((url: string) => url.includes('openlibrary.org/search.json'))).toBe(
         true
       );
+    });
+  });
+
+  describe('Phase 23H.2 progressive streaming search & on-demand enrichment', () => {
+    it('streams partial fused results as fast providers settle before slower providers finish', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [
+          { id: 'applebooks', enabled: true },
+          { id: 'wikidata', enabled: true },
+          { id: 'openlibrary', enabled: false },
+          { id: 'googlebooks', enabled: false },
+          { id: 'archive', enabled: false },
+        ],
+      });
+
+      let resolveWikidata!: (res: Response) => void;
+      const wikidataPromise = new Promise<Response>((resolve) => {
+        resolveWikidata = resolve;
+      });
+
+      fetchSpy.mockImplementation((input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes('itunes.apple.com')) {
+          return Promise.resolve(
+            jsonResponse({
+              results: [
+                {
+                  trackId: 101,
+                  trackName: 'Mistborn',
+                  artistName: 'Brandon Sanderson',
+                  releaseDate: '2006-07-17T07:00:00Z',
+                  artworkUrl100: 'https://example.com/mistborn-100x100bb.jpg',
+                },
+              ],
+            })
+          );
+        }
+        if (url.includes('query.wikidata.org')) {
+          return wikidataPromise;
+        }
+        return Promise.resolve(jsonResponse({}));
+      });
+
+      const progressEvents: MetadataSearchProgress[] = [];
+      const searchPromise = service.searchByQuery('Mistborn', undefined, {
+        onProgress: (progress) => progressEvents.push(progress),
+      });
+
+      await vi.waitFor(() => {
+        expect(progressEvents.length).toBe(1);
+      });
+
+      expect(progressEvents[0]).toMatchObject({
+        completedProviders: 1,
+        totalProviders: 2,
+        isFinal: false,
+      });
+      expect(progressEvents[0].candidates).toHaveLength(1);
+      expect(progressEvents[0].candidates[0].title).toBe('Mistborn');
+
+      resolveWikidata(
+        jsonResponse({
+          results: {
+            bindings: [
+              {
+                itemLabel: { value: 'Mistborn' },
+                authorLabel: { value: 'Brandon Sanderson' },
+                isbn13: { value: '9780765311788' },
+                pages: { value: '541' },
+              },
+            ],
+          },
+        })
+      );
+
+      const finalResults = await searchPromise;
+
+      expect(progressEvents.length).toBe(2);
+      expect(progressEvents[1]).toMatchObject({
+        completedProviders: 2,
+        totalProviders: 2,
+        isFinal: true,
+      });
+      expect(finalResults).toHaveLength(1);
+      expect(finalResults[0].totalPages).toBe(541);
+      expect(finalResults[0].isbn).toBe('9780765311788');
+    });
+
+    it('emits final progress immediately on cache hit without network calls', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [
+          { id: 'applebooks', enabled: true },
+          { id: 'openlibrary', enabled: false },
+          { id: 'googlebooks', enabled: false },
+          { id: 'wikidata', enabled: false },
+          { id: 'archive', enabled: false },
+        ],
+      });
+
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          results: [
+            {
+              trackId: 202,
+              trackName: 'Elantris',
+              artistName: 'Brandon Sanderson',
+            },
+          ],
+        })
+      );
+
+      await service.searchByQuery('Elantris');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const cachedProgress: MetadataSearchProgress[] = [];
+      const cachedResults = await service.searchByQuery('elantris', undefined, {
+        onProgress: (p) => cachedProgress.push(p),
+      });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(cachedProgress).toHaveLength(1);
+      expect(cachedProgress[0]).toEqual({
+        candidates: cachedResults,
+        completedProviders: 1,
+        totalProviders: 1,
+        isFinal: true,
+      });
+    });
+
+    it('suppresses progress, skips queryCache, and resolves cleanly when aborted mid-flight', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [
+          { id: 'applebooks', enabled: true },
+          { id: 'wikidata', enabled: true },
+          { id: 'openlibrary', enabled: false },
+          { id: 'googlebooks', enabled: false },
+          { id: 'archive', enabled: false },
+        ],
+      });
+
+      let resolveApple!: (res: Response) => void;
+      const applePromise = new Promise<Response>((resolve) => {
+        resolveApple = resolve;
+      });
+      let rejectWikidata!: (err: unknown) => void;
+      const wikidataPromise = new Promise<Response>((_, reject) => {
+        rejectWikidata = reject;
+      });
+
+      fetchSpy.mockImplementation((input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes('itunes.apple.com')) return applePromise;
+        if (url.includes('query.wikidata.org')) return wikidataPromise;
+        return Promise.resolve(jsonResponse({}));
+      });
+
+      const controller = new AbortController();
+      const progressEvents: MetadataSearchProgress[] = [];
+
+      const searchPromise = service.searchByQuery('Warbreaker', undefined, {
+        signal: controller.signal,
+        onProgress: (p) => progressEvents.push(p),
+      });
+
+      controller.abort();
+      resolveApple(
+        jsonResponse({
+          results: [{ trackId: 303, trackName: 'Warbreaker', artistName: 'Brandon Sanderson' }],
+        })
+      );
+      rejectWikidata(new DOMException('Aborted', 'AbortError'));
+
+      const results = await searchPromise;
+      expect(results).toEqual([]);
+      expect(progressEvents).toHaveLength(0);
+
+      // Verify aborted partial results were NOT cached
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          results: [{ trackId: 303, trackName: 'Warbreaker', artistName: 'Brandon Sanderson' }],
+        })
+      );
+      fetchSpy.mockResolvedValueOnce(jsonResponse({ results: { bindings: [] } }));
+
+      const freshResults = await service.searchByQuery('Warbreaker');
+      expect(freshResults).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+    });
+
+    it('enrichCandidateOnApply fetches work editions when pages/cover are missing and skips when complete or offline', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [
+          { id: 'openlibrary', enabled: true },
+          { id: 'googlebooks', enabled: false },
+          { id: 'applebooks', enabled: false },
+          { id: 'wikidata', enabled: false },
+          { id: 'archive', enabled: false },
+        ],
+      });
+
+      const incompleteCandidate = {
+        id: 'ol:/works/OL999W',
+        title: 'The Way of Kings',
+        author: 'Brandon Sanderson',
+        workKey: '/works/OL999W',
+        source: 'openlibrary' as const,
+      };
+
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          entries: [
+            {
+              title: 'The Way of Kings',
+              number_of_pages: 1007,
+              covers: [888123],
+              isbn_13: ['9780765326355'],
+            },
+          ],
+        })
+      );
+
+      const enriched = await service.enrichCandidateOnApply(incompleteCandidate);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(enriched.totalPages).toBe(1007);
+      expect(enriched.coverUrl).toContain('888123');
+      expect(enriched.isbn).toBe('9780765326355');
+
+      // Skips when already complete
+      const alreadyComplete = await service.enrichCandidateOnApply(enriched);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(alreadyComplete).toEqual(enriched);
+
+      // Skips when offline
+      preferences.updatePreferences({ offlineMode: true });
+      const offlineResult = await service.enrichCandidateOnApply(incompleteCandidate);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(offlineResult).toEqual(incompleteCandidate);
+
+      // Falls back gracefully on error
+      preferences.updatePreferences({ offlineMode: false });
+      fetchSpy.mockRejectedValueOnce(new Error('Network error'));
+      const fallbackResult = await service.enrichCandidateOnApply(incompleteCandidate);
+      expect(fallbackResult).toEqual(incompleteCandidate);
     });
   });
 });

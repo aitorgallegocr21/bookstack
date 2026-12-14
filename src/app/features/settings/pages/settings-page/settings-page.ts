@@ -22,11 +22,13 @@ import {
   LucideShieldCheck,
   LucideSlidersHorizontal,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { SeriesService } from '@domain/series/services/series.service';
 import { CoverEnrichmentSectionComponent } from '../../components/cover-enrichment-section/cover-enrichment-section';
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataHealthSectionComponent } from '../../components/data-health-section/data-health-section';
@@ -60,8 +62,8 @@ const INITIAL_STORAGE_BREAKDOWN: StorageBreakdownSummary = {
   persistenceStatus: 'unsupported',
   indexedDbInfo: {
     dbName: 'bookstackDB',
-    version: 2,
-    objectStoresCount: 3,
+    version: 5,
+    objectStoresCount: 6,
   },
   totalBookstackBytes: 0,
   booksMetadataBytes: 0,
@@ -117,6 +119,8 @@ export class SettingsPage {
   private readonly dataPortabilityService = inject(DataPortabilityService);
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
+  private readonly ebookStorage = inject(EbookStorageService);
+  private readonly seriesService = inject(SeriesService);
 
   protected readonly tabs = SETTINGS_TABS;
   protected readonly tabIcons = TAB_ICON_MAP;
@@ -153,19 +157,43 @@ export class SettingsPage {
 
   private readonly coverEnrichmentRef = viewChild('coverEnrichmentSection', { read: ElementRef });
   private refreshSequence = 0;
+  private refreshDebounceTimerId: ReturnType<typeof setTimeout> | null = null;
   private scrollTimerId: ReturnType<typeof setTimeout> | null = null;
   private highlightTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
+      const tab = this.activeTab();
+      if (tab !== 'data' && tab !== 'advanced') {
+        return;
+      }
+
       this.booksService.books();
       this.readingLogService.readingLogs();
-      void this.refreshStorageBreakdown();
+      this.ebookStorage.ebookIndex();
+      this.seriesService.metadata();
+      this.scheduleStorageBreakdownRefresh();
     });
 
     this.destroyRef.onDestroy(() => {
       this.clearNavigationTimers();
+      this.clearRefreshDebounceTimer();
     });
+  }
+
+  private scheduleStorageBreakdownRefresh(): void {
+    this.clearRefreshDebounceTimer();
+    this.refreshDebounceTimerId = setTimeout(() => {
+      this.refreshDebounceTimerId = null;
+      void this.refreshStorageBreakdown();
+    }, 300);
+  }
+
+  private clearRefreshDebounceTimer(): void {
+    if (this.refreshDebounceTimerId !== null) {
+      clearTimeout(this.refreshDebounceTimerId);
+      this.refreshDebounceTimerId = null;
+    }
   }
 
   async refreshStorageBreakdown(): Promise<void> {
@@ -213,21 +241,34 @@ export class SettingsPage {
     }
 
     this.clearNavigationTimers();
+    this.scrollToSettingWhenReady(settingId, 10, 50);
+  }
+
+  private scrollToSettingWhenReady(
+    settingId: string,
+    remainingAttempts: number,
+    delayMs: number
+  ): void {
     this.scrollTimerId = setTimeout(() => {
       const target = this.hostElement.nativeElement.querySelector<HTMLElement>(
         `[data-setting-id="${settingId}"]`
       );
       if (!target) {
+        if (remainingAttempts > 0) {
+          this.scrollToSettingWhenReady(settingId, remainingAttempts - 1, 30);
+        }
         return;
       }
 
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       this.highlightedSettingId.set(settingId);
+      target.classList.add('setting-search-highlight');
 
       this.highlightTimerId = setTimeout(() => {
+        target.classList.remove('setting-search-highlight');
         this.highlightedSettingId.set(null);
       }, SETTING_HIGHLIGHT_DURATION_MS);
-    }, 50);
+    }, delayMs);
   }
 
   scrollToCoverEnrichment(): void {

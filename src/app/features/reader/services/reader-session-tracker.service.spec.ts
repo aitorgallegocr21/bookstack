@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { ReadingLog } from '../../books/models/book.model';
-import { ReadingLogService } from '../../books/services/reading-log.service';
+import { ReadingLog } from '@domain/books/models/book.model';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReaderSessionTrackerService } from './reader-session-tracker.service';
 
 describe('ReaderSessionTrackerService', () => {
@@ -73,7 +73,7 @@ describe('ReaderSessionTrackerService', () => {
 
     service.startSession('book-1', 10);
     vi.advanceTimersByTime(15_000);
-    expect(service.activeSeconds()).toBe(15);
+    expect(service.getActiveSeconds()).toBe(15);
     expect(service.isPaused()).toBe(false);
 
     visibility = 'hidden';
@@ -81,14 +81,14 @@ describe('ReaderSessionTrackerService', () => {
     expect(service.isPaused()).toBe(true);
 
     vi.advanceTimersByTime(45_000);
-    expect(service.activeSeconds()).toBe(15);
+    expect(service.getActiveSeconds()).toBe(15);
 
     visibility = 'visible';
     document.dispatchEvent(new Event('visibilitychange'));
     expect(service.isPaused()).toBe(false);
 
     vi.advanceTimersByTime(10_000);
-    expect(service.activeSeconds()).toBe(25);
+    expect(service.getActiveSeconds()).toBe(25);
   });
 
   it('pauses after 3 minutes of inactivity and resumes on user interaction', () => {
@@ -96,16 +96,40 @@ describe('ReaderSessionTrackerService', () => {
 
     vi.advanceTimersByTime(180_000);
     expect(service.isPaused()).toBe(true);
-    expect(service.activeSeconds()).toBe(179);
+    expect(service.getActiveSeconds()).toBe(180);
 
     vi.advanceTimersByTime(30_000);
-    expect(service.activeSeconds()).toBe(179);
+    expect(service.getActiveSeconds()).toBe(180);
 
     service.recordInteraction();
     expect(service.isPaused()).toBe(false);
 
     vi.advanceTimersByTime(5_000);
-    expect(service.activeSeconds()).toBe(184);
+    expect(service.getActiveSeconds()).toBe(185);
+  });
+
+  it('does not clobber a newly started session when an earlier stopSession resolves late', async () => {
+    let resolveFlush!: () => void;
+    readingLogServiceMock.getByBookId.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFlush = () => resolve([]);
+        })
+    );
+
+    service.startSession('book-a', 10);
+    vi.advanceTimersByTime(120_000);
+    service.updateCurrentPage(25);
+
+    const stopPromise = service.stopSession();
+    await Promise.resolve();
+    await Promise.resolve();
+    service.startSession('book-b', 1);
+
+    resolveFlush();
+    await stopPromise;
+
+    expect(service.isTracking()).toBe(true);
   });
 
   it('logs a ReadingLog with skipBookProgressSync and merges same-day reader sessions', async () => {
@@ -168,6 +192,24 @@ describe('ReaderSessionTrackerService', () => {
       expect.objectContaining({
         pagesRead: 8,
         timeSpentMinutes: 0,
+      }),
+      { skipBookProgressSync: true }
+    );
+  });
+
+  it('flushes active session progress immediately on pagehide', async () => {
+    service.startSession('book-1', 10);
+    vi.advanceTimersByTime(120_000);
+    service.updateCurrentPage(22);
+
+    window.dispatchEvent(new Event('pagehide'));
+    await service.flushSession();
+
+    expect(readingLogServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-1',
+        pagesRead: 12,
+        timeSpentMinutes: 2,
       }),
       { skipBookProgressSync: true }
     );

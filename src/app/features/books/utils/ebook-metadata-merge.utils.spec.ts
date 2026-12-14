@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Book } from '../models/book.model';
-import { EbookExtractedMetadata, EbookExtractorError } from '../models/ebook.model';
+import { Book } from '@domain/books/models/book.model';
+import { EbookExtractedMetadata, EbookExtractorError } from '@domain/books/models/ebook.model';
 import {
   applyEbookMetadataMergePlan,
   buildEbookMetadataMergePlan,

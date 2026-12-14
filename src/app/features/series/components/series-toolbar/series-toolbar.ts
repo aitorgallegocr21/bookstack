@@ -1,26 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import {
   LucideDynamicIcon,
   LucideRotateCcw,
   LucideSearch,
   LucideSlidersHorizontal,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { normalizeGenreKey } from '../../../books/utils/tag-normalization.utils';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaFilterState,
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
-} from '../../models/series.model';
+} from '@domain/series/models/series.model';
 
 export interface SeriesActiveFilterChip {
   id: string;
   label: string;
   patch: Partial<SagaFilterState>;
 }
+
+export const SERIES_SEARCH_DEBOUNCE_MS = 120;
 
 export const SAGA_FILTER_STATUSES: readonly SagaFilterStatus[] = [
   'all',
@@ -50,6 +63,25 @@ export const SAGA_SORT_OPTIONS: readonly SagaSortOption[] = [
 })
 export class SeriesToolbarComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  protected readonly searchDraft = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const externalQuery = this.searchQuery();
+      untracked(() => {
+        if (this.searchDraft() !== externalQuery && this.searchDebounceTimer === null) {
+          this.searchDraft.set(externalQuery);
+        }
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.cancelSearchDebounce();
+    });
+  }
 
   readonly searchQuery = input.required<string>();
   readonly statusFilter = input.required<SagaFilterStatus>();
@@ -181,12 +213,34 @@ export class SeriesToolbarComponent {
   });
 
   protected onSearchInput(event: Event): void {
-    const inputElement = event.target as HTMLInputElement;
-    this.searchChange.emit(inputElement.value);
+    const value = (event.target as HTMLInputElement).value;
+    this.searchDraft.set(value);
+    this.cancelSearchDebounce();
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.searchChange.emit(value);
+    }, SERIES_SEARCH_DEBOUNCE_MS);
+  }
+
+  protected flushSearch(): void {
+    this.cancelSearchDebounce();
+    const draft = this.searchDraft();
+    if (draft !== this.searchQuery()) {
+      this.searchChange.emit(draft);
+    }
   }
 
   protected clearSearch(): void {
+    this.cancelSearchDebounce();
+    this.searchDraft.set('');
     this.searchChange.emit('');
+  }
+
+  private cancelSearchDebounce(): void {
+    if (this.searchDebounceTimer !== null) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
   }
 
   protected onStatusSelect(status: SagaFilterStatus): void {

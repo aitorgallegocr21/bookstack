@@ -18,14 +18,14 @@ import {
   LucideSearch,
   LucideSlidersHorizontal,
   LucideX,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import {
   GenreFrequencyItem,
   NamedCountOption,
-} from '../../../books/components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
-import { normalizeGenreKey } from '../../../books/utils/tag-normalization.utils';
+} from '@features/books/components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
@@ -34,14 +34,14 @@ import {
   SagaPublicationStatusFilter,
   SagaRatingFilter,
   SagaVolumeRangeFilter,
-} from '../../models/series.model';
+} from '@domain/series/models/series.model';
 import {
   countActiveSagaAdvancedFilters,
   matchesNormalizedSagaSearch,
   matchesSagaAdvancedFilters,
   matchesSagaStatusFilter,
   normalizeSeriesKey,
-} from '../../utils/series.utils';
+} from '@domain/series/utils/series.utils';
 
 const TOP_GENRE_LIMIT = 8;
 

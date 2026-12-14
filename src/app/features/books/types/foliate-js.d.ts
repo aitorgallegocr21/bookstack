@@ -38,6 +38,7 @@ declare module 'foliate-js/view.js' {
   export interface FoliateSection {
     id?: string | number;
     size?: number;
+    load?: () => string | Promise<string>;
   }
 
   export interface FoliateBook {
@@ -49,6 +50,7 @@ declare module 'foliate-js/view.js' {
       layout?: string;
     };
     dir?: string;
+    transformTarget?: EventTarget;
     getCover?: () => Promise<Blob | null>;
     destroy?: () => void;
   }

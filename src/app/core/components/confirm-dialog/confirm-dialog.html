@@ -90,9 +90,9 @@
           <div
             class="flex h-14 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-elevated text-ink-muted"
           >
-            @if (preview.coverUrl) {
+            @if (resolvePreviewCover(preview.coverUrl); as resolvedCover) {
               <img
-                [src]="preview.coverUrl"
+                [src]="resolvedCover"
                 [alt]="preview.title || i18n.t().confirmDialog.entityPreviewFallbackAlt"
                 loading="lazy"
                 decoding="async"
@@ -141,6 +141,8 @@
           class="mt-4 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-1 py-1 text-sm text-ink-secondary select-none"
         >
           <input
+            id="confirm-dialog-suppress"
+            name="confirmDialogSuppress"
             type="checkbox"
             class="h-4 w-4 shrink-0 rounded border-strong text-accent focus:ring-2 focus:ring-accent"
             [checked]="confirmDialogService.dontAskAgainChecked()"

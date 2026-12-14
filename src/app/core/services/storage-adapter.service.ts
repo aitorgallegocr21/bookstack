@@ -9,21 +9,51 @@ import {
 } from '../models/catalog-preferences.model';
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { AppPreferences } from '../models/app-preferences.model';
+import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
+import { EbookFileInfo, EbookFileRecord, EbookStorageError } from '../models/ebook-storage.model';
 import {
-  EbookFileInfo,
-  EbookFileRecord,
-  EbookStorageError,
-} from '../../features/books/models/ebook.model';
+  estimateBrowserStorageQuota,
+  idbClear,
+  idbDelete,
+  idbGet,
+  idbGetAll,
+  idbGetAllByIndex,
+  idbGetCoverStats,
+  idbListAssetSizes,
+  idbPutMany,
+  idbReplaceAll,
+  idbReplaceMultipleStores,
+  idbRunMultiStoreWrite,
+  isIndexedDbAvailable,
+  openBookstackDatabase,
+} from '../utils/indexeddb-client.utils';
+import {
+  clearLocalStorageStore,
+  getAllFromLocalStorageStore,
+  getFromLocalStorageStore,
+  getJsonItem,
+  hasLocalStorageStoreKeys,
+  isQuotaExceededError,
+  putManyInLocalStorageStore,
+  removeFromLocalStorageStore,
+  removeStorageKey,
+  replaceInLocalStorageStore,
+  setJsonItem,
+  setToLocalStorageStore,
+} from '../utils/local-storage-prefs.utils';
 
 @Injectable({
   providedIn: 'root',
 })
 export class StorageAdapterService {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 3;
+  private readonly dbVersion = 6;
   private dbPromise: Promise<IDBDatabase> | null = null;
+  private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
+  readonly ebookMetadataStoreName = 'ebookMetadata';
+  readonly bookCoversStoreName = 'bookCovers';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -34,147 +64,96 @@ export class StorageAdapterService {
     return {
       dbName: this.dbName,
       version: this.dbVersion,
-      objectStoresCount: 4,
+      objectStoresCount: 6,
     };
   }
 
-  private isIndexedDbAvailable(): boolean {
-    return typeof indexedDB !== 'undefined';
-  }
-
   private getDB(): Promise<IDBDatabase> {
-    if (!this.isIndexedDbAvailable()) {
+    if (!isIndexedDbAvailable()) {
       return Promise.reject(new Error('IndexedDB is not available in this environment.'));
     }
 
-    this.dbPromise ??= this.initDB().catch((error: unknown) => {
+    this.dbPromise ??= openBookstackDatabase(
+      this.dbName,
+      this.dbVersion,
+      this.ebookFilesStoreName,
+      this.ebookMetadataStoreName,
+      () => {
+        this.dbPromise = null;
+      },
+      this.bookCoversStoreName
+    ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;
     });
     return this.dbPromise;
   }
 
-  private async initDB(): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, this.dbVersion);
-
-      request.onerror = () => {
-        const error = request.error || new Error('Failed to open IndexedDB');
-        console.error('[StorageAdapter] Failed to open IndexedDB:', error);
-        reject(error);
-      };
-
-      request.onsuccess = () => {
-        const db = request.result;
-
-        db.onerror = (event) => {
-          console.error('[StorageAdapter] Database error:', (event.target as IDBRequest).error);
-        };
-
-        db.onclose = () => {
-          this.dbPromise = null;
-        };
-
-        db.onversionchange = () => {
-          db.close();
-          this.dbPromise = null;
-        };
-
-        resolve(db);
-      };
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        if (!db.objectStoreNames.contains('books')) {
-          db.createObjectStore('books', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('readingLogs')) {
-          db.createObjectStore('readingLogs', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('seriesMetadata')) {
-          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains(this.ebookFilesStoreName)) {
-          db.createObjectStore(this.ebookFilesStoreName, { keyPath: 'bookId' });
-        }
-      };
-    });
-  }
-
   async get<T>(storeName: string, key: string): Promise<T | null> {
     try {
       const db = await this.getDB();
-      return await new Promise<T | null>((resolve) => {
-        const transaction = db.transaction(storeName, 'readonly');
-        const store = transaction.objectStore(storeName);
-        const request = store.get(key);
-
-        request.onsuccess = () => {
-          resolve((request.result as T | undefined) ?? null);
-        };
-
-        request.onerror = () => {
-          resolve(this.getFromLocalStorage<T>(storeName, key));
-        };
-      });
+      return await idbGet<T>(db, storeName, key);
     } catch {
-      return this.getFromLocalStorage<T>(storeName, key);
+      return getFromLocalStorageStore<T>(storeName, key);
     }
+  }
+
+  private hasLegacyLocalStorageKeys(storeName: string): boolean {
+    const cached = this.legacyLocalStorageStores.get(storeName);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const hasKeys = hasLocalStorageStoreKeys(storeName);
+    this.legacyLocalStorageStores.set(storeName, hasKeys);
+    return hasKeys;
   }
 
   async getAll<T>(storeName: string): Promise<T[]> {
     try {
       const db = await this.getDB();
-      return await new Promise<T[]>((resolve) => {
-        const transaction = db.transaction(storeName, 'readonly');
-        const store = transaction.objectStore(storeName);
-        const request = store.getAll();
-
-        request.onsuccess = () => {
-          resolve((request.result as T[] | undefined) ?? []);
-        };
-
-        request.onerror = () => {
-          resolve(this.getAllFromLocalStorage<T>(storeName));
-        };
-      });
+      return await idbGetAll<T>(db, storeName);
     } catch {
-      return this.getAllFromLocalStorage<T>(storeName);
+      return getAllFromLocalStorageStore<T>(storeName);
+    }
+  }
+
+  async getAllByIndex<T>(
+    storeName: string,
+    indexName: string,
+    value: IDBValidKey | IDBKeyRange
+  ): Promise<T[]> {
+    try {
+      const db = await this.getDB();
+      return await idbGetAllByIndex<T>(db, storeName, indexName, value);
+    } catch {
+      const fieldName = indexName.startsWith('by_') ? indexName.slice(3) : indexName;
+      const allItems = getAllFromLocalStorageStore<T>(storeName);
+      if (typeof IDBKeyRange !== 'undefined' && value instanceof IDBKeyRange) {
+        return allItems.filter((item) => {
+          const fieldVal = (item as Record<string, unknown>)[fieldName];
+          return fieldVal !== undefined && value.includes(fieldVal as IDBValidKey);
+        });
+      }
+      return allItems.filter((item) => (item as Record<string, unknown>)[fieldName] === value);
     }
   }
 
   async set<T extends { id: string }>(storeName: string, value: T): Promise<boolean> {
     try {
       const db = await this.getDB();
-      return await new Promise<boolean>((resolve) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        let settled = false;
-
-        const handleFailure = (error: unknown) => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          this.logWriteFailure(storeName, 'set', error);
-          resolve(this.setToLocalStorage(storeName, value));
-        };
-
-        transaction.oncomplete = () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          resolve(true);
-        };
-
-        transaction.onerror = () => handleFailure(transaction.error);
-        transaction.onabort = () => handleFailure(transaction.error);
-
-        store.put(value);
-      });
-    } catch {
-      return this.setToLocalStorage(storeName, value);
+      await idbPutMany(db, storeName, [value]);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        removeFromLocalStorageStore(storeName, value.id);
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(storeName, 'set', error);
+      const written = setToLocalStorageStore(storeName, value);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, true);
+      }
+      return written;
     }
   }
 
@@ -185,122 +164,99 @@ export class StorageAdapterService {
 
     try {
       const db = await this.getDB();
-      return await new Promise<boolean>((resolve) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        let settled = false;
-
-        const handleFailure = (error: unknown) => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          this.logWriteFailure(storeName, 'putMany', error);
-          resolve(this.putManyInLocalStorage(storeName, items));
-        };
-
-        transaction.oncomplete = () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          resolve(true);
-        };
-
-        transaction.onerror = () => handleFailure(transaction.error);
-        transaction.onabort = () => handleFailure(transaction.error);
-
+      await idbPutMany(db, storeName, items);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
         for (const item of items) {
-          store.put(item);
+          removeFromLocalStorageStore(storeName, item.id);
         }
-      });
-    } catch {
-      return this.putManyInLocalStorage(storeName, items);
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(storeName, 'putMany', error);
+      const written = putManyInLocalStorageStore(storeName, items);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, true);
+      }
+      return written;
     }
   }
 
   async remove(storeName: string, key: string): Promise<void> {
     try {
       const db = await this.getDB();
-      await new Promise<void>((resolve) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        let settled = false;
+      await idbDelete(db, storeName, key);
+    } catch {
+      // Fallback to localStorage cleanup below
+    } finally {
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        removeFromLocalStorageStore(storeName, key);
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
+    }
+  }
 
-        const finalize = () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          this.removeFromLocalStorage(storeName, key);
-          resolve();
-        };
+  async removeMany(storeName: string, keys: string[]): Promise<void> {
+    if (keys.length === 0) {
+      return;
+    }
 
-        transaction.oncomplete = finalize;
-        transaction.onerror = finalize;
-        transaction.onabort = finalize;
-
-        store.delete(key);
+    try {
+      const db = await this.getDB();
+      await idbRunMultiStoreWrite(db, [storeName], 'removeMany', (stores) => {
+        const store = stores[storeName];
+        for (const key of keys) {
+          store.delete(key);
+        }
       });
     } catch {
-      this.removeFromLocalStorage(storeName, key);
+      // Fallback to localStorage cleanup below
+    } finally {
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        for (const key of keys) {
+          removeFromLocalStorageStore(storeName, key);
+        }
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
     }
   }
 
   async clearStore(storeName: string): Promise<void> {
     try {
       const db = await this.getDB();
-      await new Promise<void>((resolve) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-
-        transaction.oncomplete = () => {
-          this.clearFromLocalStorage(storeName);
-          resolve();
-        };
-
-        transaction.onerror = () => {
-          this.clearFromLocalStorage(storeName);
-          resolve();
-        };
-
-        transaction.onabort = () => {
-          this.clearFromLocalStorage(storeName);
-          resolve();
-        };
-
-        store.clear();
-      });
+      await idbClear(db, storeName);
     } catch {
-      this.clearFromLocalStorage(storeName);
+      // Fallback to localStorage cleanup below
+    } finally {
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        clearLocalStorageStore(storeName);
+        this.legacyLocalStorageStores.set(storeName, false);
+      }
     }
   }
 
   async getEbookFile(bookId: string): Promise<EbookFileRecord | null> {
-    if (!this.isIndexedDbAvailable()) {
+    if (!isIndexedDbAvailable()) {
       return null;
     }
 
     try {
       const db = await this.getDB();
-      return await new Promise<EbookFileRecord | null>((resolve, reject) => {
-        const transaction = db.transaction(this.ebookFilesStoreName, 'readonly');
-        const store = transaction.objectStore(this.ebookFilesStoreName);
-        const request = store.get(bookId);
-
-        request.onsuccess = () => {
-          resolve((request.result as EbookFileRecord | undefined) ?? null);
-        };
-        request.onerror = () => {
-          reject(request.error ?? new Error('Failed to read eBook binary from IndexedDB.'));
-        };
-      });
+      return await idbGet<EbookFileRecord>(db, this.ebookFilesStoreName, bookId);
     } catch {
       return null;
     }
   }
 
   async putEbookFile(record: EbookFileRecord): Promise<void> {
+    await this.putManyEbookFiles([record]);
+  }
+
+  async putManyEbookFiles(records: EbookFileRecord[]): Promise<void> {
+    if (records.length === 0) {
+      return;
+    }
+
     let db: IDBDatabase;
     try {
       db = await this.getDB();
@@ -311,163 +267,298 @@ export class StorageAdapterService {
       );
     }
 
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
-      const store = transaction.objectStore(this.ebookFilesStoreName);
-      let settled = false;
-
-      const handleFailure = (error: unknown) => {
-        if (settled) {
-          return;
+    try {
+      await idbRunMultiStoreWrite(
+        db,
+        [this.ebookFilesStoreName, this.ebookMetadataStoreName],
+        'putManyEbookFiles',
+        (stores) => {
+          const filesStore = stores[this.ebookFilesStoreName];
+          const metaStore = stores[this.ebookMetadataStoreName];
+          for (const record of records) {
+            const { blob: _blob, ...info } = record;
+            filesStore.put(record);
+            metaStore.put(info);
+          }
         }
-        settled = true;
-        if (this.isQuotaExceededError(error)) {
-          reject(
-            new EbookStorageError(
-              'STORAGE_QUOTA_EXCEEDED',
-              'Browser IndexedDB storage quota exceeded while saving eBook file.'
-            )
-          );
-          return;
-        }
-        reject(
-          error instanceof Error ? error : new Error('Failed to persist eBook binary to IndexedDB.')
+      );
+    } catch (error: unknown) {
+      if (isQuotaExceededError(error)) {
+        throw new EbookStorageError(
+          'STORAGE_QUOTA_EXCEEDED',
+          'Browser IndexedDB storage quota exceeded while saving eBook file.'
         );
-      };
-
-      transaction.oncomplete = () => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        resolve();
-      };
-
-      transaction.onerror = () => handleFailure(transaction.error);
-      transaction.onabort = () => handleFailure(transaction.error);
-
-      store.put(record);
-    });
+      }
+      throw error instanceof Error
+        ? error
+        : new Error('Failed to persist eBook binary to IndexedDB.');
+    }
   }
 
   async deleteEbookFile(bookId: string): Promise<void> {
-    if (!this.isIndexedDbAvailable()) {
+    await this.deleteManyEbookFiles([bookId]);
+  }
+
+  async deleteManyEbookFiles(bookIds: string[]): Promise<void> {
+    if (!isIndexedDbAvailable() || bookIds.length === 0) {
       return;
     }
 
     try {
       const db = await this.getDB();
-      await new Promise<void>((resolve) => {
-        const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
-        const store = transaction.objectStore(this.ebookFilesStoreName);
-        let settled = false;
-        const finalize = () => {
-          if (settled) {
-            return;
+      await idbRunMultiStoreWrite(
+        db,
+        [this.ebookFilesStoreName, this.ebookMetadataStoreName],
+        'deleteManyEbookFiles',
+        (stores) => {
+          const filesStore = stores[this.ebookFilesStoreName];
+          const metaStore = stores[this.ebookMetadataStoreName];
+          for (const bookId of bookIds) {
+            filesStore.delete(bookId);
+            metaStore.delete(bookId);
           }
-          settled = true;
-          resolve();
-        };
-
-        transaction.oncomplete = finalize;
-        transaction.onerror = finalize;
-        transaction.onabort = finalize;
-
-        store.delete(bookId);
-      });
+        }
+      );
     } catch {
       // Ignore deletion errors when IndexedDB is unavailable
     }
   }
 
   async listEbookFileInfos(): Promise<EbookFileInfo[]> {
-    if (!this.isIndexedDbAvailable()) {
+    if (!isIndexedDbAvailable()) {
       return [];
     }
 
     try {
       const db = await this.getDB();
-      return await new Promise<EbookFileInfo[]>((resolve) => {
-        const transaction = db.transaction(this.ebookFilesStoreName, 'readonly');
-        const store = transaction.objectStore(this.ebookFilesStoreName);
-        const request = store.getAll();
-
-        request.onsuccess = () => {
-          const records = (request.result as EbookFileRecord[] | undefined) ?? [];
-          resolve(records.map(({ blob: _blob, ...info }) => info));
-        };
-        request.onerror = () => {
-          resolve([]);
-        };
-      });
+      return await idbGetAll<EbookFileInfo>(db, this.ebookMetadataStoreName);
     } catch {
       return [];
     }
   }
 
   async clearEbookFiles(): Promise<void> {
-    if (!this.isIndexedDbAvailable()) {
+    if (!isIndexedDbAvailable()) {
       return;
     }
 
     try {
       const db = await this.getDB();
-      await new Promise<void>((resolve) => {
-        const transaction = db.transaction(this.ebookFilesStoreName, 'readwrite');
-        const store = transaction.objectStore(this.ebookFilesStoreName);
-        let settled = false;
-        const finalize = () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          resolve();
-        };
-
-        transaction.oncomplete = finalize;
-        transaction.onerror = finalize;
-        transaction.onabort = finalize;
-
-        store.clear();
-      });
+      await idbRunMultiStoreWrite(
+        db,
+        [this.ebookFilesStoreName, this.ebookMetadataStoreName],
+        'clearEbookFiles',
+        (stores) => {
+          stores[this.ebookFilesStoreName].clear();
+          stores[this.ebookMetadataStoreName].clear();
+        }
+      );
     } catch {
       // Ignore clear errors when IndexedDB is unavailable
+    }
+  }
+
+  async getBookCover(bookId: string): Promise<BookCoverRecord | null> {
+    if (!isIndexedDbAvailable()) {
+      return null;
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGet<BookCoverRecord>(db, this.bookCoversStoreName, bookId);
+    } catch {
+      return null;
+    }
+  }
+
+  async getAllBookCovers(): Promise<BookCoverRecord[]> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGetAll<BookCoverRecord>(db, this.bookCoversStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listEbookFileSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.ebookFilesStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async listBookCoverSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    if (!isIndexedDbAvailable()) {
+      return [];
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbListAssetSizes(db, this.bookCoversStoreName);
+    } catch {
+      return [];
+    }
+  }
+
+  async getBookCoversStats(): Promise<BookCoverStorageStats> {
+    if (!isIndexedDbAvailable()) {
+      return { count: 0, totalBytes: 0 };
+    }
+
+    try {
+      const db = await this.getDB();
+      return await idbGetCoverStats(db, this.bookCoversStoreName);
+    } catch {
+      return { count: 0, totalBytes: 0 };
+    }
+  }
+
+  async putBookCover(record: BookCoverRecord): Promise<boolean> {
+    return this.putManyBookCovers([record]);
+  }
+
+  async putManyBookCovers(records: BookCoverRecord[]): Promise<boolean> {
+    if (records.length === 0) {
+      return true;
+    }
+    if (!isIndexedDbAvailable()) {
+      return false;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbPutMany(db, this.bookCoversStoreName, records);
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(this.bookCoversStoreName, 'putManyBookCovers', error);
+      return false;
+    }
+  }
+
+  async deleteBookCover(bookId: string): Promise<void> {
+    await this.deleteManyBookCovers([bookId]);
+  }
+
+  async deleteManyBookCovers(bookIds: string[]): Promise<void> {
+    if (!isIndexedDbAvailable() || bookIds.length === 0) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbRunMultiStoreWrite(
+        db,
+        [this.bookCoversStoreName],
+        'deleteManyBookCovers',
+        (stores) => {
+          const store = stores[this.bookCoversStoreName];
+          for (const bookId of bookIds) {
+            store.delete(bookId);
+          }
+        }
+      );
+    } catch {
+      // Ignore deletion errors when IndexedDB is unavailable
+    }
+  }
+
+  async clearBookCovers(): Promise<void> {
+    if (!isIndexedDbAvailable()) {
+      return;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbClear(db, this.bookCoversStoreName);
+    } catch {
+      // Ignore clear errors when IndexedDB is unavailable
+    }
+  }
+
+  async replaceBookCovers(records: BookCoverRecord[]): Promise<boolean> {
+    if (!isIndexedDbAvailable()) {
+      return false;
+    }
+
+    try {
+      const db = await this.getDB();
+      await idbReplaceAll(db, this.bookCoversStoreName, records);
+      return true;
+    } catch (error: unknown) {
+      this.logWriteFailure(this.bookCoversStoreName, 'replaceBookCovers', error);
+      return false;
     }
   }
 
   async replaceStore<T extends { id: string }>(storeName: string, items: T[]): Promise<boolean> {
     try {
       const db = await this.getDB();
-      return await new Promise<boolean>((resolve) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-
-        transaction.oncomplete = () => {
-          this.clearFromLocalStorage(storeName);
-          resolve(true);
-        };
-
-        transaction.onerror = () => {
-          console.warn(
-            `[StorageAdapter] IndexedDB replaceStore failed for "${storeName}"; falling back to localStorage.`
-          );
-          resolve(this.replaceInLocalStorage(storeName, items));
-        };
-
-        transaction.onabort = () => {
-          console.warn(
-            `[StorageAdapter] IndexedDB replaceStore aborted for "${storeName}"; falling back to localStorage.`
-          );
-          resolve(this.replaceInLocalStorage(storeName, items));
-        };
-
-        store.clear();
-        for (const item of items) {
-          store.put(item);
-        }
-      });
+      await idbReplaceAll(db, storeName, items);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        clearLocalStorageStore(storeName);
+        this.legacyLocalStorageStores.set(storeName, false);
+      }
+      return true;
     } catch {
-      return this.replaceInLocalStorage(storeName, items);
+      console.warn(
+        `[StorageAdapter] IndexedDB replaceStore failed for "${storeName}"; falling back to localStorage.`
+      );
+      const written = replaceInLocalStorageStore(storeName, items);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, items.length > 0);
+      }
+      return written;
+    }
+  }
+
+  async replaceLibraryStores(collections: {
+    books: ReadonlyArray<{ id: string }>;
+    readingLogs: ReadonlyArray<{ id: string }>;
+    seriesMetadata: ReadonlyArray<{ id: string }>;
+  }): Promise<boolean> {
+    const entries: Array<{ storeName: string; items: ReadonlyArray<{ id: string }> }> = [
+      { storeName: 'books', items: collections.books },
+      { storeName: 'readingLogs', items: collections.readingLogs },
+      { storeName: 'seriesMetadata', items: collections.seriesMetadata },
+    ];
+
+    try {
+      const db = await this.getDB();
+      await idbReplaceMultipleStores(db, entries);
+      for (const entry of entries) {
+        if (this.hasLegacyLocalStorageKeys(entry.storeName)) {
+          clearLocalStorageStore(entry.storeName);
+          this.legacyLocalStorageStores.set(entry.storeName, false);
+        }
+      }
+      return true;
+    } catch {
+      console.warn(
+        '[StorageAdapter] IndexedDB replaceLibraryStores failed; falling back to localStorage.'
+      );
+      const booksOk = replaceInLocalStorageStore('books', [...collections.books]);
+      const logsOk = replaceInLocalStorageStore('readingLogs', [...collections.readingLogs]);
+      const seriesOk = replaceInLocalStorageStore('seriesMetadata', [
+        ...collections.seriesMetadata,
+      ]);
+      if (booksOk) this.legacyLocalStorageStores.set('books', collections.books.length > 0);
+      if (logsOk) {
+        this.legacyLocalStorageStores.set('readingLogs', collections.readingLogs.length > 0);
+      }
+      if (seriesOk) {
+        this.legacyLocalStorageStores.set('seriesMetadata', collections.seriesMetadata.length > 0);
+      }
+      return booksOk && logsOk && seriesOk;
     }
   }
 
@@ -481,46 +572,15 @@ export class StorageAdapterService {
   }
 
   async estimateBrowserQuota(): Promise<{ usageBytes: number | null; quotaBytes: number | null }> {
-    try {
-      if (typeof navigator === 'undefined' || !navigator.storage?.estimate) {
-        return { usageBytes: null, quotaBytes: null };
-      }
-
-      const estimate = await navigator.storage.estimate();
-      return {
-        usageBytes: typeof estimate.usage === 'number' ? estimate.usage : null,
-        quotaBytes: typeof estimate.quota === 'number' ? estimate.quota : null,
-      };
-    } catch {
-      return { usageBytes: null, quotaBytes: null };
-    }
+    return estimateBrowserStorageQuota();
   }
 
   getItem<T>(key: string): T | null {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as T) : null;
-    } catch (error) {
-      console.warn(`[StorageAdapter] Failed to read key "${key}" from localStorage:`, error);
-      return null;
-    }
+    return getJsonItem<T>(key);
   }
 
   setItem<T>(key: string, value: T): boolean {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error: unknown) {
-      if (
-        error instanceof DOMException &&
-        (error.name === 'QuotaExceededError' || error.code === 22)
-      ) {
-        console.error(`[StorageAdapter] Storage quota exceeded while persisting "${key}".`, error);
-      } else {
-        console.error(`[StorageAdapter] Unexpected error while persisting "${key}":`, error);
-      }
-      return false;
-    }
+    return setJsonItem(key, value);
   }
 
   getReadingGoals(): unknown | null {
@@ -578,11 +638,16 @@ export class StorageAdapterService {
   }
 
   resetSuppressedConfirms(): void {
-    try {
-      localStorage.removeItem(this.suppressedConfirmsKey);
-    } catch (error) {
-      console.warn('[StorageAdapter] Failed to reset suppressed confirms:', error);
+    removeStorageKey(this.suppressedConfirmsKey, 'reset suppressed confirms');
+  }
+
+  setSuppressedConfirms(keys: ConfirmSuppressionKey[]): void {
+    const validKeys = Array.from(new Set(keys.filter(isConfirmSuppressionKey)));
+    if (validKeys.length === 0) {
+      this.resetSuppressedConfirms();
+      return;
     }
+    this.setItem(this.suppressedConfirmsKey, validKeys);
   }
 
   loadAppPreferences(): AppPreferences {
@@ -596,68 +661,11 @@ export class StorageAdapterService {
   }
 
   clearAppPreferences(): void {
-    try {
-      localStorage.removeItem(this.appPreferencesKey);
-    } catch (error) {
-      console.warn('[StorageAdapter] Failed to clear app preferences:', error);
-    }
-  }
-
-  private getFromLocalStorage<T>(storeName: string, key: string): T | null {
-    return this.getItem<T>(`${storeName}_${key}`);
-  }
-
-  private getAllFromLocalStorage<T>(storeName: string): T[] {
-    try {
-      const prefix = `${storeName}_`;
-      const keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix));
-      const items: T[] = [];
-
-      for (const k of keys) {
-        const parsed = this.getItem<T>(k);
-        if (parsed !== null) {
-          items.push(parsed);
-        }
-      }
-
-      return items;
-    } catch {
-      return [];
-    }
-  }
-
-  private setToLocalStorage<T extends { id: string }>(storeName: string, value: T): boolean {
-    return this.setItem(`${storeName}_${value.id}`, value);
-  }
-
-  private removeFromLocalStorage(storeName: string, key: string): void {
-    try {
-      localStorage.removeItem(`${storeName}_${key}`);
-    } catch {
-      // Ignore storage removal errors in restricted environments
-    }
-  }
-
-  private clearFromLocalStorage(storeName: string): void {
-    try {
-      const prefix = `${storeName}_`;
-      const keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix));
-      for (const k of keys) {
-        localStorage.removeItem(k);
-      }
-    } catch {
-      // Ignore storage clear errors in restricted environments
-    }
-  }
-
-  private isQuotaExceededError(error: unknown): boolean {
-    return (
-      error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)
-    );
+    removeStorageKey(this.appPreferencesKey, 'clear app preferences');
   }
 
   private logWriteFailure(storeName: string, operation: string, error: unknown): void {
-    if (this.isQuotaExceededError(error)) {
+    if (isQuotaExceededError(error)) {
       console.error(
         `[StorageAdapter] IndexedDB quota exceeded during ${operation} on "${storeName}"; falling back to localStorage.`,
         error
@@ -667,19 +675,5 @@ export class StorageAdapterService {
     console.warn(
       `[StorageAdapter] IndexedDB ${operation} failed for "${storeName}"; falling back to localStorage.`
     );
-  }
-
-  private putManyInLocalStorage<T extends { id: string }>(storeName: string, items: T[]): boolean {
-    for (const item of items) {
-      if (!this.setToLocalStorage(storeName, item)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private replaceInLocalStorage<T extends { id: string }>(storeName: string, items: T[]): boolean {
-    this.clearFromLocalStorage(storeName);
-    return this.putManyInLocalStorage(storeName, items);
   }
 }

@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { expect, Page, test } from '@playwright/test';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
 
 const SAMPLE_BASE64_COVER =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -65,7 +65,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 3);
+        const openReq = indexedDB.open('bookstackDB', 6);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -79,6 +79,12 @@ async function seedLibrary(
           }
           if (!db.objectStoreNames.contains('ebookFiles')) {
             db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('ebookMetadata')) {
+            db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('bookCovers')) {
+            db.createObjectStore('bookCovers', { keyPath: 'bookId' });
           }
         };
         openReq.onerror = () => reject(openReq.error);
@@ -1116,6 +1122,16 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
   test('completes encrypted JSON backup export, wrong-password rejection, and correct-password restore', async ({
     page,
   }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      consoleErrors.push(err.message);
+    });
+
     const books: Book[] = [
       {
         id: 'enc-book-1',
@@ -1146,6 +1162,14 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     expect(filePath).toBeTruthy();
     const { readFileSync } = await import('node:fs');
     const encryptedBuffer = readFileSync(filePath!);
+    const parsedEnvelope = JSON.parse(encryptedBuffer.toString('utf8')) as {
+      version?: number;
+      kdf?: string;
+      iterations?: number;
+    };
+    expect(parsedEnvelope.version).toBe(2);
+    expect(parsedEnvelope.kdf).toBe('PBKDF2-SHA256');
+    expect(parsedEnvelope.iterations).toBe(600_000);
 
     await seedLibrary(page, [], [], 'data');
 
@@ -1176,6 +1200,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await page.goto('/books');
     await expect(page.getByText('El Archivo de las Tormentas')).toBeVisible();
+    expect(consoleErrors).toEqual([]);
   });
 
   test('executes selective preferences reset without deleting books and exports anonymous diagnostics', async ({

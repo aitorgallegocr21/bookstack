@@ -2,12 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { BooksService } from '../../books/services/books.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../books/services/reading-stats.service';
-import { SagaAggregation } from '../../series/models/series.model';
-import { SeriesService } from '../../series/services/series.service';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { AnalyticsService } from './analytics.service';
 
 describe('AnalyticsService', () => {
@@ -504,15 +504,15 @@ describe('AnalyticsService', () => {
     });
   });
 
-  it('localizes trend labels when language switches between Spanish and English', () => {
+  it('localizes trend labels when language switches between Spanish and English', async () => {
     service.setTrendMetric('time');
     expect(service.trendMetric()).toBe('time');
 
-    i18nService.setLocale('en');
+    await i18nService.setLocale('en');
     const enLabels = service.trendPoints().map((point) => point.label);
     expect(enLabels[0]).toBe('Jan');
 
-    i18nService.setLocale('es');
+    await i18nService.setLocale('es');
     const esLabels = service.trendPoints().map((point) => point.label);
     expect(esLabels[0]).toBe('Ene');
   });
@@ -975,5 +975,34 @@ describe('AnalyticsService', () => {
     // All-time includes 2024 book at the top
     service.periodMode.set('all-time');
     expect(service.topLongestBooks()[0]?.bookId).toBe('b-old-year');
+  });
+
+  it('does not recompute allTimeRecords when switching periodMode', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-1',
+        title: 'Dune',
+        totalPages: 500,
+        rating: 5,
+        status: 'completed',
+        endDate: '2026-02-10',
+      }),
+    ]);
+    logsSignal.set([
+      {
+        id: 'l-1',
+        bookId: 'b-1',
+        date: '2026-02-10',
+        pagesRead: 50,
+        createdAt: '2026-02-10T10:00:00Z',
+      },
+    ]);
+
+    const initialRecords = service.allTimeRecords();
+    service.periodMode.set('all-time');
+    expect(service.allTimeRecords()).toBe(initialRecords);
+
+    service.periodMode.set('last-12-months');
+    expect(service.allTimeRecords()).toBe(initialRecords);
   });
 });

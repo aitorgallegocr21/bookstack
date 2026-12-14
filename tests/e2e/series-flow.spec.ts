@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import * as fs from 'node:fs/promises';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
-import { SeriesMetadata } from '../../src/app/features/series/models/series.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
+import { SeriesMetadata } from '../../src/app/domain/series/models/series.model';
 
 async function seedSeriesLibrary(
   page: Page,
@@ -13,7 +13,7 @@ async function seedSeriesLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 3);
+        const openReq = indexedDB.open('bookstackDB', 6);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -27,6 +27,12 @@ async function seedSeriesLibrary(
           }
           if (!db.objectStoreNames.contains('ebookFiles')) {
             db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('ebookMetadata')) {
+            db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          }
+          if (!db.objectStoreNames.contains('bookCovers')) {
+            db.createObjectStore('bookCovers', { keyPath: 'bookId' });
           }
         };
         openReq.onerror = () => reject(openReq.error);

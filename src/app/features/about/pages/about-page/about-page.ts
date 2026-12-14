@@ -2,15 +2,17 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   LucideCode2,
   LucideDatabase,
+  LucideDownload,
   LucideDynamicIcon,
   LucideExternalLink,
   LucideGlobe,
   LucideScale,
   LucideShieldCheck,
   LucideSparkles,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { BrandLogoComponent } from '../../../../core/components/brand-logo/brand-logo';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import packageJson from '../../../../../../package.json';
 
 @Component({
@@ -22,9 +24,11 @@ import packageJson from '../../../../../../package.json';
 })
 export class AboutPage {
   protected readonly i18n = inject(I18nService);
+  protected readonly pwaLifecycle = inject(PwaLifecycleService);
 
   protected readonly Code2 = LucideCode2;
   protected readonly Database = LucideDatabase;
+  protected readonly Download = LucideDownload;
   protected readonly ExternalLink = LucideExternalLink;
   protected readonly Globe = LucideGlobe;
   protected readonly Scale = LucideScale;

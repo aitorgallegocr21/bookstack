@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { LucideBookOpen, LucideDynamicIcon, LucideX } from '@lucide/angular';
+import { LucideBookOpen, LucideDynamicIcon, LucideX } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ReaderTocItem } from '../../models/reader.model';
 

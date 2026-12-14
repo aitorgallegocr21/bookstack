@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { I18nService } from '../../i18n/i18n.service';
 import { ConfirmDialogService } from '../../services/confirm-dialog.service';
+import { CoverBlobService } from '../../services/cover-blob.service';
 
 @Component({
   selector: 'app-confirm-dialog',
@@ -19,6 +20,7 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 })
 export class ConfirmDialogComponent {
   protected readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly coverBlobService = inject(CoverBlobService);
   protected readonly i18n = inject(I18nService);
 
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
@@ -39,6 +41,10 @@ export class ConfirmDialogComponent {
         target?.focus();
       });
     });
+  }
+
+  protected resolvePreviewCover(coverUrl?: string): string {
+    return this.coverBlobService.getResolvedCover(coverUrl);
   }
 
   protected onEscape(event: Event): void {

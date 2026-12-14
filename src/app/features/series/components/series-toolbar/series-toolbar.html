@@ -18,14 +18,16 @@
       <input
         id="series-search-input"
         type="text"
-        [value]="searchQuery()"
+        [value]="searchDraft()"
         (input)="onSearchInput($event)"
+        (keydown.enter)="flushSearch()"
+        (blur)="flushSearch()"
         [placeholder]="i18n.t().series.searchPlaceholder"
         [attr.aria-label]="i18n.t().series.searchAria"
         class="field-input h-11 py-0 pr-11 pl-10"
       />
 
-      @if (searchQuery().length > 0) {
+      @if (searchDraft().length > 0) {
         <button
           type="button"
           (click)="clearSearch()"

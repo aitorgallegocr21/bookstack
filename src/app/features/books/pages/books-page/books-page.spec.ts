@@ -3,10 +3,11 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { Book, ReadingLog } from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
-import { ReadingLogService } from '../../services/reading-log.service';
-import { BooksPage } from './books-page';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { CatalogFilterService } from '../../services/catalog-filter.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { BooksPage, INITIAL_VISIBLE_BOOKS, VISIBLE_BOOKS_STEP } from './books-page';
 
 describe('BooksPage', () => {
   const booksSignal = signal<Book[]>([]);
@@ -257,5 +258,202 @@ describe('BooksPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(root.querySelector('app-book-detail-modal')).toBeNull();
+  });
+
+  it('does not revert user filter changes when a sticky query param is present in the URL', async () => {
+    const booksService = TestBed.inject(BooksService);
+    booksService.books.set([
+      {
+        id: 'book-1',
+        title: 'Elantris',
+        author: 'Brandon Sanderson',
+        totalPages: 600,
+        currentPage: 100,
+        status: 'reading',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-02T10:00:00.000Z',
+      },
+      {
+        id: 'book-2',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        totalPages: 500,
+        currentPage: 50,
+        status: 'pending',
+        createdAt: '2026-01-03T10:00:00.000Z',
+        updatedAt: '2026-01-04T10:00:00.000Z',
+      },
+    ]);
+
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { q: 'Elantris' } });
+
+    const fixture = TestBed.createComponent(BooksPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const filterService = TestBed.inject(CatalogFilterService);
+    expect(filterService.criteria().searchQuery).toBe('Elantris');
+
+    filterService.setSearchQuery('Dune');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(filterService.criteria().searchQuery).toBe('Dune');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Dune');
+  });
+
+  describe('Progressive catalog windowing', () => {
+    function makeBooks(count: number): Book[] {
+      return Array.from({ length: count }, (_, idx) => {
+        const num = idx + 1;
+        const day = String((idx % 28) + 1).padStart(2, '0');
+        return {
+          id: `book-${num}`,
+          title: `Book Title ${num}`,
+          author: `Author ${num}`,
+          totalPages: 300,
+          currentPage: 10,
+          status: 'reading',
+          format: 'Físico',
+          createdAt: `2026-01-${day}T10:00:00.000Z`,
+          updatedAt: `2026-01-${day}T10:00:00.000Z`,
+        };
+      });
+    }
+
+    it('renders only INITIAL_VISIBLE_BOOKS cards initially and expands when IntersectionObserver intersects', () => {
+      const observers: Array<{
+        callback: IntersectionObserverCallback;
+        disconnect: ReturnType<typeof vi.fn>;
+        observe: ReturnType<typeof vi.fn>;
+      }> = [];
+
+      const originalIO = globalThis.IntersectionObserver;
+      class MockIntersectionObserver implements IntersectionObserver {
+        readonly root = null;
+        readonly rootMargin = '400px 0px';
+        readonly scrollMargin = '';
+        readonly thresholds = [0];
+        disconnect = vi.fn();
+        observe = vi.fn();
+        takeRecords = vi.fn(() => []);
+        unobserve = vi.fn();
+
+        constructor(callback: IntersectionObserverCallback) {
+          observers.push({
+            callback,
+            disconnect: this.disconnect,
+            observe: this.observe,
+          });
+        }
+      }
+      globalThis.IntersectionObserver = MockIntersectionObserver;
+
+      try {
+        booksSignal.set(makeBooks(80));
+        const fixture = TestBed.createComponent(BooksPage);
+        fixture.detectChanges();
+
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelectorAll('app-book-detailed-card').length).toBe(INITIAL_VISIBLE_BOOKS);
+        const sentinel = root.querySelector('[data-testid="catalog-load-more-sentinel"]');
+        expect(sentinel).not.toBeNull();
+        expect(observers.length).toBe(1);
+        expect(observers[0].observe).toHaveBeenCalledWith(sentinel);
+
+        // Trigger first intersection -> 36 + 36 = 72
+        observers[0].callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          observers[0] as unknown as IntersectionObserver
+        );
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-book-detailed-card').length).toBe(
+          INITIAL_VISIBLE_BOOKS + VISIBLE_BOOKS_STEP
+        );
+        expect(root.querySelector('[data-testid="catalog-load-more-sentinel"]')).not.toBeNull();
+
+        // Trigger second intersection -> 80 (all visible, sentinel removed)
+        const latestObserver = observers[observers.length - 1];
+        latestObserver.callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          latestObserver as unknown as IntersectionObserver
+        );
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-book-detailed-card').length).toBe(80);
+        expect(root.querySelector('[data-testid="catalog-load-more-sentinel"]')).toBeNull();
+
+        fixture.destroy();
+        expect(latestObserver.disconnect).toHaveBeenCalled();
+      } finally {
+        globalThis.IntersectionObserver = originalIO;
+      }
+    });
+
+    it('resets visibleLimit to INITIAL_VISIBLE_BOOKS when criteria, sortOption, or viewMode changes', () => {
+      const originalIO = globalThis.IntersectionObserver;
+      globalThis.IntersectionObserver = class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+        takeRecords = vi.fn(() => []);
+        root = null;
+        rootMargin = '';
+        thresholds = [];
+      } as unknown as typeof IntersectionObserver;
+
+      try {
+        booksSignal.set(makeBooks(80));
+        const fixture = TestBed.createComponent(BooksPage);
+        const component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        component['loadMoreBooks']();
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS + VISIBLE_BOOKS_STEP);
+
+        // Changing viewMode resets visibleLimit
+        component['catalogFilterService'].setViewMode('grid');
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS);
+
+        // Expand again, then change sortOption
+        component['loadMoreBooks']();
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS + VISIBLE_BOOKS_STEP);
+
+        component['catalogFilterService'].setSortOption('title-asc');
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS);
+
+        // Expand again, then change criteria
+        component['loadMoreBooks']();
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS + VISIBLE_BOOKS_STEP);
+
+        component['catalogFilterService'].setSearchQuery('Book Title');
+        fixture.detectChanges();
+        expect(component['visibleLimit']()).toBe(INITIAL_VISIBLE_BOOKS);
+      } finally {
+        globalThis.IntersectionObserver = originalIO;
+      }
+    });
+
+    it('opens BookDetailModal via ?bookId= even when the book is beyond index 36', async () => {
+      const books = makeBooks(50);
+      booksSignal.set(books);
+
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { bookId: 'book-45' } });
+
+      const fixture = TestBed.createComponent(BooksPage);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const detailModal = root.querySelector('app-book-detail-modal');
+      expect(detailModal).not.toBeNull();
+      expect(detailModal?.textContent).toContain('Book Title 45');
+    });
   });
 });

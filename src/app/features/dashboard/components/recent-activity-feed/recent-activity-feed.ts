@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
-import { Book, ReadingLog } from '../../../books/models/book.model';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 
 export interface RecentSessionItem {
   log: ReadingLog;
@@ -15,6 +16,7 @@ export interface RecentSessionItem {
 @Component({
   selector: 'app-recent-activity-feed',
   standalone: true,
+  imports: [ResolveCoverPipe],
   templateUrl: './recent-activity-feed.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -39,8 +41,10 @@ export class RecentActivityFeedComponent {
     const sortedLogs = [...this.logs()]
       .filter((log) => log.pagesRead > 0)
       .sort((a, b) => {
-        const dateComparison = b.date.localeCompare(a.date);
-        return dateComparison !== 0 ? dateComparison : b.createdAt.localeCompare(a.createdAt);
+        if (b.date !== a.date) {
+          return b.date > a.date ? 1 : -1;
+        }
+        return b.createdAt > a.createdAt ? 1 : b.createdAt < a.createdAt ? -1 : 0;
       })
       .slice(0, 5);
 

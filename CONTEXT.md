@@ -19,13 +19,13 @@
    - **Warm Modern Editorial Surfaces & Adaptive Cover Tinting:** Semantic `@theme` tokens in `src/styles.css` with 5 WCAG AA `[data-accent]` palettes (`blue`, `indigo`, `emerald`, `amber`, `rose`), `light`/`dark`/`system` theme mode (`ThemeService`), and `CoverColorService` (per-key $O(1)$ signals, concurrency-2 idle queue, debounced `localStorage` persistence, `16×16` canvas extraction & deterministic fallback) driving `--book-tint` ambient washes and zero-cost pure-CSS hover intensification (`data-book-tint-active="true"`) on cards and `BookDetailModal` hero, with clean neutral fallbacks when `adaptiveCoverTint` is off.
    - **Editorial Route Transitions & Hover Craft:** Native `withViewTransitions({ skipInitialTransition: true })` with pinned dock `view-transition-name` layers, GPU-composited cross-fade/rise animations, `.page-enter` fallback, `.catalog-card-contain` expanded paint-box (`padding: 6px 4px 10px; margin: -6px -4px -10px;`) preventing hover border clipping, `@media (hover: hover)` hover polish, and `@media (prefers-reduced-motion: reduce)` / `html[data-reduced-motion='reduce']` neutralization guards.
    - **Container-Aware Grids & Toolbars (`@container`):** Dashboard split, catalog grids/card actions, `/stats` Format Distribution legend, and unified filter toolbars adapt to actual container width (accounting for sidebar expand/collapse at ~1000px and `compact` vs `full` Bento spans), paired with `h-full` uniform paired-row Bento height matching and `.no-scrollbar` + `.modal-scroll-area` scroll cues on modal bodies.
-3. **Rendering & Bundle Efficiency:** Discrete CSS transitions (`transition-colors`, `transition-[width]`, `transition-[grid-template-rows]`); `transition-all` is banned. Global `BookCreateModalComponent` loads via `@defer`. Cover images use `decoding="async" loading="lazy"`. Shared modal/form primitives reside in `src/styles.css`.
+3. **Rendering & Bundle Efficiency:** Discrete CSS transitions (`transition-colors`, `transition-[width]`, `transition-[grid-template-rows]`); `transition-all` is banned. UI icons use a pure SVG data registry (`src/app/core/icons/`) via `<svg [lucideIcon]>` instead of `@lucide/angular` component classes, Zod imports only needed schema primitives + `jitless: true` (`zod-config.ts`), `I18nService` lazy-loads the secondary locale (`en.ts`), and heavy modals + below-the-fold `/stats` widgets load via `@defer` to keep the initial production bundle well below `850kB`/`950kB`. `/books` and `/series` apply CSS `content-visibility: auto`, progressive `IntersectionObserver` windowing, and `120ms` debounced search; `CommandPaletteComponent` pre-normalizes indexed entries and debounces input. Cover images use `decoding="async" loading="lazy"`. Shared modal/form primitives reside in `src/styles.css`.
 4. **Client-Side Canvas Cover Optimization:** `ImageOptimizerService` scales and compresses uploaded covers ($\le 400\text{px}$, quality `0.75`, WebP/JPEG fallback) before persistence.
 5. **Bidirectional Reading Delta Sync:** Logging, updating, or deleting a `ReadingLog` automatically adjusts `Book.currentPage` and status transitions (`pending` / `reading` / `completed`).
 6. **Accessible Modal & Scroll-Lock Discipline:** Modals implement `host: { '(document:keydown.escape)': ... }`, programmatic initial focus via `viewChild()`, and reference-counted scroll locks via `UiStateService.acquireScrollLock()` / `releaseScrollLock()`.
-7. **Storage Resilience & Zod Security:** `StorageAdapterService` avoids redundant `localStorage` mirroring on normal IndexedDB writes, traps `QuotaExceededError` safely, persists catalog view/sort preferences in `localStorage`, and pairs with Zod parsers (`isSafeCoverUrl` blocks `javascript:` / `data:text/html`).
-8. **Bilingual Signal i18n (`es` default, `en` full mirror):** Resolved via `I18nService` + `Intl.DateTimeFormat` (`date-formatter.ts`).
-9. **5-Source Metadata Waterfall & Browser-Native `.ZIP` Portability:** Public metadata lookup queries Open Library (Bibkey, Search, Work Editions, direct ISBN cover probe), Google Books, Wikidata SPARQL, Apple Books ES, and Internet Archive/Crossref with cross-source fusion (`merged` candidate) and balanced 8-result quota; `DataPortabilityService` supports Lightweight JSON, Full Base64 JSON, expanded RFC 4180 CSV, and zero-dependency `.ZIP` bundles (`zip-archive.utils.ts` via Web `CompressionStream`/`DecompressionStream`).
+7. **Storage Resilience, IndexedDB v6, Multi-Tab Sync, Crypto v2 & Web Worker Offloading:** `StorageAdapterService` (`IndexedDB` v6 with `books` [`by_status`], `readingLogs` [`by_bookId`, `by_date`], `seriesMetadata`, `ebookFiles`, `ebookMetadata`, and `bookCovers` `Blob` store) enforces ACID batch transactions, skips redundant `localStorage` deletes in `putMany`/`set` when clean, traps `QuotaExceededError` safely, and supports complete Factory Reset. `CoverBlobService` + `ResolveCoverPipe` lazily hydrate `idb-cover://<bookId>` `ObjectURL`s with a reference-counted `250`-entry LRU cap (`retainCover`/`releaseCover`), LIFO viewport-first queue, and safe revocation, transparently migrating legacy base64 covers. `TabSyncService` validates and broadcasts cross-tab updates via `BroadcastChannel('bookstack-sync')`, while `pagehide` flushes active reader sessions and `beforeunload` guards dirty book modals. `zod-config.ts` configures `z.config({ jitless: true })` before any schema evaluates so strict CSP (`script-src 'self'`) passes with zero `eval` violations; `isSafeCoverUrl` blocks `javascript:`/`data:text/html`; `foliate-sanitizer.utils.ts` strips active scripts/handlers and injects `<meta CSP script-src 'none'>` into eBook XHTML; `backup-crypto.utils.ts` encrypts `version: 2` backups with OWASP `600_000` PBKDF2-SHA256 iterations + AES-GCM `additionalData` (AAD) while preserving v1 decryption; `zip-archive.utils.ts` + `zip-backup.utils.ts` enforce entry/byte/path-traversal bounds and SHA-256 `integrity.json` manifest verification; and `portability.worker.ts` + `PortabilityWorkerService` offload `.ZIP` and crypto workloads off the main thread with automatic fallback.
+8. **Bilingual Signal i18n (`es` default, `en` lazy-loaded mirror):** Resolved via `I18nService` (`preloadInitialLocale()` + lazy dynamic `import('./en')`) + memoized `Intl.DateTimeFormat` (`date-formatter.ts`).
+9. **5-Source Metadata Waterfall & Browser-Native `.ZIP` Portability:** Public metadata lookup queries Open Library (Bibkey, Search, on-demand `workEditions` via `enrichCandidateOnApply()`, direct ISBN cover probe), Google Books, Wikidata SPARQL (`VALUES ?bookType`), Apple Books ES, and Internet Archive/Crossref using progressive streaming (`searchByQuery(..., { signal, onProgress })`), tiered timeouts (`4500ms`/`3500ms`), `AbortController` cancellation, cross-source fusion (`merged` candidate), and balanced 8-result quota; `DataPortabilityService` supports Lightweight JSON, Full Base64 JSON, expanded RFC 4180 CSV, and zero-dependency `.ZIP` bundles (`zip-archive.utils.ts` via Web `CompressionStream`/`DecompressionStream`).
 
 ---
 
@@ -35,116 +35,154 @@ Read targeted line ranges (`StartLine`/`EndLine`) using this map; never scan `no
 
 ```text
 src/
-├── index.html                                 # Document root (<meta name="referrer" content="no-referrer" />)
+├── index.html                                 # Document root (<meta CSP>, <meta name="referrer" content="no-referrer" />, theme-init.js, PWA icons)
+├── main.ts                                    # Entry point (imports zod-config.ts first, then bootstrapApplication)
 ├── test-setup.ts                              # Global Vitest setup (fake-indexeddb + matchMedia mock)
-├── styles.css                                 # Tailwind CSS v4 entry, dark variant & shared modal/form styles
+├── styles.css                                 # Tailwind CSS v4 entry, dark variant, reduced-motion & shared modal/form styles
 └── app/
     ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /stats, /settings, /about, /reader/:id)
     ├── app.ts / app.html / app.spec.ts        # Root shell (<app-sidebar>, <main>, <app-bottom-nav>, snap preview, @defer modal)
     ├── core/
-    │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog}/  # 4-edge desktop dock, 2-edge mobile dock, brand logo & <app-confirm-dialog>
+    │   ├── zod-config.ts                      # L1-7: Global Zod jitless: true configuration before schema evaluation
+    │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/  # Docks, brand logo, confirm dialog, @defer Ctrl/Cmd+K Command Palette & SwUpdate banner
     │   ├── errors/
     │   │   └── global-error-handler.ts        # GlobalErrorHandler filtering benign ResizeObserver loop ErrorEvents
-    │   ├── i18n/                              # i18n.types.ts (L1-18), es.ts (L1-18), en.ts (L1-18), i18n.service.ts (L1-49)
-    │   │   └── domains/                       # shell, dashboard, books, analytics, series, settings, about, reader
+    │   ├── i18n/                              # i18n.types.ts (L1-21), es.ts (L1-20), en.ts (L1-20, lazy), i18n.service.ts (L1-93)
+    │   │   └── domains/                       # shell, dashboard, books/{core,form,filters,modals}, analytics/{core,widgets}, series, settings/{core,data,system}, about, reader
+    │   ├── icons/                             # lucide-icons.ts & lucide-icon.ts (pure SVG data registry + suffixless directive)
     │   ├── models/
     │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
     │   │   ├── catalog-preferences.model.ts   # CatalogViewMode, CatalogSortOption & runtime guards
+    │   │   ├── command-palette.model.ts       # COMMAND_PALETTE_SOURCES token & CommandPaletteItem
     │   │   └── confirm-dialog.model.ts        # ConfirmDialogOptions, ConfirmEntityPreview & ConfirmSuppressionKey
+    │   ├── routing/
+    │   │   └── bookstack-title.strategy.ts    # BookstackTitleStrategy reactive localized <title> resolver
     │   ├── schemas/
     │   │   └── app-preferences.schema.ts      # Zod AppPreferencesSchema runtime validation
     │   ├── services/
-    │   │   ├── app-preferences.service.ts     # Unified reactive preferences store (Signals + localStorage)
-    │   │   ├── confirm-dialog.service.ts      # Promise-based Signal confirmation dialog & suppression preferences
-    │   │   ├── cover-color.service.ts         # Per-key O(1) cover hue signals, idle queue & debounced persistence
-    │   │   ├── dock-position.service.ts       # 4-edge desktop & 2-edge mobile dock position + drag preview signals
-    │   │   ├── storage-adapter.service.ts     # L1-361: IndexedDB + LocalStorage fallback + catalog/confirm prefs
-    │   │   ├── theme.service.ts               # Light/dark/system theme mode, 5 accent palettes & reduced motion
-    │   │   └── ui-state.service.ts            # L1-66: Sidebar collapse, create modal state/prefill & scroll lock
+    │   │   ├── app-preferences.service.ts     # L1-243: Unified reactive preferences store (Signals + localStorage)
+    │   │   ├── confirm-dialog.service.ts      # L1-117: Promise-based Signal confirmation dialog & suppression preferences
+    │   │   ├── cover-blob.service.ts          # L1-325: IndexedDB v5 bookCovers Blob store, lazy ObjectURLs & base64 migration
+    │   │   ├── cover-color.service.ts         # L1-557: Per-key O(1) cover hue signals, idle queue & debounced persistence
+    │   │   ├── dock-position.service.ts       # L1-108: 4-edge desktop & 2-edge mobile dock position + drag preview signals
+    │   │   ├── keyboard-shortcuts.service.ts  # Global Ctrl/Cmd+K, N, /, ? & Escape shortcuts honoring editable/modal/reader guards
+    │   │   ├── network-status.service.ts      # Reactive navigator.onLine status + passive offline metadata warning
+    │   │   ├── pwa-install.service.ts         # beforeinstallprompt capture & launchQueue file handling
+    │   │   ├── storage-adapter.service.ts     # L1-577: IndexedDB v5 (6 stores) + LocalStorage fallback + ACID batching
+    │   │   ├── tab-sync.service.ts            # L1-139: BroadcastChannel('bookstack-sync') cross-tab sync with self-echo filter & 100ms debounce
+    │   │   ├── theme.service.ts               # L1-176: Light/dark/system theme mode, 5 accent palettes & reduced motion
+    │   │   └── ui-state.service.ts            # Sidebar collapse, modals, scroll lock & 5s Undo action toasts
     │   └── utils/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
-    │       ├── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
-    │       └── temporal-bounds.utils.ts       # Temporal bounds (1900..currentYear+1), antique year check & typo repair
+    │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
     ├── shared/
+    │   ├── pipes/resolve-cover.pipe.ts        # Reactive pipe resolving idb-cover://<bookId> references via CoverBlobService
     │   └── utils/book-display.utils.ts        # Shared getStatusBadgeClass & formatRatingBadge helpers
+    ├── domain/                                # Shared library domain (@domain/* — zero feature imports)
+    │   ├── books/
+    │   │   ├── models/                        # book.model.ts, ebook.model.ts
+    │   │   ├── schemas/                       # book.schema.ts, ebook.schema.ts, reading-goals.schema.ts
+    │   │   ├── services/                      # books.service.ts, ebook-storage.service.ts, reading-log.service.ts
+    │   │   └── utils/                         # temporal-bounds.utils.ts
+    │   └── series/
+    │       ├── models/                        # series.model.ts
+    │       ├── schemas/                       # series.schema.ts
+    │       ├── services/                      # series.service.ts
+    │       └── utils/                         # series.utils.ts
     └── features/
         ├── dashboard/                         # Home launchpad (/)
         │   ├── pages/dashboard-page/          # Dashboard layout coordinator
         │   └── components/{currently-reading-hero,reading-streak-widget,annual-goal-card,recent-activity-feed}/
         ├── books/                             # Books catalog & reading logs domain (/books)
         │   ├── models/
-        │   │   ├── book.model.ts              # L1-185: Book, BookSeries, ReadingLog, ReadingStats, ReadingGoals, StreakInfo
-        │   │   ├── book-metadata.model.ts     # L1-28: Metadata lookup result & duplicate check models
-        │   │   ├── ebook.model.ts             # EbookFormat, EbookSummary, EbookBookmark, EbookFileRecord, EbookStorageError
-        │   │   └── catalog-filter.model.ts    # L1-51: CatalogViewMode, CatalogSortOption, CatalogFilterState, StatusCounts
+        │   │   ├── book-metadata.model.ts     # L1-34: Metadata lookup result & duplicate check models
+        │   │   └── catalog-filter.model.ts    # L1-63: CatalogViewMode, CatalogSortOption, CatalogFilterState, StatusCounts
         │   ├── schemas/
-        │   │   ├── book.schema.ts             # L1-119: BookSchema, ReadingLogSchema, isSafeCoverUrl
-        │   │   ├── book-metadata.schema.ts    # Open Library (Bibkey/Search/Editions), Google Books, Wikidata, Apple Books, Internet Archive & Crossref Zod parsers
-        │   │   ├── ebook.schema.ts            # EbookFormatSchema, EbookBookmarkSchema, EbookSummarySchema
-        │   │   └── reading-goals.schema.ts    # L1-28: ReadingGoalsSchema
+        │   │   ├── book-metadata.schema.ts    # Thin re-export facade over schemas/metadata/*
+        │   │   └── metadata/                  # metadata-common, open-library, google-books, wikidata, apple-books, archive-crossref schemas
         │   ├── services/
-        │   │   ├── barcode-decoder.service.ts # Hybrid native BarcodeDetector + lazy local ZXing-WASM ponyfill
-        │   │   ├── books.service.ts           # L1-133: CRUD + persistence orchestration
-        │   │   ├── ebook-storage.service.ts   # Isolated IndexedDB ebookFiles binary CRUD, reactive ebookIndex & cascade cleanup
-        │   │   ├── camera-stream.service.ts   # Native getUserMedia, preferred rear deviceId memory, progressive autofocus & torch
-        │   │   ├── reading-log.service.ts     # L1-98: Session logs + bidirectional page delta sync
-        │   │   ├── reading-stats.service.ts   # L1-324: Computed stats, streaks & annual goals progress
-        │   │   ├── catalog-filter.service.ts  # L1-377: Omni-search, status/format/rating filters, 7 sorts & view mode state
-        │   │   ├── image-optimizer.service.ts # L1-132: Canvas WebP/JPEG compression & remote cover fetch
-        │   │   ├── book-metadata.service.ts   # 5-source metadata waterfall, cross-edition fusion, balanced 8-result quota & duplicate detector
-        │   │   └── ebook-metadata-extractor.service.ts # Lazy-loaded foliate-js metadata/cover extractor & DRM detector (EPUB/MOBI/AZW3/FB2/CBZ)
+        │   │   ├── barcode-decoder.service.ts # L1-211: Hybrid native BarcodeDetector + lazy local ZXing-WASM ponyfill
+        │   │   ├── camera-stream.service.ts   # L1-550: Native getUserMedia, preferred rear deviceId memory, progressive autofocus & torch
+        │   │   ├── reading-stats.service.ts   # L1-490: Computed stats, streaks & annual goals progress
+        │   │   ├── catalog-filter.service.ts  # L1-306: Omni-search, status/format/rating filters, 7 sorts & view mode state
+        │   │   ├── image-optimizer.service.ts # L1-198: Canvas WebP/JPEG compression & offline-aware remote cover fetch
+        │   │   ├── command-palette-data.service.ts # Provides book & saga search entries to COMMAND_PALETTE_SOURCES
+        │   │   ├── book-metadata.service.ts   # L1-351: 5-source metadata waterfall, cross-edition fusion, 8-result quota & duplicate detector
+        │   │   └── ebook-metadata-extractor.service.ts # L1-340: Lazy-loaded foliate-js metadata/cover extractor & DRM detector
         │   ├── types/
         │   │   └── foliate-js.d.ts            # Typed ES module declarations for lazy-loaded foliate-js & zip.js
         │   ├── utils/
-        │   │   ├── book-form.utils.ts         # Shared status/autofill/format/rating/series & metadata form-patch helpers
-        │   │   ├── camera-selection.utils.ts  # Pure camera facing classification, auxiliary lens filtering & switcher plan builder
-        │   │   ├── ebook-metadata-merge.utils.ts # Pure eBook format detection, virtual page estimator & metadata merge planner
-        │   │   ├── isbn.utils.ts              # Pure ISBN-10/13 checksum & normalization helpers
-        │   │   └── tag-normalization.utils.ts # Pure genre/tag normalization, deduplication & curated locale suggestions
+        │   │   ├── book-form.utils.ts         # L1-468: Shared status/autofill/format/rating/series & metadata form-patch helpers
+        │   │   ├── camera-selection.utils.ts  # L1-234: Pure camera facing classification, auxiliary lens filtering & switcher plan builder
+        │   │   ├── catalog-filter.utils.ts    # L1-451: Pure search indexing, filter predicates & comparator helpers
+        │   │   ├── ebook-metadata-merge.utils.ts # L1-405: Pure eBook format detection, virtual page estimator & metadata merge planner
+        │   │   ├── isbn.utils.ts              # L1-129: Pure ISBN-10/13 checksum & normalization helpers
+        │   │   ├── metadata-fusion.utils.ts   # L1-351: Cross-edition candidate fusion & balanced 8-result ranking
+        │   │   ├── metadata-providers.utils.ts # L1-292: Provider URL/query builders & response mappers
+        │   │   └── tag-normalization.utils.ts # L1-114: Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/{cover-picker,isbn-scanner,book-metadata-lookup,ebook-attach-modal,book-create-modal,book-edit-modal,book-detail-modal,reading-log-editor,catalog-toolbar,catalog-advanced-filters-modal,book-grid-card,book-detailed-card,book-compact-row,tag-chips-input}/
+        │   └── components/                    # Sub-grouped: cards/{book-grid-card,book-detailed-card,book-compact-row}, modals/{book-create-modal,book-edit-modal,book-detail-modal,catalog-advanced-filters-modal,ebook-attach-modal,reading-log-editor}, form/{book-form-fields,book-metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{catalog-toolbar}
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
         │   ├── utils/
         │   │   ├── hybrid-distribution.utils.ts  # Proportional hybrid page distribution & inferred daily sessions engine
         │   │   └── reading-card-export.utils.ts  # 100% local Canvas Editorial Reading Card PNG exporter (4 curated styles)
-        │   ├── components/{analytics-header,analytics-widget-shell,analytics-kpi-grid,goal-projection-card,activity-heatmap-widget,reading-velocity-chart,genre-distribution-widget,top-authors-widget,top-books-ranking-widget,library-composition-section,rating-profile-widget,reading-habits-section,length-longevity-widget,publication-eras-widget,saga-analytics-widget,backlog-publishers-widget,personal-records-widget,analytics-drilldown-modal,reading-card-preview-modal}/
-        │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode & integration spec
-        ├── series/                            # Sagas, Series & Collections domain (/series)
-        │   ├── models/series.model.ts         # SeriesMetadata, SagaAggregation, SagaVolumeSlot, SagaBentoScale
-        │   ├── schemas/series.schema.ts       # Zod SeriesMetadataSchema runtime persistence validator
-        │   ├── services/series.service.ts     # Normalized grouping, gap radar, filters/sorts & bulk link/unlink
-        │   ├── utils/series.utils.ts          # Pure normalization, timeline slots, bento scale & aggregation helpers
+        │   ├── components/                    # Sub-grouped: layout/{analytics-header,analytics-widget-shell}, modals/{analytics-drilldown-modal,reading-card-preview-modal}, widgets/{15 Bento analytics widgets}
+        │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode, @defer (on viewport) & integration spec
+        ├── series/                            # Sagas, Series & Collections domain (/series; shared domain in @domain/series/)
         │   ├── components/{series-toolbar,series-advanced-filters-modal,saga-bento-card,saga-detail-modal}/
         │   └── pages/series-page/             # Variable-scale Bento gallery (/series) & modal coordinator
         ├── settings/                          # Settings, Data Portability & Backup Engine (/settings)
+        │   ├── models/backup-crypto.model.ts          # Worker-safe EncryptedBackupEnvelope & payload types
         │   ├── models/cover-enrichment.model.ts       # CoverEnrichmentState, MissingCoverSummary & skipped report contracts
         │   ├── models/data-health.model.ts            # DataHealthReport, DataHealthIssue & remediation contracts
         │   ├── models/data-portability.model.ts       # BackupEnvelope, ImportPreviewSummary, StorageBreakdownSummary
+        │   ├── models/portability-worker.model.ts     # PortabilityWorkerRequest & PortabilityWorkerResponse contracts
         │   ├── models/settings-navigation.model.ts    # 5-tab SettingsTabId, SETTINGS_TABS & SETTINGS_SEARCH_ENTRIES
         │   ├── schemas/backup.schema.ts               # Zod BackupEnvelopeSchema, EncryptedBackupEnvelopeSchema & versioned restore validation
         │   ├── services/cover-enrichment.service.ts   # Integral metadata & cover auto-enrichment (ISBN -> Title+Author cascade) + visual assistant
         │   ├── services/data-health.service.ts        # Local 4-category data health auditor & 1-click remediation engine
         │   ├── services/data-portability.service.ts   # Light/Full JSON, expanded CSV, .ZIP bundle, AES-GCM encrypted export/import & quota inspector
+        │   ├── services/portability-worker.service.ts # Offloads .ZIP & PBKDF2/AES-GCM crypto to portability.worker.ts with main-thread fallback
+        │   ├── workers/portability.worker.ts          # Dedicated Web Worker for .ZIP pack/unpack and Web Crypto encrypt/decrypt
         │   ├── utils/
-        │   │   ├── backup-crypto.utils.ts        # Zero-dependency Web Crypto PBKDF2 + AES-GCM-256 backup encryption/decryption
-        │   │   ├── ebook-export-tree.utils.ts    # Pure structured <Author>/<Saga>/01 - <Title>.<ext> ZIP path & collision-free builder
-        │   │   └── zip-archive.utils.ts          # Zero-dependency browser-native .ZIP reader/writer (CompressionStream/DecompressionStream)
-        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,cover-enrichment-section,data-health-section,danger-zone-section}/
+        │   │   ├── backup-crypto.utils.ts             # L1-236: Zero-dependency Web Crypto PBKDF2 + AES-GCM-256 backup encryption/decryption
+        │   │   ├── passphrase-strength.utils.ts       # Pure local passphrase strength & entropy evaluator (0-4 score + hints)
+        │   │   ├── backup-merge.utils.ts              # L1-274: Pure backup import merge/overwrite reconciliation & rollback helpers
+        │   │   ├── cover-enrichment-merge.utils.ts    # L1-417: Pure enrichment candidate scoring & field merge helpers
+        │   │   ├── cover-visual-assistant.utils.ts    # L1-125: Pure visual cover picker queue & state helpers
+        │   │   ├── csv-catalog.utils.ts               # L1-309: Pure RFC 4180 CSV export/import parser & normalizer
+        │   │   ├── data-health-analyzers.utils.ts     # L1-411: Pure 4-category library data health analyzers
+        │   │   ├── data-portability-format.utils.ts   # Shared formatBytesLabel helper for portability panels
+        │   │   ├── ebook-export-tree.utils.ts         # L1-91: Pure structured <Author>/<Saga>/01 - <Title>.<ext> ZIP path builder
+        │   │   ├── storage-breakdown.utils.ts         # L1-165: Pure IndexedDB/LocalStorage byte breakdown calculators
+        │   │   ├── zip-archive.utils.ts               # L1-448: Bounded browser-native .ZIP reader/writer (CompressionStream/DecompressionStream)
+        │   │   └── zip-backup.utils.ts                # L1-506: Pure .ZIP backup bundle pack/unpack helpers
+        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,cover-enrichment-section,data-health-section,danger-zone-section}/
         │   └── pages/settings-page/                   # 5-tab Master-Detail /settings coordinator, ?tab= sync, search & 30-day backup reminder
-        ├── about/pages/about-page/            # Project info & Local-First manifesto (/about)
+        ├── about/pages/about-page/            # Project info, provider disclosures & Local-First manifesto (/about)
         └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
             ├── models/reader.model.ts         # ReaderLocationState, ReaderTocItem, ReaderSearchMatch, ReaderLoadError, ReaderStylePrefs
-            ├── services/reader-session-tracker.service.ts # Active reading session timer, visibility/inactivity pause & daily ReadingLog merge
-            ├── utils/reader-progress.utils.ts # Physical page projection, initial fraction fallback & status transition helpers
-            ├── utils/reader-stylesheet.utils.ts # 5 reader theme palettes, 4 font families, safe vertical margins & CSS builder for foliate-js
-            ├── utils/reader-tap-zone.utils.ts # Viewport-normalized 30%/40%/30% paginated & 100% scrolled tap-zone resolver
+            ├── services/
+            │   ├── reader-persistence.service.ts      # Debounced CFI/page sync, pagehide/destroy flush, bookmark CRUD & eBook re-attach
+            │   ├── reader-session-tracker.service.ts  # Active reading session timer, visibility/inactivity pause & daily ReadingLog merge
+            │   └── reader-ui.service.ts               # Component-scoped HUD, drawer lazy-mount, layout, zoom & fullscreen state
+            ├── utils/
+            │   ├── foliate-sanitizer.utils.ts # L1-185: XHTML/HTML sanitizer stripping scripts/handlers + injecting <meta CSP script-src 'none'>
+            │   ├── reader-bookmarks.utils.ts  # L1-44: Pure CFI bookmark deduplication & formatting helpers
+            │   ├── reader-browser.utils.ts    # Tap-hint controller & fullscreen DOM helpers
+            │   ├── reader-iframe-gestures.utils.ts # L1-121: Normalized iframe tap/swipe gesture helpers
+            │   ├── reader-keyboard.utils.ts   # L1-83: Pure reader keyboard shortcut resolver
+            │   ├── reader-progress.utils.ts   # L1-89: Physical page projection, initial fraction fallback & status transition helpers
+            │   ├── reader-stylesheet.utils.ts # L1-185: 5 reader theme palettes, 4 font families, safe vertical margins & CSS builder
+            │   └── reader-tap-zone.utils.ts   # L1-61: Viewport-normalized 30%/40%/30% paginated & 100% scrolled tap-zone resolver
             ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel
             └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions (+ fixtures/sample-book.epub)
+public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 ```
 

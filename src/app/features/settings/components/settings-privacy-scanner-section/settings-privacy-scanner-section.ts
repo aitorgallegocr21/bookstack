@@ -9,7 +9,7 @@ import {
   LucideGlobe,
   LucideRotateCcw,
   LucideWifiOff,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   ConfigurableMetadataProvider,

@@ -1,22 +1,29 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  DEFAULT_APP_PREFERENCES,
   DEFAULT_METADATA_PROVIDERS,
   MetadataProviderPreference,
 } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { Book, ReadingLog } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataPortabilitySectionComponent } from '../../components/data-portability-section/data-portability-section';
 import { StorageQuotaInspectorComponent } from '../../components/storage-quota-inspector/storage-quota-inspector';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
+import { SETTINGS_SEARCH_ENTRIES } from '../../models/settings-navigation.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { SettingsPage } from './settings-page';
 
@@ -101,11 +108,11 @@ describe('SettingsPage', () => {
             isBackupOverdue: isBackupOverdueSignal.asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
+            keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
             defaultBookFormat: signal<'physical' | 'ebook' | 'audiobook'>('physical').asReadonly(),
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
-            quickPageStep: signal<1 | 5 | 10 | 25>(10).asReadonly(),
             trackReadingTime: signal<boolean>(true).asReadonly(),
             offlineMode: signal<boolean>(false).asReadonly(),
             metadataProviders: signal<MetadataProviderPreference[]>(
@@ -121,6 +128,15 @@ describe('SettingsPage', () => {
             ).asReadonly(),
             includePreferencesInBackup: signal<boolean>(true).asReadonly(),
             lastBackupExportedAt: signal<string | null>(null).asReadonly(),
+            analyticsLayout: signal(DEFAULT_APP_PREFERENCES.analyticsLayout).asReadonly(),
+            ebookMetadataMergePolicy: signal(
+              DEFAULT_APP_PREFERENCES.ebookMetadataMergePolicy
+            ).asReadonly(),
+            ebookPreservePhysicalPages: signal(
+              DEFAULT_APP_PREFERENCES.ebookPreservePhysicalPages
+            ).asReadonly(),
+            ebookAutoLogSessions: signal(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions).asReadonly(),
+            readerPreferences: signal(DEFAULT_APP_PREFERENCES.readerPreferences).asReadonly(),
             toggleMetadataProvider: vi.fn(),
             moveMetadataProvider: vi.fn(),
             updatePreferences: vi.fn(),
@@ -154,6 +170,7 @@ describe('SettingsPage', () => {
           },
         },
       ],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     i18n = TestBed.inject(I18nService);
@@ -226,50 +243,77 @@ describe('SettingsPage', () => {
     );
   });
 
-  it('initializes storage breakdown on load and passes summary to inspector in data tab', async () => {
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
-    await setQueryTab('data');
+  it('gates storage breakdown until data/advanced tab is active and passes summary to inspector', async () => {
+    vi.useFakeTimers();
+    try {
+      expect(computeStorageBreakdownMock).not.toHaveBeenCalled();
+      await setQueryTab('data');
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    const inspector = fixture.debugElement.query(By.directive(StorageQuotaInspectorComponent))
-      .componentInstance as StorageQuotaInspectorComponent;
-    expect(inspector.breakdown().totalBookstackBytes).toBe(2048);
-    expect(inspector.breakdown().booksCount).toBe(2);
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
+      const inspector = fixture.debugElement.query(By.directive(StorageQuotaInspectorComponent))
+        .componentInstance as StorageQuotaInspectorComponent;
+      expect(inspector.breakdown().totalBookstackBytes).toBe(2048);
+      expect(inspector.breakdown().booksCount).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('refreshes storage breakdown when books or readingLogs signals change', async () => {
-    computeStorageBreakdownMock.mockResolvedValueOnce(
-      makeBreakdown({ booksCount: 5, totalBookstackBytes: 8192 })
-    );
+  it('debounces storage breakdown refreshes when books or readingLogs signals change on data tab', async () => {
+    vi.useFakeTimers();
+    try {
+      await setQueryTab('data');
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
 
-    booksSignal.set([makeBook()]);
+      computeStorageBreakdownMock.mockResolvedValueOnce(
+        makeBreakdown({ booksCount: 5, totalBookstackBytes: 8192 })
+      );
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      booksSignal.set([makeBook()]);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(250);
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(1);
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(2);
-    expect(fixture.componentInstance.storageBreakdown().booksCount).toBe(5);
+      await vi.advanceTimersByTimeAsync(100);
+      await fixture.whenStable();
+      fixture.detectChanges();
 
-    computeStorageBreakdownMock.mockResolvedValueOnce(
-      makeBreakdown({ readingLogsCount: 10, totalBookstackBytes: 9000 })
-    );
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(2);
+      expect(fixture.componentInstance.storageBreakdown().booksCount).toBe(5);
 
-    logsSignal.set([
-      {
-        id: 'l-1',
-        bookId: 'b-1',
-        date: '2026-01-02T10:00:00.000Z',
-        pagesRead: 40,
-        createdAt: '2026-01-02T10:00:00.000Z',
-      },
-    ]);
+      computeStorageBreakdownMock.mockResolvedValueOnce(
+        makeBreakdown({ readingLogsCount: 10, totalBookstackBytes: 9000 })
+      );
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      logsSignal.set([
+        {
+          id: 'l-1',
+          bookId: 'b-1',
+          date: '2026-01-02T10:00:00.000Z',
+          pagesRead: 40,
+          createdAt: '2026-01-02T10:00:00.000Z',
+        },
+      ]);
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
-    expect(fixture.componentInstance.storageBreakdown().readingLogsCount).toBe(10);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      await vi.advanceTimersByTimeAsync(350);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
+      expect(fixture.componentInstance.storageBreakdown().readingLogsCount).toBe(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refreshes storage breakdown on inspector refresh, portability dataChanged, and dangerZone dataReset', async () => {
@@ -289,18 +333,18 @@ describe('SettingsPage', () => {
     (dangerDe.componentInstance as DangerZoneSectionComponent).dataReset.emit();
     await fixture.whenStable();
 
-    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(4);
+    expect(computeStorageBreakdownMock).toHaveBeenCalledTimes(3);
     expect(fixture.componentInstance.storageBreakdown().totalBookstackBytes).toBe(4096);
   });
 
-  it('switches page and tab headings reactively when locale changes', () => {
+  it('switches page and tab headings reactively when locale changes', async () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Ajustes');
     expect(el.querySelector('[data-testid="settings-tab-general"]')?.textContent).toContain(
       'General y apariencia'
     );
 
-    i18n.setLocale('en');
+    await i18n.setLocale('en');
     fixture.detectChanges();
 
     expect(el.querySelector('h1')?.textContent).toContain('Settings');
@@ -353,6 +397,10 @@ describe('SettingsPage', () => {
     expect(offlineResult).toBeTruthy();
     offlineResult.click();
     fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
 
     expect(navigateSpy).toHaveBeenCalled();
     expect(fixture.componentInstance.activeTab()).toBe('privacy');
@@ -367,10 +415,12 @@ describe('SettingsPage', () => {
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(fixture.componentInstance.highlightedSettingId()).toBe('privacy-offline');
+    expect(privacySection.classList.contains('setting-search-highlight')).toBe(true);
 
     vi.advanceTimersByTime(2000);
     fixture.detectChanges();
     expect(fixture.componentInstance.highlightedSettingId()).toBeNull();
+    expect(privacySection.classList.contains('setting-search-highlight')).toBe(false);
   });
 
   it('shows passive 30-day backup reminder only when books exist and overdue, and allows jump or dismiss', () => {
@@ -418,5 +468,22 @@ describe('SettingsPage', () => {
     ).requestCoverEnrichment.emit();
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+
+  it('resolves every SETTINGS_SEARCH_ENTRIES target to an existing [data-setting-id] element', async () => {
+    const tabs = [...new Set(SETTINGS_SEARCH_ENTRIES.map((entry) => entry.tab))];
+    const el = fixture.nativeElement as HTMLElement;
+
+    for (const tab of tabs) {
+      await setQueryTab(tab);
+      const entriesForTab = SETTINGS_SEARCH_ENTRIES.filter((entry) => entry.tab === tab);
+      for (const entry of entriesForTab) {
+        const target = el.querySelector(`[data-setting-id="${entry.settingId}"]`);
+        expect(
+          target,
+          `Expected [data-setting-id="${entry.settingId}"] to exist in tab "${tab}"`
+        ).toBeTruthy();
+      }
+    }
   });
 });

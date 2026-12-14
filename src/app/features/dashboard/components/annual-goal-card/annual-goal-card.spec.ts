@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { AnnualProgress, ReadingGoals } from '../../../books/models/book.model';
+import { AnnualProgress, ReadingGoals } from '@domain/books/models/book.model';
 import { AnnualGoalCardComponent, parseGoalInteger } from './annual-goal-card';
 
 describe('AnnualGoalCardComponent', () => {

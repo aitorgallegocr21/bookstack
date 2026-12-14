@@ -9,16 +9,17 @@ import {
   LucidePlay,
   LucidePlus,
   LucideStar,
-} from '@lucide/angular';
+} from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
-import { BOOK_STATUS_CONFIG, Book } from '../../../books/models/book.model';
-import { SagaAggregation, SeriesPublicationStatus } from '../../models/series.model';
+import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
+import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
+import { SagaAggregation, SeriesPublicationStatus } from '@domain/series/models/series.model';
 
 @Component({
   selector: 'app-saga-bento-card',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, ResolveCoverPipe],
   templateUrl: './saga-bento-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -49,10 +50,10 @@ export class SagaBentoCardComponent {
     const scale = this.saga().bentoScale;
     switch (scale) {
       case 'compact':
-        return 'block min-w-0 col-span-1 md:col-span-6';
+        return 'block min-w-0 col-span-1 md:col-span-6 saga-card-contain';
       case 'medium':
       case 'showcase':
-        return 'block min-w-0 col-span-full';
+        return 'block min-w-0 col-span-full saga-card-contain';
     }
   });
 

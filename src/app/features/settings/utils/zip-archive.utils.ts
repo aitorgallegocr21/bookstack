@@ -9,6 +9,35 @@ export interface BinaryCoverData {
   mimeType: string;
 }
 
+export type ZipArchiveErrorCode =
+  | 'INVALID_ZIP'
+  | 'ENTRY_LIMIT_EXCEEDED'
+  | 'ENTRY_SIZE_EXCEEDED'
+  | 'TOTAL_SIZE_EXCEEDED'
+  | 'PATH_TRAVERSAL'
+  | 'CRC_MISMATCH'
+  | 'UNSUPPORTED_COMPRESSION';
+
+export class ZipArchiveError extends Error {
+  readonly code: ZipArchiveErrorCode;
+
+  constructor(code: ZipArchiveErrorCode, message: string) {
+    super(message);
+    this.name = 'ZipArchiveError';
+    this.code = code;
+  }
+}
+
+export interface ReadZipOptions {
+  maxEntries?: number;
+  maxEntryBytes?: number;
+  maxTotalUncompressedBytes?: number;
+}
+
+export const MAX_ZIP_ENTRIES = 10_000;
+export const MAX_ZIP_ENTRY_BYTES = 120 * 1024 * 1024;
+export const MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
+
 const LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
 const CENTRAL_DIR_HEADER_SIGNATURE = 0x02014b50;
 const EOCD_SIGNATURE = 0x06054b50;
@@ -182,28 +211,51 @@ export function createZipArchive(entries: readonly ZipEntryInput[]): Uint8Array 
  * Unpacks a PKZIP archive into a map of normalized entry paths to raw bytes.
  * Supports Store (0) and Deflate (8, via native `DecompressionStream`) entries.
  */
-export async function readZipArchive(zipBytes: Uint8Array): Promise<Map<string, Uint8Array>> {
+export async function readZipArchive(
+  zipBytes: Uint8Array,
+  options: ReadZipOptions = {}
+): Promise<Map<string, Uint8Array>> {
+  const maxEntries = options.maxEntries ?? MAX_ZIP_ENTRIES;
+  const maxEntryBytes = options.maxEntryBytes ?? MAX_ZIP_ENTRY_BYTES;
+  const maxTotalUncompressedBytes =
+    options.maxTotalUncompressedBytes ?? MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES;
+
   if (zipBytes.length < 22) {
-    throw new Error('Invalid ZIP archive: file is too small.');
+    throw new ZipArchiveError('INVALID_ZIP', 'Invalid ZIP archive: file is too small.');
   }
 
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
   const eocdOffset = findEocdOffset(view, zipBytes.length);
   if (eocdOffset < 0) {
-    throw new Error('Invalid ZIP archive: End of Central Directory not found.');
+    throw new ZipArchiveError(
+      'INVALID_ZIP',
+      'Invalid ZIP archive: End of Central Directory not found.'
+    );
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
+  if (totalEntries > maxEntries) {
+    throw new ZipArchiveError(
+      'ENTRY_LIMIT_EXCEEDED',
+      `ZIP archive exceeds maximum entry limit (${totalEntries} > ${maxEntries}).`
+    );
+  }
+
   const centralDirOffset = view.getUint32(eocdOffset + 16, true);
   const entries = new Map<string, Uint8Array>();
 
   let cursor = centralDirOffset;
+  let cumulativeUncompressedBytes = 0;
+
   for (let i = 0; i < totalEntries; i++) {
     if (
       cursor + 46 > zipBytes.length ||
       view.getUint32(cursor, true) !== CENTRAL_DIR_HEADER_SIGNATURE
     ) {
-      throw new Error('Invalid ZIP archive: corrupted central directory header.');
+      throw new ZipArchiveError(
+        'INVALID_ZIP',
+        'Invalid ZIP archive: corrupted central directory header.'
+      );
     }
 
     const compressionMethod = view.getUint16(cursor + 10, true);
@@ -226,7 +278,10 @@ export async function readZipArchive(zipBytes: Uint8Array): Promise<Map<string, 
       localHeaderOffset + 30 > zipBytes.length ||
       view.getUint32(localHeaderOffset, true) !== LOCAL_FILE_HEADER_SIGNATURE
     ) {
-      throw new Error(`Invalid ZIP archive: corrupted local header for "${entryName}".`);
+      throw new ZipArchiveError(
+        'INVALID_ZIP',
+        `Invalid ZIP archive: corrupted local header for "${entryName}".`
+      );
     }
 
     const localNameLen = view.getUint16(localHeaderOffset + 26, true);
@@ -235,24 +290,57 @@ export async function readZipArchive(zipBytes: Uint8Array): Promise<Map<string, 
     const dataEnd = dataStart + compressedSize;
 
     if (dataEnd > zipBytes.length) {
-      throw new Error(`Invalid ZIP archive: truncated data for "${entryName}".`);
+      throw new ZipArchiveError(
+        'INVALID_ZIP',
+        `Invalid ZIP archive: truncated data for "${entryName}".`
+      );
     }
 
     const compressedSlice = zipBytes.subarray(dataStart, dataEnd);
     let entryBytes: Uint8Array;
 
     if (compressionMethod === STORE_METHOD) {
+      if (compressedSize > maxEntryBytes) {
+        throw new ZipArchiveError(
+          'ENTRY_SIZE_EXCEEDED',
+          `ZIP entry "${entryName}" exceeds max entry size (${compressedSize} > ${maxEntryBytes}).`
+        );
+      }
+      if (cumulativeUncompressedBytes + compressedSize > maxTotalUncompressedBytes) {
+        throw new ZipArchiveError(
+          'TOTAL_SIZE_EXCEEDED',
+          `ZIP archive exceeds max total uncompressed size (${maxTotalUncompressedBytes} bytes).`
+        );
+      }
       entryBytes = zipBytes.slice(dataStart, dataEnd);
     } else if (compressionMethod === DEFLATE_METHOD) {
-      entryBytes = await inflateRawBytes(compressedSlice);
+      const remainingTotalBytes = maxTotalUncompressedBytes - cumulativeUncompressedBytes;
+      if (remainingTotalBytes <= 0) {
+        throw new ZipArchiveError(
+          'TOTAL_SIZE_EXCEEDED',
+          `ZIP archive exceeds max total uncompressed size (${maxTotalUncompressedBytes} bytes).`
+        );
+      }
+      entryBytes = await inflateRawBytes(
+        compressedSlice,
+        maxEntryBytes,
+        remainingTotalBytes,
+        entryName
+      );
     } else {
-      throw new Error(
+      throw new ZipArchiveError(
+        'UNSUPPORTED_COMPRESSION',
         `Unsupported ZIP compression method (${compressionMethod}) for "${entryName}".`
       );
     }
 
+    cumulativeUncompressedBytes += entryBytes.byteLength;
+
     if (computeCrc32(entryBytes) !== expectedCrc) {
-      throw new Error(`Corrupted ZIP entry "${entryName}": CRC-32 checksum mismatch.`);
+      throw new ZipArchiveError(
+        'CRC_MISMATCH',
+        `Corrupted ZIP entry "${entryName}": CRC-32 checksum mismatch.`
+      );
     }
 
     entries.set(entryName, entryBytes);
@@ -271,9 +359,17 @@ function findEocdOffset(view: DataView, byteLength: number): number {
   return -1;
 }
 
-async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
+async function inflateRawBytes(
+  compressed: Uint8Array,
+  maxEntryBytes: number,
+  maxTotalRemainingBytes: number,
+  entryName: string
+): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined' || typeof ReadableStream === 'undefined') {
-    throw new Error('Deflate-compressed ZIP archives require browser DecompressionStream support.');
+    throw new ZipArchiveError(
+      'UNSUPPORTED_COMPRESSION',
+      'Deflate-compressed ZIP archives require browser DecompressionStream support.'
+    );
   }
 
   const sourceStream = new ReadableStream<Uint8Array>({
@@ -295,8 +391,22 @@ async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
       break;
     }
     if (value) {
-      chunks.push(value);
       totalLength += value.byteLength;
+      if (totalLength > maxEntryBytes) {
+        await reader.cancel();
+        throw new ZipArchiveError(
+          'ENTRY_SIZE_EXCEEDED',
+          `ZIP entry "${entryName}" exceeds max uncompressed entry size (${maxEntryBytes} bytes).`
+        );
+      }
+      if (totalLength > maxTotalRemainingBytes) {
+        await reader.cancel();
+        throw new ZipArchiveError(
+          'TOTAL_SIZE_EXCEEDED',
+          `ZIP archive exceeds max total uncompressed size while inflating "${entryName}".`
+        );
+      }
+      chunks.push(value);
     }
   }
 
@@ -310,7 +420,24 @@ async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
 }
 
 function normalizeZipPath(rawPath: string): string {
-  return rawPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (rawPath.includes('\0')) {
+    throw new ZipArchiveError('PATH_TRAVERSAL', 'Invalid ZIP entry path: null byte detected.');
+  }
+  const normalized = rawPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (/^[a-zA-Z]:/.test(normalized)) {
+    throw new ZipArchiveError(
+      'PATH_TRAVERSAL',
+      `Invalid ZIP entry path "${rawPath}": drive letters are forbidden.`
+    );
+  }
+  const segments = normalized.split('/');
+  if (segments.some((segment) => segment === '..')) {
+    throw new ZipArchiveError(
+      'PATH_TRAVERSAL',
+      `Invalid ZIP entry path "${rawPath}": path traversal ("..") is forbidden.`
+    );
+  }
+  return normalized;
 }
 
 function toDosDateTime(date: Date): { dosTime: number; dosDate: number } {

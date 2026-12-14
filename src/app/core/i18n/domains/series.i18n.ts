@@ -62,7 +62,6 @@ export interface SeriesI18n {
       missingSlotLabel: string;
       addMissingVolume: string;
       volumeNumberLabel: string;
-      unnumberedVolume: string;
       unlinkBook: string;
       unlinkBookAria: string;
       confirmUnlinkTitle: string;
@@ -192,7 +191,6 @@ export const ES_SERIES: SeriesI18n = {
       missingSlotLabel: 'Faltante',
       addMissingVolume: '+ Añadir Vol.',
       volumeNumberLabel: 'Vol.',
-      unnumberedVolume: 'Sin número',
       unlinkBook: 'Desvincular',
       unlinkBookAria: 'Desvincular libro de la saga',
       confirmUnlinkTitle: 'Desvincular libro de la saga',
@@ -323,7 +321,6 @@ export const EN_SERIES: SeriesI18n = {
       missingSlotLabel: 'Missing',
       addMissingVolume: '+ Add Vol.',
       volumeNumberLabel: 'Vol.',
-      unnumberedVolume: 'Unnumbered',
       unlinkBook: 'Unlink',
       unlinkBookAria: 'Unlink book from series',
       confirmUnlinkTitle: 'Unlink book from series',

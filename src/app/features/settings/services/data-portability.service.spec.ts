@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { SupportedLocale } from '../../../core/i18n/i18n.types';
+import { EN_TRANSLATIONS } from '../../../core/i18n/en';
+import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { SupportedLocale, TranslationDictionary } from '../../../core/i18n/i18n.types';
 import { DEFAULT_APP_PREFERENCES } from '../../../core/models/app-preferences.model';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
@@ -12,21 +14,21 @@ import {
   DEFAULT_READING_GOALS,
   ReadingGoals,
   ReadingLog,
-} from '../../books/models/book.model';
+} from '@domain/books/models/book.model';
 import {
   CatalogSortOption,
   CatalogViewMode,
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../books/models/catalog-filter.model';
-import { BooksService } from '../../books/services/books.service';
-import { EbookFileRecord } from '../../books/models/ebook.model';
-import { EbookStorageService } from '../../books/services/ebook-storage.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookFileRecord } from '@domain/books/models/ebook.model';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../books/services/reading-stats.service';
-import { SeriesMetadata } from '../../series/models/series.model';
-import { SeriesService } from '../../series/services/series.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import { SeriesMetadata } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { readZipArchive } from '../utils/zip-archive.utils';
 import { DataPortabilityService } from './data-portability.service';
 
@@ -115,10 +117,12 @@ describe('DataPortabilityService', () => {
     themeMode: ReturnType<typeof signal<'light' | 'dark' | 'system'>>;
     accent: ReturnType<typeof signal<'blue'>>;
     setAccent: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
   };
   let i18nServiceMock: {
     locale: ReturnType<typeof signal<SupportedLocale>>;
     setLocale: ReturnType<typeof vi.fn>;
+    t: () => TranslationDictionary;
   };
 
   beforeEach(() => {
@@ -232,6 +236,7 @@ describe('DataPortabilityService', () => {
       themeMode: themeModeSignal,
       accent: signal<'blue'>('blue'),
       setAccent: vi.fn(),
+      reset: vi.fn(),
     };
 
     i18nServiceMock = {
@@ -239,6 +244,7 @@ describe('DataPortabilityService', () => {
       setLocale: vi.fn((loc: SupportedLocale) => {
         localeSignal.set(loc);
       }),
+      t: () => (localeSignal() === 'en' ? EN_TRANSLATIONS : ES_TRANSLATIONS),
     };
 
     TestBed.configureTestingModule({
@@ -528,6 +534,7 @@ describe('DataPortabilityService', () => {
       localeSignal.set('en');
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
+      localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
 
       await service.factoryResetAllData();
 
@@ -537,6 +544,8 @@ describe('DataPortabilityService', () => {
         ...DEFAULT_READING_GOALS,
         year: new Date().getFullYear(),
       });
+      expect(themeServiceMock.reset).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem('bookstack:reader-tap-hint-seen')).toBeNull();
       expect(localeSignal()).toBe('es');
       expect(viewModeSignal()).toBe(DEFAULT_CATALOG_VIEW_MODE);
       expect(sortOptionSignal()).toBe(DEFAULT_CATALOG_SORT);
@@ -830,14 +839,14 @@ describe('DataPortabilityService', () => {
         await import('../../../core/services/app-preferences.service');
       const prefsService = TestBed.inject(AppPreferencesService);
 
-      prefsService.updatePreferences({ includePreferencesInBackup: false, quickPageStep: 25 });
+      prefsService.updatePreferences({ includePreferencesInBackup: false, coverMaxDimension: 600 });
       const envelopeWithoutPrefs = await service.buildJsonBackupEnvelope();
       expect(envelopeWithoutPrefs.preferences).toBeUndefined();
 
       prefsService.updatePreferences({ includePreferencesInBackup: true });
       const envelopeWithPrefs = await service.buildJsonBackupEnvelope();
       expect(envelopeWithPrefs.preferences).toBeDefined();
-      expect(envelopeWithPrefs.preferences?.appPreferences?.quickPageStep).toBe(25);
+      expect(envelopeWithPrefs.preferences?.appPreferences?.coverMaxDimension).toBe(600);
 
       const legacyPayload = JSON.stringify({
         schemaVersion: 1,
@@ -855,7 +864,7 @@ describe('DataPortabilityService', () => {
           ...envelopeWithPrefs,
           preferences: {
             locale: 'en',
-            appPreferences: { quickPageStep: 5 },
+            appPreferences: { coverMaxDimension: 300 },
           },
         })
       );
@@ -865,13 +874,13 @@ describe('DataPortabilityService', () => {
         applyPreferences: false,
       });
       expect(skippedResult.preferencesRestored).toBe(false);
-      expect(prefsService.quickPageStep()).toBe(25);
+      expect(prefsService.coverMaxDimension()).toBe(600);
 
       const appliedResult = await service.executeImport(withPrefsPreview, 'merge', {
         applyPreferences: true,
       });
       expect(appliedResult.preferencesRestored).toBe(true);
-      expect(prefsService.quickPageStep()).toBe(5);
+      expect(prefsService.coverMaxDimension()).toBe(300);
 
       const originalCreateObjectUrl = URL.createObjectURL;
       const originalRevokeObjectUrl = URL.revokeObjectURL;
@@ -1189,6 +1198,79 @@ describe('DataPortabilityService', () => {
         'Brandon Sanderson/Elantris.azw3',
       ]);
       expect(entries.has('backup.json')).toBe(false);
+    });
+
+    it('preserves previous books and eBook binaries if overwrite import fails mid-eBook-write', async () => {
+      const ebookStorage = TestBed.inject(EbookStorageService);
+      booksSignal.set([makeBook({ id: 'prev-book', title: 'Previous Book' })]);
+      await ebookStorage.saveFile({
+        bookId: 'prev-book',
+        fileName: 'prev.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 3,
+        uploadedAt: '2026-12-01T10:00:00.000Z',
+        blob: new Blob([new Uint8Array([7, 8, 9])], { type: 'application/epub+zip' }),
+      });
+
+      const incomingZip = await service.exportZipBundle({ includeEbooks: true });
+      const preview = await service.analyzeImportZipFile('incoming.zip', incomingZip);
+      // Replace preview books with a new book and stage a new eBook
+      preview.validBooks = [makeBook({ id: 'new-book', title: 'Incoming Book' })];
+      preview.stagedEbooks = [
+        {
+          bookId: 'new-book',
+          fileName: 'new.epub',
+          mimeType: 'application/epub+zip',
+          format: 'epub',
+          sizeBytes: 4,
+          uploadedAt: '2026-12-10T10:00:00.000Z',
+          bytes: new Uint8Array([1, 2, 3, 4]),
+        },
+      ];
+
+      vi.spyOn(ebookStorage, 'saveManyFiles').mockRejectedValueOnce(
+        new Error('STORAGE_QUOTA_EXCEEDED')
+      );
+
+      await expect(service.executeImport(preview, 'overwrite')).rejects.toThrow(
+        'STORAGE_QUOTA_EXCEEDED'
+      );
+
+      expect(booksSignal().map((b) => b.id)).toEqual(['prev-book']);
+      expect(ebookStorage.hasFile('prev-book')).toBe(true);
+    });
+  });
+
+  describe('Phase 23C.1: IndexedDB v5 bookCovers Blob Store Parity', () => {
+    it('exports idb-cover:// books directly from bookCovers blobs in .ZIP bundles and includes blob stats in breakdown', async () => {
+      const { CoverBlobService } = await import('../../../core/services/cover-blob.service');
+      const coverBlobService = TestBed.inject(CoverBlobService);
+      const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const pngBlob = new Blob([pngBytes], { type: 'image/png' });
+
+      vi.spyOn(coverBlobService, 'getCoverRecord').mockResolvedValue({
+        bookId: 'idb-book-1',
+        blob: pngBlob,
+        mimeType: 'image/png',
+        sizeBytes: pngBytes.byteLength,
+        updatedAt: '2026-12-13T10:00:00.000Z',
+      });
+      vi.spyOn(coverBlobService, 'getCoverStorageStats').mockResolvedValue({
+        count: 1,
+        totalBytes: 2048,
+      });
+
+      booksSignal.set([makeBook({ id: 'idb-book-1', coverUrl: 'idb-cover://idb-book-1' })]);
+
+      const breakdown = await service.computeStorageBreakdown();
+      expect(breakdown.coversCount).toBe(1);
+      expect(breakdown.coversBase64Bytes).toBe(2048);
+
+      const zipBytes = await service.exportZipBundle();
+      const preview = await service.analyzeImportZipFile('idb-covers.zip', zipBytes);
+      expect(preview.rehydratedCoversCount).toBe(1);
+      expect(preview.validBooks[0].coverUrl).toMatch(/^data:image\/png;base64,/);
     });
   });
 });

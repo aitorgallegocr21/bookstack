@@ -1,5 +1,5 @@
-import { Book } from '../../books/models/book.model';
-import { EbookFormat } from '../../books/models/ebook.model';
+import { Book } from '@domain/books/models/book.model';
+import { EbookFormat } from '@domain/books/models/ebook.model';
 
 export interface StructuredEbookPathOptions {
   unknownAuthorLabel?: string;

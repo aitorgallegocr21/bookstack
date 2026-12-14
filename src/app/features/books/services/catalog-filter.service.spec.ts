@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
-import { Book, ReadingLog } from '../models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import {
   CatalogFilterCriteria,
   CatalogSortOption,
   DEFAULT_CATALOG_FILTER_CRITERIA,
 } from '../models/catalog-filter.model';
-import { BooksService } from './books.service';
-import { ReadingLogService } from './reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   CatalogFilterService,
   computeStatusCounts,
@@ -695,6 +695,21 @@ describe('CatalogFilter Engine & Utility Functions', () => {
 
       service.setCriteria({ readingYear: undefined, publisher: 'Cátedra' });
       expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-1']);
+    });
+
+    it('uses the O(1) fast path when no search or secondary filters are active and activates indexing on demand', () => {
+      expect(service.filteredBooks().length).toBe(sampleBooks.length);
+      expect(service.statusCounts().all).toBe(sampleBooks.length);
+
+      service.setStatus('reading');
+      expect(service.filteredBooks().every((b) => b.status === 'reading')).toBe(true);
+
+      service.setStatus('all');
+      service.setSearchQuery('dune');
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-3']);
+
+      service.resetFilters();
+      expect(service.filteredBooks().length).toBe(sampleBooks.length);
     });
   });
 });

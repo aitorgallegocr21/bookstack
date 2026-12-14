@@ -6,14 +6,14 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
 import { ThemeService } from '../../../../core/services/theme.service';
-import { Book } from '../../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import {
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../../books/models/catalog-filter.model';
-import { BooksService } from '../../../books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { SettingsAdvancedSectionComponent } from './settings-advanced-section';
@@ -286,10 +286,18 @@ describe('SettingsAdvancedSectionComponent', () => {
     expect(serialized).not.toContain(SAMPLE_SECRET_BOOK.series?.name ?? '');
     expect(serialized).not.toContain(SAMPLE_SECRET_BOOK.notes ?? '');
 
-    await component.exportDiagnosticReport();
+    vi.useFakeTimers();
+    try {
+      await component.exportDiagnosticReport();
 
-    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-diagnostics');
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-diagnostics');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

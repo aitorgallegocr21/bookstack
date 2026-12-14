@@ -13,6 +13,7 @@ import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { parseStoredReadingGoals } from '@domain/books/schemas/reading-goals.schema';
+import { computeAnnualHybridProgress } from '@domain/books/utils/hybrid-reading.utils';
 
 function isSameDayActivityList(a: DayActivity[], b: DayActivity[]): boolean {
   if (a.length !== b.length) return false;
@@ -58,8 +59,6 @@ interface BookMetricsSummary {
   totalPagesRead: number;
   earliestStartTimestamp: number;
   statusDistribution: Array<{ status: BookStatus; count: number }>;
-  annualCompletedBooks: number;
-  currentYear: number;
 }
 
 interface LogMetricsSummary {
@@ -67,7 +66,6 @@ interface LogMetricsSummary {
   averageReadingSpeedPagesPerHour: number;
   monthlyPages: Array<{ month: string; pages: number }>;
   streakInfo: StreakInfo;
-  annualPagesRead: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -83,7 +81,6 @@ export class ReadingStatsService {
   private readonly bookMetrics = computed<BookMetricsSummary>(
     () => {
       const books = this.booksService.books();
-      const currentYear = new Date().getFullYear();
 
       const totalBooks = books.length;
       let completedBooks = 0;
@@ -92,18 +89,12 @@ export class ReadingStatsService {
       let abandonedBooks = 0;
       let totalPagesRead = 0;
       let earliestStartTimestamp = Number.POSITIVE_INFINITY;
-      let annualCompletedBooks = 0;
 
       for (const book of books) {
         switch (book.status) {
-          case 'completed': {
+          case 'completed':
             completedBooks += 1;
-            const rawDate = book.endDate || book.updatedAt || book.createdAt;
-            if (this.extractYear(rawDate) === currentYear) {
-              annualCompletedBooks += 1;
-            }
             break;
-          }
           case 'reading':
             readingBooks += 1;
             break;
@@ -140,8 +131,6 @@ export class ReadingStatsService {
         totalPagesRead,
         earliestStartTimestamp,
         statusDistribution,
-        annualCompletedBooks,
-        currentYear,
       };
     },
     {
@@ -152,8 +141,6 @@ export class ReadingStatsService {
         a.pendingBooks === b.pendingBooks &&
         a.totalPagesRead === b.totalPagesRead &&
         a.earliestStartTimestamp === b.earliestStartTimestamp &&
-        a.annualCompletedBooks === b.annualCompletedBooks &&
-        a.currentYear === b.currentYear &&
         isSameStatusDistribution(a.statusDistribution, b.statusDistribution),
     }
   );
@@ -162,18 +149,13 @@ export class ReadingStatsService {
     () => {
       const logs = this.readingLogService.readingLogs();
       const now = new Date();
-      const currentYear = now.getFullYear();
 
       let totalTimeSpentMinutes = 0;
       let totalPagesLogged = 0;
-      let annualPagesRead = 0;
 
       for (const log of logs) {
         totalPagesLogged += log.pagesRead;
         totalTimeSpentMinutes += log.timeSpentMinutes ?? 0;
-        if (log.pagesRead > 0 && this.extractYear(log.date) === currentYear) {
-          annualPagesRead += log.pagesRead;
-        }
       }
 
       const averageReadingSpeedPagesPerHour =
@@ -184,14 +166,12 @@ export class ReadingStatsService {
         averageReadingSpeedPagesPerHour,
         monthlyPages: this.calculateMonthlyPages(logs),
         streakInfo: this.calculateStreakInfo(logs, now),
-        annualPagesRead,
       };
     },
     {
       equal: (a, b) =>
         a.totalTimeSpentMinutes === b.totalTimeSpentMinutes &&
         a.averageReadingSpeedPagesPerHour === b.averageReadingSpeedPagesPerHour &&
-        a.annualPagesRead === b.annualPagesRead &&
         a.streakInfo.currentStreak === b.streakInfo.currentStreak &&
         a.streakInfo.longestStreak === b.streakInfo.longestStreak &&
         a.streakInfo.hasReadToday === b.streakInfo.hasReadToday &&
@@ -200,10 +180,20 @@ export class ReadingStatsService {
     }
   );
 
+  private readonly annualProgressSummary = computed<AnnualProgress>(
+    () =>
+      computeAnnualHybridProgress(this.booksService.books(), this.readingLogService.readingLogs()),
+    {
+      equal: (a, b) =>
+        a.year === b.year && a.completedBooks === b.completedBooks && a.pagesRead === b.pagesRead,
+    }
+  );
+
   readonly stats = computed<ReadingStats>(
     () => {
       const bookSummary = this.bookMetrics();
       const logSummary = this.logMetrics();
+      const annualProgress = this.annualProgressSummary();
 
       const daysFromStart = Number.isFinite(bookSummary.earliestStartTimestamp)
         ? Math.max(1, this.calculateDaySpanFromTimestamp(bookSummary.earliestStartTimestamp))
@@ -223,11 +213,7 @@ export class ReadingStatsService {
         monthlyPages: logSummary.monthlyPages,
         statusDistribution: bookSummary.statusDistribution,
         streakInfo: logSummary.streakInfo,
-        annualProgress: {
-          year: bookSummary.currentYear,
-          completedBooks: bookSummary.annualCompletedBooks,
-          pagesRead: logSummary.annualPagesRead,
-        },
+        annualProgress,
       };
     },
     {
@@ -333,34 +319,7 @@ export class ReadingStatsService {
     logs: ReadingLog[],
     referenceDate = new Date()
   ): AnnualProgress {
-    const currentYear = referenceDate.getFullYear();
-
-    let completedBooks = 0;
-    for (const book of books) {
-      if (book.status !== 'completed') {
-        continue;
-      }
-      const rawDate = book.endDate || book.updatedAt || book.createdAt;
-      if (this.extractYear(rawDate) === currentYear) {
-        completedBooks += 1;
-      }
-    }
-
-    let pagesRead = 0;
-    for (const log of logs) {
-      if (log.pagesRead <= 0) {
-        continue;
-      }
-      if (this.extractYear(log.date) === currentYear) {
-        pagesRead += log.pagesRead;
-      }
-    }
-
-    return {
-      year: currentYear,
-      completedBooks,
-      pagesRead,
-    };
+    return computeAnnualHybridProgress(books, logs, referenceDate);
   }
 
   private calculateLongestStreak(datesSet: Set<string>): number {

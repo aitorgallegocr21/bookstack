@@ -270,4 +270,52 @@ describe('ReadingStatsService', () => {
     const statsService = TestBed.inject(ReadingStatsService);
     expect(statsService.stats().monthlyPages).toEqual([{ month: '2026-03', pages: 42 }]);
   });
+
+  it('includes hybrid inferred pages from current-year completed books when logs are partial (regression)', () => {
+    const currentYear = new Date().getFullYear();
+    const booksService = TestBed.inject(BooksService);
+    const readingLogService = TestBed.inject(ReadingLogService);
+
+    const twentyFourBooks: Book[] = Array.from({ length: 24 }, (_, index) => ({
+      id: `annual-book-${index + 1}`,
+      title: `Completed Book ${index + 1}`,
+      author: 'Author',
+      totalPages: 250,
+      currentPage: index === 0 ? 0 : 250,
+      status: 'completed',
+      startDate: `${currentYear}-01-02`,
+      endDate: `${currentYear}-01-10`,
+      createdAt: `${currentYear}-01-02T10:00:00.000Z`,
+      updatedAt: `${currentYear}-01-10T10:00:00.000Z`,
+    }));
+
+    // Only 400 pages logged manually across 2 of the 24 completed books
+    const partialLogs: ReadingLog[] = [
+      {
+        id: 'partial-log-1',
+        bookId: 'annual-book-1',
+        date: `${currentYear}-01-05`,
+        pagesRead: 250,
+        createdAt: `${currentYear}-01-05T10:00:00.000Z`,
+      },
+      {
+        id: 'partial-log-2',
+        bookId: 'annual-book-2',
+        date: `${currentYear}-01-06`,
+        pagesRead: 150,
+        createdAt: `${currentYear}-01-06T10:00:00.000Z`,
+      },
+    ];
+
+    booksService.books.set(twentyFourBooks);
+    readingLogService.readingLogs.set(partialLogs);
+
+    const statsService = TestBed.inject(ReadingStatsService);
+    const annual = statsService.stats().annualProgress;
+
+    expect(annual.year).toBe(currentYear);
+    expect(annual.completedBooks).toBe(24);
+    // 24 books * 250 pages = 6000 total hybrid pages (no double counting of the 400 logged pages)
+    expect(annual.pagesRead).toBe(6000);
+  });
 });

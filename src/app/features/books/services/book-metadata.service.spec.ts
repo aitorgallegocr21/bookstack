@@ -600,7 +600,7 @@ describe('BookMetadataService', () => {
   });
 
   describe('Phase 15.2 multi-source fusion, edition fallback, and balanced quota', () => {
-    it('uses structured title/author hints and enriches top Open Library hit from Work Editions', async () => {
+    it('uses structured title/author hints and returns base Open Library hit without blocking on Work Editions', async () => {
       fetchSpy.mockImplementation(async (input: string | URL | Request) => {
         const url = String(input);
         if (url.includes('openlibrary.org/search.json')) {
@@ -611,21 +611,6 @@ describe('BookMetadataService', () => {
                 title: 'Dune',
                 author_name: ['Frank Herbert'],
                 first_publish_year: 1965,
-              },
-            ],
-          });
-        }
-        if (url.includes('openlibrary.org/works/OL82563W/editions.json')) {
-          return jsonResponse({
-            entries: [
-              {
-                key: '/books/OL1M',
-                title: 'Dune',
-                number_of_pages: 412,
-                publishers: ['Chilton Books'],
-                publish_date: '1965',
-                isbn_13: ['9780441172719'],
-                covers: [12345],
               },
             ],
           });
@@ -654,12 +639,16 @@ describe('BookMetadataService', () => {
         'intitle:"Dune" inauthor:"Frank Herbert"'
       );
 
+      const editionsCall = fetchSpy.mock.calls.find((call: unknown[]) =>
+        String(call[0]).includes('/editions.json')
+      );
+      expect(editionsCall).toBeUndefined();
+
       expect(results[0]).toMatchObject({
         title: 'Dune',
         author: 'Frank Herbert',
-        totalPages: 412,
-        publisher: 'Chilton Books',
-        coverUrl: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
+        publicationYear: 1965,
+        workKey: '/works/OL82563W',
       });
     });
 

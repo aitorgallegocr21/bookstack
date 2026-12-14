@@ -12,6 +12,7 @@ import { AppPreferencesService } from '../../../../../core/services/app-preferen
 import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
 import {
+  bindBookCoverRetention,
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../../shared/utils/book-display.utils';
@@ -35,6 +36,10 @@ export class BookDetailedCardComponent {
   private readonly coverColorService = inject(CoverColorService);
 
   readonly book = input.required<Book>();
+
+  constructor() {
+    bindBookCoverRetention(this.book);
+  }
 
   readonly viewDetails = output<string>();
   readonly readBook = output<string>();

@@ -24,7 +24,7 @@ find src/app -name "*.component.ts" -o -name "*.component.html" -o -name "*.comp
 # 3. Runtime performance, DevTools & anti-pattern radar
 grep -rn "new Intl\.\|toLocaleDateString('sv')\|\.localeCompare(" src/app/ --include="*.ts" | grep -v "spec.ts" || true
 grep -rn "transition-all" src/ || true
-grep -rn "BehaviorSubject\|@HostBinding\|@HostListener\|\*ngIf\|\*ngFor\|ngClass\|ngStyle" src/app/ || true
+grep -rn "BehaviorSubject\|@HostBinding\|@HostListener\|\*ngIf\|\*ngFor\|ngClass\|ngStyle\|CommonModule" src/app/ || true
 grep -rn "\bany\b" src/app/ --include="*.ts" | grep -v "spec.ts" | grep -v "//" || true
 grep -rn "<img " src/app/ --include="*.html" | grep -v 'loading="lazy"' || true
 
@@ -64,9 +64,11 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
   - Every `z.string()` MUST enforce explicit `.max(...)` character bounds (IDs $\le 128$, titles/names $\le 300\text{–}500$, notes $\le 5,000\text{–}20,000$, base64 covers $\le 500,000$, encrypted ciphertext aligned with `MAX_BACKUP_FILE_BYTES`, ISO timestamps $\le 64$).
   - Every `z.number()` MUST enforce realistic `.min(...)` and `.max(...)` bounds (pages $\le 100,000$, years $\le 2100$, binary size $\le 1\text{ GiB}$).
   - Every `z.array()` and `z.record()` (including external API schemas and legacy raw `Book[]` import paths) MUST enforce explicit collection caps (`MAX_BACKUP_RECORDS = 25_000`, API caps $\le 100$) to prevent memory exhaustion / DoS.
-- **ZIP Archive & Import Pipeline Guards:**
+- **ZIP Archive, Crypto & Import/Export Pipeline Guards:**
   - Verify `zip-archive.utils.ts` enforces `MAX_ZIP_ENTRIES`, per-entry `MAX_ZIP_ENTRY_BYTES`, cumulative `MAX_ZIP_TOTAL_UNCOMPRESSED_BYTES` (with streaming `reader.cancel()` inside `inflateRawBytes()`), CRC-32 validation, and rejects `..` path traversal and null bytes.
-  - Enforce file size caps (`MAX_BACKUP_FILE_BYTES`), explicit extension & MIME whitelist checks, and mandatory CSV headers inside the **service layer** (not only UI components).
+  - Enforce file size caps (`MAX_BACKUP_FILE_BYTES`), explicit extension & MIME whitelist checks, mandatory CSV headers, and **CSV Formula Injection (DDE) neutralization** (`=`, `+`, `-`, `@` prefixes) inside the **service/utils layer** (not only UI components).
+  - Verify `backup-crypto.utils.ts` targets OWASP-aligned PBKDF2-SHA256 iterations (`>= 600_000` for new encryptions while preserving backward-compatible decryption) and authenticates envelope metadata (`format`, `version`, `payloadType`, `kdf`, `iterations`) via AES-GCM `additionalData` (AAD).
+  - Verify cross-tab `BroadcastChannel` payloads in `TabSyncService` are strictly schema-validated and guard concurrent edits with `updatedAt` checks where applicable.
 - **Same-Origin eBook / Untrusted HTML Sandboxing:**
   - Any third-party reader or `blob:` iframe rendering user-supplied HTML/XHTML/SVG (e.g., `foliate-js`) MUST sanitize inline `<script>`, `<iframe>`, `<object>`, `<embed>`, `<applet>`, `<base>`, `<meta http-equiv="refresh">`, `on*` event attributes, and `javascript:`/`vbscript:` URIs, AND inject `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; ...">` prior to `URL.createObjectURL()`. Avoid `sandbox="allow-same-origin allow-scripts"` on non-WebKit browsers.
 - **Offline Mode & Image Pipeline Guards:**
@@ -85,21 +87,23 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 ### Pillar 4: IndexedDB ACID Resilience, Batch Writes & Cross-Service Portability Sync
 
 - **Connection Lifecycle, Startup Memory & ACID Durability:**
-  - Ensure `StorageAdapterService` handles `db.onclose`/`db.onversionchange`, uses a `settled` guard on `onerror`/`onabort` in **every** transaction helper (`set`, `putMany`, `remove`, `clearStore`, `replaceStore`), resolves writes on `transaction.oncomplete`, cleans stale `localStorage` fallback keys on IDB recovery, and never calls `store.getAll()` on binary blob stores (`ebookFiles`) at startup (keep a lightweight `ebookMetadata` store updated atomically).
+  - Ensure `StorageAdapterService` handles `db.onclose`/`db.onversionchange`, uses a `settled` guard on `onerror`/`onabort` in **every** transaction helper (`set`, `putMany`, `remove`, `clearStore`, `replaceStore`), resolves writes on `transaction.oncomplete`, cleans stale `localStorage` fallback keys on IDB recovery (skipping redundant per-item `localStorage` deletes in `putMany` when no legacy fallback keys exist), maintains IndexedDB secondary indexes for large stores (`readingLogs` by `bookId`/`date`, `books` by `status`), and never calls `store.getAll()` on binary blob stores (`ebookFiles`, `bookCovers`) at startup (keep lightweight metadata stores updated atomically).
   - Verify domain services handle `storage.set() === false` (`QuotaExceededError`) cleanly instead of silently mutating in-memory signals.
 - **Batch Mutations (1 Transaction + 1 Signal Emission):**
   - Audit all bulk operations (`DataHealthService.applyAllAutoFixes`, `EbookStorageService.cleanupOrphans`, `DataPortabilityService.restoreStagedEbooks` / `applyPreferences`, `SeriesService` bulk link/unlink). Never loop sequential `await storage.set()` or trigger $N$ intermediate Signal emissions; use single-transaction batch helpers (`putMany`, `deleteMany`, `replaceLibraryStores`).
 - **Cross-Domain Portability, Rollback & Factory Reset Matrix:**
-  - Check **every stateful domain store, preference key, and cache** (`books`, `readingLogs`, `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `readingGoals`, `appPreferences`, `theme`/`accent`, `dockPosition`, `confirmSuppressions`, `coverColors`, `metadataSessionCache`, UI/reader flags).
+  - Check **every stateful domain store, preference key, and cache** (`books`, `readingLogs`, `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers`, `readingGoals`, `appPreferences`, `theme`/`accent`, `dockPosition`, `confirmSuppressions`, `coverColors`, `metadataSessionCache`, UI/reader flags).
   - Verify Backup Export, Import (`Merge` & `Overwrite` with non-destructive binary rollback), Storage Quota Byte Breakdown, Orphan Cleanup on book delete/dedup, and Danger Zone Factory Reset synchronize **both** persistence and all in-memory Signals live without page reload.
-- **Bounded In-Memory Caches:** Ensure every in-memory cache (`BookMetadataService`, `CoverColorService`, `date-formatter.ts`) enforces an explicit LRU or max-entry cap **in RAM** (not only when persisting to `localStorage`).
+- **Bounded In-Memory & `ObjectURL` Caches:** Ensure every in-memory cache (`BookMetadataService`, `CoverColorService`, `CoverBlobService` `objectUrlCache`, `date-formatter.ts`) enforces an explicit LRU or max-entry cap **in RAM** (revoking evicted `ObjectURL`s safely) and defers reactive blob hydration via `queueMicrotask` to avoid synchronous template read spikes.
 
 ### Pillar 5: Runtime Algorithmic Efficiency, Reactivity Hygiene & Leak Prevention
 
 - **Memoized `Intl.*` & Collation:** Never instantiate `new Intl.DateTimeFormat`, `new Intl.NumberFormat`, `new Intl.Collator`, `toLocaleDateString('sv')`, or un-memoized `.localeCompare()` inside templates, `computed()` signals, or `.sort()` loops. Route all formatting/collation through memoized helpers in `src/app/core/utils/date-formatter.ts`.
-- **Single-Pass $O(N)$ Engines & Signal Graph Separation:**
-  - Decouple expensive all-time `computed()` datasets from fast-changing filter/period signals (e.g., `baseHybridData` vs `periodDataset`; `booksSearchIndex` + shared `secondaryFilteredBooks` for filtered list & counts; `logMetrics` vs `bookMetrics`).
-  - Collapse chained `.filter().map().reduce()` multi-pass scans into single-pass `for` loops, hoist string normalization outside loops, and avoid UTC vs local date mismatches.
+- **Single-Pass $O(N)$ Engines, Fast-Paths & Large-Scale Rendering:**
+  - Decouple expensive all-time `computed()` datasets from fast-changing filter/period signals (e.g., `baseHybridData` vs `periodDataset`; `booksSearchIndex` + shared `secondaryFilteredBooks` with an **empty-criteria fast-path** returning `books()` directly; `logMetrics` vs `bookMetrics`).
+  - Collapse chained `.filter().map().reduce()` multi-pass scans into single-pass `for` loops, hoist string normalization outside loops (including `CommandPalette` item indexing), debounce interactive search inputs, and avoid UTC vs local date mismatches.
+  - Apply progressive windowing + CSS `content-visibility: auto` (`contain-intrinsic-size`) across **all** large galleries (`/books`, `/series`) so 5,000+ items avoid layout/paint bottlenecks.
+  - Offload heavy CPU pipelines (`.ZIP` compression/decompression, PBKDF2/AES-GCM crypto, massive CSV/JSON parsing) to Web Workers (with safe fallback) to eliminate main-thread freezes on large libraries.
   - Gate and debounce expensive derived maintenance tasks (e.g., `computeStorageBreakdown` only when visible, without stringifying multi-MB base64 covers).
 - **Structural Signal Equality (`equal`) & Effect Discipline:**
   - Add custom `equal` comparators to flat summary/KPI/bounds `computed()` signals so reference rotations with identical values do not re-render templates.
@@ -111,7 +115,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 ### Pillar 6: Bundle Halving, Dependency Tree-Shaking, `@defer` & CSS Integrity
 
 - **Dependency Tree-Shaking (`browser-stats.json`):**
-  - Audit `main-*.js` inputs: ensure Zod imports tree-shake unused locales/JSON-schema processors, icon libraries emit pure SVG data rather than full compiled Angular component classes, and inactive i18n locales load lazily on switch.
+  - Audit `main-*.js` inputs: ensure Zod imports tree-shake unused locales/JSON-schema processors, icon libraries emit pure SVG data via `<svg [lucideIcon]>` with cached `DocumentFragment` + `cloneNode(true)` mounts (and zero `CommonModule` imports in standalone components), and inactive i18n locales load lazily on switch.
   - Acknowledge legitimate lazy-chunk CommonJS dependencies via `allowedCommonJsDependencies` in `angular.json` so `ng build --configuration production` emits **0 warnings**.
 - **`@defer` Secondary Trees:** Audit every route page (`DashboardPage`, `BooksPage`, `SeriesPage`, `StatsPage`, `SettingsPage`, `ReaderPage`, `App`). Any secondary modal, non-default tab, reader drawer/panel, or below-the-fold/hidden widget MUST be wrapped in `@defer`.
 - **CSS & Media Integrity:**
@@ -132,9 +136,10 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 
 ### Pillar 8: Regression Coverage & Documentation Parity (Tier-2 Sync)
 
-- **Unit & Playwright E2E Regression Specs:**
+- **Unit, Playwright E2E & Opt-In Performance Regression Specs:**
   - Audit for any non-model/non-i18n `.ts` file missing a `.spec.ts` (target ~100% file coverage on schemas/services/utils).
-  - Every hardened security guard (Zod `jitless`, ZIP bomb, eBook XSS, `offlineMode`), batch transaction, rollback fix, or Rule 11 fix MUST include a targeted unit spec and/or Playwright E2E regression test (including zero-CSP/console-error boot check and `/about` parity check).
+  - Every hardened security guard (Zod `jitless`, ZIP bomb, eBook XSS, `offlineMode`, CSV Formula Injection, AES-GCM AAD), batch transaction, rollback fix, or Rule 11 fix MUST include a targeted unit spec and/or Playwright E2E regression test (including zero-CSP/console-error boot check and `/about` parity check).
+  - **Opt-In Performance Benchmarks (On-Demand Only):** Maintain dedicated, strictly **opt-in** synthetic Vitest micro-benchmarks (5,000+ books / 15,000+ logs) and single-worker (`--workers=1`) Playwright browser stress tests (LCP/Long Tasks/CLS/JS Heap leak checks). NEVER include them in `npm run verify:quiet` or intermediate `Task X.Y` runs; execute them only on demand during Periodic Hardening sweeps or when explicitly recommended after high-impact data/UI phases.
 - **Full Tier-2 Sync & Anti-Regression Rules:** Bump version in `package.json` / `package-lock.json` (`AGENTS.md` Rule 10), distill any newly fixed easily-regressed pitfalls into `AGENTS.md` Section 6 (`AGENTS.md` Rule 12), update `CONTEXT.md` (with exact new line numbers), `docs/TASKS.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`, and execute Autonomous Branch Hygiene (`AGENTS.md` Rule 5).
 
 ---

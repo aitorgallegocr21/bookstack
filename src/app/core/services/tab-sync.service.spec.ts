@@ -118,7 +118,20 @@ describe('TabSyncService', () => {
 
     const remoteChannel = new MockBroadcastChannel('bookstack-sync');
     remoteChannel.postMessage(null);
+    remoteChannel.postMessage(['not', 'an', 'object']);
+    remoteChannel.postMessage({ sourceTabId: '   ', scope: 'preferences', timestamp: 1 });
+    remoteChannel.postMessage({
+      sourceTabId: 'x'.repeat(129),
+      scope: 'preferences',
+      timestamp: 1,
+    });
     remoteChannel.postMessage({ sourceTabId: 'tab-b', scope: 'unknown', timestamp: 1 });
+    remoteChannel.postMessage({ sourceTabId: 'tab-b', scope: 'preferences', timestamp: 0 });
+    remoteChannel.postMessage({
+      sourceTabId: 'tab-b',
+      scope: 'preferences',
+      timestamp: Number.NaN,
+    });
     vi.advanceTimersByTime(150);
     expect(handler).not.toHaveBeenCalled();
 

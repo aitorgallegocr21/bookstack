@@ -18,6 +18,7 @@ import {
   idbDelete,
   idbGet,
   idbGetAll,
+  idbGetAllByIndex,
   idbGetCoverStats,
   idbListAssetSizes,
   idbPutMany,
@@ -32,6 +33,7 @@ import {
   getAllFromLocalStorageStore,
   getFromLocalStorageStore,
   getJsonItem,
+  hasLocalStorageStoreKeys,
   isQuotaExceededError,
   putManyInLocalStorageStore,
   removeFromLocalStorageStore,
@@ -46,8 +48,9 @@ import {
 })
 export class StorageAdapterService {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 5;
+  private readonly dbVersion = 6;
   private dbPromise: Promise<IDBDatabase> | null = null;
+  private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
   readonly ebookMetadataStoreName = 'ebookMetadata';
   readonly bookCoversStoreName = 'bookCovers';
@@ -95,6 +98,16 @@ export class StorageAdapterService {
     }
   }
 
+  private hasLegacyLocalStorageKeys(storeName: string): boolean {
+    const cached = this.legacyLocalStorageStores.get(storeName);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const hasKeys = hasLocalStorageStoreKeys(storeName);
+    this.legacyLocalStorageStores.set(storeName, hasKeys);
+    return hasKeys;
+  }
+
   async getAll<T>(storeName: string): Promise<T[]> {
     try {
       const db = await this.getDB();
@@ -104,15 +117,43 @@ export class StorageAdapterService {
     }
   }
 
+  async getAllByIndex<T>(
+    storeName: string,
+    indexName: string,
+    value: IDBValidKey | IDBKeyRange
+  ): Promise<T[]> {
+    try {
+      const db = await this.getDB();
+      return await idbGetAllByIndex<T>(db, storeName, indexName, value);
+    } catch {
+      const fieldName = indexName.startsWith('by_') ? indexName.slice(3) : indexName;
+      const allItems = getAllFromLocalStorageStore<T>(storeName);
+      if (typeof IDBKeyRange !== 'undefined' && value instanceof IDBKeyRange) {
+        return allItems.filter((item) => {
+          const fieldVal = (item as Record<string, unknown>)[fieldName];
+          return fieldVal !== undefined && value.includes(fieldVal as IDBValidKey);
+        });
+      }
+      return allItems.filter((item) => (item as Record<string, unknown>)[fieldName] === value);
+    }
+  }
+
   async set<T extends { id: string }>(storeName: string, value: T): Promise<boolean> {
     try {
       const db = await this.getDB();
       await idbPutMany(db, storeName, [value]);
-      removeFromLocalStorageStore(storeName, value.id);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        removeFromLocalStorageStore(storeName, value.id);
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
       return true;
     } catch (error: unknown) {
       this.logWriteFailure(storeName, 'set', error);
-      return setToLocalStorageStore(storeName, value);
+      const written = setToLocalStorageStore(storeName, value);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, true);
+      }
+      return written;
     }
   }
 
@@ -124,13 +165,20 @@ export class StorageAdapterService {
     try {
       const db = await this.getDB();
       await idbPutMany(db, storeName, items);
-      for (const item of items) {
-        removeFromLocalStorageStore(storeName, item.id);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        for (const item of items) {
+          removeFromLocalStorageStore(storeName, item.id);
+        }
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
       }
       return true;
     } catch (error: unknown) {
       this.logWriteFailure(storeName, 'putMany', error);
-      return putManyInLocalStorageStore(storeName, items);
+      const written = putManyInLocalStorageStore(storeName, items);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, true);
+      }
+      return written;
     }
   }
 
@@ -141,7 +189,10 @@ export class StorageAdapterService {
     } catch {
       // Fallback to localStorage cleanup below
     } finally {
-      removeFromLocalStorageStore(storeName, key);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        removeFromLocalStorageStore(storeName, key);
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
+      }
     }
   }
 
@@ -161,8 +212,11 @@ export class StorageAdapterService {
     } catch {
       // Fallback to localStorage cleanup below
     } finally {
-      for (const key of keys) {
-        removeFromLocalStorageStore(storeName, key);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        for (const key of keys) {
+          removeFromLocalStorageStore(storeName, key);
+        }
+        this.legacyLocalStorageStores.set(storeName, hasLocalStorageStoreKeys(storeName));
       }
     }
   }
@@ -174,7 +228,10 @@ export class StorageAdapterService {
     } catch {
       // Fallback to localStorage cleanup below
     } finally {
-      clearLocalStorageStore(storeName);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        clearLocalStorageStore(storeName);
+        this.legacyLocalStorageStores.set(storeName, false);
+      }
     }
   }
 
@@ -447,13 +504,20 @@ export class StorageAdapterService {
     try {
       const db = await this.getDB();
       await idbReplaceAll(db, storeName, items);
-      clearLocalStorageStore(storeName);
+      if (this.hasLegacyLocalStorageKeys(storeName)) {
+        clearLocalStorageStore(storeName);
+        this.legacyLocalStorageStores.set(storeName, false);
+      }
       return true;
     } catch {
       console.warn(
         `[StorageAdapter] IndexedDB replaceStore failed for "${storeName}"; falling back to localStorage.`
       );
-      return replaceInLocalStorageStore(storeName, items);
+      const written = replaceInLocalStorageStore(storeName, items);
+      if (written) {
+        this.legacyLocalStorageStores.set(storeName, items.length > 0);
+      }
+      return written;
     }
   }
 
@@ -471,19 +535,30 @@ export class StorageAdapterService {
     try {
       const db = await this.getDB();
       await idbReplaceMultipleStores(db, entries);
-      clearLocalStorageStore('books');
-      clearLocalStorageStore('readingLogs');
-      clearLocalStorageStore('seriesMetadata');
+      for (const entry of entries) {
+        if (this.hasLegacyLocalStorageKeys(entry.storeName)) {
+          clearLocalStorageStore(entry.storeName);
+          this.legacyLocalStorageStores.set(entry.storeName, false);
+        }
+      }
       return true;
     } catch {
       console.warn(
         '[StorageAdapter] IndexedDB replaceLibraryStores failed; falling back to localStorage.'
       );
-      return (
-        replaceInLocalStorageStore('books', [...collections.books]) &&
-        replaceInLocalStorageStore('readingLogs', [...collections.readingLogs]) &&
-        replaceInLocalStorageStore('seriesMetadata', [...collections.seriesMetadata])
-      );
+      const booksOk = replaceInLocalStorageStore('books', [...collections.books]);
+      const logsOk = replaceInLocalStorageStore('readingLogs', [...collections.readingLogs]);
+      const seriesOk = replaceInLocalStorageStore('seriesMetadata', [
+        ...collections.seriesMetadata,
+      ]);
+      if (booksOk) this.legacyLocalStorageStores.set('books', collections.books.length > 0);
+      if (logsOk) {
+        this.legacyLocalStorageStores.set('readingLogs', collections.readingLogs.length > 0);
+      }
+      if (seriesOk) {
+        this.legacyLocalStorageStores.set('seriesMetadata', collections.seriesMetadata.length > 0);
+      }
+      return booksOk && logsOk && seriesOk;
     }
   }
 

@@ -32,17 +32,23 @@ function generateTabId(): string {
 }
 
 function isTabSyncEvent(value: unknown): value is TabSyncEvent {
-  if (!value || typeof value !== 'object') {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
     return false;
   }
   const candidate = value as Partial<TabSyncEvent>;
   return (
     typeof candidate.sourceTabId === 'string' &&
-    candidate.sourceTabId.length > 0 &&
+    candidate.sourceTabId.trim().length > 0 &&
+    candidate.sourceTabId.length <= 128 &&
     typeof candidate.scope === 'string' &&
     VALID_SCOPES.has(candidate.scope as TabSyncScope) &&
     typeof candidate.timestamp === 'number' &&
-    Number.isFinite(candidate.timestamp)
+    Number.isFinite(candidate.timestamp) &&
+    candidate.timestamp > 0
   );
 }
 

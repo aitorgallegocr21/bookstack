@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23E: Architecture Boundaries, Shared Domain Extraction & Structural Refactoring (`v2.12.1`)](tasks/phase-23/phase-23e-architecture-and-structural-refactoring/index.md)** — _Planned_ (TypeScript path aliases `@core/*`/`@shared/*`/`@domain/*`/`@features/*` + ESLint `no-restricted-imports` layer guards, `shared/ui/` & suffixless `lucide-icon.ts` hygiene, shared library domain extraction into `src/app/domain/` eliminating the 52 cross-feature imports and `books <-> series` cycle, component sub-grouping in `books/` & `analytics/`, and monolith splitting for `book-metadata.schema.ts`, `data-portability-section`, and `reader-page.ts`).
+_None_ — Phase 23E (`v2.12.1`) completed; ready for Phase 24 (`tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md`).
 
 ---
 
@@ -25,6 +25,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23E: Architecture Boundaries, Shared Domain Extraction & Structural Refactoring (`v2.12.1`)](tasks/phase-23/phase-23e-architecture-and-structural-refactoring/index.md)** — _Completed 2026-12_ (Configured `@core/*`, `@shared/*`, `@domain/*`, `@features/*` path aliases & ESLint `no-restricted-imports` layer guards; cleaned `shared/ui/` and renamed `lucide-icon.ts`; extracted shared `books` & `series` entities, schemas, utils, and services into `src/app/domain/` eliminating the `books <-> series` cycle; sub-grouped `books/components/` and `analytics/components/`; split `book-metadata.schema.ts` into `schemas/metadata/`, `data-portability-section` into `backup-export-panel` + `backup-import-panel`, and `reader-page.ts` via `ReaderPersistenceService` + `ReaderUiService`; and passed `verify:quiet` + 152/152 Playwright E2E).
 
 - [x] **[Phase 23D: Native-Grade PWA, Dynamic Route Titles, WCAG Skip-Link, Connectivity Indicator, Shortcuts & Undo (`v2.12.0`)](tasks/phase-23/phase-23d-pwa-a11y-shortcuts-and-undo/index.md)** — _Completed 2026-12_ (Added `SwUpdate` update banner, `beforeinstallprompt` in-app install button, OS launcher `shortcuts` + `.epub`/`.cbz` `file_handlers` & `window.launchQueue`; added reactive `BookstackTitleStrategy`, WCAG `skip-to-main-link` -> `#main-content`, and `NetworkStatusService` passive offline feedback; added `KeyboardShortcutsService` (`N`, `/`, `?`, `Ctrl/Cmd+K`), `@defer` `CommandPaletteComponent` with `COMMAND_PALETTE_SOURCES`, `keyboardShortcutsEnabled` preference in `/settings?tab=general`, 5-second delete Undo toast for books & reading logs, and 152/152 Playwright E2E + `verify:quiet` pass).
 

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None_ — Phase 23E (`v2.12.1`) completed; ready for Phase 24 (`tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md`).
+- [ ] **[Phase 23F: Extreme-Scale Optimization, Cryptographic Hardening & IndexedDB v6 (`v2.13.0`)](tasks/phase-23/phase-23f-extreme-scale-crypto-and-idb-v6/index.md)** — _Planned (Atomic Tasks Documented)_ (Bounded LRU `ObjectURL` cache in `CoverBlobService`, `content-visibility: auto` + `/series` windowing & debounced search, indexed Command Palette, IndexedDB v6 secondary indexes + zero-overhead `putMany`, OWASP `600_000` PBKDF2 + AES-GCM AAD Crypto v2 with v1 fallback, and dedicated `.ZIP`/crypto Web Worker).
 
 ---
 

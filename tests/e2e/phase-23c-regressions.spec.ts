@@ -73,7 +73,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
       });
     }, legacyBook);
 
-    // Reloading onto / triggers IndexedDB v5 upgrade + legacy cover migration
+    // Reloading onto / triggers IndexedDB v6 upgrade + legacy cover migration
     await page.goto('/');
     await expect(page.getByText('El Archivo de las Tormentas').first()).toBeVisible();
 
@@ -91,7 +91,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
     const dashboardSrc = await dashboardCover.getAttribute('src');
     expect(dashboardSrc).toMatch(/^blob:/);
 
-    // Verify IndexedDB v5 schema + migrated coverUrl & bookCovers Blob entry
+    // Verify IndexedDB v6 schema + migrated coverUrl & bookCovers Blob entry
     const dbSnapshot = await page.evaluate(async () => {
       return new Promise<{
         version: number;
@@ -123,7 +123,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
       });
     });
 
-    expect(dbSnapshot.version).toBe(5);
+    expect(dbSnapshot.version).toBe(6);
     expect(dbSnapshot.hasBookCoversStore).toBe(true);
     expect(dbSnapshot.bookCoverUrl).toBe('idb-cover://v4-migrated-book');
     expect(dbSnapshot.blobSize).toBeGreaterThan(0);
@@ -215,7 +215,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
 
     await page.evaluate(async () => {
       await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('bookstackDB', 5);
+        const req = indexedDB.open('bookstackDB', 6);
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
           const db = req.result;

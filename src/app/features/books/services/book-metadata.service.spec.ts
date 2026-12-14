@@ -170,23 +170,26 @@ describe('BookMetadataService', () => {
     });
 
     it('falls back to Google Books when Open Library fails or returns empty', async () => {
-      fetchSpy.mockRejectedValueOnce(new Error('Open Library timeout')).mockResolvedValueOnce(
-        jsonResponse({
-          items: [
-            {
-              id: 'gb-dune',
-              volumeInfo: {
-                title: 'Dune',
-                authors: ['Frank Herbert'],
-                publisher: 'Ace',
-                publishedDate: '1990',
-                pageCount: 896,
-                industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780441172719' }],
+      fetchSpy
+        .mockRejectedValueOnce(new Error('Open Library timeout'))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            items: [
+              {
+                id: 'gb-dune',
+                volumeInfo: {
+                  title: 'Dune',
+                  authors: ['Frank Herbert'],
+                  publisher: 'Ace',
+                  publishedDate: '1990',
+                  pageCount: 896,
+                  industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780441172719' }],
+                },
               },
-            },
-          ],
-        })
-      );
+            ],
+          })
+        )
+        .mockResolvedValue(jsonResponse({}, 404));
 
       const result = await service.lookupByIsbn('9780441172719');
       expect(result).toMatchObject({

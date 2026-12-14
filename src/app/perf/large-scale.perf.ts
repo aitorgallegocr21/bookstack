@@ -62,7 +62,7 @@ function buildSyntheticLibrary(
       currentPage,
       status,
       format: FORMATS[i % FORMATS.length],
-      rating: status === 'completed' ? 3 + (i % 5) * 0.5 : undefined,
+      rating: status === 'completed' ? 6 + (i % 5) : undefined,
       genre: [GENRES[i % GENRES.length], GENRES[(i + 3) % GENRES.length]],
       series:
         i % 3 === 0

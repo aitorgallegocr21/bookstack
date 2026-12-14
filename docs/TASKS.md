@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None_ (Next planned phase: **[Phase 24](tasks/phase-24-metadata-synopsis-notes-and-quote-cards/index.md)**)
+- [ ] **[Phase 23E: Architecture Boundaries, Shared Domain Extraction & Structural Refactoring (`v2.12.1`)](tasks/phase-23/phase-23e-architecture-and-structural-refactoring/index.md)** — _Planned_ (TypeScript path aliases `@core/*`/`@shared/*`/`@domain/*`/`@features/*` + ESLint `no-restricted-imports` layer guards, `shared/ui/` & suffixless `lucide-icon.ts` hygiene, shared library domain extraction into `src/app/domain/` eliminating the 52 cross-feature imports and `books <-> series` cycle, component sub-grouping in `books/` & `analytics/`, and monolith splitting for `book-metadata.schema.ts`, `data-portability-section`, and `reader-page.ts`).
 
 ---
 

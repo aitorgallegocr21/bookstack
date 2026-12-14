@@ -1,7 +1,7 @@
 # Task 23G.2: Resolve `idb-cover://` in `/stats` & `ConfirmDialog`, E2E Regressions, `v2.13.1` Bump & Tier-2 Sync
 
 - **Phase:** Phase 23G (`v2.13.1`)
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (Medium)
 
 ---

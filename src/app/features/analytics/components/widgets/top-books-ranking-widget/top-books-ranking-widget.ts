@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import { TopBookRankItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
 
@@ -19,7 +20,7 @@ const DEFAULT_VISIBLE_COUNT = 10;
 @Component({
   selector: 'app-top-books-ranking-widget',
   standalone: true,
-  imports: [],
+  imports: [ResolveCoverPipe],
   templateUrl: './top-books-ranking-widget.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

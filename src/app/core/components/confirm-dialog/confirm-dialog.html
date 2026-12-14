@@ -90,9 +90,9 @@
           <div
             class="flex h-14 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-elevated text-ink-muted"
           >
-            @if (preview.coverUrl) {
+            @if (resolvePreviewCover(preview.coverUrl); as resolvedCover) {
               <img
-                [src]="preview.coverUrl"
+                [src]="resolvedCover"
                 [alt]="preview.title || i18n.t().confirmDialog.entityPreviewFallbackAlt"
                 loading="lazy"
                 decoding="async"

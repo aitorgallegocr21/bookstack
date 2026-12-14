@@ -5,6 +5,7 @@ import {
   BookMetadataCandidate,
   DuplicateLibraryMatch,
   MetadataProviderSource,
+  MetadataSearchOptions,
 } from '../models/book-metadata.model';
 import { isValidIsbn, normalizeIsbn } from '../utils/isbn.utils';
 import {
@@ -93,8 +94,9 @@ export class BookMetadataService {
     this.queryCache.clear();
   }
 
-  async lookupByIsbn(rawIsbn: string): Promise<BookMetadataCandidate | null> {
+  async lookupByIsbn(rawIsbn: string, signal?: AbortSignal): Promise<BookMetadataCandidate | null> {
     this.assertOnline();
+    if (signal?.aborted) return null;
 
     const normalizedIsbn = normalizeIsbn(rawIsbn);
     if (!normalizedIsbn) {
@@ -111,15 +113,16 @@ export class BookMetadataService {
 
     const primaryTasks: Promise<BookMetadataCandidate | null>[] = [];
     if (enabledSet.has('openlibrary')) {
-      primaryTasks.push(fetchOpenLibraryIsbnCandidate(normalizedIsbn));
+      primaryTasks.push(fetchOpenLibraryIsbnCandidate(normalizedIsbn, signal));
     }
     if (enabledSet.has('googlebooks')) {
-      primaryTasks.push(fetchGoogleBooksIsbnCandidate(normalizedIsbn));
+      primaryTasks.push(fetchGoogleBooksIsbnCandidate(normalizedIsbn, signal));
     }
 
     let resolved: BookMetadataCandidate | null = null;
     if (primaryTasks.length > 0) {
       const settled = await Promise.allSettled(primaryTasks);
+      if (signal?.aborted) return null;
       if (settled.every((item) => item.status === 'rejected')) {
         throw new BookMetadataError(
           'LOOKUP_FAILED',
@@ -137,21 +140,26 @@ export class BookMetadataService {
     if (!resolved || !hasAllKeyFields(resolved)) {
       const secondaryRequests: Promise<BookMetadataCandidate[]>[] = [];
       if (enabledSet.has('wikidata')) {
-        secondaryRequests.push(fetchWikidataIsbnCandidates(normalizedIsbn));
+        secondaryRequests.push(fetchWikidataIsbnCandidates(normalizedIsbn, signal));
       }
       if (enabledSet.has('archive')) {
-        secondaryRequests.push(fetchCrossrefIsbnCandidates(normalizedIsbn));
+        secondaryRequests.push(fetchCrossrefIsbnCandidates(normalizedIsbn, signal));
       }
       if (enabledSet.has('openlibrary') && resolved?.workKey) {
         secondaryRequests.push(
-          fetchOpenLibraryWorkEditions(resolved.workKey, {
-            title: resolved.title,
-            author: resolved.author,
-          })
+          fetchOpenLibraryWorkEditions(
+            resolved.workKey,
+            {
+              title: resolved.title,
+              author: resolved.author,
+            },
+            signal
+          )
         );
       }
 
       const secondarySettled = await Promise.allSettled(secondaryRequests);
+      if (signal?.aborted) return null;
       for (const settled of secondarySettled) {
         if (settled.status !== 'fulfilled') continue;
         for (const extra of settled.value) {
@@ -161,11 +169,13 @@ export class BookMetadataService {
     }
 
     if (resolved && !resolved.coverUrl && enabledSet.has('openlibrary')) {
-      const probedCover = await probeOpenLibraryIsbnCover(normalizedIsbn);
+      if (signal?.aborted) return null;
+      const probedCover = await probeOpenLibraryIsbnCover(normalizedIsbn, undefined, signal);
+      if (signal?.aborted) return null;
       if (probedCover) resolved = { ...resolved, coverUrl: probedCover };
     }
 
-    if (resolved) this.setInCache(this.isbnCache, cacheKey, resolved);
+    if (resolved && !signal?.aborted) this.setInCache(this.isbnCache, cacheKey, resolved);
     return resolved;
   }
 
@@ -246,20 +256,33 @@ export class BookMetadataService {
 
   async searchByQuery(
     rawQuery: string,
-    hints?: SearchQueryHints
+    hints?: SearchQueryHints,
+    options?: MetadataSearchOptions
   ): Promise<BookMetadataCandidate[]> {
     this.assertOnline();
+    const signal = options?.signal;
+    const onProgress = options?.onProgress;
+    if (signal?.aborted) return [];
 
     const parsedHint = parseStructuredSearchHint(rawQuery, hints);
     const { query } = parsedHint;
     if (query.length < 2) return [];
 
+    const enabledProviders = this.getEnabledOrderedProviders();
+
     if (isValidIsbn(query)) {
-      const match = await this.lookupByIsbn(query);
-      return match ? [match] : [];
+      const match = await this.lookupByIsbn(query, signal);
+      if (signal?.aborted) return [];
+      const results = match ? [match] : [];
+      onProgress?.({
+        candidates: results,
+        completedProviders: enabledProviders.length,
+        totalProviders: enabledProviders.length,
+        isFinal: true,
+      });
+      return results;
     }
 
-    const enabledProviders = this.getEnabledOrderedProviders();
     if (enabledProviders.length === 0) return [];
 
     const quotaLimit = this.appPreferences.metadataSearchQuota();
@@ -269,17 +292,25 @@ export class BookMetadataService {
         : query.toLowerCase();
     const cacheKey = `${baseKey}|p:${enabledProviders.join(',')}|q:${quotaLimit}`;
     const cached = this.getFromCache(this.queryCache, cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      onProgress?.({
+        candidates: cached,
+        completedProviders: enabledProviders.length,
+        totalProviders: enabledProviders.length,
+        isFinal: true,
+      });
+      return cached;
+    }
 
     const providerRequests: Record<
       ConfigurableMetadataProvider,
       () => Promise<BookMetadataCandidate[]>
     > = {
-      openlibrary: () => fetchOpenLibrarySearchCandidates(parsedHint),
-      googlebooks: () => fetchGoogleBooksSearchCandidates(parsedHint),
-      applebooks: () => fetchAppleBooksSearchCandidates(query),
-      wikidata: () => fetchWikidataSearchCandidates(query),
-      archive: () => fetchArchiveAndCrossrefCandidates(query),
+      openlibrary: () => fetchOpenLibrarySearchCandidates(parsedHint, signal),
+      googlebooks: () => fetchGoogleBooksSearchCandidates(parsedHint, signal),
+      applebooks: () => fetchAppleBooksSearchCandidates(query, signal),
+      wikidata: () => fetchWikidataSearchCandidates(query, signal),
+      archive: () => fetchArchiveAndCrossrefCandidates(query, signal),
     };
 
     const fetchOrder: readonly ConfigurableMetadataProvider[] = [
@@ -291,28 +322,112 @@ export class BookMetadataService {
     ];
     const enabledSet = new Set(enabledProviders);
     const providersToQuery = fetchOrder.filter((provider) => enabledSet.has(provider));
+    const expandedOrder = this.expandProviderQuotaOrder(enabledProviders);
+    const totalProviders = providersToQuery.length;
 
-    const settled = await Promise.allSettled(
-      providersToQuery.map((provider) => providerRequests[provider]())
+    let completedProviders = 0;
+    let failedProviders = 0;
+    const collected: BookMetadataCandidate[] = [];
+
+    const providerPromises = providersToQuery.map((provider) =>
+      providerRequests[provider]().then(
+        (candidates) => {
+          completedProviders++;
+          if (candidates.length > 0) {
+            collected.push(...candidates);
+          }
+          if (
+            !signal?.aborted &&
+            (candidates.length > 0 || completedProviders === totalProviders)
+          ) {
+            const fused = fuseEquivalentCandidates(collected);
+            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
+            onProgress?.({
+              candidates: ranked,
+              completedProviders,
+              totalProviders,
+              isFinal: completedProviders === totalProviders,
+            });
+          }
+          return candidates;
+        },
+        (err) => {
+          completedProviders++;
+          failedProviders++;
+          if (
+            !signal?.aborted &&
+            completedProviders === totalProviders &&
+            failedProviders < totalProviders
+          ) {
+            const fused = fuseEquivalentCandidates(collected);
+            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
+            onProgress?.({
+              candidates: ranked,
+              completedProviders,
+              totalProviders,
+              isFinal: true,
+            });
+          }
+          throw err;
+        }
+      )
     );
 
-    if (settled.every((result) => result.status === 'rejected')) {
+    await Promise.allSettled(providerPromises);
+
+    if (signal?.aborted) return [];
+
+    if (failedProviders === totalProviders) {
       throw new BookMetadataError('LOOKUP_FAILED', 'All metadata providers failed during search.');
     }
 
-    const combined: BookMetadataCandidate[] = settled.flatMap((result) =>
-      result.status === 'fulfilled' ? result.value : []
-    );
-
-    const fused = fuseEquivalentCandidates(combined);
-    const ranked = rankBalancedCandidates(
-      fused,
-      quotaLimit,
-      this.expandProviderQuotaOrder(enabledProviders)
-    );
+    const fused = fuseEquivalentCandidates(collected);
+    const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
 
     this.setInCache(this.queryCache, cacheKey, ranked);
     return ranked;
+  }
+
+  /**
+   * Fetches missing edition metadata (pages/cover) for an Open Library work candidate on demand.
+   */
+  async enrichCandidateOnApply(
+    candidate: BookMetadataCandidate,
+    signal?: AbortSignal
+  ): Promise<BookMetadataCandidate> {
+    if (
+      this.appPreferences.offlineMode() ||
+      signal?.aborted ||
+      !candidate.workKey ||
+      (candidate.totalPages && candidate.coverUrl)
+    ) {
+      return candidate;
+    }
+
+    if (!this.getEnabledOrderedProviders().includes('openlibrary')) {
+      return candidate;
+    }
+
+    try {
+      const editions = await fetchOpenLibraryWorkEditions(
+        candidate.workKey,
+        {
+          title: candidate.title,
+          author: candidate.author,
+        },
+        signal
+      );
+      if (signal?.aborted || editions.length === 0) return candidate;
+
+      let enriched = candidate;
+      for (const edition of editions) {
+        enriched = mergeCandidates(enriched, edition);
+        if (hasAllKeyFields(enriched)) break;
+      }
+      return enriched;
+    } catch {
+      return candidate;
+    }
   }
 
   private getFromCache<T>(cache: Map<string, T>, key: string): T | undefined {

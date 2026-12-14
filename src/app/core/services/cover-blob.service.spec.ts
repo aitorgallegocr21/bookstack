@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CoverBlobService } from './cover-blob.service';
+import {
+  CoverBlobService,
+  MAX_CONCURRENT_COVER_LOADS,
+  MAX_OBJECT_URL_CACHE_ENTRIES,
+} from './cover-blob.service';
 import { StorageAdapterService } from './storage-adapter.service';
 
 const TINY_WEBP_DATA_URL =
@@ -103,5 +107,77 @@ describe('CoverBlobService', () => {
       { id: 'b-ls', coverUrl: TINY_WEBP_DATA_URL },
     ]);
     expect(migrated).toEqual([]);
+  });
+
+  it('evicts least-recently-used ObjectURLs beyond MAX_OBJECT_URL_CACHE_ENTRIES and re-hydrates on demand', async () => {
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' });
+    vi.spyOn(storage, 'putBookCover').mockResolvedValue(true);
+    const getCoverSpy = vi.spyOn(storage, 'getBookCover').mockImplementation(async (bookId) => ({
+      bookId,
+      blob,
+      mimeType: 'image/webp',
+      sizeBytes: blob.size,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }));
+
+    const sig1 = service.resolveCoverSignal('book-0', 'idb-cover://book-0');
+    await service.getObjectUrl('book-0');
+
+    for (let i = 1; i < MAX_OBJECT_URL_CACHE_ENTRIES; i += 1) {
+      await service.saveCoverBlob(`book-${i}`, blob);
+    }
+
+    // Touch book-0 so book-1 becomes the least-recently-used entry
+    await service.getObjectUrl('book-0');
+    await service.saveCoverBlob(`book-${MAX_OBJECT_URL_CACHE_ENTRIES}`, blob);
+
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-cover-2');
+    expect(sig1()).toBe('blob:mock-cover-1');
+
+    // Fill MAX_OBJECT_URL_CACHE_ENTRIES - 1 more entries without touching book-0 so book-0 becomes LRU and is evicted
+    for (let i = 1; i < MAX_OBJECT_URL_CACHE_ENTRIES; i += 1) {
+      await service.saveCoverBlob(`book-extra-${i}`, blob);
+    }
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-cover-1');
+    expect(sig1()).toBe('');
+
+    // Re-hydrating book-0 fetches from IndexedDB again
+    const callsBeforeRehydrate = getCoverSpy.mock.calls.length;
+    const rehydratedUrl = await service.getObjectUrl('book-0');
+    expect(rehydratedUrl).not.toBe('');
+    expect(rehydratedUrl).not.toBe('blob:mock-cover-1');
+    expect(getCoverSpy.mock.calls.length).toBe(callsBeforeRehydrate + 1);
+    expect(sig1()).toBe(rehydratedUrl);
+  });
+
+  it('caps concurrent IndexedDB cover reads to MAX_CONCURRENT_COVER_LOADS', async () => {
+    const blob = new Blob([new Uint8Array([7, 8, 9])], { type: 'image/webp' });
+    let activeReads = 0;
+    let maxConcurrentReads = 0;
+
+    vi.spyOn(storage, 'getBookCover').mockImplementation(async (bookId) => {
+      activeReads += 1;
+      maxConcurrentReads = Math.max(maxConcurrentReads, activeReads);
+      await new Promise<void>((resolve) => setTimeout(resolve, 10));
+      activeReads -= 1;
+      return {
+        bookId,
+        blob,
+        mimeType: 'image/webp',
+        sizeBytes: blob.size,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+    });
+
+    const totalLoads = MAX_CONCURRENT_COVER_LOADS * 3;
+    const results = await Promise.all(
+      Array.from({ length: totalLoads }, (_, index) =>
+        service.getObjectUrl(`concurrent-book-${index}`)
+      )
+    );
+
+    expect(results.every((url) => url.startsWith('blob:mock-cover-'))).toBe(true);
+    expect(maxConcurrentReads).toBeGreaterThan(1);
+    expect(maxConcurrentReads).toBeLessThanOrEqual(MAX_CONCURRENT_COVER_LOADS);
   });
 });

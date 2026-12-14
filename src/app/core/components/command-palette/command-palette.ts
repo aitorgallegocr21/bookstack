@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -30,6 +31,12 @@ import { KeyboardShortcutsService } from '../../services/keyboard-shortcuts.serv
 
 const MAX_RESULTS_WITH_QUERY = 20;
 const MAX_RESULTS_EMPTY_QUERY = 10;
+export const COMMAND_PALETTE_SEARCH_DEBOUNCE_MS = 85;
+
+interface IndexedCommandPaletteItem {
+  readonly item: CommandPaletteItem;
+  readonly searchableText: string;
+}
 
 @Component({
   selector: 'app-command-palette',
@@ -41,9 +48,12 @@ export class CommandPaletteComponent {
   protected readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly sources = inject<readonly CommandPaletteSource[]>(COMMAND_PALETTE_SOURCES, {
     optional: true,
   });
+
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly SearchIcon = LucideSearch;
   protected readonly CloseIcon = LucideX;
@@ -55,6 +65,7 @@ export class CommandPaletteComponent {
   private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly query = signal('');
+  protected readonly debouncedQuery = signal('');
   protected readonly activeIndex = signal(0);
 
   private readonly routeItems = computed<readonly CommandPaletteItem[]>(() => {
@@ -110,22 +121,28 @@ export class CommandPaletteComponent {
     return [...this.routeItems(), ...external];
   });
 
+  private readonly indexedItems = computed<readonly IndexedCommandPaletteItem[]>(() => {
+    return this.allItems().map((item) => ({
+      item,
+      searchableText: [item.title, item.subtitle ?? '', ...(item.keywords ?? [])]
+        .join(' ')
+        .toLocaleLowerCase(),
+    }));
+  });
+
   protected readonly filteredItems = computed<readonly CommandPaletteItem[]>(() => {
-    const rawQuery = this.query().trim().toLocaleLowerCase();
-    const items = this.allItems();
+    const rawQuery = this.debouncedQuery().trim().toLocaleLowerCase();
+    const indexed = this.indexedItems();
 
     if (!rawQuery) {
-      return items.slice(0, MAX_RESULTS_EMPTY_QUERY);
+      return indexed.slice(0, MAX_RESULTS_EMPTY_QUERY).map((entry) => entry.item);
     }
 
     const tokens = rawQuery.split(/\s+/).filter(Boolean);
     const matches: CommandPaletteItem[] = [];
-    for (const item of items) {
-      const haystack = [item.title, item.subtitle ?? '', ...(item.keywords ?? [])]
-        .join(' ')
-        .toLocaleLowerCase();
-      if (tokens.every((token) => haystack.includes(token))) {
-        matches.push(item);
+    for (const entry of indexed) {
+      if (tokens.every((token) => entry.searchableText.includes(token))) {
+        matches.push(entry.item);
         if (matches.length >= MAX_RESULTS_WITH_QUERY) {
           break;
         }
@@ -146,6 +163,10 @@ export class CommandPaletteComponent {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.cancelSearchDebounce();
+    });
+
     effect(() => {
       const mode = this.shortcuts.commandPaletteMode();
       const inputEl = this.searchInputRef()?.nativeElement;
@@ -160,11 +181,30 @@ export class CommandPaletteComponent {
 
   protected onSearchInput(event: Event): void {
     const target = event.target as HTMLInputElement | null;
-    this.query.set(target?.value ?? '');
+    const value = target?.value ?? '';
+    this.query.set(value);
     this.activeIndex.set(0);
+    this.cancelSearchDebounce();
+
+    if (!value.trim()) {
+      this.debouncedQuery.set('');
+      return;
+    }
+
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.debouncedQuery.set(value);
+      this.activeIndex.set(0);
+    }, COMMAND_PALETTE_SEARCH_DEBOUNCE_MS);
   }
 
   protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.searchDebounceTimer !== null) {
+      this.cancelSearchDebounce();
+      this.debouncedQuery.set(this.query());
+      this.activeIndex.set(0);
+    }
+
     const items = this.filteredItems();
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -201,6 +241,13 @@ export class CommandPaletteComponent {
       void this.router.navigate([item.route], {
         queryParams: item.queryParams,
       });
+    }
+  }
+
+  private cancelSearchDebounce(): void {
+    if (this.searchDebounceTimer !== null) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
     }
   }
 

@@ -493,6 +493,14 @@ html.dark[data-accent='rose'] {
   contain-intrinsic-size: auto 64px;
 }
 
+.saga-card-contain {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  padding: 6px 4px 10px;
+  margin: -6px -4px -10px;
+}
+
 .book-tint-card {
   background-color: var(--surface-card);
   background-image: none;

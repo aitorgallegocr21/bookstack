@@ -9,6 +9,9 @@ import {
 } from '../utils/cover-blob.utils';
 import { StorageAdapterService } from './storage-adapter.service';
 
+export const MAX_OBJECT_URL_CACHE_ENTRIES = 250;
+export const MAX_CONCURRENT_COVER_LOADS = 8;
+
 export interface MigratableBookCover {
   id: string;
   coverUrl?: string;
@@ -24,6 +27,8 @@ export class CoverBlobService {
   private readonly objectUrlCache = new Map<string, string>();
   private readonly coverSignals = new Map<string, WritableSignal<string>>();
   private readonly inflightLoads = new Map<string, Promise<string>>();
+  private activeLoadCount = 0;
+  private readonly pendingLoadQueue: Array<() => void> = [];
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -53,7 +58,7 @@ export class CoverBlobService {
     }
 
     const entrySignal = this.getOrCreateSignal(targetBookId);
-    if (!this.objectUrlCache.has(targetBookId)) {
+    if (!this.touchCachedObjectUrl(targetBookId)) {
       void this.getObjectUrl(targetBookId);
     }
     return entrySignal.asReadonly();
@@ -76,7 +81,7 @@ export class CoverBlobService {
       return '';
     }
     const entrySignal = this.getOrCreateSignal(targetBookId);
-    if (!this.objectUrlCache.has(targetBookId) && !this.inflightLoads.has(targetBookId)) {
+    if (!this.touchCachedObjectUrl(targetBookId) && !this.inflightLoads.has(targetBookId)) {
       queueMicrotask(() => {
         if (!this.objectUrlCache.has(targetBookId) && !this.inflightLoads.has(targetBookId)) {
           void this.getObjectUrl(targetBookId);
@@ -87,7 +92,7 @@ export class CoverBlobService {
   }
 
   async getObjectUrl(bookId: string): Promise<string> {
-    const cached = this.objectUrlCache.get(bookId);
+    const cached = this.touchCachedObjectUrl(bookId);
     if (cached) {
       return cached;
     }
@@ -122,7 +127,7 @@ export class CoverBlobService {
     this.revokeCoverUrl(bookId);
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
       const objectUrl = URL.createObjectURL(blob);
-      this.objectUrlCache.set(bookId, objectUrl);
+      this.setCachedObjectUrl(bookId, objectUrl);
       this.getOrCreateSignal(bookId).set(objectUrl);
     }
 
@@ -352,19 +357,87 @@ export class CoverBlobService {
     if (typeof this.storage.getBookCover !== 'function') {
       return '';
     }
-    const record = await this.storage.getBookCover(bookId);
-    if (!record?.blob) {
-      this.getOrCreateSignal(bookId).set('');
-      return '';
-    }
 
-    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-      return '';
-    }
+    await this.acquireLoadSlot();
+    try {
+      const alreadyCached = this.touchCachedObjectUrl(bookId);
+      if (alreadyCached) {
+        return alreadyCached;
+      }
 
-    const objectUrl = URL.createObjectURL(record.blob);
+      const record = await this.storage.getBookCover(bookId);
+      if (!record?.blob) {
+        this.getOrCreateSignal(bookId).set('');
+        return '';
+      }
+
+      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+        return '';
+      }
+
+      const objectUrl = URL.createObjectURL(record.blob);
+      this.setCachedObjectUrl(bookId, objectUrl);
+      this.getOrCreateSignal(bookId).set(objectUrl);
+      return objectUrl;
+    } finally {
+      this.releaseLoadSlot();
+    }
+  }
+
+  private touchCachedObjectUrl(bookId: string): string | undefined {
+    const cached = this.objectUrlCache.get(bookId);
+    if (cached === undefined) {
+      return undefined;
+    }
+    this.objectUrlCache.delete(bookId);
+    this.objectUrlCache.set(bookId, cached);
+    return cached;
+  }
+
+  private setCachedObjectUrl(bookId: string, objectUrl: string): void {
+    const existing = this.objectUrlCache.get(bookId);
+    if (existing && existing !== objectUrl) {
+      this.safeRevokeObjectUrl(existing);
+    }
+    this.objectUrlCache.delete(bookId);
     this.objectUrlCache.set(bookId, objectUrl);
-    this.getOrCreateSignal(bookId).set(objectUrl);
-    return objectUrl;
+
+    while (this.objectUrlCache.size > MAX_OBJECT_URL_CACHE_ENTRIES) {
+      const oldestKey = this.objectUrlCache.keys().next().value as string | undefined;
+      if (oldestKey === undefined) {
+        break;
+      }
+      const oldestUrl = this.objectUrlCache.get(oldestKey);
+      this.objectUrlCache.delete(oldestKey);
+      if (oldestUrl) {
+        this.safeRevokeObjectUrl(oldestUrl);
+      }
+      this.coverSignals.get(oldestKey)?.set('');
+    }
+  }
+
+  private safeRevokeObjectUrl(url: string): void {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private acquireLoadSlot(): Promise<void> {
+    if (this.activeLoadCount < MAX_CONCURRENT_COVER_LOADS) {
+      this.activeLoadCount += 1;
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      this.pendingLoadQueue.push(resolve);
+    });
+  }
+
+  private releaseLoadSlot(): void {
+    const next = this.pendingLoadQueue.shift();
+    if (next) {
+      next();
+    } else if (this.activeLoadCount > 0) {
+      this.activeLoadCount -= 1;
+    }
   }
 }

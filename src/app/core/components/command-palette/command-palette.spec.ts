@@ -13,7 +13,7 @@ import {
   CommandPaletteMode,
   KeyboardShortcutsService,
 } from '../../services/keyboard-shortcuts.service';
-import { CommandPaletteComponent } from './command-palette';
+import { COMMAND_PALETTE_SEARCH_DEBOUNCE_MS, CommandPaletteComponent } from './command-palette';
 
 describe('CommandPaletteComponent', () => {
   let fixture: ComponentFixture<CommandPaletteComponent>;
@@ -93,26 +93,60 @@ describe('CommandPaletteComponent', () => {
     fixture.detectChanges();
   });
 
-  it('filters books, series, routes, and settings and navigates on Enter', () => {
-    const inputEl = fixture.debugElement.query(By.css('[data-testid="command-palette-input"]'))
-      .nativeElement as HTMLInputElement;
+  it('filters books, series, routes, and settings using debounced pre-normalized search and navigates on Enter', () => {
+    vi.useFakeTimers();
+    try {
+      const inputEl = fixture.debugElement.query(By.css('[data-testid="command-palette-input"]'))
+        .nativeElement as HTMLInputElement;
 
-    inputEl.value = 'Quijote';
-    inputEl.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+      inputEl.value = 'Quijote';
+      inputEl.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
 
-    const firstOption = fixture.debugElement.query(
-      By.css('[data-testid="command-palette-item-0"]')
-    );
-    expect(firstOption.nativeElement.textContent).toContain('El Quijote');
+      vi.advanceTimersByTime(COMMAND_PALETTE_SEARCH_DEBOUNCE_MS);
+      fixture.detectChanges();
 
-    inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    fixture.detectChanges();
+      const firstOption = fixture.debugElement.query(
+        By.css('[data-testid="command-palette-item-0"]')
+      );
+      expect(firstOption.nativeElement.textContent).toContain('El Quijote');
 
-    expect(closeMock).toHaveBeenCalledTimes(1);
-    expect(navigateMock).toHaveBeenCalledWith(['/books'], {
-      queryParams: { bookId: '1' },
-    });
+      inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      fixture.detectChanges();
+
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(navigateMock).toHaveBeenCalledWith(['/books'], {
+        queryParams: { bookId: '1' },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('flushes debounced query immediately when pressing Enter before debounce completes and cleans up timer on destroy', () => {
+    vi.useFakeTimers();
+    try {
+      const inputEl = fixture.debugElement.query(By.css('[data-testid="command-palette-input"]'))
+        .nativeElement as HTMLInputElement;
+
+      inputEl.value = 'Cosmere';
+      inputEl.dispatchEvent(new Event('input'));
+      inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      fixture.detectChanges();
+
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(navigateMock).toHaveBeenCalledWith(['/series'], {
+        queryParams: { series: 'Cosmere' },
+      });
+
+      // Destroy while another debounce timer is pending
+      inputEl.value = 'Cervantes';
+      inputEl.dispatchEvent(new Event('input'));
+      fixture.destroy();
+      vi.advanceTimersByTime(COMMAND_PALETTE_SEARCH_DEBOUNCE_MS);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('switches between search mode and shortcuts help mode', () => {

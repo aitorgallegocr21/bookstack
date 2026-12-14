@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SeriesToolbarComponent } from './series-toolbar';
+import { SERIES_SEARCH_DEBOUNCE_MS, SeriesToolbarComponent } from './series-toolbar';
 import { DEFAULT_SAGA_FILTER_STATE, SagaStatusCounts } from '@domain/series/models/series.model';
 
 describe('SeriesToolbarComponent', () => {
@@ -49,26 +49,60 @@ describe('SeriesToolbarComponent', () => {
     expect(tabs[4].textContent).toContain('2');
   });
 
-  it('should emit searchChange when typing and clear when clicking clear button', () => {
-    const spy = vi.fn();
-    component.searchChange.subscribe(spy);
+  it('should debounce searchChange when typing, flush on Enter, and clear immediately when clicking clear button', () => {
+    vi.useFakeTimers();
+    try {
+      const spy = vi.fn();
+      component.searchChange.subscribe(spy);
 
-    const searchInput = fixture.nativeElement.querySelector(
-      '#series-search-input'
-    ) as HTMLInputElement;
-    searchInput.value = 'Mistborn';
-    searchInput.dispatchEvent(new Event('input'));
-    expect(spy).toHaveBeenCalledWith('Mistborn');
+      const searchInput = fixture.nativeElement.querySelector(
+        '#series-search-input'
+      ) as HTMLInputElement;
+      searchInput.value = 'Mistborn';
+      searchInput.dispatchEvent(new Event('input'));
+      expect(spy).not.toHaveBeenCalled();
 
-    fixture.componentRef.setInput('searchQuery', 'Mistborn');
-    fixture.detectChanges();
+      vi.advanceTimersByTime(SERIES_SEARCH_DEBOUNCE_MS);
+      expect(spy).toHaveBeenCalledWith('Mistborn');
 
-    const clearBtn = fixture.nativeElement.querySelector(
-      'button[aria-label="Limpiar búsqueda de sagas"]'
-    ) as HTMLButtonElement;
-    expect(clearBtn).toBeTruthy();
-    clearBtn.click();
-    expect(spy).toHaveBeenCalledWith('');
+      // Flush on Enter before debounce elapses
+      searchInput.value = 'Stormlight';
+      searchInput.dispatchEvent(new Event('input'));
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(spy).toHaveBeenCalledWith('Stormlight');
+
+      fixture.componentRef.setInput('searchQuery', 'Stormlight');
+      fixture.detectChanges();
+
+      const clearBtn = fixture.nativeElement.querySelector(
+        'button[aria-label="Limpiar búsqueda de sagas"]'
+      ) as HTMLButtonElement;
+      expect(clearBtn).toBeTruthy();
+      clearBtn.click();
+      expect(spy).toHaveBeenCalledWith('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should cancel pending search debounce timer on destroy', () => {
+    vi.useFakeTimers();
+    try {
+      const spy = vi.fn();
+      component.searchChange.subscribe(spy);
+
+      const searchInput = fixture.nativeElement.querySelector(
+        '#series-search-input'
+      ) as HTMLInputElement;
+      searchInput.value = 'Pending';
+      searchInput.dispatchEvent(new Event('input'));
+
+      fixture.destroy();
+      vi.advanceTimersByTime(SERIES_SEARCH_DEBOUNCE_MS);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should emit statusChange when clicking filter chips', () => {

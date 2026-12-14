@@ -138,10 +138,31 @@
 
                 <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
                   <div
-                    class="h-full rounded-full bg-accent transition-[width] duration-300"
+                    class="detail-progress-fill h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
                     [style.width.%]="progressPercentage()"
                   ></div>
                 </div>
+
+                @if (ebookSyncSummary(); as ebookSync) {
+                  <div
+                    data-testid="detail-ebook-sync-indicator"
+                    class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-medium text-ink-secondary tabular-nums"
+                    [attr.title]="i18n.t().bookDetail.ebookSyncTooltip"
+                  >
+                    <span
+                      class="cursor-help underline decoration-ink-muted/60 decoration-dotted underline-offset-2"
+                    >
+                      {{ i18n.t().bookDetail.ebookSyncLabel }}
+                    </span>
+                    <span class="font-semibold text-ink">
+                      {{ ebookSync.percent }}%
+                      @if (ebookSync.projectedPage !== null && currentBook.totalPages > 0) {
+                        · ~{{ ebookSync.projectedPage }} / {{ currentBook.totalPages }}
+                        {{ i18n.t().books.pagesUnit }}
+                      }
+                    </span>
+                  </div>
+                }
               </div>
 
               <div class="flex flex-wrap gap-2 pt-1">

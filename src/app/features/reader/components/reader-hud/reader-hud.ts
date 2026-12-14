@@ -32,6 +32,7 @@ import {
   ReaderLayoutMode,
   ReaderTocItem,
 } from '../../models/reader.model';
+import { projectFractionToPage } from '../../utils/reader-progress.utils';
 
 const DEFAULT_FALLBACK_PAGES_PER_HOUR = 40;
 
@@ -117,7 +118,7 @@ export class ReaderHudComponent {
     if (!total || total <= 0) {
       return null;
     }
-    const current = Math.max(1, Math.min(total, Math.round(this.activeFraction() * total) || 1));
+    const current = projectFractionToPage(this.activeFraction(), total);
     return this.i18n
       .t()
       .reader.pageProjection.replace('{current}', String(current))

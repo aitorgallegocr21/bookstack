@@ -182,4 +182,55 @@ describe('ReaderPersistenceService', () => {
     expect(service.formatSessionToast({ pagesRead: 8, timeSpentMinutes: 0 })).toContain('8');
     expect(service.formatSessionToast({ pagesRead: 0, timeSpentMinutes: 10 })).toContain('10');
   });
+
+  it('preserves physical totalPages when eBook estimatedPages differs and snaps to totalPages at >= 0.99', async () => {
+    const service = setup();
+    const book = makeDigitalBook({
+      totalPages: 320,
+      currentPage: 0,
+      status: 'reading',
+      ebook: {
+        format: 'epub',
+        fileName: 'dune.epub',
+        sizeBytes: 1024,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        estimatedPages: 680,
+        progressFraction: 0,
+        bookmarks: [],
+      },
+    });
+    getByIdMock.mockResolvedValue(book);
+
+    service.scheduleProgressPersist('book-1', { fraction: 0.5, cfi: 'epubcfi(/6/10)' }, true);
+    await vi.advanceTimersByTimeAsync(800);
+
+    const midSaved = updateMock.mock.calls[0][1] as Book;
+    expect(midSaved.totalPages).toBe(320);
+    expect(midSaved.currentPage).toBe(160);
+    expect(midSaved.ebook?.progressFraction).toBe(0.5);
+
+    getByIdMock.mockResolvedValue(midSaved);
+    service.scheduleProgressPersist('book-1', { fraction: 0.99, cfi: 'epubcfi(/6/99)' }, true);
+    await vi.advanceTimersByTimeAsync(800);
+
+    const endSaved = updateMock.mock.calls[1][1] as Book;
+    expect(endSaved.totalPages).toBe(320);
+    expect(endSaved.currentPage).toBe(320);
+    expect(endSaved.status).toBe('completed');
+  });
+
+  it('handles totalPages === 0 gracefully without NaN or overflow', async () => {
+    const service = setup();
+    const book = makeDigitalBook({ totalPages: 0, currentPage: 0, status: 'pending' });
+    getByIdMock.mockResolvedValue(book);
+
+    service.scheduleProgressPersist('book-1', { fraction: 0.42, cfi: 'epubcfi(/6/4)' }, true);
+    await vi.advanceTimersByTimeAsync(800);
+
+    const saved = updateMock.mock.calls[0][1] as Book;
+    expect(saved.totalPages).toBe(0);
+    expect(saved.currentPage).toBe(0);
+    expect(saved.status).toBe('reading');
+    expect(saved.ebook?.progressFraction).toBe(0.42);
+  });
 });

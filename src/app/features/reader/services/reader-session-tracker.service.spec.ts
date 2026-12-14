@@ -214,4 +214,21 @@ describe('ReaderSessionTrackerService', () => {
       { skipBookProgressSync: true }
     );
   });
+
+  it('re-anchors baseline page on initial relocation without logging phantom jump pages', async () => {
+    service.startSession('book-1', 0);
+    service.syncBaselinePage(160);
+    vi.advanceTimersByTime(120_000);
+    service.updateCurrentPage(172);
+
+    const summary = await service.stopSession();
+    expect(summary).toEqual({ pagesRead: 12, timeSpentMinutes: 2 });
+    expect(readingLogServiceMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-1',
+        pagesRead: 12,
+      }),
+      { skipBookProgressSync: true }
+    );
+  });
 });

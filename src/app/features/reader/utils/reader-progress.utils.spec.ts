@@ -26,6 +26,11 @@ describe('reader-progress.utils', () => {
       expect(projectFractionToPage(0.5, 0)).toBe(0);
       expect(projectFractionToPage(0.5, Number.NaN)).toBe(0);
     });
+
+    it('snaps to totalPages at the >= 0.99 completion threshold', () => {
+      expect(projectFractionToPage(0.99, 320)).toBe(320);
+      expect(projectFractionToPage(0.5, 320)).toBe(160);
+    });
   });
 
   describe('computeSessionPagesDelta', () => {

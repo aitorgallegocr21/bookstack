@@ -91,6 +91,10 @@ export class ReaderPersistenceService {
     this.sessionTracker.updateCurrentPage(page);
   }
 
+  syncBaselinePage(page: number): void {
+    this.sessionTracker.syncBaselinePage(page);
+  }
+
   recordInteraction(): void {
     this.sessionTracker.recordInteraction();
   }
@@ -222,15 +226,22 @@ export class ReaderPersistenceService {
       return null;
     }
 
-    const projectedPage = projectFractionToPage(pending.location.fraction, latestBook.totalPages);
+    const rawProjectedPage = projectFractionToPage(
+      pending.location.fraction,
+      latestBook.totalPages
+    );
     const nextStatus = pending.allowPendingToReading
       ? resolveReaderBookStatus(
           latestBook.status,
           pending.location.fraction,
-          projectedPage,
+          rawProjectedPage,
           latestBook.totalPages
         )
       : latestBook.status;
+    const projectedPage =
+      nextStatus === 'completed' && latestBook.totalPages > 0
+        ? latestBook.totalPages
+        : rawProjectedPage;
     const today = formatLocalIsoDate();
     const now = new Date().toISOString();
 

@@ -91,6 +91,8 @@ export class AnalyticsDrilldownModalComponent implements OnDestroy {
         return f.date;
       case 'publisher':
         return f.publisher;
+      case 'book-ids':
+        return f.title;
     }
   });
 

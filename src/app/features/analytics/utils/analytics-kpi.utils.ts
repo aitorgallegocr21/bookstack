@@ -1,4 +1,4 @@
-import { formatShortMonth } from '../../../core/utils/date-formatter';
+import { formatShortMonth, getLocaleCollator } from '../../../core/utils/date-formatter';
 import { ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
@@ -324,6 +324,7 @@ export function computeHighlights(dataset: HybridDataset): AnalyticsHighlights {
     }
   }
 
+  const collator = getLocaleCollator();
   let longestBookCompleted: AnalyticsHighlights['longestBookCompleted'] = null;
   let durationDaysSum = 0;
   let durationBooksCount = 0;
@@ -331,7 +332,10 @@ export function computeHighlights(dataset: HybridDataset): AnalyticsHighlights {
   for (const { book } of completedBooksInPeriod) {
     if (
       book.totalPages > 0 &&
-      (!longestBookCompleted || book.totalPages > longestBookCompleted.pages)
+      (!longestBookCompleted ||
+        book.totalPages > longestBookCompleted.pages ||
+        (book.totalPages === longestBookCompleted.pages &&
+          collator.compare(book.title, longestBookCompleted.title) < 0))
     ) {
       longestBookCompleted = { title: book.title, author: book.author, pages: book.totalPages };
     }
@@ -355,7 +359,10 @@ export function computeHighlights(dataset: HybridDataset): AnalyticsHighlights {
     if (
       !topRatedBook ||
       rating > topRatedBook.rating ||
-      (rating === topRatedBook.rating && book.totalPages > topRatedPageCount)
+      (rating === topRatedBook.rating &&
+        (book.totalPages > topRatedPageCount ||
+          (book.totalPages === topRatedPageCount &&
+            collator.compare(book.title, topRatedBook.title) < 0)))
     ) {
       topRatedBook = { title: book.title, author: book.author, rating };
       topRatedPageCount = book.totalPages;

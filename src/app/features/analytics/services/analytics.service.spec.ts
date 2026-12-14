@@ -1005,4 +1005,94 @@ describe('AnalyticsService', () => {
     service.periodMode.set('last-12-months');
     expect(service.allTimeRecords()).toBe(initialRecords);
   });
+
+  it('excludes pending books from Hall of Fame records by default and includes them when toggled to all', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-pending-giant',
+        title: 'Unread Tome',
+        totalPages: 1200,
+        publicationYear: 1850,
+        rating: 10,
+        status: 'pending',
+      }),
+      createBook({
+        id: 'b-completed-mid',
+        title: 'Completed Classic',
+        totalPages: 420,
+        publicationYear: 1965,
+        rating: 9,
+        status: 'completed',
+        endDate: '2026-03-10',
+      }),
+    ]);
+    logsSignal.set([]);
+
+    const defaultRecords = service.allTimeRecords();
+    expect(defaultRecords.longestBook?.bookId).toBe('b-completed-mid');
+    expect(defaultRecords.oldestPublicationBook?.bookId).toBe('b-completed-mid');
+    expect(defaultRecords.highestRatedBook?.bookId).toBe('b-completed-mid');
+
+    service.setRecordsScope('all');
+    const allRecords = service.allTimeRecords();
+    expect(allRecords.longestBook?.bookId).toBe('b-pending-giant');
+    expect(allRecords.oldestPublicationBook?.bookId).toBe('b-pending-giant');
+    expect(allRecords.highestRatedBook?.bookId).toBe('b-pending-giant');
+  });
+
+  it('tracks deterministic ties on highestRatedBook and resolves book-ids drilldown in order', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-10-short',
+        title: 'Alpha Ten',
+        totalPages: 250,
+        rating: 10,
+        status: 'completed',
+        endDate: '2026-02-01',
+      }),
+      createBook({
+        id: 'b-10-long',
+        title: 'Zeta Ten',
+        totalPages: 700,
+        rating: 10,
+        status: 'completed',
+        endDate: '2026-03-01',
+      }),
+      createBook({
+        id: 'b-10-mid',
+        title: 'Beta Ten',
+        totalPages: 250,
+        rating: 10,
+        status: 'completed',
+        endDate: '2026-04-01',
+      }),
+      createBook({
+        id: 'b-9',
+        title: 'Nine Book',
+        totalPages: 800,
+        rating: 9,
+        status: 'completed',
+        endDate: '2026-05-01',
+      }),
+    ]);
+    logsSignal.set([]);
+
+    const records = service.allTimeRecords();
+    expect(records.highestRatedBook?.bookId).toBe('b-10-long');
+    expect(records.highestRatedBook?.tiedCount).toBe(3);
+    expect(records.highestRatedBook?.tiedBookIds).toEqual(['b-10-long', 'b-10-short', 'b-10-mid']);
+
+    const drilldownBooks = service.getDrilldownBooks({
+      kind: 'book-ids',
+      bookIds: records.highestRatedBook!.tiedBookIds,
+      title: 'Highest rated',
+    });
+    expect(drilldownBooks.map((b) => b.id)).toEqual(['b-10-long', 'b-10-short', 'b-10-mid']);
+    expect(service.topRatedBooks().map((b) => b.bookId)).toEqual([
+      'b-10-long',
+      'b-10-short',
+      'b-10-mid',
+      'b-9',
+    ]);
+  });
 });

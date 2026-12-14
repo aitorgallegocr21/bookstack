@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
-import { TopBookRankItem } from '../../../models/analytics.model';
+import { AnalyticsDrilldownFilter, TopBookRankItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
 
 export type TopBooksRankingMode = 'longest' | 'highest-rated';
@@ -30,6 +30,7 @@ export class TopBooksRankingWidgetComponent {
 
   readonly mode = input.required<TopBooksRankingMode>();
   readonly bookSelected = output<string>();
+  readonly drilldown = output<AnalyticsDrilldownFilter>();
 
   protected readonly statusScope = signal<TopBooksStatusScope>('completed');
   protected readonly expanded = signal(false);
@@ -67,6 +68,23 @@ export class TopBooksRankingWidgetComponent {
     return this.isLongest() ? t.longestSubtitle : t.highestRatedSubtitle;
   });
 
+  protected readonly periodLabel = computed<string | null>(() => {
+    const mode = this.analytics.periodMode?.();
+    if (!mode) {
+      return null;
+    }
+    const periods = this.i18n.t().stats.periods;
+    switch (mode) {
+      case 'current-year':
+      case 'specific-year':
+        return String(this.analytics.selectedYear?.() ?? new Date().getFullYear());
+      case 'last-12-months':
+        return periods.last12Months;
+      case 'all-time':
+        return periods.allTime;
+    }
+  });
+
   protected setStatusScope(scope: TopBooksStatusScope): void {
     if (this.statusScope() === scope) {
       return;
@@ -81,6 +99,18 @@ export class TopBooksRankingWidgetComponent {
 
   protected selectBook(bookId: string): void {
     this.bookSelected.emit(bookId);
+  }
+
+  protected openFullDrilldown(): void {
+    const items = this.filteredItems();
+    if (items.length === 0) {
+      return;
+    }
+    this.drilldown.emit({
+      kind: 'book-ids',
+      bookIds: items.map((item) => item.bookId),
+      title: this.titleText(),
+    });
   }
 
   protected formatPages(pages: number): string {

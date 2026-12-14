@@ -7,6 +7,7 @@ import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { SeriesService } from '@domain/series/services/series.service';
 import {
+  AllTimeRecordsScope,
   AllTimeRecordsSummary,
   AnalyticsDrilldownFilter,
   AnalyticsGoalProjection,
@@ -232,6 +233,7 @@ export class AnalyticsService {
   readonly periodMode = signal<AnalyticsPeriodMode>('current-year');
   readonly selectedYear = signal<number>(new Date().getFullYear());
   readonly trendMetric = signal<AnalyticsTrendMetric>('pages');
+  readonly recordsScope = signal<AllTimeRecordsScope>('completed');
 
   readonly availableYears = computed<number[]>(() =>
     collectAvailableYears(
@@ -367,8 +369,11 @@ export class AnalyticsService {
   );
 
   readonly allTimeRecords = computed<AllTimeRecordsSummary>(() =>
-    computeAllTimeRecords(this.baseHybridData(), this.referenceDate(), (logs, ref) =>
-      this.readingStatsService.calculateStreakInfo(logs, ref)
+    computeAllTimeRecords(
+      this.baseHybridData(),
+      this.referenceDate(),
+      (logs, ref) => this.readingStatsService.calculateStreakInfo(logs, ref),
+      this.recordsScope()
     )
   );
 
@@ -411,5 +416,9 @@ export class AnalyticsService {
 
   setTrendMetric(metric: AnalyticsTrendMetric): void {
     this.trendMetric.set(metric);
+  }
+
+  setRecordsScope(scope: AllTimeRecordsScope): void {
+    this.recordsScope.set(scope);
   }
 }

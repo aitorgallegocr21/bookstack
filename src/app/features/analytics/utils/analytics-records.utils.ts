@@ -4,6 +4,7 @@ import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { SagaAggregation } from '@domain/series/models/series.model';
 import {
+  AllTimeRecordsScope,
   AllTimeRecordsSummary,
   AnalyticsDrilldownFilter,
   BacklogAndPublishersSummary,
@@ -78,76 +79,128 @@ export function computeTopRatedBooks(dataset: HybridDataset): TopBookRankItem[] 
 export function computeAllTimeRecords(
   dataset: BaseHybridData,
   refDate: Date,
-  calculateStreakInfo?: (logs: ReadingLog[], refDate: Date) => { longestStreak: number }
+  calculateStreakInfo?: (logs: ReadingLog[], refDate: Date) => { longestStreak: number },
+  scope: AllTimeRecordsScope = 'completed'
 ): AllTimeRecordsSummary {
   const { allBooks, allLogs, allHybridEntries, allCompletedBooks } = dataset;
   const maxAllowedYear = refDate.getFullYear() + 2;
+  const collator = getLocaleCollator();
+  const compareByTitle = (a: Book, b: Book): number =>
+    collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
 
-  let longestBook: BookPagesRecord | null = null;
-  let shortestCompletedBook: BookPagesRecord | null = null;
-  let oldestPublicationBook: BookPublicationRecord | null = null;
-  let highestRatedBook: BookRatingRecord | null = null;
-  let highestRatedPages = -1;
+  let longestPages = -1;
+  let longestCandidates: Book[] = [];
+  let shortestPages = Infinity;
+  let shortestCandidates: Book[] = [];
+  let oldestYear = Infinity;
+  let oldestCandidates: Book[] = [];
+  let maxRating = -1;
+  let highestRatedCandidates: Book[] = [];
 
   for (const book of allBooks) {
+    const inScope = scope === 'all' || book.status === 'completed';
+
     if (book.totalPages > 0) {
-      if (!longestBook || book.totalPages > longestBook.pages) {
-        longestBook = {
-          bookId: book.id,
-          title: book.title,
-          author: book.author,
-          pages: book.totalPages,
-          coverUrl: book.coverUrl,
-        };
+      if (inScope) {
+        if (book.totalPages > longestPages) {
+          longestPages = book.totalPages;
+          longestCandidates = [book];
+        } else if (book.totalPages === longestPages) {
+          longestCandidates.push(book);
+        }
       }
-      if (
-        book.status === 'completed' &&
-        (!shortestCompletedBook || book.totalPages < shortestCompletedBook.pages)
-      ) {
-        shortestCompletedBook = {
-          bookId: book.id,
-          title: book.title,
-          author: book.author,
-          pages: book.totalPages,
-          coverUrl: book.coverUrl,
-        };
+      if (book.status === 'completed') {
+        if (book.totalPages < shortestPages) {
+          shortestPages = book.totalPages;
+          shortestCandidates = [book];
+        } else if (book.totalPages === shortestPages) {
+          shortestCandidates.push(book);
+        }
       }
     }
 
     if (
+      inScope &&
       book.publicationYear !== undefined &&
       Number.isFinite(book.publicationYear) &&
       book.publicationYear > 0 &&
-      book.publicationYear <= maxAllowedYear &&
-      (!oldestPublicationBook || book.publicationYear < oldestPublicationBook.publicationYear)
+      book.publicationYear <= maxAllowedYear
     ) {
-      oldestPublicationBook = {
-        bookId: book.id,
-        title: book.title,
-        author: book.author,
-        publicationYear: book.publicationYear,
-        coverUrl: book.coverUrl,
-      };
+      if (book.publicationYear < oldestYear) {
+        oldestYear = book.publicationYear;
+        oldestCandidates = [book];
+      } else if (book.publicationYear === oldestYear) {
+        oldestCandidates.push(book);
+      }
     }
 
     const rating = normalizeBookRating(book.rating);
-    if (
-      rating !== undefined &&
-      rating > 0 &&
-      (!highestRatedBook ||
-        rating > highestRatedBook.rating ||
-        (rating === highestRatedBook.rating && book.totalPages > highestRatedPages))
-    ) {
-      highestRatedBook = {
-        bookId: book.id,
-        title: book.title,
-        author: book.author,
-        rating,
-        coverUrl: book.coverUrl,
-      };
-      highestRatedPages = book.totalPages;
+    if (inScope && rating !== undefined && rating > 0) {
+      if (rating > maxRating) {
+        maxRating = rating;
+        highestRatedCandidates = [book];
+      } else if (rating === maxRating) {
+        highestRatedCandidates.push(book);
+      }
     }
   }
+
+  longestCandidates.sort(compareByTitle);
+  shortestCandidates.sort(compareByTitle);
+  oldestCandidates.sort(compareByTitle);
+  highestRatedCandidates.sort((a, b) => b.totalPages - a.totalPages || compareByTitle(a, b));
+
+  const longestBook: BookPagesRecord | null =
+    longestCandidates.length > 0
+      ? {
+          bookId: longestCandidates[0].id,
+          title: longestCandidates[0].title,
+          author: longestCandidates[0].author,
+          pages: longestCandidates[0].totalPages,
+          coverUrl: longestCandidates[0].coverUrl,
+          tiedCount: longestCandidates.length,
+          tiedBookIds: longestCandidates.map((b) => b.id),
+        }
+      : null;
+
+  const shortestCompletedBook: BookPagesRecord | null =
+    shortestCandidates.length > 0
+      ? {
+          bookId: shortestCandidates[0].id,
+          title: shortestCandidates[0].title,
+          author: shortestCandidates[0].author,
+          pages: shortestCandidates[0].totalPages,
+          coverUrl: shortestCandidates[0].coverUrl,
+          tiedCount: shortestCandidates.length,
+          tiedBookIds: shortestCandidates.map((b) => b.id),
+        }
+      : null;
+
+  const oldestPublicationBook: BookPublicationRecord | null =
+    oldestCandidates.length > 0
+      ? {
+          bookId: oldestCandidates[0].id,
+          title: oldestCandidates[0].title,
+          author: oldestCandidates[0].author,
+          publicationYear: oldestCandidates[0].publicationYear!,
+          coverUrl: oldestCandidates[0].coverUrl,
+          tiedCount: oldestCandidates.length,
+          tiedBookIds: oldestCandidates.map((b) => b.id),
+        }
+      : null;
+
+  const highestRatedBook: BookRatingRecord | null =
+    highestRatedCandidates.length > 0
+      ? {
+          bookId: highestRatedCandidates[0].id,
+          title: highestRatedCandidates[0].title,
+          author: highestRatedCandidates[0].author,
+          rating: maxRating,
+          coverUrl: highestRatedCandidates[0].coverUrl,
+          tiedCount: highestRatedCandidates.length,
+          tiedBookIds: highestRatedCandidates.map((b) => b.id),
+        }
+      : null;
 
   const pagesByDate = new Map<string, number>();
   const pagesByMonth = new Map<string, number>();
@@ -272,6 +325,12 @@ export function getAnalyticsDrilldownBooks(
     case 'publisher': {
       const target = filter.publisher.trim().toLowerCase();
       return periodBooks.filter((book) => (book.publisher?.trim().toLowerCase() ?? '') === target);
+    }
+    case 'book-ids': {
+      const byId = new Map(allBooks.map((book) => [book.id, book]));
+      return filter.bookIds
+        .map((id) => byId.get(id))
+        .filter((book): book is Book => book !== undefined);
     }
   }
 }

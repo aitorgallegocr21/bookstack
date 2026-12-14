@@ -16,9 +16,34 @@ export interface LucideIconData {
   readonly node: readonly LucideIconNode[];
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_FRAGMENT_CACHE = new WeakMap<Document, WeakMap<LucideIconData, DocumentFragment>>();
+
+function getCachedIconFragment(doc: Document, icon: LucideIconData): DocumentFragment {
+  let docCache = ICON_FRAGMENT_CACHE.get(doc);
+  if (!docCache) {
+    docCache = new WeakMap<LucideIconData, DocumentFragment>();
+    ICON_FRAGMENT_CACHE.set(doc, docCache);
+  }
+  let fragment = docCache.get(icon);
+  if (!fragment) {
+    fragment = doc.createDocumentFragment();
+    for (const [tag, attrs] of icon.node) {
+      const child = doc.createElementNS(SVG_NS, tag);
+      for (const key in attrs) {
+        child.setAttribute(key, attrs[key]);
+      }
+      fragment.appendChild(child);
+    }
+    docCache.set(icon, fragment);
+  }
+  return fragment;
+}
+
 /**
  * Lightweight zero-dependency SVG renderer for pure `LucideIconData` definitions.
- * Replaces `@lucide/angular`'s per-icon component classes to eliminate ~340 kB of bundle bloat.
+ * Replaces `@lucide/angular`'s per-icon component classes to eliminate ~340 kB of bundle bloat
+ * and caches parsed SVG fragments per `(Document, LucideIconData)` for fast `cloneNode(true)` mounts.
  */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
@@ -27,7 +52,7 @@ export interface LucideIconData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
   host: {
-    xmlns: 'http://www.w3.org/2000/svg',
+    xmlns: SVG_NS,
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
@@ -42,6 +67,7 @@ export interface LucideIconData {
 export class LucideIconComponent {
   private readonly el = inject(ElementRef<SVGSVGElement>);
   private readonly doc = inject(DOCUMENT);
+  private lastIcon: LucideIconData | null = null;
 
   readonly lucideIcon = input.required<LucideIconData>();
   readonly size = input<number | string>(24);
@@ -51,19 +77,22 @@ export class LucideIconComponent {
   constructor() {
     effect(() => {
       const icon = this.lucideIcon();
-      const svg = this.el.nativeElement;
-      while (svg.firstChild) {
-        svg.removeChild(svg.firstChild);
-      }
-      if (!icon?.node) {
+      if (icon === this.lastIcon) {
         return;
       }
-      for (const [tag, attrs] of icon.node) {
-        const child = this.doc.createElementNS('http://www.w3.org/2000/svg', tag);
-        for (const [key, value] of Object.entries(attrs)) {
-          child.setAttribute(key, value);
-        }
-        svg.appendChild(child);
+      this.lastIcon = icon;
+
+      const svg = this.el.nativeElement;
+      if (!icon?.node) {
+        svg.replaceChildren();
+        return;
+      }
+
+      const cloned = getCachedIconFragment(this.doc, icon).cloneNode(true);
+      if (svg.firstChild) {
+        svg.replaceChildren(cloned);
+      } else {
+        svg.appendChild(cloned);
       }
     });
   }

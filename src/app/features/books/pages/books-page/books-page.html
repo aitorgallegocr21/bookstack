@@ -36,9 +36,9 @@
     [statusCounts]="catalogFilterService.statusCounts()"
     [totalBooks]="catalogFilterService.totalBooksCount()"
     [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
-    [availableFormats]="availableFormats()"
-    [availableGenres]="catalogFilterService.availableGenres()"
-    [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"
+    [availableSeriesOptions]="
+      catalogFilterService.criteria().seriesId ? catalogFilterService.availableSeriesOptions() : []
+    "
     (criteriaChange)="onCriteriaChange($event)"
     (viewModeChange)="catalogFilterService.setViewMode($event)"
     (sortChange)="catalogFilterService.setSortOption($event)"

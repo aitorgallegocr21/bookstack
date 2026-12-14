@@ -76,9 +76,15 @@ export class CatalogFilterService {
     buildBookSearchIndex(this.booksService.books())
   );
 
-  private readonly secondaryFilteredBooks = computed(() =>
-    filterSecondaryIndexedBooks(this.booksSearchIndex(), this.criteria(), this.readingYearsByBook())
-  );
+  private readonly secondaryFilteredBooks = computed(() => {
+    const criteria = this.criteria();
+    const hasSearch = criteria.searchQuery.trim().length > 0;
+    if (!hasSearch && countActiveSecondaryFilters(criteria) === 0) {
+      return this.booksService.books();
+    }
+    const readingYears = criteria.readingYear !== undefined ? this.readingYearsByBook() : undefined;
+    return filterSecondaryIndexedBooks(this.booksSearchIndex(), criteria, readingYears);
+  });
 
   readonly filteredBooks = computed(() => {
     const secondary = this.secondaryFilteredBooks();

@@ -696,5 +696,20 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.setCriteria({ readingYear: undefined, publisher: 'Cátedra' });
       expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-2', 'book-1']);
     });
+
+    it('uses the O(1) fast path when no search or secondary filters are active and activates indexing on demand', () => {
+      expect(service.filteredBooks().length).toBe(sampleBooks.length);
+      expect(service.statusCounts().all).toBe(sampleBooks.length);
+
+      service.setStatus('reading');
+      expect(service.filteredBooks().every((b) => b.status === 'reading')).toBe(true);
+
+      service.setStatus('all');
+      service.setSearchQuery('dune');
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-3']);
+
+      service.resetFilters();
+      expect(service.filteredBooks().length).toBe(sampleBooks.length);
+    });
   });
 });

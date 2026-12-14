@@ -77,7 +77,11 @@ export class CoverBlobService {
     }
     const entrySignal = this.getOrCreateSignal(targetBookId);
     if (!this.objectUrlCache.has(targetBookId) && !this.inflightLoads.has(targetBookId)) {
-      void this.getObjectUrl(targetBookId);
+      queueMicrotask(() => {
+        if (!this.objectUrlCache.has(targetBookId) && !this.inflightLoads.has(targetBookId)) {
+          void this.getObjectUrl(targetBookId);
+        }
+      });
     }
     return entrySignal();
   }

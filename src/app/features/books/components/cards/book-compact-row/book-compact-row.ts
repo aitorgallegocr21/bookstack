@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   LucideBookOpen,
   LucideDynamicIcon,
@@ -9,8 +8,8 @@ import {
   LucideTrash2,
 } from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
-import { ResolveCoverPipe } from '../../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../../shared/utils/book-display.utils';
 import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
 import { translateBookFormat } from '../../../utils/book-form.utils';
@@ -18,7 +17,7 @@ import { translateBookFormat } from '../../../utils/book-form.utils';
 @Component({
   selector: 'app-book-compact-row',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon, ResolveCoverPipe],
+  imports: [LucideDynamicIcon],
   templateUrl: './book-compact-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -27,6 +26,7 @@ import { translateBookFormat } from '../../../utils/book-form.utils';
 })
 export class BookCompactRowComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly coverBlob = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
 
   readonly book = input.required<Book>();
@@ -59,6 +59,11 @@ export class BookCompactRowComponent {
       return 0;
     }
     return Math.min(100, Math.max(0, (b.currentPage / b.totalPages) * 100));
+  });
+
+  protected readonly resolvedCover = computed(() => {
+    const b = this.book();
+    return this.coverBlob.getResolvedCover(b.coverUrl, b.id);
   });
 
   protected readonly bookTint = computed(() => {

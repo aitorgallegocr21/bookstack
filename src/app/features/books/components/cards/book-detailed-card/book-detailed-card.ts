@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   LucideBookOpen,
   LucideDynamicIcon,
@@ -10,8 +9,8 @@ import {
 } from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
+import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
-import { ResolveCoverPipe } from '../../../../../shared/pipes/resolve-cover.pipe';
 import {
   formatRatingBadge,
   getStatusBadgeClass,
@@ -22,7 +21,7 @@ import { translateBookFormat } from '../../../utils/book-form.utils';
 @Component({
   selector: 'app-book-detailed-card',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon, ResolveCoverPipe],
+  imports: [LucideDynamicIcon],
   templateUrl: './book-detailed-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -32,6 +31,7 @@ import { translateBookFormat } from '../../../utils/book-form.utils';
 export class BookDetailedCardComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly appPreferences = inject(AppPreferencesService);
+  private readonly coverBlob = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
 
   readonly book = input.required<Book>();
@@ -64,6 +64,11 @@ export class BookDetailedCardComponent {
       return 0;
     }
     return Math.min(100, Math.max(0, (b.currentPage / b.totalPages) * 100));
+  });
+
+  protected readonly resolvedCover = computed(() => {
+    const b = this.book();
+    return this.coverBlob.getResolvedCover(b.coverUrl, b.id);
   });
 
   protected readonly bookTint = computed(() => {

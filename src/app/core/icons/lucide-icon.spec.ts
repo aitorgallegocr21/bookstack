@@ -48,4 +48,23 @@ describe('LucideIconComponent', () => {
     expect(svg.getAttribute('height')).toBe('16');
     expect(svg.querySelectorAll('path').length).toBe(LucideBook.node.length);
   });
+
+  it('clones cached SVG fragments independently across multiple instances', () => {
+    const secondFixture = TestBed.createComponent(HostComponent);
+    secondFixture.detectChanges();
+
+    const firstSvg = fixture.nativeElement.querySelector('svg') as SVGSVGElement;
+    const secondSvg = secondFixture.nativeElement.querySelector('svg') as SVGSVGElement;
+
+    expect(firstSvg.querySelectorAll('path').length).toBe(LucidePlus.node.length);
+    expect(secondSvg.querySelectorAll('path').length).toBe(LucidePlus.node.length);
+
+    // Changing one instance must not affect the other's cloned children
+    host.icon.set(LucideBook);
+    fixture.detectChanges();
+
+    expect(firstSvg.querySelectorAll('path').length).toBe(LucideBook.node.length);
+    expect(secondSvg.querySelectorAll('path').length).toBe(LucidePlus.node.length);
+    secondFixture.destroy();
+  });
 });

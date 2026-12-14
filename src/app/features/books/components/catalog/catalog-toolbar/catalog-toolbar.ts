@@ -10,7 +10,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   LucideDynamicIcon,
   LucideLayoutGrid,
@@ -48,7 +47,7 @@ export interface ActiveFilterChip {
 @Component({
   selector: 'app-catalog-toolbar',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon],
+  imports: [LucideDynamicIcon],
   templateUrl: './catalog-toolbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

@@ -11,7 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideDynamicIcon,
@@ -57,7 +56,6 @@ export const VISIBLE_BOOKS_STEP = 36;
   selector: 'app-books-page',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     LucideDynamicIcon,
     BookEditModalComponent,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EncryptedBackupEnvelope } from '../models/data-portability.model';
 import {
   BACKUP_CRYPTO_CIPHER,
   BACKUP_CRYPTO_FORMAT,
@@ -33,11 +34,13 @@ describe('backup-crypto.utils', () => {
 
     const envelope = await encryptBackupPayload(payload, 'S3cur3-Passphrase!', 'json');
 
+    expect(BACKUP_CRYPTO_VERSION).toBe(2);
+    expect(BACKUP_CRYPTO_ITERATIONS).toBe(600_000);
     expect(envelope.format).toBe(BACKUP_CRYPTO_FORMAT);
-    expect(envelope.version).toBe(BACKUP_CRYPTO_VERSION);
+    expect(envelope.version).toBe(2);
     expect(envelope.payloadType).toBe('json');
     expect(envelope.kdf).toBe(BACKUP_CRYPTO_KDF);
-    expect(envelope.iterations).toBe(BACKUP_CRYPTO_ITERATIONS);
+    expect(envelope.iterations).toBe(600_000);
     expect(envelope.cipher).toBe(BACKUP_CRYPTO_CIPHER);
     expect(envelope.ciphertext).not.toContain('Cien años');
 
@@ -117,5 +120,85 @@ describe('backup-crypto.utils', () => {
     ).rejects.toMatchObject({
       code: 'UNSUPPORTED_FORMAT',
     } satisfies Partial<BackupCryptoError>);
+
+    await expect(
+      decryptBackupPayload(
+        { ...envelope, version: 3 as unknown as EncryptedBackupEnvelope['version'] },
+        'CorrectPass1!'
+      )
+    ).rejects.toMatchObject({
+      code: 'UNSUPPORTED_FORMAT',
+    } satisfies Partial<BackupCryptoError>);
+  });
+
+  it('rejects tampered v2 envelope header fields via AES-GCM AAD verification', async () => {
+    const envelope = await encryptBackupPayload('{"secret":true}', 'CorrectPass1!', 'json');
+
+    await expect(
+      decryptBackupPayload({ ...envelope, payloadType: 'zip' }, 'CorrectPass1!')
+    ).rejects.toMatchObject({
+      code: 'INVALID_PASSWORD_OR_CORRUPTED',
+    } satisfies Partial<BackupCryptoError>);
+
+    await expect(
+      decryptBackupPayload({ ...envelope, version: 1 }, 'CorrectPass1!')
+    ).rejects.toMatchObject({
+      code: 'INVALID_PASSWORD_OR_CORRUPTED',
+    } satisfies Partial<BackupCryptoError>);
+
+    await expect(
+      decryptBackupPayload({ ...envelope, iterations: 250_000 }, 'CorrectPass1!')
+    ).rejects.toMatchObject({
+      code: 'INVALID_PASSWORD_OR_CORRUPTED',
+    } satisfies Partial<BackupCryptoError>);
+  });
+
+  it('decrypts legacy v1 encrypted envelopes (250_000 iterations, no AAD) for backward compatibility', async () => {
+    const password = 'LegacyPassword1!';
+    const plaintext = JSON.stringify({ app: 'BookStack', legacy: true, books: [{ id: 'b1' }] });
+    const salt = new Uint8Array(16).fill(7);
+    const iv = new Uint8Array(12).fill(9);
+
+    const keyMaterial = await globalThis.crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveKey']
+    );
+    const key = await globalThis.crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt,
+        iterations: 250_000,
+        hash: 'SHA-256',
+      },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt']
+    );
+    const encrypted = await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(plaintext)
+    );
+
+    const legacyEnvelope: EncryptedBackupEnvelope = {
+      format: BACKUP_CRYPTO_FORMAT,
+      version: 1,
+      payloadType: 'json',
+      kdf: BACKUP_CRYPTO_KDF,
+      iterations: 250_000,
+      cipher: BACKUP_CRYPTO_CIPHER,
+      salt: btoa(String.fromCharCode(...salt)),
+      iv: btoa(String.fromCharCode(...iv)),
+      ciphertext: btoa(String.fromCharCode(...new Uint8Array(encrypted))),
+      exportedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const decrypted = await decryptBackupPayload(legacyEnvelope, password);
+    expect(decrypted.payloadType).toBe('json');
+    expect(decrypted.text).toBe(plaintext);
   });
 });

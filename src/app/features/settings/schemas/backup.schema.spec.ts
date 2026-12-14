@@ -2,6 +2,7 @@ import { Book, ReadingLog } from '@domain/books/models/book.model';
 import {
   BackupEnvelopeSchema,
   BackupPreferencesSchema,
+  EncryptedBackupEnvelopeSchema,
   normalizeImportedBookCandidate,
   parseBackupJson,
 } from './backup.schema';
@@ -186,5 +187,50 @@ describe('BackupSchema & parseBackupJson', () => {
   it('keeps missing-author or missing-title objects untouched so BookSchema rejects them', () => {
     const missingAuthor = { title: 'Only Title' };
     expect(normalizeImportedBookCandidate(missingAuthor)).toBe(missingAuthor);
+  });
+
+  it('validates both v1 and v2 EncryptedBackupEnvelopeSchema and rejects unsupported versions', () => {
+    const baseEnvelope = {
+      format: 'bookstack-encrypted-backup',
+      payloadType: 'json',
+      kdf: 'PBKDF2-SHA256',
+      cipher: 'AES-GCM-256',
+      salt: 'c2FsdA==',
+      iv: 'aXY=',
+      ciphertext: 'Y2lwaGVy',
+      exportedAt: '2026-12-14T10:00:00.000Z',
+    };
+
+    expect(
+      EncryptedBackupEnvelopeSchema.safeParse({
+        ...baseEnvelope,
+        version: 1,
+        iterations: 250_000,
+      }).success
+    ).toBe(true);
+
+    expect(
+      EncryptedBackupEnvelopeSchema.safeParse({
+        ...baseEnvelope,
+        version: 2,
+        iterations: 600_000,
+      }).success
+    ).toBe(true);
+
+    expect(
+      EncryptedBackupEnvelopeSchema.safeParse({
+        ...baseEnvelope,
+        version: 3,
+        iterations: 600_000,
+      }).success
+    ).toBe(false);
+
+    expect(
+      EncryptedBackupEnvelopeSchema.safeParse({
+        ...baseEnvelope,
+        version: 0,
+        iterations: 600_000,
+      }).success
+    ).toBe(false);
   });
 });

@@ -4,10 +4,11 @@ import {
 } from '../models/data-portability.model';
 
 export const BACKUP_CRYPTO_FORMAT = 'bookstack-encrypted-backup' as const;
-export const BACKUP_CRYPTO_VERSION = 1 as const;
+export const BACKUP_CRYPTO_VERSION = 2 as const;
+export const BACKUP_CRYPTO_SUPPORTED_VERSIONS = [1, 2] as const;
 export const BACKUP_CRYPTO_KDF = 'PBKDF2-SHA256' as const;
 export const BACKUP_CRYPTO_CIPHER = 'AES-GCM-256' as const;
-export const BACKUP_CRYPTO_ITERATIONS = 250_000;
+export const BACKUP_CRYPTO_ITERATIONS = 600_000;
 export const BACKUP_CRYPTO_MIN_ITERATIONS = 100_000;
 export const BACKUP_CRYPTO_MAX_ITERATIONS = 2_000_000;
 export const BACKUP_CRYPTO_SALT_BYTES = 16;
@@ -105,6 +106,16 @@ function base64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   }
 }
 
+function buildBackupCryptoAad(
+  envelope: Pick<
+    EncryptedBackupEnvelope,
+    'format' | 'version' | 'payloadType' | 'kdf' | 'iterations' | 'cipher'
+  >
+): Uint8Array<ArrayBuffer> {
+  const canonical = `${envelope.format}|v${envelope.version}|${envelope.payloadType}|${envelope.kdf}|${envelope.iterations}|${envelope.cipher}`;
+  return toArrayBufferView(new TextEncoder().encode(canonical));
+}
+
 async function deriveAesGcmKey(
   subtle: SubtleCrypto,
   password: string,
@@ -158,8 +169,20 @@ export async function encryptBackupPayload(
       ? new TextEncoder().encode(plaintext)
       : toArrayBufferView(plaintext);
 
+  const additionalData = buildBackupCryptoAad({
+    format: BACKUP_CRYPTO_FORMAT,
+    version: BACKUP_CRYPTO_VERSION,
+    payloadType,
+    kdf: BACKUP_CRYPTO_KDF,
+    iterations: BACKUP_CRYPTO_ITERATIONS,
+    cipher: BACKUP_CRYPTO_CIPHER,
+  });
   const key = await deriveAesGcmKey(subtle, password, salt, BACKUP_CRYPTO_ITERATIONS, 'encrypt');
-  const encryptedBuffer = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintextBytes);
+  const encryptedBuffer = await subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData },
+    key,
+    plaintextBytes
+  );
 
   return {
     format: BACKUP_CRYPTO_FORMAT,
@@ -188,7 +211,7 @@ export async function decryptBackupPayload(
 
   if (
     envelope.format !== BACKUP_CRYPTO_FORMAT ||
-    envelope.version !== BACKUP_CRYPTO_VERSION ||
+    !(BACKUP_CRYPTO_SUPPORTED_VERSIONS as readonly number[]).includes(envelope.version) ||
     envelope.kdf !== BACKUP_CRYPTO_KDF ||
     envelope.cipher !== BACKUP_CRYPTO_CIPHER ||
     !Number.isInteger(envelope.iterations) ||
@@ -215,7 +238,11 @@ export async function decryptBackupPayload(
 
   try {
     const key = await deriveAesGcmKey(subtle, password, salt, envelope.iterations, 'decrypt');
-    const decryptedBuffer = await subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    const decryptParams: AesGcmParams =
+      envelope.version === 2
+        ? { name: 'AES-GCM', iv, additionalData: buildBackupCryptoAad(envelope) }
+        : { name: 'AES-GCM', iv };
+    const decryptedBuffer = await subtle.decrypt(decryptParams, key, ciphertext);
     const bytes = new Uint8Array(decryptedBuffer);
     const text = envelope.payloadType === 'json' ? new TextDecoder().decode(bytes) : null;
 

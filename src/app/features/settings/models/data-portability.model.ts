@@ -19,7 +19,7 @@ export type PersistentStorageRequestResult = 'persisted' | 'denied' | 'unsupport
 
 export interface EncryptedBackupEnvelope {
   format: 'bookstack-encrypted-backup';
-  version: 1;
+  version: 1 | 2;
   payloadType: EncryptedBackupPayloadType;
   kdf: 'PBKDF2-SHA256';
   iterations: number;

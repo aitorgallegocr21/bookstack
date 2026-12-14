@@ -11,7 +11,10 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
-import { getStatusBadgeClass } from '../../../../../shared/utils/book-display.utils';
+import {
+  bindBookCoverRetention,
+  getStatusBadgeClass,
+} from '../../../../../shared/utils/book-display.utils';
 import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
 import { translateBookFormat } from '../../../utils/book-form.utils';
 
@@ -32,6 +35,10 @@ export class BookGridCardComponent {
   private readonly coverColorService = inject(CoverColorService);
 
   readonly book = input.required<Book>();
+
+  constructor() {
+    bindBookCoverRetention(this.book);
+  }
 
   readonly viewDetails = output<string>();
   readonly readBook = output<string>();

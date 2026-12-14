@@ -1,7 +1,7 @@
 # Task 23G.1: Reference-Counted `CoverBlobService` LRU, LIFO Queue & Card/Pipe Lifecycle Retention
 
 - **Phase:** Phase 23G (`v2.13.1`)
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (Medium)
 
 ---

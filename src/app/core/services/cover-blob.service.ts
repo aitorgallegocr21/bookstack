@@ -27,6 +27,7 @@ export class CoverBlobService {
   private readonly objectUrlCache = new Map<string, string>();
   private readonly coverSignals = new Map<string, WritableSignal<string>>();
   private readonly inflightLoads = new Map<string, Promise<string>>();
+  private readonly activeRefCounts = new Map<string, number>();
   private activeLoadCount = 0;
   private readonly pendingLoadQueue: Array<() => void> = [];
 
@@ -89,6 +90,36 @@ export class CoverBlobService {
       });
     }
     return entrySignal();
+  }
+
+  /**
+   * Marks a cover as actively mounted in the DOM so it is protected from LRU eviction.
+   */
+  retainCover(bookId: string): void {
+    const trimmed = bookId.trim();
+    if (!trimmed) {
+      return;
+    }
+    this.activeRefCounts.set(trimmed, (this.activeRefCounts.get(trimmed) ?? 0) + 1);
+    this.touchCachedObjectUrl(trimmed);
+  }
+
+  /**
+   * Releases an active DOM reference and immediately trims unretained ObjectURLs
+   * back down to `MAX_OBJECT_URL_CACHE_ENTRIES`.
+   */
+  releaseCover(bookId: string): void {
+    const trimmed = bookId.trim();
+    if (!trimmed) {
+      return;
+    }
+    const nextCount = (this.activeRefCounts.get(trimmed) ?? 0) - 1;
+    if (nextCount > 0) {
+      this.activeRefCounts.set(trimmed, nextCount);
+      return;
+    }
+    this.activeRefCounts.delete(trimmed);
+    this.evictUnretainedOverflow();
   }
 
   async getObjectUrl(bookId: string): Promise<string> {
@@ -339,6 +370,7 @@ export class CoverBlobService {
       }
     }
     this.objectUrlCache.clear();
+    this.activeRefCounts.clear();
     for (const sig of this.coverSignals.values()) {
       sig.set('');
     }
@@ -401,18 +433,24 @@ export class CoverBlobService {
     }
     this.objectUrlCache.delete(bookId);
     this.objectUrlCache.set(bookId, objectUrl);
+    this.evictUnretainedOverflow();
+  }
 
-    while (this.objectUrlCache.size > MAX_OBJECT_URL_CACHE_ENTRIES) {
-      const oldestKey = this.objectUrlCache.keys().next().value as string | undefined;
-      if (oldestKey === undefined) {
+  private evictUnretainedOverflow(): void {
+    if (this.objectUrlCache.size <= MAX_OBJECT_URL_CACHE_ENTRIES) {
+      return;
+    }
+
+    for (const [key, url] of this.objectUrlCache.entries()) {
+      if ((this.activeRefCounts.get(key) ?? 0) > 0) {
+        continue;
+      }
+      this.objectUrlCache.delete(key);
+      this.safeRevokeObjectUrl(url);
+      this.coverSignals.get(key)?.set('');
+      if (this.objectUrlCache.size <= MAX_OBJECT_URL_CACHE_ENTRIES) {
         break;
       }
-      const oldestUrl = this.objectUrlCache.get(oldestKey);
-      this.objectUrlCache.delete(oldestKey);
-      if (oldestUrl) {
-        this.safeRevokeObjectUrl(oldestUrl);
-      }
-      this.coverSignals.get(oldestKey)?.set('');
     }
   }
 
@@ -433,7 +471,7 @@ export class CoverBlobService {
   }
 
   private releaseLoadSlot(): void {
-    const next = this.pendingLoadQueue.shift();
+    const next = this.pendingLoadQueue.pop();
     if (next) {
       next();
     } else if (this.activeLoadCount > 0) {

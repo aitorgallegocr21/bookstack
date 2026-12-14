@@ -23,9 +23,9 @@
         <div
           class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
         >
-          @if (rec.coverUrl) {
+          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
             <img
-              [src]="rec.coverUrl"
+              [src]="resolvedCover"
               [alt]="rec.title"
               loading="lazy"
               decoding="async"
@@ -76,9 +76,9 @@
         <div
           class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
         >
-          @if (rec.coverUrl) {
+          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
             <img
-              [src]="rec.coverUrl"
+              [src]="resolvedCover"
               [alt]="rec.title"
               loading="lazy"
               decoding="async"
@@ -219,9 +219,9 @@
         <div
           class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
         >
-          @if (rec.coverUrl) {
+          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
             <img
-              [src]="rec.coverUrl"
+              [src]="resolvedCover"
               [alt]="rec.title"
               loading="lazy"
               decoding="async"
@@ -301,9 +301,9 @@
         <div
           class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
         >
-          @if (rec.coverUrl) {
+          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
             <img
-              [src]="rec.coverUrl"
+              [src]="resolvedCover"
               [alt]="rec.title"
               loading="lazy"
               decoding="async"

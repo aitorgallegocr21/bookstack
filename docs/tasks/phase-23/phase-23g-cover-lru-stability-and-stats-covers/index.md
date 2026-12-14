@@ -1,6 +1,6 @@
 # Phase 23G: CoverBlob LRU Stability & Analytics/Dialog `idb-cover://` Resolution (`v2.13.1`)
 
-- **Status:** Planned (`v2.13.1` — Patch release fixing catalog cover flickering on >250 books & unresolved `idb-cover://` covers in `/stats` and `ConfirmDialog`)
+- **Status:** Completed (`v2.13.1` — Patch release fixing catalog cover flickering on >250 books & unresolved `idb-cover://` covers in `/stats` and `ConfirmDialog`)
 - **Target Version:** `2.13.1` (Patch release via `npm version patch --no-git-tag-version`)
 - **Planned Branch:** `fix/phase-23g-cover-lru-stability-and-stats-covers`
 - **Primary Objective:** Eliminate two regressions surfaced after IndexedDB v5/v6 cover Blob offloading and Phase 23F LRU caching:
@@ -11,8 +11,8 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 23G.1: Reference-Counted `CoverBlobService` LRU, LIFO Queue & Card/Pipe Lifecycle Retention](task-23g.1-cover-blob-refcount-lru-and-lifo-queue.md)** — Add reference counting (`retainCover` / `releaseCover`) to `CoverBlobService` so the `250`-entry LRU only evicts unretained (`refCount === 0`) `ObjectURL`s and automatically trims excess unretained entries on release; switch the hydration queue to LIFO (`pop()`) and skip unretained queued loads so newly scrolled-in covers load immediately; integrate automatic `DestroyRef` retention in `ResolveCoverPipe` and the 3 catalog card components (`BookGridCardComponent`, `BookDetailedCardComponent`, `BookCompactRowComponent`); add unit regression tests.
-- [ ] **[Task 23G.2: Resolve `idb-cover://` in `/stats` & `ConfirmDialog`, E2E Regressions, `v2.13.1` Bump & Tier-2 Sync](task-23g.2-stats-and-dialog-cover-resolution-and-e2e.md)** — Wire `ResolveCoverPipe` into `TopBooksRankingWidgetComponent`, `PersonalRecordsWidgetComponent` (all 4 record cards), and `AnalyticsDrilldownModalComponent`, and wire `CoverBlobService` directly into `ConfirmDialogComponent` (respecting `@core/*` layer boundaries); add unit and Playwright E2E regression tests covering both `/stats` `idb-cover://` rendering and >260-book `/books` scroll stability; add a 1-line anti-regression guardrail to `AGENTS.md` Section 6; bump to `v2.13.1`; and complete Tier-2 documentation sync & branch cleanup.
+- [x] **[Task 23G.1: Reference-Counted `CoverBlobService` LRU, LIFO Queue & Card/Pipe Lifecycle Retention](task-23g.1-cover-blob-refcount-lru-and-lifo-queue.md)** — Add reference counting (`retainCover` / `releaseCover`) to `CoverBlobService` so the `250`-entry LRU only evicts unretained (`refCount === 0`) `ObjectURL`s and automatically trims excess unretained entries on release; switch the hydration queue to LIFO (`pop()`) and skip unretained queued loads so newly scrolled-in covers load immediately; integrate automatic `DestroyRef` retention in `ResolveCoverPipe` and the 3 catalog card components (`BookGridCardComponent`, `BookDetailedCardComponent`, `BookCompactRowComponent`); add unit regression tests.
+- [x] **[Task 23G.2: Resolve `idb-cover://` in `/stats` & `ConfirmDialog`, E2E Regressions, `v2.13.1` Bump & Tier-2 Sync](task-23g.2-stats-and-dialog-cover-resolution-and-e2e.md)** — Wire `ResolveCoverPipe` into `TopBooksRankingWidgetComponent`, `PersonalRecordsWidgetComponent` (all 4 record cards), and `AnalyticsDrilldownModalComponent`, and wire `CoverBlobService` directly into `ConfirmDialogComponent` (respecting `@core/*` layer boundaries); add unit and Playwright E2E regression tests covering both `/stats` `idb-cover://` rendering and >260-book `/books` scroll stability; add a 1-line anti-regression guardrail to `AGENTS.md` Section 6; bump to `v2.13.1`; and complete Tier-2 documentation sync & branch cleanup.
 
 ---
 

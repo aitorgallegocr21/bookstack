@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output } from '@a
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { getDateTimeFormatter } from '../../../../../core/utils/date-formatter';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
+import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import {
   BookPagesRecord,
   BookPublicationRecord,
@@ -25,7 +26,7 @@ const EDITORIAL_TINT_PALETTE: readonly string[] = [
 @Component({
   selector: 'app-personal-records-widget',
   standalone: true,
-  imports: [],
+  imports: [ResolveCoverPipe],
   templateUrl: './personal-records-widget.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23G: CoverBlob LRU Stability & Analytics/Dialog `idb-cover://` Resolution (`v2.13.1`)](tasks/phase-23/phase-23g-cover-lru-stability-and-stats-covers/index.md)** — _Planned (Atomic Tasks Documented)_ (Reference-counted `CoverBlobService` LRU + LIFO hydration queue eliminating >250-book `/books` cover flickering, plus `idb-cover://` resolution across `/stats` widgets, `AnalyticsDrilldownModal`, and `ConfirmDialogComponent`).
+_No active phase currently in progress — next up: Phase 24 (run `/grill-me` before authoring atomic tasks)._
 
 ---
 
@@ -25,6 +25,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23G: CoverBlob LRU Stability & Analytics/Dialog `idb-cover://` Resolution (`v2.13.1`)](tasks/phase-23/phase-23g-cover-lru-stability-and-stats-covers/index.md)** — _Completed 2026-12_ (Added reference counting [`retainCover`/`releaseCover`] and LIFO hydration queue to `CoverBlobService` + lifecycle retention in `ResolveCoverPipe` and catalog cards via `bindBookCoverRetention` eliminating >250-book `/books` cover flickering; resolved `idb-cover://` covers in `TopBooksRankingWidgetComponent`, `PersonalRecordsWidgetComponent`, `AnalyticsDrilldownModalComponent`, and `ConfirmDialogComponent`; added unit & Playwright E2E regressions plus `AGENTS.md` Section 6 guardrail; and passed `verify:quiet` + full Playwright E2E).
 
 - [x] **[Phase 23F: Extreme-Scale Optimization, Cryptographic Hardening & IndexedDB v6 (`v2.13.0`)](tasks/phase-23/phase-23f-extreme-scale-crypto-and-idb-v6/index.md)** — _Completed 2026-12_ (Added bounded `250`-entry LRU `ObjectURL` cache + concurrency-capped hydration in `CoverBlobService`, CSS `content-visibility: auto` on `/books` & `/series` cards, `/series` progressive `IntersectionObserver` windowing + `120ms` debounced search, and pre-normalized debounced `CommandPaletteComponent` search; upgraded `bookstackDB` to v6 with secondary indexes [`by_status`, `by_bookId`, `by_date`], skipped redundant `localStorage` deletes in `putMany`/`set`, and hardened `TabSyncService` cross-tab payload validation; upgraded backup encryption to `version: 2` with OWASP `600_000` PBKDF2-SHA256 + AES-GCM `additionalData` (AAD) preserving v1 decryption; offloaded `.ZIP` pack/unpack and PBKDF2/AES-GCM crypto to `portability.worker.ts` + `PortabilityWorkerService` with automatic main-thread fallback; and passed `verify:quiet`, opt-in `test:perf`, and Playwright E2E).
 

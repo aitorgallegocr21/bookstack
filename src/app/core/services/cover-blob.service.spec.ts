@@ -180,4 +180,81 @@ describe('CoverBlobService', () => {
     expect(maxConcurrentReads).toBeGreaterThan(1);
     expect(maxConcurrentReads).toBeLessThanOrEqual(MAX_CONCURRENT_COVER_LOADS);
   });
+
+  it('never evicts actively retained covers beyond MAX_OBJECT_URL_CACHE_ENTRIES and trims on release', async () => {
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' });
+    vi.spyOn(storage, 'putBookCover').mockResolvedValue(true);
+
+    const totalBooks = MAX_OBJECT_URL_CACHE_ENTRIES + 25;
+    const signals = [];
+    for (let i = 0; i < totalBooks; i += 1) {
+      const bookId = `retained-book-${i}`;
+      service.retainCover(bookId);
+      signals.push(service.resolveCoverSignal(bookId, `idb-cover://${bookId}`));
+      await service.saveCoverBlob(bookId, blob);
+    }
+
+    // All 275 retained covers remain intact with zero revocations
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+    expect(signals.every((sig) => sig().startsWith('blob:mock-cover-'))).toBe(true);
+
+    // Releasing 25 retained covers immediately trims unretained entries down to MAX_OBJECT_URL_CACHE_ENTRIES
+    for (let i = 0; i < 25; i += 1) {
+      service.releaseCover(`retained-book-${i}`);
+    }
+    expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(25);
+    for (let i = 0; i < 25; i += 1) {
+      expect(signals[i]()).toBe('');
+    }
+    for (let i = 25; i < totalBooks; i += 1) {
+      expect(signals[i]()).toMatch(/^blob:mock-cover-/);
+    }
+  });
+
+  it('drains queued IndexedDB cover reads in LIFO order so newly scrolled viewport items load first', async () => {
+    const blob = new Blob([new Uint8Array([4, 5, 6])], { type: 'image/webp' });
+    const startedOrder: string[] = [];
+    const resolvers: Array<() => void> = [];
+
+    vi.spyOn(storage, 'getBookCover').mockImplementation(
+      (bookId) =>
+        new Promise((resolve) => {
+          startedOrder.push(bookId);
+          resolvers.push(() =>
+            resolve({
+              bookId,
+              blob,
+              mimeType: 'image/webp',
+              sizeBytes: blob.size,
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            })
+          );
+        })
+    );
+
+    // Saturate all MAX_CONCURRENT_COVER_LOADS active slots
+    const activePromises = Array.from({ length: MAX_CONCURRENT_COVER_LOADS }, (_, i) =>
+      service.getObjectUrl(`active-${i}`)
+    );
+    // Queue 3 additional covers: queue-0 (oldest), queue-1, queue-2 (newest)
+    const queuedPromises = [
+      service.getObjectUrl('queue-0'),
+      service.getObjectUrl('queue-1'),
+      service.getObjectUrl('queue-2'),
+    ];
+    await new Promise<void>((r) => setTimeout(r, 0));
+
+    // Finish one active slot -> LIFO must start 'queue-2' before 'queue-0'
+    resolvers.shift()?.();
+    await new Promise<void>((r) => setTimeout(r, 0));
+
+    expect(startedOrder[MAX_CONCURRENT_COVER_LOADS]).toBe('queue-2');
+
+    // Drain remaining resolvers cleanly
+    while (resolvers.length > 0) {
+      resolvers.shift()?.();
+      await new Promise<void>((r) => setTimeout(r, 0));
+    }
+    await Promise.all([...activePromises, ...queuedPromises]);
+  });
 });

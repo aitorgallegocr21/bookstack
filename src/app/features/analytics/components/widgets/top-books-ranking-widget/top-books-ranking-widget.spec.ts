@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { TopBookRankItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -163,5 +164,26 @@ describe('TopBooksRankingWidgetComponent', () => {
 
     expect(selectedSpy).toHaveBeenCalledTimes(1);
     expect(selectedSpy).toHaveBeenCalledWith('book-42');
+  });
+
+  it('resolves idb-cover:// coverUrl via ResolveCoverPipe', async () => {
+    await setup('longest');
+    const coverBlob = TestBed.inject(CoverBlobService);
+    const resolveSpy = vi
+      .spyOn(coverBlob, 'getResolvedCover')
+      .mockReturnValue('blob:stats-rank-cover');
+
+    topLongestBooksSignal.set([
+      makeRankItem(1, {
+        bookId: 'book-idb-1',
+        title: 'Dune',
+        coverUrl: 'idb-cover://book-idb-1',
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement | null;
+    expect(resolveSpy).toHaveBeenCalledWith('idb-cover://book-idb-1', 'book-idb-1');
+    expect(img?.getAttribute('src')).toBe('blob:stats-rank-cover');
   });
 });

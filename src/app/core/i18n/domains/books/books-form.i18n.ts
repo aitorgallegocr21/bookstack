@@ -113,6 +113,7 @@ export interface BooksFormI18n {
       invalidBarcodeError: string;
       noBarcodeInImageError: string;
       searchingMetadata: string;
+      searchingMoreSources: string;
       optimizingCover: string;
       resultsTitle: string;
       noResults: string;
@@ -261,6 +262,7 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
       invalidBarcodeError: 'El código leído no corresponde a un ISBN válido.',
       noBarcodeInImageError: 'No se encontró ningún código de barras ISBN en la imagen.',
       searchingMetadata: 'Buscando metadatos...',
+      searchingMoreSources: 'Buscando en más fuentes…',
       optimizingCover: 'Optimizando portada localmente...',
       resultsTitle: 'Ediciones encontradas',
       noResults: 'No se encontraron ediciones para esa búsqueda.',
@@ -411,6 +413,7 @@ export const EN_BOOKS_FORM: BooksFormI18n = {
       invalidBarcodeError: 'The scanned barcode is not a valid ISBN.',
       noBarcodeInImageError: 'No ISBN barcode was found in the selected image.',
       searchingMetadata: 'Searching metadata...',
+      searchingMoreSources: 'Searching more sources…',
       optimizingCover: 'Optimizing cover locally...',
       resultsTitle: 'Matching editions',
       noResults: 'No matching editions were found.',

@@ -1,6 +1,6 @@
 # Phase 23H: Progressive Metadata Search, Provider Latency Tuning & Abort Cancellation (`v2.13.2`)
 
-- **Status:** In Progress (Planned — Ready for Task 23H.1)
+- **Status:** Completed (2026-12)
 - **Target Version:** `2.13.2` (Patch release via `npm version patch --no-git-tag-version`)
 - **Planned Branch:** `perf/phase-23h-progressive-metadata-search-latency`
 - **Primary Objective:** Dramatically reduce perceived and actual book metadata search latency (from ~2.5–6.5 s blocking waits down to ~0.3–0.6 s time-to-first-results) **without sacrificing 5-provider search intelligence or cross-edition fusion**:
@@ -14,7 +14,7 @@
 
 - [x] **[Task 23H.1: Tiered Provider Timeouts, Wikidata SPARQL Optimization, `AbortSignal` Propagation & Non-Blocking Open Library Search](task-23h.1-provider-timeouts-sparql-and-abort-signal.md)** — Add `AbortSignal` support to `fetchJsonWithTimeout` and all provider fetch helpers in `metadata-providers.utils.ts`; introduce tiered primary/secondary timeouts (`4500ms` / `3500ms`); replace `wdt:P31/wdt:P279* wd:Q571` with bounded `VALUES ?bookType` in `buildWikidataTitleSearchSparql`; decouple `fetchOpenLibraryWorkEditions` from `fetchOpenLibrarySearchCandidates`; and add unit tests.
 - [x] **[Task 23H.2: Progressive Streaming `BookMetadataService.searchByQuery()` & On-Demand Edition Enrichment](task-23h.2-progressive-streaming-search-service.md)** — Extend `searchByQuery()` with optional `{ signal, onProgress }` streaming fused/ranked results as each provider settles; add `enrichCandidateOnApply()` for on-demand Open Library work-editions fallback; ensure aborted searches never pollute `queryCache` or throw `LOOKUP_FAILED`; and add unit tests.
-- [ ] **[Task 23H.3: Progressive `<app-book-metadata-lookup>` UI, Abort Lifecycle, i18n, E2E Regressions, `v2.13.2` Bump & Tier-2 Sync](task-23h.3-progressive-lookup-ui-e2e-and-tier2-sync.md)** — Wire progressive rendering, non-blocking source-progress indicator, `AbortController` lifecycle, and `enrichCandidateOnApply()` into `BookMetadataLookupComponent`; add `es`/`en` i18n keys; add component unit tests and Playwright E2E progressive-search regression tests; bump to `v2.13.2`; and complete Tier-2 documentation sync & branch cleanup.
+- [x] **[Task 23H.3: Progressive `<app-book-metadata-lookup>` UI, Abort Lifecycle, i18n, E2E Regressions, `v2.13.2` Bump & Tier-2 Sync](task-23h.3-progressive-lookup-ui-e2e-and-tier2-sync.md)** — Wire progressive rendering, non-blocking source-progress indicator, `AbortController` lifecycle, and `enrichCandidateOnApply()` into `BookMetadataLookupComponent`; add `es`/`en` i18n keys; add component unit tests and Playwright E2E progressive-search regression tests; bump to `v2.13.2`; and complete Tier-2 documentation sync & branch cleanup.
 
 ---
 

@@ -25,6 +25,7 @@ describe('BookMetadataLookupComponent', () => {
   let mockMetadataService: {
     lookupByIsbn: ReturnType<typeof vi.fn>;
     searchByQuery: ReturnType<typeof vi.fn>;
+    enrichCandidateOnApply: ReturnType<typeof vi.fn>;
     resolveLocalCover: ReturnType<typeof vi.fn>;
     findDuplicateInLibrary: ReturnType<typeof vi.fn>;
   };
@@ -33,6 +34,7 @@ describe('BookMetadataLookupComponent', () => {
     mockMetadataService = {
       lookupByIsbn: vi.fn().mockResolvedValue(null),
       searchByQuery: vi.fn().mockResolvedValue([]),
+      enrichCandidateOnApply: vi.fn().mockImplementation(async (candidate) => candidate),
       resolveLocalCover: vi.fn().mockResolvedValue('data:image/webp;base64,optimized'),
       findDuplicateInLibrary: vi.fn().mockReturnValue(null),
     };
@@ -88,7 +90,14 @@ describe('BookMetadataLookupComponent', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
-    expect(mockMetadataService.searchByQuery).toHaveBeenCalledWith('Dune');
+    expect(mockMetadataService.searchByQuery).toHaveBeenCalledWith(
+      'Dune',
+      undefined,
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+        onProgress: expect.any(Function),
+      })
+    );
     expect(component.results()).toHaveLength(8);
     expect(fixture.nativeElement.textContent).toContain('Edition 1');
     expect(fixture.nativeElement.textContent).toContain('Edition 8');
@@ -208,7 +217,10 @@ describe('BookMetadataLookupComponent', () => {
 
     expect(component.activeTab()).toBe('search');
     expect(component.isExpanded()).toBe(true);
-    expect(mockMetadataService.lookupByIsbn).toHaveBeenCalledWith('9780441172719');
+    expect(mockMetadataService.lookupByIsbn).toHaveBeenCalledWith(
+      '9780441172719',
+      expect.any(AbortSignal)
+    );
     expect(mockMetadataService.resolveLocalCover).toHaveBeenCalledWith(candidate.coverUrl);
     expect(emitted).toHaveLength(1);
     expect(emitted[0].applyMode).toBe('overwrite-public');
@@ -297,5 +309,191 @@ describe('BookMetadataLookupComponent', () => {
     for (const button of buttons) {
       expect(button.className).toContain('min-h-[44px]');
     }
+  });
+
+  it('renders progressive results immediately on first onProgress and clears enriching indicator on isFinal', async () => {
+    let resolveSearch!: (candidates: BookMetadataCandidate[]) => void;
+    let capturedOnProgress:
+      | ((progress: {
+          candidates: BookMetadataCandidate[];
+          completedProviders: number;
+          totalProviders: number;
+          isFinal: boolean;
+        }) => void)
+      | undefined;
+
+    mockMetadataService.searchByQuery.mockImplementationOnce(
+      async (
+        _query: string,
+        _hints: unknown,
+        options?: {
+          onProgress?: (progress: {
+            candidates: BookMetadataCandidate[];
+            completedProviders: number;
+            totalProviders: number;
+            isFinal: boolean;
+          }) => void;
+        }
+      ) => {
+        capturedOnProgress = options?.onProgress;
+        return new Promise<BookMetadataCandidate[]>((resolve) => {
+          resolveSearch = resolve;
+        });
+      }
+    );
+
+    component.openTab('search');
+    component.searchQuery.set('Dune');
+    const searchPromise = component.onSearchSubmit();
+    fixture.detectChanges();
+
+    expect(component.isSearching()).toBe(true);
+    expect(component.isEnrichingSources()).toBe(false);
+
+    const fastCandidate = createCandidate({
+      id: 'gb-1',
+      title: 'Dune Fast',
+      source: 'googlebooks',
+    });
+    capturedOnProgress?.({
+      candidates: [fastCandidate],
+      completedProviders: 1,
+      totalProviders: 5,
+      isFinal: false,
+    });
+    fixture.detectChanges();
+
+    expect(component.isSearching()).toBe(false);
+    expect(component.isEnrichingSources()).toBe(true);
+    expect(component.results()).toHaveLength(1);
+    const indicator = fixture.nativeElement.querySelector(
+      '[data-testid="lookup-enriching-indicator"]'
+    ) as HTMLElement;
+    expect(indicator).toBeTruthy();
+    expect(indicator.textContent).toContain('(1/5)');
+    expect(fixture.nativeElement.textContent).toContain('Dune Fast');
+
+    const enrichedCandidate = createCandidate({
+      id: 'merged-1',
+      title: 'Dune Complete',
+      source: 'merged',
+      sources: ['googlebooks', 'openlibrary'],
+    });
+    capturedOnProgress?.({
+      candidates: [enrichedCandidate],
+      completedProviders: 5,
+      totalProviders: 5,
+      isFinal: true,
+    });
+    resolveSearch([enrichedCandidate]);
+    await searchPromise;
+    fixture.detectChanges();
+
+    expect(component.isEnrichingSources()).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="lookup-enriching-indicator"]')
+    ).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Dune Complete');
+  });
+
+  it('aborts the previous search AbortSignal and ignores stale callbacks when a new search starts', async () => {
+    const signals: AbortSignal[] = [];
+    const callbacks: Array<
+      | ((progress: {
+          candidates: BookMetadataCandidate[];
+          completedProviders: number;
+          totalProviders: number;
+          isFinal: boolean;
+        }) => void)
+      | undefined
+    > = [];
+    const resolvers: Array<(candidates: BookMetadataCandidate[]) => void> = [];
+
+    mockMetadataService.searchByQuery.mockImplementation(
+      async (
+        _query: string,
+        _hints: unknown,
+        options?: {
+          signal?: AbortSignal;
+          onProgress?: (progress: {
+            candidates: BookMetadataCandidate[];
+            completedProviders: number;
+            totalProviders: number;
+            isFinal: boolean;
+          }) => void;
+        }
+      ) => {
+        if (options?.signal) {
+          signals.push(options.signal);
+        }
+        callbacks.push(options?.onProgress);
+        return new Promise<BookMetadataCandidate[]>((resolve) => {
+          resolvers.push(resolve);
+        });
+      }
+    );
+
+    component.openTab('search');
+    component.searchQuery.set('First Query');
+    const firstPromise = component.onSearchSubmit();
+
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(false);
+
+    component.searchQuery.set('Second Query');
+    const secondPromise = component.onSearchSubmit();
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+
+    // Stale callback from first search must be ignored
+    callbacks[0]?.({
+      candidates: [createCandidate({ id: 'stale-1', title: 'Stale Book' })],
+      completedProviders: 1,
+      totalProviders: 5,
+      isFinal: false,
+    });
+    expect(component.results()).toEqual([]);
+
+    const freshCandidate = createCandidate({ id: 'fresh-1', title: 'Fresh Book' });
+    callbacks[1]?.({
+      candidates: [freshCandidate],
+      completedProviders: 5,
+      totalProviders: 5,
+      isFinal: true,
+    });
+    resolvers[0]([]);
+    resolvers[1]([freshCandidate]);
+    await Promise.all([firstPromise, secondPromise]);
+
+    expect(component.results().map((item) => item.title)).toEqual(['Fresh Book']);
+  });
+
+  it('calls enrichCandidateOnApply before resolveLocalCover when applying a candidate', async () => {
+    const rawCandidate = createCandidate({
+      id: 'ol-raw',
+      workKey: '/works/OL893415W',
+      totalPages: undefined,
+      coverUrl: undefined,
+    });
+    const enrichedCandidate = createCandidate({
+      id: 'ol-raw',
+      workKey: '/works/OL893415W',
+      totalPages: 412,
+      coverUrl: 'https://covers.openlibrary.org/b/id/999-L.jpg',
+    });
+    mockMetadataService.enrichCandidateOnApply.mockResolvedValueOnce(enrichedCandidate);
+
+    const emitted: Array<{ candidate: BookMetadataCandidate; applyMode: string }> = [];
+    component.candidateApplied.subscribe((payload) => emitted.push(payload));
+
+    await component.applyCandidate(rawCandidate, 'overwrite-public');
+
+    expect(mockMetadataService.enrichCandidateOnApply).toHaveBeenCalledWith(rawCandidate);
+    expect(mockMetadataService.resolveLocalCover).toHaveBeenCalledWith(
+      'https://covers.openlibrary.org/b/id/999-L.jpg'
+    );
+    expect(emitted[0].candidate.totalPages).toBe(412);
   });
 });

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23H: Progressive Metadata Search, Provider Latency Tuning & Abort Cancellation (`v2.13.2`)](tasks/phase-23/phase-23h-progressive-metadata-search-latency/index.md)** — _In Progress (0/3 tasks completed)_ (Tiered per-provider timeouts, Wikidata SPARQL `VALUES ?bookType` optimization, end-to-end `AbortSignal` cancellation, non-blocking Open Library search with on-demand `workEditions` enrichment, progressive streaming `searchByQuery()` results, non-blocking UI enrichment indicator, and unit + Playwright E2E regressions).
+- _None (awaiting next phase selection)._
 
 ---
 
@@ -25,6 +25,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23H: Progressive Metadata Search, Provider Latency Tuning & Abort Cancellation (`v2.13.2`)](tasks/phase-23/phase-23h-progressive-metadata-search-latency/index.md)** — _Completed 2026-12_ (Added tiered provider timeouts [`4500ms` primary / `3500ms` secondary], Wikidata SPARQL `VALUES ?bookType` optimization, end-to-end `AbortSignal` cancellation, non-blocking Open Library search with on-demand `workEditions` enrichment via `enrichCandidateOnApply()`, progressive streaming `searchByQuery()` results via `onProgress`, non-blocking `[data-testid="lookup-enriching-indicator"]` UI status, unit & Playwright E2E regressions, and passed `verify:quiet` + Playwright E2E).
 
 - [x] **[Phase 23G: CoverBlob LRU Stability & Analytics/Dialog `idb-cover://` Resolution (`v2.13.1`)](tasks/phase-23/phase-23g-cover-lru-stability-and-stats-covers/index.md)** — _Completed 2026-12_ (Added reference counting [`retainCover`/`releaseCover`] and LIFO hydration queue to `CoverBlobService` + lifecycle retention in `ResolveCoverPipe` and catalog cards via `bindBookCoverRetention` eliminating >250-book `/books` cover flickering; resolved `idb-cover://` covers in `TopBooksRankingWidgetComponent`, `PersonalRecordsWidgetComponent`, `AnalyticsDrilldownModalComponent`, and `ConfirmDialogComponent`; added unit & Playwright E2E regressions plus `AGENTS.md` Section 6 guardrail; and passed `verify:quiet` + full Playwright E2E).
 

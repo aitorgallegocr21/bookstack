@@ -53,6 +53,7 @@ describe('BookCreateModalComponent', () => {
           useValue: {
             lookupByIsbn: lookupByIsbnMock,
             searchByQuery: vi.fn(async () => []),
+            enrichCandidateOnApply: vi.fn(async (candidate: unknown) => candidate),
             resolveLocalCover: vi.fn(async (url: string) => url),
             findDuplicateInLibrary: vi.fn(() => null),
           },
@@ -159,7 +160,7 @@ describe('BookCreateModalComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(lookupByIsbnMock).toHaveBeenCalledWith('9780141036144');
+    expect(lookupByIsbnMock).toHaveBeenCalledWith('9780141036144', expect.any(AbortSignal));
 
     const applyBtn = root.querySelector(
       'app-book-metadata-lookup button[data-testid="apply-candidate-btn"], app-book-metadata-lookup ul button'

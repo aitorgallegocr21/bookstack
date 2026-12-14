@@ -1,6 +1,6 @@
 # Phase 24A: Core Fixes, eBook/Physical Page Sync, Analytics Accuracy & Deep Drill-Downs, and Multi-Format Books
 
-- **Status:** Ready for Implementation (Design aligned — 6 atomic tasks defined)
+- **Status:** Completed (`v2.14.0`)
 - **Planned Branch:** `feat/phase-24a-core-fixes-stats-depth-and-multiformat`
 - **Primary Goal:** Resolve high-priority tracking, reader, responsive layout, and analytics accuracy bugs; deepen `/stats` interactive drill-downs and book/saga navigation shortcuts; and evolve book ownership from a single format to multi-format support (e.g., Physical + eBook + Audiobook simultaneously).
 
@@ -22,7 +22,7 @@
 - [x] **[Task 24A.3: Multi-Format Book Ownership (`formats[]`), UI, Analytics & Portability](task-24a.3-multi-format-book-ownership-model-ui-and-portability.md)** — Extend `Book` & Zod schemas with `formats[]`, add multi-select format pills, auto-add `ebook` on file attachment, update `/books` filters & `/stats` Format Distribution, and guarantee JSON/CSV/`.ZIP` round-trip parity.
 - [x] **[Task 24A.4: Analytics Accuracy Audit, Hall of Fame Scope Toggle & Tie Handling (`/stats`)](task-24a.4-analytics-accuracy-audit-records-scope-and-ties.md)** — Scope Hall of Fame to `completed` by default (+ `Completed / All library` toggle), add clickable `+N tied` badges, fix `topRatedBooks` omissions, and audit all `/stats` calculation utilities.
 - [x] **[Task 24A.5: Enriched `/stats` Drill-Down Metrics & Direct Book/Saga Shortcuts](task-24a.5-analytics-deep-drilldowns-and-book-saga-shortcuts.md)** — Add per-book contextual metrics (pages read per book on a Heatmap day, time, estimated pill) to `AnalyticsDrilldownModal` and wire direct Book Detail & Saga Detail links across all `/stats` widgets and rows.
-- [ ] **[Task 24A.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync](task-24a.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E regression tests (tablet theme toggle, annual parity, multi-format, Hall of Fame ties/scope, enriched Heatmap drill-down & shortcuts), pass `verify:quiet` + `test:e2e`, bump semantic version, sync Tier-2 docs, and clean up the branch.
+- [x] **[Task 24A.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync](task-24a.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E regression tests (tablet theme toggle, annual parity, multi-format, Hall of Fame ties/scope, enriched Heatmap drill-down & shortcuts), pass `verify:quiet` + `test:e2e`, bump semantic version, sync Tier-2 docs, and clean up the branch.
 
 ---
 

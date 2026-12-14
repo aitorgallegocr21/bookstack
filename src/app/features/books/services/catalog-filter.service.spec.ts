@@ -736,5 +736,22 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.resetFilters();
       expect(service.filteredBooks().length).toBe(sampleBooks.length);
     });
+
+    it('matches multi-format books across all owned formats in the indexed fast path', () => {
+      const multiFormatBook: Book = {
+        ...sampleBooks[0],
+        id: 'book-multi',
+        title: 'Multi-Format Odyssey',
+        format: 'Físico',
+        formats: ['Físico', 'Ebook'],
+      };
+      mockBooksSignal.set([multiFormatBook, sampleBooks[2]]);
+
+      service.setCriteria({ format: 'Ebook' });
+      expect(service.filteredBooks().map((b) => b.id)).toContain('book-multi');
+
+      service.setCriteria({ format: 'Físico' });
+      expect(service.filteredBooks().map((b) => b.id)).toContain('book-multi');
+    });
   });
 });

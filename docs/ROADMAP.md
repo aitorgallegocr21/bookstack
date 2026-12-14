@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P24A["Phase 24A: Core Fixes, Reader Sync, Stats Depth & Multi-Format"] --> P24B["Phase 24B: Visual README & OSS Issues/Contributing"]
-  P24B --> P25["Phase 25: Metadata, Synopsis, Notes & Quote Cards"]
+  P24B["Phase 24B: Visual README & OSS Issues/Contributing"] --> P25["Phase 25: Metadata, Synopsis, Notes & Quote Cards"]
   P25 --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
@@ -20,13 +19,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 24–29)
-
-### [Phase 24A: Core Fixes, eBook/Physical Page Sync, Analytics Accuracy & Deep Drill-Downs, and Multi-Format Books](tasks/phase-24/phase-24a-core-fixes-stats-depth-and-multiformat/index.md)
-
-- **Status:** Planned (Pending `/grill-me`)
-- **Planned Branch:** `feat/phase-24a-core-fixes-stats-depth-and-multiformat`
-- **Summary:** Fix Dashboard annual pages hybrid calculation, fix eBook reader progress synchronization against physical `totalPages`, fix tablet/medium viewport theme-toggle overflow, introduce multi-format book ownership (Physical + eBook + Audiobook simultaneously), audit and fix `/stats` accuracy bugs (`longestBook` unread exclusion, `highestRatedBook` ties, `topRatedBooks` omissions), and add deeper expandable drill-downs (e.g., per-book pages per day in Daily Activity) plus direct book/saga shortcuts across `/stats`.
+## 2. Upcoming Feature Phases (Phases 24B–29)
 
 ### [Phase 24B: Visual README Showcase & Open-Source Contributions / Issues System](tasks/phase-24/phase-24b-readme-showcase-and-oss-governance/index.md)
 

@@ -1,62 +1,37 @@
 # Phase 24A: Core Fixes, eBook/Physical Page Sync, Analytics Accuracy & Deep Drill-Downs, and Multi-Format Books
 
-- **Status:** Planned (Pending `/grill-me` alignment before atomic task breakdown)
+- **Status:** Ready for Implementation (Design aligned — 6 atomic tasks defined)
 - **Planned Branch:** `feat/phase-24a-core-fixes-stats-depth-and-multiformat`
 - **Primary Goal:** Resolve high-priority tracking, reader, responsive layout, and analytics accuracy bugs; deepen `/stats` interactive drill-downs and book/saga navigation shortcuts; and evolve book ownership from a single format to multi-format support (e.g., Physical + eBook + Audiobook simultaneously).
 
 ---
 
-## Captured Scope & Known Root Causes
+## Locked Design Decisions
 
-### 1. Dashboard Annual Pages Hybrid Calculation Fix (`/`)
-
-- **Reported Symptom:** With 24 completed books in the current year, the Dashboard annual goal card displays only ~400 pages (apparently counting only manually logged reading sessions).
-- **Root Cause Verified:** `ReadingStatsService.stats().annualProgress.pagesRead` (`src/app/domain/books/services/reading-stats.service.ts`) currently sums only `log.pagesRead` from `ReadingLog` records in the current year, ignoring completed books and direct `currentPage` updates that lack explicit session logs (unlike `/stats`, which uses the hybrid engine).
-- **Target Fix:** Align `annualProgress.pagesRead` with the hybrid page calculation (explicit session logs + inferred/direct pages from books read or completed in the current year without double-counting), and unify the **annual completed books** counter between Home (`/`) and Analytics (`/stats`) under a single shared source-of-truth helper so both pages never diverge. Add dedicated unit + E2E regression tests.
-
-### 2. eBook Reader Progress ↔ Physical Book Page Synchronization (`/reader/:id`)
-
-- **Reported Symptom:** When reading an attached eBook for a book that already has a physical `totalPages` configured, automatic progress saving can mismatch or misalign eBook virtual pages against the physical book's page limit.
-- **Target Fix:**
-  - Audit the full progress persistence pipeline (`reader-persistence.service.ts`, `reader-progress.utils.ts`, `ebook-attach-modal`, and `reader-hud`).
-  - Guarantee that `Book.totalPages` preserves the configured physical edition page count (when chosen) while `ebook.progressFraction` maps cleanly and proportionally onto `Book.currentPage` (`0..totalPages`) without ever overflowing or overwriting physical limits.
-  - Clarify dual progress in the Reader HUD and Book Detail (e.g., showing exact eBook percentage / chapter progress alongside projected physical page `currentPage / totalPages`), with deterministic unit & E2E regressions.
-
-### 3. Tablet / Medium Viewport Theme Toggle Overflow Fix
-
-- **Reported Symptom:** At intermediate tablet widths (between mobile and full desktop breakpoints), the Light/Dark theme toggle icon overflows or clips outside the navigation shell (`SidebarComponent` / dock).
-- **Target Fix:** Inspect and fix flex/grid spacing, min-width/shrink rules, and responsive breakpoints in `src/app/core/components/sidebar/` across `768px–1024px` (all 4 dock edges: left, right, top, bottom), and add a Playwright E2E bounding-box regression test at tablet widths.
-
-### 4. Multi-Format Book Ownership (`formats[]`)
-
-- **Requested Capability:** Allow a single book to belong to **multiple formats simultaneously** (e.g., Physical + eBook + Audiobook at the same time) instead of forcing a single mutually exclusive format.
-- **Target Scope:**
-  - Extend `Book` domain model and Zod schemas with backward-compatible multi-format support (migrating legacy single `format` cleanly with zero data loss).
-  - Update Book Create/Edit modals (`<app-book-form-fields>`) with accessible multi-select format pills, and automatically include `ebook` when attaching a local eBook file if desired.
-  - Update `/books` format filters, card badges, `/stats` Format Distribution widget, and JSON/CSV/`.ZIP` export/import round-trips.
-
-### 5. Analytics Accuracy Audit & Bug Fixes (`/stats`)
-
-- **Reported Symptoms:**
-  - **Longest book (`longestBook`):** Displays an unread (`to-read`) book instead of a read/completed book (`analytics-records.utils.ts` currently iterates `allBooks` without filtering `status === 'completed'`, unlike `shortestCompletedBook`).
-  - **Highest-rated work (`highestRatedBook`):** Displays only a single book even when multiple books are tied at the top rating (e.g., several `10/10` books).
-  - **Highest-rated books ranking (`topRatedBooks`):** Missing several highly rated / `10/10` books (audit active period scoping, status filtering, and deterministic tie-breaking).
-- **Target Fix:**
-  - Restrict `longestBook`, `oldestPublicationBook`, and other Hall of Fame records to read/completed books by default (and evaluate a clean `Completed / All library` scope toggle where appropriate so unread `to-read` books never pollute reading achievements).
-  - Support tie-aware display for `highestRatedBook` (e.g., showing tie count `+N` with expandable drill-down to view all tied top-rated books).
-  - Audit **every** `/stats` widget and calculation utility (`analytics-kpi.utils.ts`, `analytics-records.utils.ts`, `analytics-rankings.utils.ts`, etc.) for status, period, and tie-breaking bugs, adding regression tests for each defect found.
-
-### 6. Analytics Deep Drill-Downs & Direct Book/Saga Shortcuts (`/stats`)
-
-- **Requested Capabilities:**
-  - Enrich expandable/drill-down modals across `/stats` with per-item metrics instead of plain book lists—for example, selecting a day in the **Daily Activity Heatmap** should display **pages read per book on that specific day** (plus reading time / estimated badge when applicable), not just the book titles.
-  - Add consistent, accessible direct click-through shortcuts to **Book Detail** (`/books?bookId=...` or modal) and **Saga Detail** (`/series`) across all relevant `/stats` widgets, Hall of Fame records, rankings, and drill-down rows.
+1. **Hall of Fame Scope & Ties (`/stats`):** Restrict Hall of Fame records (`longestBook`, `oldestPublicationBook`, `highestRatedBook`, etc.) to `completed` books by default, with an optional `Completed` / `All library` segmented toggle in the widget header. Display tied records via a clickable `+N tied` badge that opens the drill-down modal listing all tied books.
+2. **Multi-Format Ownership (`formats[]`):** Support simultaneous multi-format selection (Physical, eBook, Audiobook, etc.) with backward-compatible legacy `format` migration. Count each owned format in `/stats` Format Distribution, and automatically include `ebook` when attaching a local eBook file.
+3. **eBook ↔ Physical Page Sync (`/reader/:id`):** Always preserve configured physical `Book.totalPages` as the page ceiling, project `ebook.progressFraction` proportionally onto `Book.currentPage` (`0..totalPages`), and display both exact eBook `%` and projected physical page (`currentPage / totalPages`) in the Reader HUD and Book Detail.
+4. **Analytics Deep Drill-Downs & Shortcuts (`/stats`):** Enrich `AnalyticsDrilldownModal` with contextual per-book metrics (e.g., exact pages read per book on a selected Heatmap day, reading time, rating, estimated badge) and add direct click-through shortcuts to Book Detail and Saga Detail across all `/stats` widgets and drill-down rows.
 
 ---
 
-## Open Design Questions (For `/grill-me`)
+## Atomic Task Breakdown
 
-- Exact UI treatment for tied records in Hall of Fame (`+N tied` badge opening drill-down vs. inline list).
-- Whether `Book.formats` replaces or coexists with a primary `format` field for CSV export compatibility and Format Distribution counting (e.g., counting each format owned vs. primary format).
-- Exact visual presentation of eBook vs. physical page projection in `/reader/:id` HUD and Book Detail when both exist.
-- Which additional `/stats` widgets (e.g., Authors, Genres, Publication Eras, Velocity bars, Saga Analytics) should gain richer drill-down breakdowns and direct saga/book links.
+- [ ] **[Task 24A.1: Dashboard Annual Pages Hybrid Fix & Tablet Theme Toggle Overflow Fix](task-24a.1-dashboard-annual-pages-and-tablet-theme-toggle-fix.md)** — Unify Dashboard (`/`) and `/stats` annual hybrid pages & completed books under one SSOT helper, and fix Light/Dark theme toggle overflow at `768px–1024px` across all 4 dock edges.
+- [ ] **[Task 24A.2: eBook ↔ Physical Book Page Synchronization & Dual-Progress HUD](task-24a.2-ebook-physical-page-sync-and-dual-hud.md)** — Preserve physical `Book.totalPages`, guarantee proportional clamped projection from `ebook.progressFraction` to `Book.currentPage` and session logs, and show dual progress (`%` + projected physical page) in Reader HUD & Book Detail.
+- [ ] **[Task 24A.3: Multi-Format Book Ownership (`formats[]`), UI, Analytics & Portability](task-24a.3-multi-format-book-ownership-model-ui-and-portability.md)** — Extend `Book` & Zod schemas with `formats[]`, add multi-select format pills, auto-add `ebook` on file attachment, update `/books` filters & `/stats` Format Distribution, and guarantee JSON/CSV/`.ZIP` round-trip parity.
+- [ ] **[Task 24A.4: Analytics Accuracy Audit, Hall of Fame Scope Toggle & Tie Handling (`/stats`)](task-24a.4-analytics-accuracy-audit-records-scope-and-ties.md)** — Scope Hall of Fame to `completed` by default (+ `Completed / All library` toggle), add clickable `+N tied` badges, fix `topRatedBooks` omissions, and audit all `/stats` calculation utilities.
+- [ ] **[Task 24A.5: Enriched `/stats` Drill-Down Metrics & Direct Book/Saga Shortcuts](task-24a.5-analytics-deep-drilldowns-and-book-saga-shortcuts.md)** — Add per-book contextual metrics (pages read per book on a Heatmap day, time, estimated pill) to `AnalyticsDrilldownModal` and wire direct Book Detail & Saga Detail links across all `/stats` widgets and rows.
+- [ ] **[Task 24A.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync](task-24a.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E regression tests (tablet theme toggle, annual parity, multi-format, Hall of Fame ties/scope, enriched Heatmap drill-down & shortcuts), pass `verify:quiet` + `test:e2e`, bump semantic version, sync Tier-2 docs, and clean up the branch.
+
+---
+
+## Governance & Quality Gates
+
+- **Settings & Reduced-Motion (`AGENTS.md` Rule 11):**
+  - Evaluate whether any new visual indicator needs `/settings` governance; every new pill, segmented toggle, badge, and modal transition MUST honor `html[data-reduced-motion='reduce']` and `prefers-reduced-motion: reduce`.
+- **Verification Gate:** Every atomic task must pass `npm run verify:quiet`; Task 24A.6 must also pass `npm run test:e2e`.
+- **Recommended Model Routing:**
+  - **Gemini 4 Neon (Medium):** Tasks 24A.1, 24A.2, 24A.4
+  - **Gemini 4 Hydrogen (Medium):** Tasks 24A.3, 24A.5
+  - **Gemini 4 Neon (High):** Task 24A.6 (E2E suite + Tier-2 sync)

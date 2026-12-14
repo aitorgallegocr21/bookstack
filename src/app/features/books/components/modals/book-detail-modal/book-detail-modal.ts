@@ -26,7 +26,11 @@ import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { projectFractionToPage } from '@features/reader/utils/reader-progress.utils';
-import { translateBookFormat } from '../../../utils/book-form.utils';
+import {
+  formatBookFormatsLabel,
+  translateBookFormat,
+  translateBookFormats,
+} from '../../../utils/book-form.utils';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
@@ -316,6 +320,14 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected getFormatLabel(format?: BookFormat | string): string {
     return translateBookFormat(format, this.i18n.t().bookForm.formats);
+  }
+
+  protected getFormatLabels(book?: Book): string[] {
+    return book ? translateBookFormats(book, this.i18n.t().bookForm.formats) : [];
+  }
+
+  protected getFormatsDisplay(book?: Book): string {
+    return book ? formatBookFormatsLabel(book, this.i18n.t().bookForm.formats) : '';
   }
 
   protected getSeriesLabel(book?: Book): string {

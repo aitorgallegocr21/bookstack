@@ -304,13 +304,16 @@ export function computeSagaFacetCounts(
         else genreCounts.set(key, { tag: displayTag, count: 1 });
       }
 
-      const normalizedFormat = normalizeBookFormat(book.format);
-      const formatKey = normalizedFormat.toLowerCase();
-      if (normalizedFormat && !seenFormats.has(formatKey)) {
-        seenFormats.add(formatKey);
-        const entry = formatCounts.get(formatKey);
-        if (entry) entry.count++;
-        else formatCounts.set(formatKey, { name: normalizedFormat, count: 1 });
+      const rawFormats = book.formats && book.formats.length > 0 ? book.formats : [book.format];
+      for (const rawFormat of rawFormats) {
+        const normalizedFormat = normalizeBookFormat(rawFormat);
+        const formatKey = normalizedFormat.toLowerCase();
+        if (normalizedFormat && !seenFormats.has(formatKey)) {
+          seenFormats.add(formatKey);
+          const entry = formatCounts.get(formatKey);
+          if (entry) entry.count++;
+          else formatCounts.set(formatKey, { name: normalizedFormat, count: 1 });
+        }
       }
 
       const bookYears = readingYearsByBook.get(book.id);

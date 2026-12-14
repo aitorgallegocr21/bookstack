@@ -1,5 +1,6 @@
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookSchema } from '@domain/books/schemas/book.schema';
+import { deduplicateBookFormats, getBookFormats } from '@domain/books/utils/book-format.utils';
 import { parseRawGenreInput } from '@domain/books/utils/tag-normalization.utils';
 import { normalizeImportedBookCandidate } from '../schemas/backup.schema';
 
@@ -60,7 +61,7 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
     case 'currentPage':
       return String(book.currentPage);
     case 'format':
-      return typeof book.format === 'string' ? book.format : (book.format?.name ?? '');
+      return getBookFormats(book).join(' | ');
     case 'rating':
       return book.rating !== undefined ? String(book.rating) : '';
     case 'startDate':
@@ -211,7 +212,8 @@ function mapCsvRowToBookCandidate(
   const seriesName = getCell('seriesName');
   const seriesOrderRaw = getCell('seriesOrder');
   const seriesOrder = seriesOrderRaw ? Number.parseInt(seriesOrderRaw, 10) : undefined;
-  const format = getCell('format') || undefined;
+  const formatRaw = getCell('format') || getAliasCell('formats') || undefined;
+  const parsedFormats = formatRaw ? deduplicateBookFormats(formatRaw.split(/[|;,]/)) : [];
   const startDate = getCell('startDate') || undefined;
   const endDate = getCell('endDate') || undefined;
   const isbn = getCell('isbn') || undefined;
@@ -235,7 +237,10 @@ function mapCsvRowToBookCandidate(
     updatedAt,
   };
 
-  if (format) candidate['format'] = format;
+  if (parsedFormats.length > 0) {
+    candidate['formats'] = parsedFormats;
+    candidate['format'] = parsedFormats[0];
+  }
   if (rating !== undefined && !Number.isNaN(rating)) candidate['rating'] = rating;
   if (startDate) candidate['startDate'] = startDate;
   if (endDate) candidate['endDate'] = endDate;

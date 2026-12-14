@@ -1,6 +1,6 @@
 import { getLocaleCollator } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
-import { matchesFormat } from '@domain/books/utils/book-format.utils';
+import { matchesBookFormats } from '@domain/books/utils/book-format.utils';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
@@ -336,7 +336,7 @@ export function matchesSagaFormat(saga: SagaAggregation, format: string): boolea
   if (!format || format === 'all') {
     return true;
   }
-  return saga.books.some((book) => matchesFormat(book.format, format));
+  return saga.books.some((book) => matchesBookFormats(book, format));
 }
 
 /**

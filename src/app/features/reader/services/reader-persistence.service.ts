@@ -3,6 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
+import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -350,11 +351,16 @@ export class ReaderPersistenceService {
       event.extracted
     );
 
-    await this.booksService.update(currentBook.id, {
-      ...currentBook,
-      ...merged,
-      ebook: summary,
-      updatedAt: now,
-    });
+    const updatedBook = withAddedBookFormat(
+      {
+        ...currentBook,
+        ...merged,
+        ebook: summary,
+        updatedAt: now,
+      },
+      'Ebook'
+    );
+
+    await this.booksService.update(currentBook.id, updatedBook);
   }
 }

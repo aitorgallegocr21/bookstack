@@ -28,7 +28,7 @@ import {
 import {
   extractIsoDate,
   HybridDataset,
-  mapAnalyticsFormatKey,
+  mapAnalyticsFormatKeys,
   MS_PER_DAY,
 } from './analytics-period.utils';
 
@@ -110,9 +110,12 @@ export function computeFormatDistribution(dataset: HybridDataset): FormatDistrib
   for (const key of FORMAT_KEYS) totals.set(key, { count: 0, pages: 0 });
 
   for (const book of periodBooks) {
-    const bucket = totals.get(mapAnalyticsFormatKey(book.format))!;
-    bucket.count += 1;
-    bucket.pages += pagesByBookInPeriod.get(book.id) ?? 0;
+    const bookPages = pagesByBookInPeriod.get(book.id) ?? 0;
+    for (const formatKey of mapAnalyticsFormatKeys(book)) {
+      const bucket = totals.get(formatKey)!;
+      bucket.count += 1;
+      bucket.pages += bookPages;
+    }
   }
 
   return FORMAT_KEYS.map((formatKey) => {

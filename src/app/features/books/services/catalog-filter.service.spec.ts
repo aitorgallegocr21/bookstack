@@ -339,6 +339,31 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       expect(counts.reading).toBe(0);
       expect(counts.abandoned).toBe(0);
     });
+
+    it('matches multi-format books across any owned format', () => {
+      const multiBook: Book = {
+        ...sampleBooks[0],
+        id: 'multi-1',
+        format: 'Físico',
+        formats: ['Físico', 'Ebook'],
+      };
+      const filteredByEbook = filterBooks([multiBook], {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        format: 'Ebook',
+      });
+      const filteredByPhysical = filterBooks([multiBook], {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        format: 'Físico',
+      });
+      const filteredByAudio = filterBooks([multiBook], {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        format: 'Audiolibro',
+      });
+
+      expect(filteredByEbook.map((b) => b.id)).toEqual(['multi-1']);
+      expect(filteredByPhysical.map((b) => b.id)).toEqual(['multi-1']);
+      expect(filteredByAudio).toHaveLength(0);
+    });
   });
 
   describe('countActiveSecondaryFilters & countActiveFilters', () => {

@@ -233,4 +233,35 @@ describe('ReaderPersistenceService', () => {
     expect(saved.status).toBe('reading');
     expect(saved.ebook?.progressFraction).toBe(0.42);
   });
+
+  it('auto-adds Ebook format while preserving existing formats on attachEbook', async () => {
+    const service = setup();
+    const physicalBook = makeDigitalBook({
+      format: 'Físico',
+      formats: ['Físico'],
+      ebook: undefined,
+    });
+    const file = new File(['epub'], 'dune.epub', { type: 'application/epub+zip' });
+
+    await service.attachEbook(physicalBook, {
+      file,
+      extracted: {
+        format: 'epub',
+        estimatedPages: 500,
+      },
+      plan: {
+        fields: [],
+        hasDifferences: false,
+        mode: 'ask',
+        shouldPromptModal: false,
+        shouldAutoApply: false,
+      },
+      selectedFields: [],
+    });
+
+    const saved = updateMock.mock.calls[0][1] as Book;
+    expect(saved.formats).toEqual(['Físico', 'Ebook']);
+    expect(saved.format).toBe('Físico');
+    expect(saved.ebook?.format).toBe('epub');
+  });
 });

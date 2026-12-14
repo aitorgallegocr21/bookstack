@@ -15,18 +15,19 @@
       <div
         class="flex items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-3.5"
       >
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
           <span
             class="rounded-full border px-2.5 py-1 text-xs font-bold uppercase"
             [class]="getStatusBadgeClass(currentBook.status)"
           >
             {{ getStatusLabel(currentBook.status) }}
           </span>
-          @if (getFormatLabel(currentBook.format); as formatLabel) {
+          @for (fmtLabel of getFormatLabels(currentBook); track fmtLabel) {
             <span
+              data-testid="detail-format-badge"
               class="rounded-md bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-secondary"
             >
-              {{ formatLabel }}
+              {{ fmtLabel }}
             </span>
           }
         </div>

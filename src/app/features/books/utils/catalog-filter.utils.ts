@@ -8,7 +8,11 @@ import {
   CatalogSagaScope,
   CatalogSortOption,
 } from '../models/catalog-filter.model';
-import { canonicalizeBookFormat, matchesFormat } from '@domain/books/utils/book-format.utils';
+import {
+  canonicalizeBookFormat,
+  matchesBookFormats,
+  matchesFormat,
+} from '@domain/books/utils/book-format.utils';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 export { matchesFormat, normalizeSearchText };
 import { isValidIsbn } from './isbn.utils';
@@ -160,7 +164,7 @@ function matchesSecondaryCriteria(
 ): boolean {
   return (
     matchesNormalizedSearch(book, normalizedQuery) &&
-    matchesFormat(book.format, criteria.format) &&
+    matchesBookFormats(book, criteria.format) &&
     matchesRating(book.rating, criteria.minRating) &&
     matchesSagaScope(book, criteria.sagaScope, criteria.seriesId) &&
     matchesGenres(book, criteria.genres) &&

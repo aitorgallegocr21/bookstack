@@ -29,10 +29,11 @@ import {
   buildBookSeriesPayload,
   checkAntiqueYearForForm,
   createBookFormGroup,
+  extractFormFormats,
   mapDefaultBookFormat,
-  normalizeBookFormat,
   normalizeBookRating,
 } from '../../../utils/book-form.utils';
+import { deduplicateBookFormats } from '@domain/books/utils/book-format.utils';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
@@ -231,7 +232,17 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       formPatch['totalPages'] = String(merged.totalPages);
     }
 
-    formPatch['format'] = 'Ebook';
+    const currentFormats = extractFormFormats(
+      this.createForm.controls.formats.value,
+      this.createForm.controls.format.value
+    ).formats;
+    const isFormatsDirty = this.createForm.controls.formats.dirty;
+    const nextFormats =
+      isFormatsDirty || event.pageStrategy === 'manual-physical'
+        ? deduplicateBookFormats([...currentFormats, 'Ebook'])
+        : ['Ebook'];
+    formPatch['formats'] = nextFormats;
+    formPatch['format'] = nextFormats[0];
 
     this.createForm.patchValue(formPatch);
     for (const key of Object.keys(formPatch)) {
@@ -335,6 +346,11 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       ? buildEbookAttachment(bookId, staged.file, staged.extracted, now)
       : null;
 
+    const { format: primaryFormat, formats: normalizedFormats } = extractFormFormats(
+      val.formats,
+      val.format
+    );
+
     const newBook: Book = {
       id: bookId,
       title: val.title!.trim(),
@@ -348,7 +364,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
       currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
       status: val.status as BookStatus,
-      format: normalizeBookFormat(val.format),
+      format: primaryFormat,
+      formats: normalizedFormats,
       series,
       genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
       coverUrl: val.coverUrl?.trim() || undefined,

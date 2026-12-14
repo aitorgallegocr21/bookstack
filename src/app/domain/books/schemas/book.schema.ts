@@ -71,6 +71,10 @@ export const BookSchema = z
     currentChapter: z.number().min(0).max(50_000).optional(),
     status: BookStatusSchema,
     format: z.union([BookFormatSchema, z.string().max(100)]).optional(),
+    formats: z
+      .array(z.union([BookFormatSchema, z.string().max(100)]))
+      .max(10)
+      .optional(),
     series: BookSeriesSchema.optional(),
     seriesInfo: SeriesInfoSchema.optional(),
     coverUrl: z

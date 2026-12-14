@@ -26,7 +26,7 @@ import {
   BaseHybridData,
   formatMonthKey,
   HybridDataset,
-  mapAnalyticsFormatKey,
+  mapAnalyticsFormatKeys,
 } from './analytics-period.utils';
 
 function toTopBookRankItem(book: Book): TopBookRankItem {
@@ -238,7 +238,7 @@ export function getAnalyticsDrilldownBooks(
       return periodBooks.filter((book) => book.author.trim().toLowerCase() === target);
     }
     case 'format':
-      return periodBooks.filter((book) => mapAnalyticsFormatKey(book.format) === filter.formatKey);
+      return periodBooks.filter((book) => mapAnalyticsFormatKeys(book).includes(filter.formatKey));
     case 'status':
       return periodBooks.filter((book) => book.status === filter.status);
     case 'rating-bucket':

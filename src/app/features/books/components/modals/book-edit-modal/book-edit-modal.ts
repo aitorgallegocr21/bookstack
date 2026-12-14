@@ -28,10 +28,11 @@ import {
   buildBookSeriesPayload,
   checkAntiqueYearForForm,
   createBookFormGroup,
+  extractFormFormats,
   getCompletedAutofillValues,
-  normalizeBookFormat,
   normalizeBookRating,
 } from '../../../utils/book-form.utils';
+import { getBookFormats, withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
@@ -138,7 +139,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           currentChapter: completedValues.currentChapter ?? currentBook.currentChapter ?? 0,
           totalCharacters: currentBook.totalCharacters ?? 0,
           status: currentBook.status,
-          format: normalizeBookFormat(currentBook.format),
+          format: getBookFormats(currentBook)[0],
+          formats: getBookFormats(currentBook),
           coverUrl: currentBook.coverUrl || '',
           startDate: currentBook.startDate || '',
           endDate: completedValues.endDate ?? (currentBook.endDate || ''),
@@ -243,6 +245,10 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     });
     const normalizedRating = normalizeBookRating(val.rating);
     const normalizedGenres = normalizeGenreList(this.selectedGenres());
+    const { format: primaryFormat, formats: normalizedFormats } = extractFormFormats(
+      val.formats,
+      val.format
+    );
 
     const updatedBook: Book = {
       ...currentBook,
@@ -257,7 +263,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
       currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
       status: val.status as BookStatus,
-      format: normalizeBookFormat(val.format),
+      format: primaryFormat,
+      formats: normalizedFormats,
       series,
       genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
       coverUrl: val.coverUrl?.trim() || undefined,
@@ -396,15 +403,21 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
         event.extracted
       );
 
-      const updatedBook: Book = {
-        ...currentBook,
-        ...merged,
-        ebook: summary,
-        updatedAt: now,
-      };
+      const updatedBook: Book = withAddedBookFormat(
+        {
+          ...currentBook,
+          ...merged,
+          ebook: summary,
+          updatedAt: now,
+        },
+        'Ebook'
+      );
       await this.booksService.update(currentBook.id, updatedBook);
 
-      const formPatch: Record<string, unknown> = {};
+      const formPatch: Record<string, unknown> = {
+        format: updatedBook.format,
+        formats: updatedBook.formats,
+      };
       if (merged.title !== undefined && merged.title !== currentBook.title)
         formPatch['title'] = merged.title;
       if (merged.author !== undefined && merged.author !== currentBook.author)

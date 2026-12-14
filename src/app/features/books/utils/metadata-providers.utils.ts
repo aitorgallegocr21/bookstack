@@ -11,9 +11,17 @@ import {
   parseWikidataSparqlResponse,
 } from '../schemas/book-metadata.schema';
 import { areIsbnsEquivalent } from './isbn.utils';
-import { hasAllKeyFields, mergeCandidates, ParsedSearchHint } from './metadata-fusion.utils';
+import { ParsedSearchHint } from './metadata-fusion.utils';
 
 export const DEFAULT_METADATA_TIMEOUT_MS = 6500;
+export const PRIMARY_METADATA_TIMEOUT_MS = 4500;
+export const SECONDARY_METADATA_TIMEOUT_MS = 3500;
+
+function createAbortError(): Error {
+  const error = new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
 
 function escapeSparqlLiteral(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ').trim();
@@ -30,7 +38,8 @@ SELECT DISTINCT ?item ?itemLabel ?authorLabel ?pages ?pubDate ?publisherLabel ?i
                     mwapi:language "es".
     ?item wikibase:apiOutputItem mwapi:item.
   }
-  ?item wdt:P31/wdt:P279* wd:Q571 .
+  VALUES ?bookType { wd:Q571 wd:Q7725634 wd:Q47461344 wd:Q3331189 }
+  ?item wdt:P31 ?bookType .
   OPTIONAL { ?item wdt:P50 ?author . }
   OPTIONAL { ?item wdt:P1104 ?pages . }
   OPTIONAL { ?item wdt:P577 ?pubDate . }
@@ -76,9 +85,16 @@ LIMIT 3`.trim();
 
 export async function fetchJsonWithTimeout(
   url: string,
-  timeoutMs = DEFAULT_METADATA_TIMEOUT_MS
+  timeoutMs = DEFAULT_METADATA_TIMEOUT_MS,
+  externalSignal?: AbortSignal
 ): Promise<unknown> {
+  if (externalSignal?.aborted) {
+    throw createAbortError();
+  }
+
   const controller = new AbortController();
+  const onExternalAbort = (): void => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
   const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -99,31 +115,35 @@ export async function fetchJsonWithTimeout(
     return await response.json();
   } finally {
     globalThis.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }
 
 export async function fetchOpenLibraryIsbnCandidate(
-  normalizedIsbn: string
+  normalizedIsbn: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate | null> {
   const url = `https://openlibrary.org/api/books?bibkeys=ISBN:${normalizedIsbn}&format=json&jscmd=data`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, PRIMARY_METADATA_TIMEOUT_MS, signal);
   return parseOpenLibraryBibkeyResponse(payload, normalizedIsbn);
 }
 
 export async function fetchOpenLibraryIsbnBatch(
-  chunk: readonly string[]
+  chunk: readonly string[],
+  signal?: AbortSignal
 ): Promise<Map<string, BookMetadataCandidate>> {
   const bibkeys = chunk.map((isbn) => `ISBN:${isbn}`).join(',');
   const url = `https://openlibrary.org/api/books?bibkeys=${bibkeys}&format=json&jscmd=data`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, DEFAULT_METADATA_TIMEOUT_MS, signal);
   return parseOpenLibraryBibkeyBatchResponse(payload, [...chunk]);
 }
 
 export async function fetchGoogleBooksIsbnCandidate(
-  normalizedIsbn: string
+  normalizedIsbn: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate | null> {
   const url = `https://www.googleapis.com/books/v1/volumes?q=isbn:${normalizedIsbn}&maxResults=3`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, PRIMARY_METADATA_TIMEOUT_MS, signal);
   const gbCandidates = parseGoogleBooksVolumesResponse(payload);
   return (
     gbCandidates.find((item) => areIsbnsEquivalent(item.isbn, normalizedIsbn)) ??
@@ -134,16 +154,18 @@ export async function fetchGoogleBooksIsbnCandidate(
 
 export async function fetchOpenLibraryWorkEditions(
   workKey: string,
-  fallbackWorkInfo?: { title?: string; author?: string }
+  fallbackWorkInfo?: { title?: string; author?: string },
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const normalizedWorkKey = workKey.startsWith('/') ? workKey : `/works/${workKey}`;
   const url = `https://openlibrary.org${normalizedWorkKey}/editions.json?limit=10`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   return parseOpenLibraryWorkEditionsResponse(payload, fallbackWorkInfo);
 }
 
 export async function fetchOpenLibrarySearchCandidates(
-  hint: ParsedSearchHint
+  hint: ParsedSearchHint,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const fields =
     'key,title,author_name,isbn,publisher,first_publish_year,number_of_pages_median,cover_i';
@@ -153,7 +175,11 @@ export async function fetchOpenLibrarySearchCandidates(
     const structuredUrl =
       `https://openlibrary.org/search.json?title=${encodeURIComponent(hint.title)}` +
       `&author=${encodeURIComponent(hint.author)}&limit=8&fields=${fields}`;
-    const structuredPayload = await fetchJsonWithTimeout(structuredUrl);
+    const structuredPayload = await fetchJsonWithTimeout(
+      structuredUrl,
+      PRIMARY_METADATA_TIMEOUT_MS,
+      signal
+    );
     candidates = parseOpenLibrarySearchResponse(structuredPayload);
   }
 
@@ -161,42 +187,27 @@ export async function fetchOpenLibrarySearchCandidates(
     const broadUrl =
       `https://openlibrary.org/search.json?q=${encodeURIComponent(hint.query)}` +
       `&limit=8&fields=${fields}`;
-    const broadPayload = await fetchJsonWithTimeout(broadUrl);
+    const broadPayload = await fetchJsonWithTimeout(broadUrl, PRIMARY_METADATA_TIMEOUT_MS, signal);
     candidates = parseOpenLibrarySearchResponse(broadPayload);
-  }
-
-  const top = candidates[0];
-  if (top && top.workKey && (!top.totalPages || !top.coverUrl)) {
-    try {
-      const editions = await fetchOpenLibraryWorkEditions(top.workKey, {
-        title: top.title,
-        author: top.author,
-      });
-      if (editions.length > 0) {
-        let enrichedTop = top;
-        for (const edition of editions) {
-          enrichedTop = mergeCandidates(enrichedTop, edition);
-          if (hasAllKeyFields(enrichedTop)) break;
-        }
-        candidates[0] = enrichedTop;
-      }
-    } catch {
-      // Ignore work editions enrichment failure so base Open Library hits remain available
-    }
   }
 
   return candidates;
 }
 
 export async function fetchGoogleBooksSearchCandidates(
-  hint: ParsedSearchHint
+  hint: ParsedSearchHint,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   if (hint.title && hint.author) {
     const structuredQ = `intitle:"${hint.title}" inauthor:"${hint.author}"`;
     const structuredUrl =
       `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(structuredQ)}` +
       '&maxResults=8&printType=books';
-    const structuredPayload = await fetchJsonWithTimeout(structuredUrl);
+    const structuredPayload = await fetchJsonWithTimeout(
+      structuredUrl,
+      PRIMARY_METADATA_TIMEOUT_MS,
+      signal
+    );
     const structuredCandidates = parseGoogleBooksVolumesResponse(structuredPayload);
     if (structuredCandidates.length > 0) return structuredCandidates;
   }
@@ -204,48 +215,53 @@ export async function fetchGoogleBooksSearchCandidates(
   const broadUrl =
     `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(hint.query)}` +
     '&maxResults=8&printType=books';
-  const broadPayload = await fetchJsonWithTimeout(broadUrl);
+  const broadPayload = await fetchJsonWithTimeout(broadUrl, PRIMARY_METADATA_TIMEOUT_MS, signal);
   return parseGoogleBooksVolumesResponse(broadPayload);
 }
 
 export async function fetchAppleBooksSearchCandidates(
-  query: string
+  query: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const url =
     `https://itunes.apple.com/search?term=${encodeURIComponent(query)}` +
     '&media=ebook&entity=ebook&country=ES&limit=5';
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, PRIMARY_METADATA_TIMEOUT_MS, signal);
   return parseAppleBooksSearchResponse(payload);
 }
 
 export async function fetchWikidataSearchCandidates(
-  query: string
+  query: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const sparql = buildWikidataTitleSearchSparql(query);
   const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   return parseWikidataSparqlResponse(payload);
 }
 
 export async function fetchWikidataIsbnCandidates(
-  normalizedIsbn: string
+  normalizedIsbn: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const sparql = buildWikidataIsbnSparql(normalizedIsbn);
   const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   return parseWikidataSparqlResponse(payload);
 }
 
 export async function fetchCrossrefIsbnCandidates(
-  normalizedIsbn: string
+  normalizedIsbn: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const url = `https://api.crossref.org/works?filter=isbn:${encodeURIComponent(normalizedIsbn)}&rows=3`;
-  const payload = await fetchJsonWithTimeout(url);
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   return parseCrossrefWorksResponse(payload);
 }
 
 export async function fetchArchiveAndCrossrefCandidates(
-  query: string
+  query: string,
+  signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const archiveUrl =
     `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}` +
@@ -253,8 +269,12 @@ export async function fetchArchiveAndCrossrefCandidates(
   const crossrefUrl = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(query)}&rows=5`;
 
   const [archiveResult, crossrefResult] = await Promise.allSettled([
-    fetchJsonWithTimeout(archiveUrl).then((payload) => parseInternetArchiveSearchResponse(payload)),
-    fetchJsonWithTimeout(crossrefUrl).then((payload) => parseCrossrefWorksResponse(payload)),
+    fetchJsonWithTimeout(archiveUrl, SECONDARY_METADATA_TIMEOUT_MS, signal).then((payload) =>
+      parseInternetArchiveSearchResponse(payload)
+    ),
+    fetchJsonWithTimeout(crossrefUrl, SECONDARY_METADATA_TIMEOUT_MS, signal).then((payload) =>
+      parseCrossrefWorksResponse(payload)
+    ),
   ]);
 
   if (archiveResult.status === 'rejected' && crossrefResult.status === 'rejected') {
@@ -269,10 +289,17 @@ export async function fetchArchiveAndCrossrefCandidates(
 
 export async function probeOpenLibraryIsbnCover(
   normalizedIsbn: string,
-  timeoutMs = DEFAULT_METADATA_TIMEOUT_MS
+  timeoutMs = DEFAULT_METADATA_TIMEOUT_MS,
+  externalSignal?: AbortSignal
 ): Promise<string | undefined> {
+  if (externalSignal?.aborted) {
+    return undefined;
+  }
+
   const probeUrl = `https://covers.openlibrary.org/b/isbn/${normalizedIsbn}-L.jpg?default=false`;
   const controller = new AbortController();
+  const onExternalAbort = (): void => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
   const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -288,5 +315,6 @@ export async function probeOpenLibraryIsbnCover(
     return undefined;
   } finally {
     globalThis.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }

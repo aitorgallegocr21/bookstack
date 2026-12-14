@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   output,
@@ -45,6 +46,16 @@ export class BookMetadataLookupComponent {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
   private readonly bookMetadataService = inject(BookMetadataService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private activeSearchController: AbortController | null = null;
+  private searchSequence = 0;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.cancelActiveSearch();
+    });
+  }
 
   readonly offlineMode = this.appPreferences.offlineMode;
   readonly isBrowserOffline = this.networkStatus.isOffline;
@@ -67,6 +78,9 @@ export class BookMetadataLookupComponent {
   readonly activeTab = signal<MetadataLookupMode>('search');
   readonly searchQuery = signal('');
   readonly isSearching = signal(false);
+  readonly isEnrichingSources = signal(false);
+  readonly completedSourcesCount = signal(0);
+  readonly totalSourcesCount = signal(0);
   readonly isOptimizingCover = signal(false);
   readonly hasSearched = signal(false);
   readonly results = signal<BookMetadataCandidate[]>([]);
@@ -105,6 +119,7 @@ export class BookMetadataLookupComponent {
       return;
     }
     if (this.isExpanded() && this.activeTab() === tab) {
+      this.cancelActiveSearch();
       this.isExpanded.set(false);
       return;
     }
@@ -114,7 +129,11 @@ export class BookMetadataLookupComponent {
   }
 
   toggleExpanded(): void {
-    this.isExpanded.update((expanded) => !expanded);
+    const nextExpanded = !this.isExpanded();
+    if (!nextExpanded) {
+      this.cancelActiveSearch();
+    }
+    this.isExpanded.set(nextExpanded);
     this.errorMessage.set(null);
   }
 
@@ -143,23 +162,71 @@ export class BookMetadataLookupComponent {
       return;
     }
 
+    this.cancelActiveSearch();
+    const controller = new AbortController();
+    this.activeSearchController = controller;
+    const sequence = this.searchSequence;
+    const { signal } = controller;
+
     this.isExpanded.set(true);
     this.activeTab.set('search');
     this.errorMessage.set(null);
     this.appliedCandidate.set(null);
+    this.results.set([]);
+    this.completedSourcesCount.set(0);
+    this.totalSourcesCount.set(0);
+    this.isEnrichingSources.set(false);
     this.isSearching.set(true);
     this.hasSearched.set(false);
 
     try {
-      const candidates = await this.bookMetadataService.searchByQuery(query);
+      const candidates = await this.bookMetadataService.searchByQuery(query, undefined, {
+        signal,
+        onProgress: (progress) => {
+          if (sequence !== this.searchSequence || signal.aborted) {
+            return;
+          }
+          this.completedSourcesCount.set(progress.completedProviders);
+          this.totalSourcesCount.set(progress.totalProviders);
+          if (progress.candidates.length > 0) {
+            this.results.set(progress.candidates.slice(0, 8));
+            this.hasSearched.set(true);
+            this.isSearching.set(false);
+            this.isEnrichingSources.set(!progress.isFinal);
+          } else if (progress.isFinal) {
+            this.results.set([]);
+            this.hasSearched.set(true);
+            this.isSearching.set(false);
+            this.isEnrichingSources.set(false);
+          }
+        },
+      });
+      if (sequence !== this.searchSequence || signal.aborted) {
+        return;
+      }
       this.results.set(candidates.slice(0, 8));
       this.hasSearched.set(true);
+      this.isEnrichingSources.set(false);
     } catch (error) {
+      if (
+        sequence !== this.searchSequence ||
+        signal.aborted ||
+        (error instanceof DOMException && error.name === 'AbortError')
+      ) {
+        return;
+      }
       this.results.set([]);
       this.hasSearched.set(true);
+      this.isEnrichingSources.set(false);
       this.errorMessage.set(this.resolveLookupErrorMessage(error));
     } finally {
-      this.isSearching.set(false);
+      if (sequence === this.searchSequence) {
+        if (this.activeSearchController === controller) {
+          this.activeSearchController = null;
+        }
+        this.isSearching.set(false);
+        this.isEnrichingSources.set(false);
+      }
     }
   }
 
@@ -186,7 +253,8 @@ export class BookMetadataLookupComponent {
     candidate: BookMetadataCandidate,
     applyMode: BookMetadataApplyMode
   ): Promise<void> {
-    const resolved = await this.resolveCandidateCover(candidate);
+    const enriched = await this.bookMetadataService.enrichCandidateOnApply(candidate);
+    const resolved = await this.resolveCandidateCover(enriched);
     this.results.update((items) =>
       items.map((item) => (item.id === resolved.id ? resolved : item))
     );
@@ -226,11 +294,20 @@ export class BookMetadataLookupComponent {
       return;
     }
 
+    this.cancelActiveSearch();
+    const controller = new AbortController();
+    this.activeSearchController = controller;
+    const sequence = this.searchSequence;
+    const { signal } = controller;
+
     this.isSearching.set(true);
     this.hasSearched.set(false);
 
     try {
-      const candidate = await this.bookMetadataService.lookupByIsbn(trimmed);
+      const candidate = await this.bookMetadataService.lookupByIsbn(trimmed, signal);
+      if (sequence !== this.searchSequence || signal.aborted) {
+        return;
+      }
       if (!candidate) {
         this.results.set([]);
         this.hasSearched.set(true);
@@ -238,6 +315,9 @@ export class BookMetadataLookupComponent {
       }
 
       const resolved = await this.resolveCandidateCover(candidate);
+      if (sequence !== this.searchSequence || signal.aborted) {
+        return;
+      }
       this.results.set([resolved]);
       this.hasSearched.set(true);
 
@@ -249,12 +329,34 @@ export class BookMetadataLookupComponent {
         });
       }
     } catch (error) {
+      if (
+        sequence !== this.searchSequence ||
+        signal.aborted ||
+        (error instanceof DOMException && error.name === 'AbortError')
+      ) {
+        return;
+      }
       this.results.set([]);
       this.hasSearched.set(true);
       this.errorMessage.set(this.resolveLookupErrorMessage(error));
     } finally {
-      this.isSearching.set(false);
+      if (sequence === this.searchSequence) {
+        if (this.activeSearchController === controller) {
+          this.activeSearchController = null;
+        }
+        this.isSearching.set(false);
+      }
     }
+  }
+
+  private cancelActiveSearch(): void {
+    this.searchSequence += 1;
+    if (this.activeSearchController) {
+      this.activeSearchController.abort();
+      this.activeSearchController = null;
+    }
+    this.isSearching.set(false);
+    this.isEnrichingSources.set(false);
   }
 
   private async resolveCandidateCover(

@@ -61,6 +61,7 @@ describe('BookEditModalComponent', () => {
           useValue: {
             lookupByIsbn: lookupByIsbnMock,
             searchByQuery: vi.fn(async () => []),
+            enrichCandidateOnApply: vi.fn(async (candidate: unknown) => candidate),
             resolveLocalCover: vi.fn(async (url: string) => url),
             findDuplicateInLibrary: vi.fn(() => null),
           },
@@ -152,7 +153,7 @@ describe('BookEditModalComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(lookupByIsbnMock).toHaveBeenCalledWith('9780141036144');
+    expect(lookupByIsbnMock).toHaveBeenCalledWith('9780141036144', expect.any(AbortSignal));
 
     const fillEmptyBtn = Array.from(root.querySelectorAll('app-book-metadata-lookup button')).find(
       (btn) => btn.textContent?.includes('Rellenar campos vacíos')

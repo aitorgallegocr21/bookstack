@@ -5,6 +5,8 @@ import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
   BackupPreferences,
   BookstackBackupEnvelope,
+  EncryptedBackupEnvelope,
+  EncryptedBackupPayloadType,
   ImportPreviewSummary,
 } from '../models/data-portability.model';
 import { EncryptedBackupEnvelopeSchema, parseBackupJson } from '../schemas/backup.schema';
@@ -253,7 +255,18 @@ export function buildBookstackBackupEnvelope(input: {
   };
 }
 
-export async function decryptEncryptedBackupContent(rawContent: string, password: string) {
+export async function decryptEncryptedBackupContent(
+  rawContent: string,
+  password: string,
+  decryptor: (
+    envelope: EncryptedBackupEnvelope,
+    password: string
+  ) => Promise<{
+    payloadType: EncryptedBackupPayloadType;
+    bytes: Uint8Array;
+    text: string | null;
+  }> = decryptBackupPayload
+) {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(rawContent);
@@ -272,5 +285,5 @@ export async function decryptEncryptedBackupContent(rawContent: string, password
     );
   }
 
-  return decryptBackupPayload(validated.data, password);
+  return decryptor(validated.data, password);
 }

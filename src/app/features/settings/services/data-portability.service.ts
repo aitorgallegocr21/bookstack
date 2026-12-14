@@ -45,7 +45,6 @@ import {
   StorageBreakdownSummary,
 } from '../models/data-portability.model';
 import { isEncryptedBackupPayload } from '../schemas/backup.schema';
-import { encryptBackupPayload } from '../utils/backup-crypto.utils';
 import {
   analyzeImportFileContent,
   buildBookstackBackupEnvelope,
@@ -61,13 +60,13 @@ import {
   requestNavigatorPersistentStorage,
   triggerBrowserFileDownload,
 } from '../utils/storage-breakdown.utils';
-import { createZipArchive } from '../utils/zip-archive.utils';
 import {
   analyzeZipBackupArchive,
   buildStructuredEbookZipEntries,
   buildZipBackupArchive,
   restoreStagedZipEbooks,
 } from '../utils/zip-backup.utils';
+import { PortabilityWorkerService } from './portability-worker.service';
 
 interface DataSnapshot {
   books: Book[];
@@ -93,6 +92,7 @@ export class DataPortabilityService {
   private readonly catalogFilterService = inject(CatalogFilterService);
   private readonly storageAdapter = inject(StorageAdapterService);
   private readonly themeService = inject(ThemeService);
+  private readonly portabilityWorker = inject(PortabilityWorkerService);
   private readonly dockPositionService = inject(DockPositionService);
   private readonly appPreferencesService = inject(AppPreferencesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
@@ -169,7 +169,8 @@ export class DataPortabilityService {
         : undefined,
       {
         getCover: (bookId) => this.coverBlobService.getCoverRecord(bookId),
-      }
+      },
+      (entries) => this.portabilityWorker.createZip(entries)
     );
   }
 
@@ -193,7 +194,7 @@ export class DataPortabilityService {
       },
       (bookId) => this.ebookStorage.getFile(bookId)
     );
-    return createZipArchive(entries);
+    return this.portabilityWorker.createZip(entries);
   }
 
   async downloadStructuredEbooksZip(): Promise<void> {
@@ -211,7 +212,11 @@ export class DataPortabilityService {
     options: { includeCovers?: boolean } = {}
   ): Promise<string> {
     const json = await this.exportJsonBackup(options);
-    return JSON.stringify(await encryptBackupPayload(json, password, 'json'), null, 2);
+    return JSON.stringify(
+      await this.portabilityWorker.encryptBackup(json, password, 'json'),
+      null,
+      2
+    );
   }
 
   async downloadEncryptedJsonBackup(
@@ -231,7 +236,11 @@ export class DataPortabilityService {
     options: ExportZipOptions = {}
   ): Promise<string> {
     const zipBytes = await this.exportZipBundle(options);
-    return JSON.stringify(await encryptBackupPayload(zipBytes, password, 'zip'), null, 2);
+    return JSON.stringify(
+      await this.portabilityWorker.encryptBackup(zipBytes, password, 'zip'),
+      null,
+      2
+    );
   }
 
   async downloadEncryptedZipBackup(
@@ -279,7 +288,9 @@ export class DataPortabilityService {
     if (rawContent.length > MAX_BACKUP_FILE_BYTES) {
       throw new Error(`Backup file exceeds maximum allowed size (${MAX_BACKUP_FILE_BYTES} bytes).`);
     }
-    const decrypted = await decryptEncryptedBackupContent(rawContent, password);
+    const decrypted = await decryptEncryptedBackupContent(rawContent, password, (envelope, pwd) =>
+      this.portabilityWorker.decryptBackup(envelope, pwd)
+    );
     if (decrypted.payloadType === 'zip') {
       return this.analyzeImportZipFile(fileName, decrypted.bytes);
     }
@@ -302,7 +313,9 @@ export class DataPortabilityService {
         `ZIP backup file exceeds maximum allowed size (${MAX_BACKUP_FILE_BYTES} bytes).`
       );
     }
-    return analyzeZipBackupArchive(fileName, zipBytes, this.booksService.books());
+    return analyzeZipBackupArchive(fileName, zipBytes, this.booksService.books(), (bytes) =>
+      this.portabilityWorker.readZip(bytes)
+    );
   }
 
   async executeImport(

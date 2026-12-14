@@ -8,27 +8,16 @@ import { EbookFormat } from '@domain/books/models/ebook.model';
 import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-filter.model';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 
+import { EncryptedBackupEnvelope, EncryptedBackupPayloadType } from './backup-crypto.model';
+
+export type { EncryptedBackupEnvelope, EncryptedBackupPayloadType };
 export type ImportFormat = 'json' | 'csv' | 'zip';
 export type ZipIntegrityStatus = 'verified' | 'legacy' | 'corrupted';
-export type EncryptedBackupPayloadType = 'json' | 'zip';
 export type ImportConflictMode = 'merge' | 'overwrite';
 export type StorageHealthStatus = 'healthy' | 'moderate' | 'near-limit';
 export type StorageEngineKind = 'indexeddb' | 'localstorage';
 export type StoragePersistenceStatus = 'persisted' | 'best-effort' | 'unsupported';
 export type PersistentStorageRequestResult = 'persisted' | 'denied' | 'unsupported';
-
-export interface EncryptedBackupEnvelope {
-  format: 'bookstack-encrypted-backup';
-  version: 1 | 2;
-  payloadType: EncryptedBackupPayloadType;
-  kdf: 'PBKDF2-SHA256';
-  iterations: number;
-  cipher: 'AES-GCM-256';
-  salt: string;
-  iv: string;
-  ciphertext: string;
-  exportedAt: string;
-}
 
 export interface BackupExportEncryptionOptions {
   password?: string;

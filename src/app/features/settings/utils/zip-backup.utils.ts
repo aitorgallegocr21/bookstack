@@ -399,9 +399,10 @@ export async function verifyZipIntegrityManifest(
 export async function analyzeZipBackupArchive(
   fileName: string,
   zipBytes: Uint8Array,
-  existingBooks: readonly Book[]
+  existingBooks: readonly Book[],
+  zipReader: (zipBytes: Uint8Array) => Promise<Map<string, Uint8Array>> = readZipArchive
 ): Promise<ImportPreviewSummary> {
-  const entries = await readZipArchive(zipBytes);
+  const entries = await zipReader(zipBytes);
   const integrity = await verifyZipIntegrityManifest(entries);
   const jsonEntry = findZipEntry(entries, 'backup.json', '.json');
 
@@ -639,7 +640,10 @@ export async function buildZipBackupArchive(
   },
   coverBlobStorage?: {
     getCover: (bookId: string) => Promise<BookCoverRecord | null>;
-  }
+  },
+  zipCreator: (
+    entries: readonly ZipEntryInput[]
+  ) => Promise<Uint8Array> | Uint8Array = createZipArchive
 ): Promise<Uint8Array> {
   const { booksForZip, coverEntries } = await packZipCoversAsync(
     envelope.books,
@@ -671,5 +675,5 @@ export async function buildZipBackupArchive(
       data: JSON.stringify(integrityManifest, null, 2),
     });
   }
-  return createZipArchive(archiveEntries);
+  return zipCreator(archiveEntries);
 }

@@ -1,7 +1,4 @@
-import {
-  EncryptedBackupEnvelope,
-  EncryptedBackupPayloadType,
-} from '../models/data-portability.model';
+import { EncryptedBackupEnvelope, EncryptedBackupPayloadType } from '../models/backup-crypto.model';
 
 export const BACKUP_CRYPTO_FORMAT = 'bookstack-encrypted-backup' as const;
 export const BACKUP_CRYPTO_VERSION = 2 as const;

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase currently in progress — next up: Phase 24 (run `/grill-me` before authoring atomic tasks)._
+- [ ] **[Phase 23H: Progressive Metadata Search, Provider Latency Tuning & Abort Cancellation (`v2.13.2`)](tasks/phase-23/phase-23h-progressive-metadata-search-latency/index.md)** — _In Progress (0/3 tasks completed)_ (Tiered per-provider timeouts, Wikidata SPARQL `VALUES ?bookType` optimization, end-to-end `AbortSignal` cancellation, non-blocking Open Library search with on-demand `workEditions` enrichment, progressive streaming `searchByQuery()` results, non-blocking UI enrichment indicator, and unit + Playwright E2E regressions).
 
 ---
 

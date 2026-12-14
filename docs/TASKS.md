@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase currently in progress — next up: Phase 24 (run `/grill-me` before authoring atomic tasks)._
+- [ ] **[Phase 23G: CoverBlob LRU Stability & Analytics/Dialog `idb-cover://` Resolution (`v2.13.1`)](tasks/phase-23/phase-23g-cover-lru-stability-and-stats-covers/index.md)** — _Planned (Atomic Tasks Documented)_ (Reference-counted `CoverBlobService` LRU + LIFO hydration queue eliminating >250-book `/books` cover flickering, plus `idb-cover://` resolution across `/stats` widgets, `AnalyticsDrilldownModal`, and `ConfirmDialogComponent`).
 
 ---
 

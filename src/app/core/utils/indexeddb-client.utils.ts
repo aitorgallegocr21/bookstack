@@ -40,11 +40,23 @@ export function openBookstackDatabase(
       const db = (event.target as IDBOpenDBRequest).result;
       const upgradeTx = (event.target as IDBOpenDBRequest).transaction;
 
-      if (!db.objectStoreNames.contains('books')) {
-        db.createObjectStore('books', { keyPath: 'id' });
+      const booksStore = !db.objectStoreNames.contains('books')
+        ? db.createObjectStore('books', { keyPath: 'id' })
+        : upgradeTx?.objectStore('books');
+      if (booksStore && !booksStore.indexNames.contains('by_status')) {
+        booksStore.createIndex('by_status', 'status', { unique: false });
       }
-      if (!db.objectStoreNames.contains('readingLogs')) {
-        db.createObjectStore('readingLogs', { keyPath: 'id' });
+
+      const readingLogsStore = !db.objectStoreNames.contains('readingLogs')
+        ? db.createObjectStore('readingLogs', { keyPath: 'id' })
+        : upgradeTx?.objectStore('readingLogs');
+      if (readingLogsStore) {
+        if (!readingLogsStore.indexNames.contains('by_bookId')) {
+          readingLogsStore.createIndex('by_bookId', 'bookId', { unique: false });
+        }
+        if (!readingLogsStore.indexNames.contains('by_date')) {
+          readingLogsStore.createIndex('by_date', 'date', { unique: false });
+        }
       }
       if (!db.objectStoreNames.contains('seriesMetadata')) {
         db.createObjectStore('seriesMetadata', { keyPath: 'id' });
@@ -112,6 +124,29 @@ export function idbGetAll<T>(db: IDBDatabase, storeName: string): Promise<T[]> {
     };
     request.onerror = () => {
       reject(request.error ?? new Error(`Failed to read all records from "${storeName}".`));
+    };
+  });
+}
+
+export function idbGetAllByIndex<T>(
+  db: IDBDatabase,
+  storeName: string,
+  indexName: string,
+  query: IDBValidKey | IDBKeyRange
+): Promise<T[]> {
+  return new Promise<T[]>((resolve, reject) => {
+    const transaction = db.transaction(storeName, 'readonly');
+    const store = transaction.objectStore(storeName);
+    const index = store.index(indexName);
+    const request = index.getAll(query);
+
+    request.onsuccess = () => {
+      resolve((request.result as T[] | undefined) ?? []);
+    };
+    request.onerror = () => {
+      reject(
+        request.error ?? new Error(`Failed to read index "${indexName}" from "${storeName}".`)
+      );
     };
   });
 }

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 23F: Extreme-Scale Optimization, Cryptographic Hardening & IndexedDB v6 (`v2.13.0`)](tasks/phase-23/phase-23f-extreme-scale-crypto-and-idb-v6/index.md)** — _Planned (Atomic Tasks Documented)_ (Bounded LRU `ObjectURL` cache in `CoverBlobService`, `content-visibility: auto` + `/series` windowing & debounced search, indexed Command Palette, IndexedDB v6 secondary indexes + zero-overhead `putMany`, OWASP `600_000` PBKDF2 + AES-GCM AAD Crypto v2 with v1 fallback, and dedicated `.ZIP`/crypto Web Worker).
+_No active phase currently in progress — next up: Phase 24 (run `/grill-me` before authoring atomic tasks)._
 
 ---
 
@@ -25,6 +25,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 23F: Extreme-Scale Optimization, Cryptographic Hardening & IndexedDB v6 (`v2.13.0`)](tasks/phase-23/phase-23f-extreme-scale-crypto-and-idb-v6/index.md)** — _Completed 2026-12_ (Added bounded `250`-entry LRU `ObjectURL` cache + concurrency-capped hydration in `CoverBlobService`, CSS `content-visibility: auto` on `/books` & `/series` cards, `/series` progressive `IntersectionObserver` windowing + `120ms` debounced search, and pre-normalized debounced `CommandPaletteComponent` search; upgraded `bookstackDB` to v6 with secondary indexes [`by_status`, `by_bookId`, `by_date`], skipped redundant `localStorage` deletes in `putMany`/`set`, and hardened `TabSyncService` cross-tab payload validation; upgraded backup encryption to `version: 2` with OWASP `600_000` PBKDF2-SHA256 + AES-GCM `additionalData` (AAD) preserving v1 decryption; offloaded `.ZIP` pack/unpack and PBKDF2/AES-GCM crypto to `portability.worker.ts` + `PortabilityWorkerService` with automatic main-thread fallback; and passed `verify:quiet`, opt-in `test:perf`, and Playwright E2E).
 
 - [x] **[Phase 23E: Architecture Boundaries, Shared Domain Extraction & Structural Refactoring (`v2.12.1`)](tasks/phase-23/phase-23e-architecture-and-structural-refactoring/index.md)** — _Completed 2026-12_ (Configured `@core/*`, `@shared/*`, `@domain/*`, `@features/*` path aliases & ESLint `no-restricted-imports` layer guards; cleaned `shared/ui/` and renamed `lucide-icon.ts`; extracted shared `books` & `series` entities, schemas, utils, and services into `src/app/domain/` eliminating the `books <-> series` cycle; sub-grouped `books/components/` and `analytics/components/`; split `book-metadata.schema.ts` into `schemas/metadata/`, `data-portability-section` into `backup-export-panel` + `backup-import-panel`, and `reader-page.ts` via `ReaderPersistenceService` + `ReaderUiService`; and passed `verify:quiet` + 152/152 Playwright E2E).
 

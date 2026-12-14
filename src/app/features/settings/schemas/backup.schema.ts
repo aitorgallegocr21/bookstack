@@ -48,7 +48,7 @@ export const ENCRYPTED_BACKUP_MAX_ITERATIONS = 2_000_000;
 
 export const EncryptedBackupEnvelopeSchema = z.object({
   format: z.literal('bookstack-encrypted-backup'),
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   payloadType: z.enum(['json', 'zip']),
   kdf: z.literal('PBKDF2-SHA256'),
   iterations: z

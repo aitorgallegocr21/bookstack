@@ -98,6 +98,21 @@ export function clearLocalStorageStore(storeName: string): void {
   }
 }
 
+export function hasLocalStorageStoreKeys(storeName: string): boolean {
+  try {
+    const prefix = `${storeName}_`;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function replaceInLocalStorageStore<T extends { id: string }>(
   storeName: string,
   items: T[]

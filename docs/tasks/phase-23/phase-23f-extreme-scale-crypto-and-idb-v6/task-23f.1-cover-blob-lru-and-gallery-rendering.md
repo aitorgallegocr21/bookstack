@@ -1,7 +1,7 @@
 # Task 23F.1: `CoverBlobService` LRU Cap, `content-visibility: auto`, `/series` Windowing & Indexed Command Palette
 
 - **Phase:** Phase 23F (`v2.13.0`)
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Hydrogen (Medium)
 
 ---

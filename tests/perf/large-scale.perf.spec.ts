@@ -91,7 +91,7 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
 
     const { books, logs } = generateSeedData(SEED_BOOK_COUNT, SEED_LOG_COUNT);
 
-    // Seed IndexedDB v5 on lightweight /about route before visiting heavy views
+    // Seed IndexedDB v6 on lightweight /about route before visiting heavy views
     await page.goto('/about');
     await page.evaluate(
       async ({ seedBooks, seedLogs }) => {
@@ -103,12 +103,26 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
         });
 
         await new Promise<void>((resolve, reject) => {
-          const openReq = indexedDB.open('bookstackDB', 5);
+          const openReq = indexedDB.open('bookstackDB', 6);
           openReq.onupgradeneeded = (event) => {
             const db = (event.target as IDBOpenDBRequest).result;
             for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
               if (!db.objectStoreNames.contains(storeName)) {
                 db.createObjectStore(storeName, { keyPath: 'id' });
+              }
+            }
+            const tx = (event.target as IDBOpenDBRequest).transaction;
+            if (tx) {
+              const booksStore = tx.objectStore('books');
+              if (!booksStore.indexNames.contains('by_status')) {
+                booksStore.createIndex('by_status', 'status', { unique: false });
+              }
+              const logsStore = tx.objectStore('readingLogs');
+              if (!logsStore.indexNames.contains('by_bookId')) {
+                logsStore.createIndex('by_bookId', 'bookId', { unique: false });
+              }
+              if (!logsStore.indexNames.contains('by_date')) {
+                logsStore.createIndex('by_date', 'date', { unique: false });
               }
             }
             for (const storeName of ['ebookFiles', 'ebookMetadata', 'bookCovers']) {

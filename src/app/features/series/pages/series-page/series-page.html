@@ -117,7 +117,7 @@
       class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-12"
       [attr.aria-label]="i18n.t().series.galleryAria"
     >
-      @for (saga of filteredSagas(); track saga.id) {
+      @for (saga of visibleSagas(); track saga.id) {
         <app-saga-bento-card
           [saga]="saga"
           (openSaga)="openSagaModal($event)"
@@ -127,6 +127,15 @@
         />
       }
     </section>
+
+    @if (hasMoreSagas()) {
+      <div
+        #seriesSentinel
+        data-testid="series-load-more-sentinel"
+        class="h-4 w-full"
+        aria-hidden="true"
+      ></div>
+    }
   }
 
   <!-- Saga Detail Modal -->

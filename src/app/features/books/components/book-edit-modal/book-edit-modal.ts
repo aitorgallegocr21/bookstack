@@ -16,12 +16,12 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { SeriesService } from '../../../series/services/series.service';
-import { normalizeSeriesKey } from '../../../series/utils/series.utils';
-import { Book, BookStatus } from '../../models/book.model';
+import { SeriesService } from '@domain/series/services/series.service';
+import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../models/book-metadata.model';
-import { BooksService } from '../../services/books.service';
-import { EbookStorageService } from '../../services/ebook-storage.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
@@ -37,7 +37,7 @@ import {
   buildEbookAttachment,
   formatEbookFileSize,
 } from '../../utils/ebook-metadata-merge.utils';
-import { normalizeGenreList } from '../../utils/tag-normalization.utils';
+import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../book-form-fields/book-form-fields';
 import {

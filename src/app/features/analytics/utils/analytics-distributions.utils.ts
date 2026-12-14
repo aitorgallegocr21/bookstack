@@ -1,5 +1,5 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
-import { BookStatus } from '../../books/models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
   AnalyticsFormatKey,

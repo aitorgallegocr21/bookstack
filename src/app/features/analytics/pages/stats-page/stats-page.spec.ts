@@ -8,9 +8,9 @@ import {
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book, ReadingLog } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { StatsPage } from './stats-page';
 

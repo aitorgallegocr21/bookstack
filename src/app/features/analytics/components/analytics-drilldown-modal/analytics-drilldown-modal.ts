@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
-import { Book, BookStatus } from '../../../books/models/book.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 import { AnalyticsDrilldownFilter } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 

@@ -13,7 +13,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
-import { BOOK_STATUS_CONFIG, Book } from '../../models/book.model';
+import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
 import { translateBookFormat } from '../../utils/book-form.utils';
 
 @Component({

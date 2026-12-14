@@ -11,14 +11,14 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';
 import { ReadingLogEditorComponent } from '../../../books/components/reading-log-editor/reading-log-editor';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { SagaBentoCardComponent } from '../../components/saga-bento-card/saga-bento-card';
 import { SagaDetailModalComponent } from '../../components/saga-detail-modal/saga-detail-modal';
 import { SeriesAdvancedFiltersModalComponent } from '../../components/series-advanced-filters-modal/series-advanced-filters-modal';
 import { SeriesToolbarComponent } from '../../components/series-toolbar/series-toolbar';
-import { SagaAggregation } from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 
 @Component({
   selector: 'app-series-page',

@@ -1,8 +1,8 @@
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { TranslationDictionary } from '../../../core/i18n/i18n.types';
 import { DefaultBookFormat } from '../../../core/models/app-preferences.model';
-import { ExistingSeriesOption } from '../../series/services/series.service';
-import { normalizeSeriesKey } from '../../series/utils/series.utils';
+import { ExistingSeriesOption } from '@domain/series/services/series.service';
+import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../models/book-metadata.model';
 import {
   BOOK_RATING_MAX,
@@ -10,8 +10,8 @@ import {
   BookFormat,
   BookSeries,
   BookStatus,
-} from '../models/book.model';
-import { normalizeGenreList } from './tag-normalization.utils';
+} from '@domain/books/models/book.model';
+import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import {
   MIN_HISTORICAL_PUBLICATION_YEAR,
   extractYearFromIsoPrefix,
@@ -269,48 +269,8 @@ export function getCompletedAutofillValues(
   };
 }
 
-export function normalizeBookFormat(format?: BookFormat | string | null): string {
-  if (typeof format === 'string') {
-    return format.trim() || 'Físico';
-  }
-
-  return format?.name?.trim() || 'Físico';
-}
-
-const CANONICAL_FORMAT_ALIASES: ReadonlyArray<{
-  canonical: 'Físico' | 'Ebook' | 'Audiolibro';
-  aliases: readonly string[];
-}> = [
-  {
-    canonical: 'Físico',
-    aliases: ['fisico', 'físico', 'physical', 'hardcover', 'paperback', 'tapa blanda', 'tapa dura'],
-  },
-  {
-    canonical: 'Ebook',
-    aliases: ['ebook', 'e-book', 'e book', 'digital'],
-  },
-  {
-    canonical: 'Audiolibro',
-    aliases: ['audiolibro', 'audiobook', 'audio'],
-  },
-];
-
-/**
- * Maps known book format aliases (e.g., `E-Book`, `digital`) to their canonical catalog label
- * (`Físico`, `Ebook`, or `Audiolibro`) while preserving unknown custom format labels.
- */
-export function canonicalizeBookFormat(format?: BookFormat | string | null): string {
-  const normalized = normalizeBookFormat(format);
-  const key = normalized.toLowerCase();
-
-  for (const entry of CANONICAL_FORMAT_ALIASES) {
-    if (entry.aliases.includes(key)) {
-      return entry.canonical;
-    }
-  }
-
-  return normalized;
-}
+import { canonicalizeBookFormat, normalizeBookFormat } from '@domain/books/utils/book-format.utils';
+export { canonicalizeBookFormat, normalizeBookFormat };
 
 export function translateBookFormat(
   format: BookFormat | string | null | undefined,

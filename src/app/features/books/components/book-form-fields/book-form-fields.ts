@@ -11,9 +11,9 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { ExistingSeriesOption, SeriesService } from '@domain/series/services/series.service';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../models/book-metadata.model';
-import { BookStatus } from '../../models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 import {
   BOOK_STATUS_VALUES,
   BookFormGroup,

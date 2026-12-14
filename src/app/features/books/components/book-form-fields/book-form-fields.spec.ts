@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { ExistingSeriesOption, SeriesService } from '@domain/series/services/series.service';
 import { createBookFormGroup } from '../../utils/book-form.utils';
 import { BookFormFieldsComponent } from './book-form-fields';
 

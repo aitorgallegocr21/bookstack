@@ -2,10 +2,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { Book, ReadingStats } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../../books/services/reading-stats.service';
+import { Book, ReadingStats } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { DashboardPage } from './dashboard-page';
 
 describe('DashboardPage', () => {

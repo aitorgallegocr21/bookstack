@@ -8,10 +8,10 @@ import {
   formatShortMonth,
   getCurrentLocalDateTime,
 } from '../../../../core/utils/date-formatter';
-import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../../books/services/reading-stats.service';
+import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { CurrentlyReadingHeroComponent } from '../../components/currently-reading-hero/currently-reading-hero';
 import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';

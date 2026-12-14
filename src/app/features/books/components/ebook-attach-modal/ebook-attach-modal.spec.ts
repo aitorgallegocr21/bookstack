@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book } from '../../models/book.model';
-import { EbookExtractedMetadata, EbookExtractorError } from '../../models/ebook.model';
+import { Book } from '@domain/books/models/book.model';
+import { EbookExtractedMetadata, EbookExtractorError } from '@domain/books/models/ebook.model';
 import { EbookMetadataExtractorService } from '../../services/ebook-metadata-extractor.service';
 import { EbookAttachConfirmEvent, EbookAttachModalComponent } from './ebook-attach-modal';
 

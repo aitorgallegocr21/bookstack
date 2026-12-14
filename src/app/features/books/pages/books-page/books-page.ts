@@ -43,11 +43,11 @@ import {
   BookFormat,
   BookStatus,
   ReadingLog,
-} from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
+} from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
 
 export const INITIAL_VISIBLE_BOOKS = 36;

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { EbookFileInfo } from '../../../books/models/ebook.model';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
+import { EbookFileInfo } from '@domain/books/models/ebook.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { StorageQuotaInspectorComponent } from './storage-quota-inspector';

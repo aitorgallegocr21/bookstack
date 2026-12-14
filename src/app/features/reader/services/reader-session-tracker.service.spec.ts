@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { ReadingLog } from '../../books/models/book.model';
-import { ReadingLogService } from '../../books/services/reading-log.service';
+import { ReadingLog } from '@domain/books/models/book.model';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReaderSessionTrackerService } from './reader-session-tracker.service';
 
 describe('ReaderSessionTrackerService', () => {

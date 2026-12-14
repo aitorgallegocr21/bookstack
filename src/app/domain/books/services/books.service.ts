@@ -1,0 +1,295 @@
+import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { formatLocalIsoDate } from '@core/utils/date-formatter';
+import { CoverBlobService } from '@core/services/cover-blob.service';
+import { CoverColorService } from '@core/services/cover-color.service';
+import { StorageAdapterService } from '@core/services/storage-adapter.service';
+import { TabSyncService } from '@core/services/tab-sync.service';
+import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
+import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { parseStoredBooks } from '@domain/books/schemas/book.schema';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+
+export type { CreateBookPrefill } from '@core/services/ui-state.service';
+
+@Injectable({ providedIn: 'root' })
+export class BooksService {
+  private readonly storage = inject(StorageAdapterService);
+  private readonly uiState = inject(UiStateService);
+  private readonly coverColor = inject(CoverColorService);
+  private readonly coverBlob = inject(CoverBlobService);
+  private readonly i18n = inject(I18nService);
+  private readonly injector = inject(Injector);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly storeName = 'books';
+  private initPromise: Promise<void> | null = null;
+
+  readonly books = signal<Book[]>([]);
+  readonly isCreateModalOpen = this.uiState.isCreateModalOpen;
+  readonly createModalPrefill = this.uiState.createModalPrefill;
+
+  constructor() {
+    void this.ensureInitialized();
+    this.tabSync.onRemoteChange(['books', 'factoryReset'], () => this.rehydrateFromStorage(), {
+      destroyRef: this.destroyRef,
+    });
+  }
+
+  async rehydrateFromStorage(): Promise<void> {
+    await this.ensureInitialized();
+    try {
+      const storedBooks = await this.storage.getAll<unknown>(this.storeName);
+      this.books.set(parseStoredBooks(storedBooks));
+    } catch (error: unknown) {
+      console.error('[BooksService] Failed to rehydrate books from storage:', error);
+    }
+  }
+
+  private ensureInitialized(): Promise<void> {
+    this.initPromise ??= this.storage
+      .getAll<unknown>(this.storeName)
+      .then((storedBooks) => {
+        const parsed = parseStoredBooks(storedBooks);
+        this.books.set(parsed);
+        queueMicrotask(() => {
+          void this.migrateInlineCovers(parsed);
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('[BooksService] Failed to initialize books list:', error);
+        this.books.set([]);
+      });
+    return this.initPromise;
+  }
+
+  private async migrateInlineCovers(books: Book[]): Promise<void> {
+    if (typeof this.coverBlob.migrateInlineBase64Covers !== 'function') {
+      return;
+    }
+    try {
+      const migrated = await this.coverBlob.migrateInlineBase64Covers(books);
+      if (migrated.length > 0) {
+        await this.updateMany(migrated);
+      }
+    } catch (error: unknown) {
+      console.warn('[BooksService] Background cover migration failed:', error);
+    }
+  }
+
+  async getAll(): Promise<Book[]> {
+    await this.ensureInitialized();
+    return this.books();
+  }
+
+  async getById(id: string): Promise<Book | undefined> {
+    await this.ensureInitialized();
+    return this.books().find((book) => book.id === id);
+  }
+
+  async add(book: Book): Promise<void> {
+    await this.ensureInitialized();
+    let bookToPersist = book;
+    if (book.coverUrl?.startsWith('data:image/') && (await this.coverBlob.canStoreBlobs())) {
+      const offloadedUrl = await this.coverBlob.offloadDataUrl(book.id, book.coverUrl);
+      bookToPersist = { ...book, coverUrl: offloadedUrl };
+    }
+    const persisted = await this.storage.set(this.storeName, bookToPersist);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist new book.');
+    }
+    this.books.update((current) => [...current, bookToPersist]);
+    this.tabSync.notify('books');
+  }
+
+  async update(id: string, updatedBook: Book): Promise<void> {
+    await this.ensureInitialized();
+    const previousBook = this.books().find((b) => b.id === id);
+    let bookToPersist = updatedBook;
+    if (updatedBook.coverUrl?.startsWith('data:image/') && (await this.coverBlob.canStoreBlobs())) {
+      const offloadedUrl = await this.coverBlob.offloadDataUrl(id, updatedBook.coverUrl);
+      bookToPersist = { ...updatedBook, coverUrl: offloadedUrl };
+    }
+
+    const persisted = await this.storage.set(this.storeName, bookToPersist);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist updated book.');
+    }
+    if (previousBook && previousBook.coverUrl !== bookToPersist.coverUrl) {
+      this.coverColor.evictBook(id);
+      if (!isIdbCoverUrl(bookToPersist.coverUrl)) {
+        await this.coverBlob.deleteCover(id);
+      }
+    }
+    this.books.update((current) => current.map((b) => (b.id === id ? bookToPersist : b)));
+    this.tabSync.notify('books');
+  }
+
+  async updateMany(updatedBooks: Book[]): Promise<boolean> {
+    await this.ensureInitialized();
+    if (updatedBooks.length === 0) {
+      return true;
+    }
+
+    const persisted = await this.storage.putMany(this.storeName, updatedBooks);
+    if (!persisted) {
+      return false;
+    }
+
+    const updatedById = new Map<string, Book>(updatedBooks.map((book) => [book.id, book]));
+    this.books.update((current) => current.map((book) => updatedById.get(book.id) ?? book));
+    this.tabSync.notify('books');
+    return true;
+  }
+
+  async applyReadingDelta(bookId: string, deltaPages: number): Promise<void> {
+    await this.ensureInitialized();
+
+    if (!Number.isFinite(deltaPages) || deltaPages === 0) {
+      return;
+    }
+
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    if (!book) {
+      return;
+    }
+
+    const totalPages = Math.max(0, book.totalPages);
+    const currentPage = Math.min(totalPages, Math.max(0, book.currentPage));
+    const nextPage = Math.min(totalPages, Math.max(0, currentPage + deltaPages));
+    const nextStatus =
+      nextPage >= totalPages && totalPages > 0
+        ? 'completed'
+        : book.status === 'completed' || (deltaPages > 0 && book.status === 'pending')
+          ? 'reading'
+          : book.status;
+
+    const updatedBook: Book = {
+      ...book,
+      currentPage: nextPage,
+      status: nextStatus,
+      startDate:
+        nextStatus === 'reading' && !book.startDate ? formatLocalIsoDate() : book.startDate,
+      endDate: nextStatus === 'completed' ? book.endDate || formatLocalIsoDate() : book.endDate,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const persisted = await this.storage.set(this.storeName, updatedBook);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return;
+    }
+    this.books.update((current) =>
+      current.map((currentBook) => (currentBook.id === bookId ? updatedBook : currentBook))
+    );
+    this.tabSync.notify('books');
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.ensureInitialized();
+    const bookSnapshot = this.books().find((b) => b.id === id);
+    const readingLogService = this.injector.get(ReadingLogService);
+    const logsSnapshot = bookSnapshot
+      ? readingLogService.readingLogs().filter((log) => log.bookId === id)
+      : [];
+    const coverSnapshot =
+      bookSnapshot && typeof this.coverBlob.getCoverRecord === 'function'
+        ? await this.coverBlob.getCoverRecord(id)
+        : null;
+
+    await this.storage.remove(this.storeName, id);
+    await this.coverBlob.deleteCover(id);
+    await this.injector.get(EbookStorageService).deleteFile(id);
+    await readingLogService.removeByBookId(id);
+    this.coverColor.evictBook(id);
+    this.books.update((current) => current.filter((b) => b.id !== id));
+    this.tabSync.notify('books');
+
+    if (bookSnapshot) {
+      this.uiState.showToast(this.i18n.t().toast.bookDeleted, {
+        actionLabel: this.i18n.t().toast.undoAction,
+        onAction: () =>
+          this.restoreDeletedBook(bookSnapshot, logsSnapshot, coverSnapshot?.blob ?? null),
+        durationMs: 5000,
+      });
+    }
+  }
+
+  private async restoreDeletedBook(
+    book: Book,
+    logs: readonly ReadingLog[],
+    coverBlob: Blob | null
+  ): Promise<void> {
+    await this.ensureInitialized();
+    if (coverBlob && typeof this.coverBlob.saveCoverBlob === 'function') {
+      await this.coverBlob.saveCoverBlob(book.id, coverBlob);
+    }
+    const persisted = await this.storage.set(this.storeName, book);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return;
+    }
+    this.books.update((current) => [book, ...current.filter((b) => b.id !== book.id)]);
+    this.tabSync.notify('books');
+    if (logs.length > 0) {
+      await this.injector.get(ReadingLogService).restoreMany(logs);
+    }
+  }
+
+  async removeMany(ids: string[]): Promise<void> {
+    await this.ensureInitialized();
+    if (ids.length === 0) {
+      return;
+    }
+
+    const idSet = new Set(ids);
+    if (typeof this.storage.removeMany === 'function') {
+      await this.storage.removeMany(this.storeName, ids);
+    } else {
+      await Promise.all(ids.map((id) => this.storage.remove(this.storeName, id)));
+    }
+    await this.coverBlob.deleteManyCovers(ids);
+    await this.injector.get(EbookStorageService).deleteManyFiles(ids);
+    await this.injector.get(ReadingLogService).removeByBookIds(ids);
+    for (const id of ids) {
+      this.coverColor.evictBook(id);
+    }
+    this.books.update((current) => current.filter((b) => !idSet.has(b.id)));
+    this.tabSync.notify('books');
+  }
+
+  async replaceAll(books: Book[], options?: { skipStorageWrite?: boolean }): Promise<void> {
+    await this.ensureInitialized();
+    if (!options?.skipStorageWrite) {
+      const persisted = await this.storage.replaceStore(this.storeName, books);
+      if (!persisted) {
+        throw new Error('Failed to persist replaced books collection.');
+      }
+    }
+    this.books.set([...books]);
+    if (!options?.skipStorageWrite) {
+      this.tabSync.notify('books');
+    }
+  }
+
+  async clearAll(): Promise<void> {
+    await this.ensureInitialized();
+    await this.storage.clearStore(this.storeName);
+    await this.coverBlob.clearAll();
+    await this.injector.get(EbookStorageService).clearAll();
+    this.books.set([]);
+    this.tabSync.notify('books');
+  }
+
+  openCreateModal(prefill?: CreateBookPrefill): void {
+    this.uiState.openCreateModal(prefill);
+  }
+
+  closeCreateModal(): void {
+    this.uiState.closeCreateModal();
+  }
+}

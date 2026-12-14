@@ -1,4 +1,4 @@
-import { Book, BookStatus } from '../../books/models/book.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 
 /**
  * Projects a normalized eBook reading fraction (0..1) onto the book's physical page count

@@ -22,7 +22,7 @@ import {
   LucideX,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { BookStatus } from '../../models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 import {
   CATALOG_SORT_OPTIONS,
   CatalogFilterCriteria,
@@ -34,7 +34,7 @@ import {
   countActiveFilters,
   countActiveSecondaryFilters,
 } from '../../services/catalog-filter.service';
-import { normalizeGenreKey } from '../../utils/tag-normalization.utils';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import { SeriesFilterOption } from '../catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
 export const SEARCH_DEBOUNCE_MS = 120;

@@ -1,7 +1,7 @@
 import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
-import { SeriesMetadata } from '../../series/models/series.model';
+import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
   BackupPreferences,
   BookstackBackupEnvelope,

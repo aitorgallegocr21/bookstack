@@ -1,4 +1,4 @@
-import { Book } from '../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 
 /**
  * Enrichment execution mode for automated cover and metadata resolution.

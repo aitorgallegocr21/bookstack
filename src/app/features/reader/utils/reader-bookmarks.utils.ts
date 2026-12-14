@@ -1,4 +1,4 @@
-import { EbookBookmark } from '../../books/models/ebook.model';
+import { EbookBookmark } from '@domain/books/models/ebook.model';
 import { ReaderLocationState } from '../models/reader.model';
 
 /**

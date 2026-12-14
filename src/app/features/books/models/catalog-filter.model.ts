@@ -1,4 +1,4 @@
-import { BookFormat, BookStatus } from './book.model';
+import { BookFormat, BookStatus } from '@domain/books/models/book.model';
 
 export {
   CATALOG_SORT_OPTIONS,

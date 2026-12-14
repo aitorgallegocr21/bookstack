@@ -1,4 +1,4 @@
-import { Book, BookCreateDto } from '../models/book.model';
+import { Book, BookCreateDto } from '@domain/books/models/book.model';
 import {
   EBOOK_MIME_TYPES,
   EbookExtractedMetadata,
@@ -10,8 +10,8 @@ import {
   EbookMetadataMergePlan,
   EbookMetadataMergePreferences,
   EbookSummary,
-} from '../models/ebook.model';
-import { normalizeGenreKey } from './tag-normalization.utils';
+} from '@domain/books/models/ebook.model';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 
 export interface FoliateSectionLike {
   size?: number;

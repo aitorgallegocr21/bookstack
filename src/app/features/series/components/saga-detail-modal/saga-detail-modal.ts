@@ -32,10 +32,10 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
-import { Book, BookStatus } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { SagaAggregation, SeriesPublicationStatus } from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
+import { Book, BookStatus } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { SagaAggregation, SeriesPublicationStatus } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 
 @Component({
   selector: 'app-saga-detail-modal',

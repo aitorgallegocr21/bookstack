@@ -2,9 +2,9 @@ import { signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
@@ -12,8 +12,8 @@ import {
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
-} from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
+} from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { SeriesPage } from './series-page';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

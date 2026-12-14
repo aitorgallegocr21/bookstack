@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book } from '../../../books/models/book.model';
-import { DEFAULT_SAGA_FILTER_STATE, SagaAggregation } from '../../models/series.model';
+import { Book } from '@domain/books/models/book.model';
+import { DEFAULT_SAGA_FILTER_STATE, SagaAggregation } from '@domain/series/models/series.model';
 import { SeriesAdvancedFiltersModalComponent } from './series-advanced-filters-modal';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

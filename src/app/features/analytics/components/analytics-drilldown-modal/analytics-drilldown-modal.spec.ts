@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book } from '../../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { AnalyticsService } from '../../services/analytics.service';
 import { AnalyticsDrilldownModalComponent } from './analytics-drilldown-modal';
 

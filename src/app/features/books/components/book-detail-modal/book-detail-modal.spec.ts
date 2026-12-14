@@ -2,9 +2,9 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { Book, ReadingLog } from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { BookDetailModalComponent } from './book-detail-modal';
 
 describe('BookDetailModalComponent', () => {

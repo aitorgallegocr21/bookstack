@@ -3,11 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { Book } from '../../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../models/book-metadata.model';
 import { BookMetadataService } from '../../services/book-metadata.service';
-import { BooksService, CreateBookPrefill } from '../../services/books.service';
-import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { BooksService, CreateBookPrefill } from '@domain/books/services/books.service';
+import { ExistingSeriesOption, SeriesService } from '@domain/series/services/series.service';
 import { BookCreateModalComponent } from './book-create-modal';
 
 describe('BookCreateModalComponent', () => {

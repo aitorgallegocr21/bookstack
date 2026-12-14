@@ -2,11 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { Book } from '../../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../models/book-metadata.model';
 import { BookMetadataService } from '../../services/book-metadata.service';
-import { BooksService } from '../../services/books.service';
-import { ExistingSeriesOption, SeriesService } from '../../../series/services/series.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { ExistingSeriesOption, SeriesService } from '@domain/series/services/series.service';
 import { BookEditModalComponent } from './book-edit-modal';
 
 describe('BookEditModalComponent', () => {

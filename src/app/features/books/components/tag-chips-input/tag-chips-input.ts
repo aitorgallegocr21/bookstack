@@ -11,14 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { BooksService } from '../../services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import {
   CURATED_GENRE_SUGGESTIONS,
   MAX_GENRE_TAGS_COUNT,
   normalizeGenreKey,
   normalizeGenreList,
   parseRawGenreInput,
-} from '../../utils/tag-normalization.utils';
+} from '@domain/books/utils/tag-normalization.utils';
 
 @Component({
   selector: 'app-tag-chips-input',

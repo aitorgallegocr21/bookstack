@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { ReadingLog } from '../../models/book.model';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { ReadingLog } from '@domain/books/models/book.model';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingLogEditorComponent } from './reading-log-editor';
 
 describe('ReadingLogEditorComponent', () => {

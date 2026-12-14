@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { Book, ReadingLog } from '../../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { RecentActivityFeedComponent } from './recent-activity-feed';
 
 describe('RecentActivityFeedComponent', () => {

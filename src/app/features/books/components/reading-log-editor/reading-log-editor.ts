@@ -21,8 +21,8 @@ import {
   formatLocalizedDate,
   getCurrentLocalDateTime,
 } from '../../../../core/utils/date-formatter';
-import { ReadingLog } from '../../models/book.model';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { ReadingLog } from '@domain/books/models/book.model';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
   getMaxAllowedIsoDate,

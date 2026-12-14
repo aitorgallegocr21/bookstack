@@ -25,7 +25,7 @@ import {
   GenreFrequencyItem,
   NamedCountOption,
 } from '../../../books/components/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
-import { normalizeGenreKey } from '../../../books/utils/tag-normalization.utils';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaAggregation,
@@ -34,14 +34,14 @@ import {
   SagaPublicationStatusFilter,
   SagaRatingFilter,
   SagaVolumeRangeFilter,
-} from '../../models/series.model';
+} from '@domain/series/models/series.model';
 import {
   countActiveSagaAdvancedFilters,
   matchesNormalizedSagaSearch,
   matchesSagaAdvancedFilters,
   matchesSagaStatusFilter,
   normalizeSeriesKey,
-} from '../../utils/series.utils';
+} from '@domain/series/utils/series.utils';
 
 const TOP_GENRE_LIMIT = 8;
 

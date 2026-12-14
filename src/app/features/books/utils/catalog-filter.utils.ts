@@ -1,6 +1,6 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { extractYearFromIsoPrefix } from '../../../core/utils/temporal-bounds.utils';
-import { Book, BookFormat, BookStatus } from '../models/book.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 import {
   CatalogCoverFilter,
   CatalogFilterCriteria,
@@ -8,18 +8,11 @@ import {
   CatalogSagaScope,
   CatalogSortOption,
 } from '../models/catalog-filter.model';
-import { canonicalizeBookFormat } from './book-form.utils';
+import { canonicalizeBookFormat, matchesFormat } from '@domain/books/utils/book-format.utils';
+import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
+export { matchesFormat, normalizeSearchText };
 import { isValidIsbn } from './isbn.utils';
-import { normalizeGenreKey } from './tag-normalization.utils';
-
-export function normalizeSearchText(text: string | null | undefined): string {
-  if (!text) return '';
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 
 export function matchesNormalizedSearch(book: Book, normalizedQuery: string): boolean {
   if (!normalizedQuery) return true;
@@ -31,17 +24,6 @@ export function matchesNormalizedSearch(book: Book, normalizedQuery: string): bo
 
 export function matchesSearch(book: Book, query: string): boolean {
   return matchesNormalizedSearch(book, normalizeSearchText(query));
-}
-
-export function matchesFormat(
-  bookFormat: BookFormat | string | null | undefined,
-  filterFormat: string
-): boolean {
-  if (!filterFormat || filterFormat === 'all') return true;
-  return (
-    canonicalizeBookFormat(bookFormat).toLowerCase() ===
-    canonicalizeBookFormat(filterFormat).toLowerCase()
-  );
 }
 
 export function matchesRating(rating: number | undefined | null, minRating: number): boolean {

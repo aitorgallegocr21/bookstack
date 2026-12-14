@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SeriesToolbarComponent } from './series-toolbar';
-import { DEFAULT_SAGA_FILTER_STATE, SagaStatusCounts } from '../../models/series.model';
+import { DEFAULT_SAGA_FILTER_STATE, SagaStatusCounts } from '@domain/series/models/series.model';
 
 describe('SeriesToolbarComponent', () => {
   let fixture: ComponentFixture<SeriesToolbarComponent>;

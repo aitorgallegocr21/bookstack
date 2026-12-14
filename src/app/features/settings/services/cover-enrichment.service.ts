@@ -1,9 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { Book } from '../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
-import { BooksService } from '../../books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from '../../books/services/image-optimizer.service';
 import { isValidIsbn, normalizeIsbn } from '../../books/utils/isbn.utils';
 import {

@@ -25,10 +25,10 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
-import { SeriesService } from '../../../series/services/series.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { SeriesService } from '@domain/series/services/series.service';
 import { CoverEnrichmentSectionComponent } from '../../components/cover-enrichment-section/cover-enrichment-section';
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataHealthSectionComponent } from '../../components/data-health-section/data-health-section';

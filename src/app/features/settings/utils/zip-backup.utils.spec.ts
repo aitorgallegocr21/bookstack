@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Book } from '../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookstackBackupEnvelope } from '../models/data-portability.model';
 import { createZipArchive, readZipArchive } from './zip-archive.utils';
 import {

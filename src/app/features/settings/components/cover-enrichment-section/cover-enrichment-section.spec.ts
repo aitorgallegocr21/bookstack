@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BookMetadataCandidate } from '../../../books/models/book-metadata.model';
-import { Book } from '../../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { CoverEnrichmentState, MissingCoverSummary } from '../../models/cover-enrichment.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
 import { CoverEnrichmentSectionComponent } from './cover-enrichment-section';

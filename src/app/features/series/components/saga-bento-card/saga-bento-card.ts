@@ -13,8 +13,8 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
-import { BOOK_STATUS_CONFIG, Book } from '../../../books/models/book.model';
-import { SagaAggregation, SeriesPublicationStatus } from '../../models/series.model';
+import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
+import { SagaAggregation, SeriesPublicationStatus } from '@domain/series/models/series.model';
 
 @Component({
   selector: 'app-saga-bento-card',

@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
 
 function createSeedData(): { books: Book[]; logs: ReadingLog[]; currentYear: number } {
   const currentYear = new Date().getFullYear();

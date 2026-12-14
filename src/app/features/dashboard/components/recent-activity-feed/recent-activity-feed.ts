@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
-import { Book, ReadingLog } from '../../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 
 export interface RecentSessionItem {
   log: ReadingLog;

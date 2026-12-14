@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { EbookBookmark } from '../../../books/models/ebook.model';
+import { EbookBookmark } from '@domain/books/models/ebook.model';
 import { ReaderBookmarksDrawerComponent } from './reader-bookmarks-drawer';
 
 @Component({

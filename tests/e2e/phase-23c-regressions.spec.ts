@@ -4,7 +4,7 @@ import {
   createZipArchive,
   readZipArchive,
 } from '../../src/app/features/settings/utils/zip-archive.utils';
-import { Book } from '../../src/app/features/books/models/book.model';
+import { Book } from '../../src/app/domain/books/models/book.model';
 
 // 1x1 solid PNG data URL (valid image bytes so <img> loads with naturalWidth === 1)
 const TINY_PNG_DATA_URL =

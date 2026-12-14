@@ -4,16 +4,16 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
-import { Book, ReadingLog } from '../../books/models/book.model';
-import { BooksService } from '../../books/services/books.service';
-import { EbookStorageService } from '../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
   suggestCorrectedYear,
 } from '../../books/utils/temporal-bounds.utils';
-import { SeriesService } from '../../series/services/series.service';
-import { normalizeSeriesKey } from '../../series/utils/series.utils';
+import { SeriesService } from '@domain/series/services/series.service';
+import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import {
   DataHealthIssue,
   DataHealthIssueCategory,

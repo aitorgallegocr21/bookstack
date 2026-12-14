@@ -15,14 +15,14 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book } from '../../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import {
   EbookExtractedMetadata,
   EbookExtractorError,
   EbookMetadataDiffField,
   EbookMetadataFieldKey,
   EbookMetadataMergePlan,
-} from '../../models/ebook.model';
+} from '@domain/books/models/ebook.model';
 import { EbookMetadataExtractorService } from '../../services/ebook-metadata-extractor.service';
 import {
   buildEbookMetadataMergePlan,

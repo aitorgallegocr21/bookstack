@@ -21,19 +21,19 @@ import {
   DEFAULT_READING_GOALS,
   ReadingGoals,
   ReadingLog,
-} from '../../books/models/book.model';
+} from '@domain/books/models/book.model';
 import {
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../books/models/catalog-filter.model';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
-import { BooksService } from '../../books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
-import { EbookStorageService } from '../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../books/services/reading-stats.service';
-import { SeriesMetadata } from '../../series/models/series.model';
-import { SeriesService } from '../../series/services/series.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import { SeriesMetadata } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import {
   BackupPreferences,
   BookstackBackupEnvelope,

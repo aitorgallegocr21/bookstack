@@ -8,7 +8,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { getDateTimeFormatter } from '../../../../core/utils/date-formatter';
-import { EbookBookmark } from '../../../books/models/ebook.model';
+import { EbookBookmark } from '@domain/books/models/ebook.model';
 
 @Component({
   selector: 'app-reader-bookmarks-drawer',

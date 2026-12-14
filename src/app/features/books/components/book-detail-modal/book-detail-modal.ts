@@ -21,10 +21,10 @@ import {
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../shared/utils/book-display.utils';
-import { Book, BookFormat, BookStatus, ReadingLog } from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
-import { EbookStorageService } from '../../services/ebook-storage.service';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { Book, BookFormat, BookStatus, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { translateBookFormat } from '../../utils/book-form.utils';
 import {
   applyEbookMetadataMergePlan,

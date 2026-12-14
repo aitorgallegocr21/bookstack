@@ -1,4 +1,4 @@
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import {
   BackupEnvelopeSchema,
   BackupPreferencesSchema,

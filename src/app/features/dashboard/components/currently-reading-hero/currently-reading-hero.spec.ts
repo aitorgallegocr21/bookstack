@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { Book } from '../../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { CurrentlyReadingHeroComponent } from './currently-reading-hero';
 
 describe('CurrentlyReadingHeroComponent', () => {

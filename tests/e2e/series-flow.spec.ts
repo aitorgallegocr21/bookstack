@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import * as fs from 'node:fs/promises';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
-import { SeriesMetadata } from '../../src/app/features/series/models/series.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
+import { SeriesMetadata } from '../../src/app/domain/series/models/series.model';
 
 async function seedSeriesLibrary(
   page: Page,

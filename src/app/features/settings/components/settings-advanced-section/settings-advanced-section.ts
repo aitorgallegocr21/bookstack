@@ -35,7 +35,7 @@ import {
   DEFAULT_CATALOG_VIEW_MODE,
 } from '../../../books/models/catalog-filter.model';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 
 export interface DiagnosticReportPayload {

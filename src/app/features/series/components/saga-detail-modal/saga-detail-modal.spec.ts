@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { SagaAggregation } from '../../models/series.model';
-import { SeriesService } from '../../services/series.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { SagaDetailModalComponent } from './saga-detail-modal';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

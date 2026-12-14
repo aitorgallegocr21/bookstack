@@ -1,5 +1,5 @@
 import { formatShortMonth } from '../../../core/utils/date-formatter';
-import { ReadingGoals, ReadingLog } from '../../books/models/book.model';
+import { ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
   AnalyticsGoalProjection,

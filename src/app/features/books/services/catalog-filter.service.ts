@@ -3,15 +3,15 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { buildReadingYearsByBookMap } from '../../../core/utils/temporal-bounds.utils';
-import { BookFormat, BookStatus } from '../models/book.model';
+import { BookFormat, BookStatus } from '@domain/books/models/book.model';
 import {
   CatalogFilterCriteria,
   CatalogSortOption,
   CatalogViewMode,
   DEFAULT_CATALOG_FILTER_CRITERIA,
 } from '../models/catalog-filter.model';
-import { BooksService } from './books.service';
-import { ReadingLogService } from './reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   buildBookSearchIndex,
   computeStatusCounts,
@@ -21,7 +21,7 @@ import {
   normalizeSearchText,
   sortBooks,
 } from '../utils/catalog-filter.utils';
-import { normalizeGenreKey, normalizeGenreTag } from '../utils/tag-normalization.utils';
+import { normalizeGenreKey, normalizeGenreTag } from '@domain/books/utils/tag-normalization.utils';
 
 export {
   computeStatusCounts,

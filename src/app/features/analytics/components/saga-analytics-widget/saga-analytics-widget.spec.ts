@@ -1,11 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Book, ReadingLog } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
-import { SagaAggregation } from '../../../series/models/series.model';
-import { SeriesService } from '../../../series/services/series.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { SagaAnalyticsWidgetComponent } from './saga-analytics-widget';
 

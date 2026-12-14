@@ -1,6 +1,6 @@
-import { Book, BookStatus } from '../../books/models/book.model';
-import { BookSchema } from '../../books/schemas/book.schema';
-import { parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
+import { Book, BookStatus } from '@domain/books/models/book.model';
+import { BookSchema } from '@domain/books/schemas/book.schema';
+import { parseRawGenreInput } from '@domain/books/utils/tag-normalization.utils';
 import { normalizeImportedBookCandidate } from '../schemas/backup.schema';
 
 export const UTF8_BOM = '\uFEFF';

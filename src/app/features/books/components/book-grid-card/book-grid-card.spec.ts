@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { Book } from '../../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookGridCardComponent } from './book-grid-card';
 
 @Component({

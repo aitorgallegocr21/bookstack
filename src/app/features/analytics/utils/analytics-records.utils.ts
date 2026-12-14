@@ -1,8 +1,8 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
-import { SagaAggregation } from '../../series/models/series.model';
+import { SagaAggregation } from '@domain/series/models/series.model';
 import {
   AllTimeRecordsSummary,
   AnalyticsDrilldownFilter,

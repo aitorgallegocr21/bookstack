@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
-import { Book, ReadingLog } from '../models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import {
   CatalogFilterCriteria,
   CatalogSortOption,
   DEFAULT_CATALOG_FILTER_CRITERIA,
 } from '../models/catalog-filter.model';
-import { BooksService } from './books.service';
-import { ReadingLogService } from './reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   CatalogFilterService,
   computeStatusCounts,

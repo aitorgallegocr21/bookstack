@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { Book } from '../../src/app/features/books/models/book.model';
+import { Book } from '../../src/app/domain/books/models/book.model';
 
 const ROUTES = [
   '/',

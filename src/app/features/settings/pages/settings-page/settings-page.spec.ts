@@ -16,9 +16,9 @@ import {
   MetadataProviderPreference,
 } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { Book, ReadingLog } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataPortabilitySectionComponent } from '../../components/data-portability-section/data-portability-section';
 import { StorageQuotaInspectorComponent } from '../../components/storage-quota-inspector/storage-quota-inspector';

@@ -2,9 +2,9 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { Book } from '../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataError, BookMetadataService } from './book-metadata.service';
-import { BooksService } from './books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from './image-optimizer.service';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

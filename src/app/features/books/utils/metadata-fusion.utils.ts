@@ -3,7 +3,7 @@ import {
   DuplicateLibraryMatch,
   MetadataProviderSource,
 } from '../models/book-metadata.model';
-import { Book } from '../models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { areIsbnsEquivalent } from './isbn.utils';
 
 export const MAX_SEARCH_RESULTS = 8;

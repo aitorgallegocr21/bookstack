@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book } from '../../../books/models/book.model';
-import { SagaAggregation } from '../../models/series.model';
+import { Book } from '@domain/books/models/book.model';
+import { SagaAggregation } from '@domain/series/models/series.model';
 import { SagaBentoCardComponent } from './saga-bento-card';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

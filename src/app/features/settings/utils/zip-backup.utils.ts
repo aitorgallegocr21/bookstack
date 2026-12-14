@@ -7,13 +7,13 @@ import {
   mimeTypeToCoverExtension,
   readCoverBlobBytes,
 } from '../../../core/utils/cover-blob.utils';
-import { Book } from '../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import {
   EBOOK_MIME_TYPES,
   EbookFileInfo,
   EbookFileRecord,
   EbookFormat,
-} from '../../books/models/ebook.model';
+} from '@domain/books/models/ebook.model';
 import {
   BackupEbookManifestEntry,
   BookstackBackupEnvelope,

@@ -1,4 +1,4 @@
-import { BookStatus } from './book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 
 export type MetadataProviderSource =
   'openlibrary' | 'googlebooks' | 'wikidata' | 'applebooks' | 'archive' | 'crossref' | 'merged';

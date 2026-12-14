@@ -10,10 +10,10 @@ import {
   EbookExtractorError,
   EbookFormat,
   EbookTocItem,
-} from '../models/ebook.model';
+} from '@domain/books/models/ebook.model';
 import { detectEbookFormat, estimateVirtualPages } from '../utils/ebook-metadata-merge.utils';
 import { normalizeIsbn } from '../utils/isbn.utils';
-import { normalizeGenreList } from '../utils/tag-normalization.utils';
+import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import { isValidPublicationYear } from '../utils/temporal-bounds.utils';
 import { ImageOptimizerService } from './image-optimizer.service';
 

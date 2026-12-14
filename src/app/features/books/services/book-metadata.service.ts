@@ -31,7 +31,7 @@ import {
   fetchWikidataSearchCandidates,
   probeOpenLibraryIsbnCover,
 } from '../utils/metadata-providers.utils';
-import { BooksService } from './books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from './image-optimizer.service';
 
 export { mergeCandidates } from '../utils/metadata-fusion.utils';

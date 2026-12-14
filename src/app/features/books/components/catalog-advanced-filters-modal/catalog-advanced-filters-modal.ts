@@ -23,7 +23,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
-import { BookFormat } from '../../models/book.model';
+import { BookFormat } from '@domain/books/models/book.model';
 import {
   CatalogCoverFilter,
   CatalogFilterCriteria,
@@ -31,7 +31,7 @@ import {
   CatalogSagaScope,
 } from '../../models/catalog-filter.model';
 import { countActiveSecondaryFilters } from '../../services/catalog-filter.service';
-import { normalizeGenreKey } from '../../utils/tag-normalization.utils';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 
 export interface GenreFrequencyItem {
   tag: string;

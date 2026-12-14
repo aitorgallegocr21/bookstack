@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, expect, it, beforeEach } from 'vitest';
-import { BooksService } from '../../services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { TagChipsInputComponent } from './tag-chips-input';
 
 describe('TagChipsInputComponent', () => {

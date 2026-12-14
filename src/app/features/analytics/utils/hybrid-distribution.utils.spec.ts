@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { buildHybridReadingEntries, MAX_INFERRED_SPAN_DAYS } from './hybrid-distribution.utils';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

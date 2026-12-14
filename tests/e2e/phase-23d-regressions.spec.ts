@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
 
 test.describe('Phase 23D Regressions: PWA Manifest, Dynamic Titles, Skip Link, Shortcuts & Undo', () => {
   test('exposes valid PWA shortcuts and file_handlers in manifest.webmanifest', async ({

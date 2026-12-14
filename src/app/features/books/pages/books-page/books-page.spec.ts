@@ -3,10 +3,10 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { Book, ReadingLog } from '../../models/book.model';
-import { BooksService } from '../../services/books.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
-import { ReadingLogService } from '../../services/reading-log.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { BooksPage, INITIAL_VISIBLE_BOOKS, VISIBLE_BOOKS_STEP } from './books-page';
 
 describe('BooksPage', () => {

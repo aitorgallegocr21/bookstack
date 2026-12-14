@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { expect, Page, test } from '@playwright/test';
-import { Book, ReadingLog } from '../../src/app/features/books/models/book.model';
+import { Book, ReadingLog } from '../../src/app/domain/books/models/book.model';
 
 const SAMPLE_BASE64_COVER =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
-import { BookStatus } from '../../models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 import {
   CatalogFilterCriteria,
   CatalogSortOption,

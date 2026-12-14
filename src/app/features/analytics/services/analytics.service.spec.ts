@@ -2,12 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { BooksService } from '../../books/services/books.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { ReadingStatsService } from '../../books/services/reading-stats.service';
-import { SagaAggregation } from '../../series/models/series.model';
-import { SeriesService } from '../../series/services/series.service';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import { SagaAggregation } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { AnalyticsService } from './analytics.service';
 
 describe('AnalyticsService', () => {

@@ -3,10 +3,10 @@ import { AppPreferences } from '../../../core/models/app-preferences.model';
 import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model';
 import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { EbookFormat } from '../../books/models/ebook.model';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { EbookFormat } from '@domain/books/models/ebook.model';
 import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-filter.model';
-import { SeriesMetadata } from '../../series/models/series.model';
+import { SeriesMetadata } from '@domain/series/models/series.model';
 
 export type ImportFormat = 'json' | 'csv' | 'zip';
 export type ZipIntegrityStatus = 'verified' | 'legacy' | 'corrupted';

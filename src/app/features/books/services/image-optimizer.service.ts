@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
-import { isSafeCoverUrl } from '../schemas/book.schema';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 
 export type OptimizedImageMimeType = 'image/webp' | 'image/jpeg';
 

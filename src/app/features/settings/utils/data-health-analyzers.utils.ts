@@ -1,5 +1,5 @@
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { normalizeIsbn } from '../../books/utils/isbn.utils';
 import {
   extractYearFromIsoPrefix,
@@ -7,7 +7,7 @@ import {
   isValidReadingActivityYear,
   suggestCorrectedYear,
 } from '../../books/utils/temporal-bounds.utils';
-import { normalizeSeriesKey } from '../../series/utils/series.utils';
+import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { DataHealthIssue, DataHealthIssueCategory } from '../models/data-health.model';
 
 export type DataHealthTranslations = ReturnType<I18nService['t']>['settings']['dataHealth'];

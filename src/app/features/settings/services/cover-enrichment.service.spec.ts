@@ -1,10 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Book } from '../../books/models/book.model';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
-import { BooksService } from '../../books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from '../../books/services/image-optimizer.service';
 import { CoverEnrichmentService, mergeCandidateIntoBook } from './cover-enrichment.service';
 

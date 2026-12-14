@@ -12,9 +12,9 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { getDateTimeFormatter } from '../../../../core/utils/date-formatter';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   ImportConflictMode,
   ImportExecutionResult,

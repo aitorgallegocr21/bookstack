@@ -1,5 +1,5 @@
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { SeriesMetadata } from '../../series/models/series.model';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
   BackupPreferences,
   PersistentStorageRequestResult,

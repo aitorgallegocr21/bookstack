@@ -7,14 +7,14 @@ import {
   LucideX,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { normalizeGenreKey } from '../../../books/utils/tag-normalization.utils';
+import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,
   SagaFilterState,
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
-} from '../../models/series.model';
+} from '@domain/series/models/series.model';
 
 export interface SeriesActiveFilterChip {
   id: string;

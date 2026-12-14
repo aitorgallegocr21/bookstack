@@ -1,4 +1,4 @@
-import { Book, ReadingLog, StreakInfo } from '../../books/models/book.model';
+import { Book, ReadingLog, StreakInfo } from '@domain/books/models/book.model';
 import { normalizeBookFormat, normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { AnalyticsFormatKey, AnalyticsPeriodMode } from '../models/analytics.model';

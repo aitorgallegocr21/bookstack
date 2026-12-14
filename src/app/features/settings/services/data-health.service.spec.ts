@@ -6,12 +6,12 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
-import { Book, ReadingLog } from '../../books/models/book.model';
-import { BooksService } from '../../books/services/books.service';
-import { EbookStorageService } from '../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../books/services/reading-log.service';
-import { SeriesMetadata } from '../../series/models/series.model';
-import { SeriesService } from '../../series/services/series.service';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { SeriesMetadata } from '@domain/series/models/series.model';
+import { SeriesService } from '@domain/series/services/series.service';
 import { DataHealthService } from './data-health.service';
 
 function makeBook(overrides: Partial<Book> = {}): Book {

@@ -5,7 +5,7 @@ import {
   CommandPaletteSource,
 } from '../../../core/models/command-palette.model';
 import { SETTINGS_SEARCH_ENTRIES } from '../../settings/models/settings-navigation.model';
-import { BooksService } from './books.service';
+import { BooksService } from '@domain/books/services/books.service';
 
 @Injectable({
   providedIn: 'root',

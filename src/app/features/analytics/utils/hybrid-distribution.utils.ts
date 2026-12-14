@@ -1,4 +1,4 @@
-import { Book, ReadingLog } from '../../books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { formatLocalIsoDate } from './analytics-metrics.utils';
 

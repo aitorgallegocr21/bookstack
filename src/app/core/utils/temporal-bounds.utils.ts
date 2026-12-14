@@ -1,4 +1,5 @@
 export const MIN_READING_ACTIVITY_YEAR = 1900;
+export const MIN_HISTORICAL_PUBLICATION_YEAR = 1;
 
 export interface ReadingYearBookLike {
   id: string;

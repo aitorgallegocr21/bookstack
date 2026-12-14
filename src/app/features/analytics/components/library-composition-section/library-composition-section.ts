@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { BookStatus } from '../../../books/models/book.model';
+import { BookStatus } from '@domain/books/models/book.model';
 import { AnalyticsDrilldownFilter, AnalyticsFormatKey } from '../../models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 

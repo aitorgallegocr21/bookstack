@@ -1,18 +1,21 @@
 import '../../../core/zod-config';
 import * as z from 'zod';
-import { Book, ReadingGoals, ReadingLog } from '../../books/models/book.model';
-import { BookSchema, ReadingLogSchema } from '../../books/schemas/book.schema';
-import { normalizeGenreList, parseRawGenreInput } from '../../books/utils/tag-normalization.utils';
+import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema';
+import {
+  normalizeGenreList,
+  parseRawGenreInput,
+} from '@domain/books/utils/tag-normalization.utils';
 import {
   MIN_HISTORICAL_PUBLICATION_YEAR,
   getMaxAllowedYear,
   sanitizeFutureIsoDate,
   suggestCorrectedYear,
 } from '../../books/utils/temporal-bounds.utils';
-import { ReadingGoalsSchema } from '../../books/schemas/reading-goals.schema';
+import { ReadingGoalsSchema } from '@domain/books/schemas/reading-goals.schema';
 import { AppPreferencesSchema } from '../../../core/schemas/app-preferences.schema';
-import { SeriesMetadata } from '../../series/models/series.model';
-import { SeriesMetadataSchema } from '../../series/schemas/series.schema';
+import { SeriesMetadata } from '@domain/series/models/series.model';
+import { SeriesMetadataSchema } from '@domain/series/schemas/series.schema';
 import { BackupEbookManifestEntry, BackupPreferences } from '../models/data-portability.model';
 
 export const BackupPreferencesSchema = z.object({

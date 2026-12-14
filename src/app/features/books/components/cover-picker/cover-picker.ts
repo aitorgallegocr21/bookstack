@@ -12,7 +12,7 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CoverBlobService } from '../../../../core/services/cover-blob.service';
 import { isIdbCoverUrl } from '../../../../core/utils/cover-blob.utils';
-import { isSafeCoverUrl } from '../../schemas/book.schema';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { ImageOptimizerService } from '../../services/image-optimizer.service';
 
 @Component({

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, Page, test } from '@playwright/test';
-import { Book } from '../../src/app/features/books/models/book.model';
+import { Book } from '../../src/app/domain/books/models/book.model';
 
 const SAMPLE_EPUB_PATH = resolve(__dirname, 'fixtures/sample-book.epub');
 const APP_VERSION = (

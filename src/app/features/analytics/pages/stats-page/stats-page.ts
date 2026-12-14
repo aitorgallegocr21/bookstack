@@ -11,8 +11,8 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { BookDetailModalComponent } from '../../../books/components/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '../../../books/components/book-edit-modal/book-edit-modal';
-import { Book } from '../../../books/models/book.model';
-import { BooksService } from '../../../books/services/books.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { ActivityHeatmapWidgetComponent } from '../../components/activity-heatmap-widget/activity-heatmap-widget';
 import { AnalyticsDrilldownModalComponent } from '../../components/analytics-drilldown-modal/analytics-drilldown-modal';
 import { AnalyticsHeaderComponent } from '../../components/analytics-header/analytics-header';

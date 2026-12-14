@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
-import { BooksService } from './features/books/services/books.service';
+import { BooksService } from '@domain/books/services/books.service';
 
 @Component({ standalone: true, template: '' })
 class DummyReaderRouteComponent {}

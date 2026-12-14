@@ -28,11 +28,11 @@ import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '../../../books/components/ebook-attach-modal/ebook-attach-modal';
-import { Book } from '../../../books/models/book.model';
-import { EbookBookmark } from '../../../books/models/ebook.model';
-import { BooksService } from '../../../books/services/books.service';
-import { EbookStorageService } from '../../../books/services/ebook-storage.service';
-import { ReadingLogService } from '../../../books/services/reading-log.service';
+import { Book } from '@domain/books/models/book.model';
+import { EbookBookmark } from '@domain/books/models/ebook.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,

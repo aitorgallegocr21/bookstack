@@ -1,4 +1,4 @@
-import { LucideIconComponent, type LucideIconData } from './lucide-icon.component';
+import { LucideIconComponent, type LucideIconData } from '@core/icons/lucide-icon';
 
 export { LucideIconComponent, LucideIconComponent as LucideDynamicIcon, type LucideIconData };
 

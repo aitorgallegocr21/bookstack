@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { LucideIconComponent } from './lucide-icon.component';
+import { LucideIconComponent } from '@core/icons/lucide-icon';
 import { LucideBook, LucidePlus } from './lucide-icons';
 
 @Component({

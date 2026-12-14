@@ -54,6 +54,54 @@ export default tseslint.config(
     rules: {},
   },
   {
+    files: ['src/app/core/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@domain/*', '**/domain/*', '@features/*', '**/features/*'],
+              message: 'Core layer must not import from domain or features.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@features/*', '**/features/*'],
+              message: 'Shared layer must not import from features.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@features/*', '**/features/*'],
+              message: 'Domain layer must not import from features.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.spec.ts', 'tests/**/*.ts'],
     rules: {
       'no-console': 'off',

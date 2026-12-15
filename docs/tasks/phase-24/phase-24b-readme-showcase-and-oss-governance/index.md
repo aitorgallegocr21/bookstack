@@ -1,6 +1,6 @@
 # Phase 24B: Visual README Showcase & Open-Source Contributions / Issues System
 
-- **Status:** Planned (Atomic Tasks Documented — Ready for Execution)
+- **Status:** Completed (`v2.14.1`)
 - **Planned Branch:** `docs/phase-24b-readme-showcase-and-oss-governance`
 - **Primary Goal:** Redesign `README.md` and `README.es.md` into a concise, visual-first showcase with prominent Live Demo access and reproducible screenshots, establish a complete Open-Source contribution and GitHub Issues workflow, and add a 1-click feedback shortcut in `/about`.
 
@@ -22,7 +22,7 @@
 - [x] **[Task 24B.2: Visual-First `README.md` & `README.es.md` Showcase Redesign](task-24b.2-visual-readme-redesign-en-and-es.md)** — Redesign `README.md` and `README.es.md` in full parity with editorial header, brand logo, badges, prominent Live Demo CTA, adaptive Light/Dark `<picture>` hero, showcase gallery, scannable highlights, and collapsible `<details>` technical sections.
 - [x] **[Task 24B.3: GitHub YAML Issue Forms, Governance Docs & Declarative Labels Taxonomy](task-24b.3-github-yaml-issue-forms-governance-and-labels.md)** — Migrate `.github/ISSUE_TEMPLATE/` to validated YAML forms + updated `config.yml`, add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, refine `.github/pull_request_template.md`, and add `.github/labels.yml` with `gh` CLI sync instructions.
 - [x] **[Task 24B.4: In-App Feedback Shortcut in `/about` (`es`/`en` i18n + Unit & E2E Tests)](task-24b.4-about-page-feedback-shortcut-and-tests.md)** — Add a WCAG AA accessible feedback CTA in `/about` linking to GitHub's issue chooser, translate in `about.i18n.ts` (`es` + `en`), and add unit + Playwright E2E coverage.
-- [ ] **[Task 24B.5: Verification Gate, Semantic Version Bump (`v2.14.1`) & Tier-2 Release Sync](task-24b.5-verification-version-bump-and-tier2-release-sync.md)** — Validate YAML/Markdown links, pass `npm run verify:quiet` + `npm run test:e2e`, bump semantic version to `v2.14.1`, sync Tier-2 docs, merge into `develop`, and execute Autonomous Branch Hygiene cleanup.
+- [x] **[Task 24B.5: Verification Gate, Semantic Version Bump (`v2.14.1`) & Tier-2 Release Sync](task-24b.5-verification-version-bump-and-tier2-release-sync.md)** — Validate YAML/Markdown links, pass `npm run verify:quiet` + `npm run test:e2e`, bump semantic version to `v2.14.1`, sync Tier-2 docs, merge into `develop`, and execute Autonomous Branch Hygiene cleanup.
 
 ---
 

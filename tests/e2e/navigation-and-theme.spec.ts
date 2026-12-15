@@ -90,6 +90,36 @@ test.describe('Navigation and Theme persistence', () => {
     expect(overflowEn).toBe(false);
   });
 
+  test('should render accessible GitHub feedback CTA on /about with 44px touch target and zero overflow at 375px and 1280px', async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/about');
+
+      const feedbackLink = page.getByTestId('about-feedback-link');
+      await expect(feedbackLink).toBeVisible();
+      await expect(feedbackLink).toHaveAttribute(
+        'href',
+        'https://github.com/aitorgallegocr21/bookstack/issues/new/choose'
+      );
+      await expect(feedbackLink).toHaveAttribute('target', '_blank');
+      await expect(feedbackLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+      const box = await feedbackLink.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
+
   test('should dock desktop shell across all 4 edges (left, right, top, bottom) and persist across reload', async ({
     page,
   }) => {

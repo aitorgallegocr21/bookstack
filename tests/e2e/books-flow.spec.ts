@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import * as fs from 'node:fs/promises';
 
 test.describe('End-to-end Book & Reading Log lifecycle', () => {
   test('should create a book, log reading progress, view details, edit, and delete', async ({
@@ -156,5 +157,99 @@ test.describe('End-to-end Book & Reading Log lifecycle', () => {
       el.style.getPropertyValue('--book-tint').trim()
     );
     expect(modalTint).not.toBe('');
+  });
+
+  test('should persist Book.synopsis and personal notes separately across reload, detail collapse, edit, and JSON/CSV export', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/books');
+
+    const longSynopsis =
+      'Sinopsis oficial muy detallada sobre una ciudad sumergida donde los archivos de memoria determinan el destino de cada ciudadano y un joven archivista descubre un secreto antiguo que amenaza con destruir el equilibrio del reino entero para siempre.';
+    const personalNotes = 'Notas personales: edición anotada prestada a Laura en marzo.';
+
+    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await expect(page.locator('#create-modal-title')).toBeVisible();
+
+    await page.locator('#create-book-title').fill('La Ciudad de la Memoria');
+    await page.locator('#create-book-author').fill('A. Valdés');
+    await page.locator('#create-book-total-pages').fill('420');
+    await page.locator('#create-book-synopsis').fill(longSynopsis);
+    await page.locator('#create-book-notes').fill(personalNotes);
+    await page.getByRole('button', { name: 'Añadir libro', exact: true }).click();
+    await expect(page.locator('#create-modal-title')).toBeHidden();
+
+    // Reload and verify both fields remain persisted in distinct sections
+    await page.reload();
+    await page
+      .getByRole('button', { name: 'Ver detalles: La Ciudad de la Memoria', exact: true })
+      .first()
+      .click();
+
+    const detailPanel = page.locator('app-book-detail-modal .modal-panel');
+    await expect(detailPanel).toBeVisible();
+
+    const synopsisSection = detailPanel.getByTestId('detail-synopsis-section');
+    const notesSection = detailPanel.getByTestId('detail-notes-section');
+    await expect(synopsisSection).toContainText('Sinopsis oficial muy detallada');
+    await expect(notesSection).toContainText(personalNotes);
+
+    // Long synopsis supports expand/collapse toggle
+    const synopsisToggle = detailPanel.getByTestId('detail-synopsis-toggle');
+    await expect(synopsisToggle).toBeVisible();
+    await expect(synopsisSection.locator('.detail-synopsis-text')).toHaveClass(/line-clamp-4/);
+    await synopsisToggle.click();
+    await expect(synopsisSection.locator('.detail-synopsis-text')).not.toHaveClass(/line-clamp-4/);
+
+    // Edit synopsis without altering personal notes
+    await detailPanel.getByRole('button', { name: 'Editar libro', exact: true }).click();
+    const editPanel = page.locator('app-book-edit-modal .modal-panel');
+    await expect(editPanel).toBeVisible();
+    await page
+      .locator('#edit-book-synopsis')
+      .fill('Sinopsis oficial editada: un archivista desafía al imperio.');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editPanel).toBeHidden();
+
+    // Re-open detail modal if editing closed it, and verify updated synopsis + unchanged notes
+    if (!(await detailPanel.isVisible())) {
+      await page
+        .getByRole('button', { name: 'Ver detalles: La Ciudad de la Memoria', exact: true })
+        .first()
+        .click();
+      await expect(detailPanel).toBeVisible();
+    }
+
+    await expect(synopsisSection).toContainText('Sinopsis oficial editada');
+    await expect(notesSection).toContainText(personalNotes);
+
+    if (await detailPanel.isVisible()) {
+      await detailPanel.getByRole('button', { name: 'Cerrar' }).first().click();
+    }
+
+    // Verify JSON & CSV exports preserve both synopsis and notes separately
+    await page.goto('/settings?tab=data');
+    const jsonDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('export-json-btn').click();
+    const jsonDownload = await jsonDownloadPromise;
+    const jsonPath = await jsonDownload.path();
+    const jsonRaw = await fs.readFile(jsonPath!, 'utf-8');
+    const parsed = JSON.parse(jsonRaw) as {
+      books?: Array<{ title?: string; synopsis?: string; notes?: string }>;
+    };
+    const exportedBook = parsed.books?.find((b) => b.title === 'La Ciudad de la Memoria');
+    expect(exportedBook?.synopsis).toBe(
+      'Sinopsis oficial editada: un archivista desafía al imperio.'
+    );
+    expect(exportedBook?.notes).toBe(personalNotes);
+
+    const csvDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('export-csv-btn').click();
+    const csvDownload = await csvDownloadPromise;
+    const csvPath = await csvDownload.path();
+    const csvRaw = await fs.readFile(csvPath!, 'utf-8');
+    expect(csvRaw).toContain('Sinopsis oficial editada: un archivista desafía al imperio.');
+    expect(csvRaw).toContain(personalNotes);
   });
 });

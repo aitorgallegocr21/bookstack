@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P25A["Phase 25A: Metadata, Synopsis & Dashboard Shortcut"] --> P25B["Phase 25B: Annotations, Recall Widget & Quote Cards"]
-  P25B --> P26["Phase 26: Reading Companion (Entity Graph)"]
+  P25B["Phase 25B: Annotations, Recall Widget & Quote Cards"] --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
   P28 --> P29["Phase 29: Reading Gamification (XP & Levels)"]
@@ -19,12 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 25–29)
-
-### [Phase 25A: Smart Book & Saga Metadata, Dedicated Synopsis & Dashboard Reading Shortcut](tasks/phase-25/phase-25a-metadata-synopsis-and-dashboard-shortcut/index.md)
-
-- **Status:** Planned (Atomic Tasks Documented)
-- **Summary:** Dedicated `Book.synopsis` field separated from personal notes (with eBook extractor & JSON/CSV/`.ZIP` portability), smarter book metadata matching + language affinity + synopsis extraction, Local-First external Saga/Series metadata lookup in `/series`, and direct one-click Dashboard (`/`) "Currently Reading" shortcut opening `BookDetailModal` inline.
+## 2. Upcoming Feature Phases (Phases 25B–29)
 
 ### [Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)
 

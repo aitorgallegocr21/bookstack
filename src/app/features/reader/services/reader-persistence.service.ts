@@ -3,9 +3,11 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { EbookAttachConfirmEvent } from '@features/books/components/modals/ebook-attach-modal/ebook-attach-modal';
 import {
@@ -13,7 +15,6 @@ import {
   buildEbookAttachment,
 } from '@features/books/utils/ebook-metadata-merge.utils';
 import { ReaderLoadError, ReaderLocationState } from '../models/reader.model';
-import { removeBookmarkById, toggleBookmarkForLocation } from '../utils/reader-bookmarks.utils';
 import { projectFractionToPage, resolveReaderBookStatus } from '../utils/reader-progress.utils';
 import {
   ReaderSessionLogSummary,
@@ -50,6 +51,7 @@ export class ReaderPersistenceService {
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingLogService = inject(ReadingLogService);
+  private readonly annotationsService = inject(ReadingAnnotationsService);
   private readonly sessionTracker = inject(ReaderSessionTrackerService);
   private readonly uiState = inject(UiStateService);
   private readonly i18n = inject(I18nService);
@@ -281,57 +283,60 @@ export class ReaderPersistenceService {
   async toggleBookmark(
     activeBook: Book | null,
     location: ReaderLocationState
-  ): Promise<Book | null> {
+  ): Promise<'added' | 'removed' | null> {
     if (!activeBook?.ebook || !location.cfi) {
       return null;
     }
 
-    const latestBook = (await this.booksService.getById(activeBook.id)) ?? activeBook;
-    if (!latestBook.ebook) {
-      return null;
+    await this.annotationsService.ensureInitialized();
+    const existing = this.annotationsService
+      .getByBookId(activeBook.id)
+      .find((item) => item.type === 'bookmark' && item.cfi === location.cfi);
+
+    if (existing) {
+      await this.annotationsService.deleteAnnotation(existing.id);
+      return 'removed';
     }
 
-    const nextBookmarks = toggleBookmarkForLocation(
-      latestBook.ebook.bookmarks ?? [],
-      location,
-      latestBook.title
-    );
-
-    const updatedBook: Book = {
-      ...latestBook,
-      ebook: {
-        ...latestBook.ebook,
-        bookmarks: nextBookmarks,
-      },
-    };
-    await this.booksService.update(latestBook.id, updatedBook);
-    return updatedBook;
+    await this.annotationsService.addAnnotation({
+      bookId: activeBook.id,
+      type: 'bookmark',
+      content: location.chapterLabel || activeBook.title,
+      cfi: location.cfi,
+      chapter: location.chapterLabel,
+      progressFraction: location.fraction,
+      pageNumber: projectFractionToPage(location.fraction, activeBook.totalPages),
+    });
+    return 'added';
   }
 
-  async deleteBookmark(activeBook: Book | null, bookmarkId: string): Promise<Book | null> {
-    if (!activeBook?.ebook) {
+  async addQuickAnnotation(
+    activeBook: Book | null,
+    location: ReaderLocationState,
+    type: 'quote' | 'note',
+    content: string
+  ): Promise<ReadingAnnotation | null> {
+    const trimmed = content.trim();
+    if (!activeBook || !trimmed) {
       return null;
     }
 
-    const latestBook = (await this.booksService.getById(activeBook.id)) ?? activeBook;
-    if (!latestBook.ebook) {
-      return null;
-    }
+    await this.annotationsService.ensureInitialized();
+    const created = await this.annotationsService.addAnnotation({
+      bookId: activeBook.id,
+      type,
+      content: trimmed,
+      cfi: location.cfi,
+      chapter: location.chapterLabel,
+      progressFraction: location.fraction,
+      pageNumber: projectFractionToPage(location.fraction, activeBook.totalPages),
+    });
+    this.uiState.showToast(this.i18n.t().reader.annotationsSavedToast);
+    return created;
+  }
 
-    const nextBookmarks = removeBookmarkById(latestBook.ebook.bookmarks ?? [], bookmarkId);
-    if (!nextBookmarks) {
-      return null;
-    }
-
-    const updatedBook: Book = {
-      ...latestBook,
-      ebook: {
-        ...latestBook.ebook,
-        bookmarks: nextBookmarks,
-      },
-    };
-    await this.booksService.update(latestBook.id, updatedBook);
-    return updatedBook;
+  async deleteBookmark(annotationId: string): Promise<void> {
+    await this.annotationsService.deleteAnnotation(annotationId);
   }
 
   async attachEbook(currentBook: Book, event: EbookAttachConfirmEvent): Promise<void> {

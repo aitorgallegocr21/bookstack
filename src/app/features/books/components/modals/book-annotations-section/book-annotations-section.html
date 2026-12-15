@@ -1,0 +1,369 @@
+<section class="space-y-4" data-testid="book-annotations-section">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+      {{ i18n.t().annotations.sectionTitle }}
+    </h3>
+
+    <button
+      type="button"
+      data-testid="annotations-add-btn"
+      (click)="openCreateComposer()"
+      class="min-h-[44px] rounded-full bg-accent-soft px-3.5 py-2 text-xs font-bold text-accent-soft-text transition-colors hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      {{ i18n.t().annotations.addAction }}
+    </button>
+  </div>
+
+  <!-- Filter chips -->
+  <div
+    class="flex flex-wrap items-center gap-1.5"
+    role="group"
+    [attr.aria-label]="i18n.t().annotations.sectionTitle"
+  >
+    <button
+      type="button"
+      data-testid="annotations-filter-all"
+      (click)="setFilter('all')"
+      [attr.aria-pressed]="activeFilter() === 'all'"
+      class="min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.border-accent]="activeFilter() === 'all'"
+      [class.bg-accent-soft]="activeFilter() === 'all'"
+      [class.text-accent-soft-text]="activeFilter() === 'all'"
+      [class.border-subtle]="activeFilter() !== 'all'"
+      [class.bg-surface-subtle/50]="activeFilter() !== 'all'"
+      [class.text-ink-secondary]="activeFilter() !== 'all'"
+    >
+      {{ i18n.t().annotations.filterAll }} ({{ counts().all }})
+    </button>
+    <button
+      type="button"
+      data-testid="annotations-filter-quote"
+      (click)="setFilter('quote')"
+      [attr.aria-pressed]="activeFilter() === 'quote'"
+      class="min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.border-accent]="activeFilter() === 'quote'"
+      [class.bg-accent-soft]="activeFilter() === 'quote'"
+      [class.text-accent-soft-text]="activeFilter() === 'quote'"
+      [class.border-subtle]="activeFilter() !== 'quote'"
+      [class.bg-surface-subtle/50]="activeFilter() !== 'quote'"
+      [class.text-ink-secondary]="activeFilter() !== 'quote'"
+    >
+      {{ i18n.t().annotations.filterQuotes }} ({{ counts().quote }})
+    </button>
+    <button
+      type="button"
+      data-testid="annotations-filter-note"
+      (click)="setFilter('note')"
+      [attr.aria-pressed]="activeFilter() === 'note'"
+      class="min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.border-accent]="activeFilter() === 'note'"
+      [class.bg-accent-soft]="activeFilter() === 'note'"
+      [class.text-accent-soft-text]="activeFilter() === 'note'"
+      [class.border-subtle]="activeFilter() !== 'note'"
+      [class.bg-surface-subtle/50]="activeFilter() !== 'note'"
+      [class.text-ink-secondary]="activeFilter() !== 'note'"
+    >
+      {{ i18n.t().annotations.filterNotes }} ({{ counts().note }})
+    </button>
+    <button
+      type="button"
+      data-testid="annotations-filter-bookmark"
+      (click)="setFilter('bookmark')"
+      [attr.aria-pressed]="activeFilter() === 'bookmark'"
+      class="min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.border-accent]="activeFilter() === 'bookmark'"
+      [class.bg-accent-soft]="activeFilter() === 'bookmark'"
+      [class.text-accent-soft-text]="activeFilter() === 'bookmark'"
+      [class.border-subtle]="activeFilter() !== 'bookmark'"
+      [class.bg-surface-subtle/50]="activeFilter() !== 'bookmark'"
+      [class.text-ink-secondary]="activeFilter() !== 'bookmark'"
+    >
+      {{ i18n.t().annotations.filterBookmarks }} ({{ counts().bookmark }})
+    </button>
+  </div>
+
+  <!-- Inline Add / Edit Composer -->
+  @if (isComposerOpen()) {
+    <div
+      data-testid="annotations-composer"
+      class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-3.5"
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label
+            for="annotation-type-select"
+            class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
+          >
+            {{ i18n.t().annotations.typeLabel }}
+          </label>
+          <select
+            id="annotation-type-select"
+            name="annotationType"
+            [value]="formType()"
+            (change)="onTypeChange($any($event.target).value)"
+            class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <option value="quote">{{ i18n.t().annotations.typeQuote }}</option>
+            <option value="note">{{ i18n.t().annotations.typeNote }}</option>
+            <option value="bookmark">{{ i18n.t().annotations.typeBookmark }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            for="annotation-page-input"
+            class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
+          >
+            {{ i18n.t().annotations.pageNumberLabel }}
+          </label>
+          <input
+            id="annotation-page-input"
+            name="annotationPageNumber"
+            type="number"
+            min="0"
+            [max]="totalPages() > 0 ? totalPages() : null"
+            [value]="formPageNumber()"
+            (input)="formPageNumber.set($any($event.target).value)"
+            [placeholder]="i18n.t().annotations.pageNumberPlaceholder"
+            class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          />
+        </div>
+
+        <div>
+          <label
+            for="annotation-chapter-input"
+            class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
+          >
+            {{ i18n.t().annotations.chapterLabel }}
+          </label>
+          <input
+            id="annotation-chapter-input"
+            name="annotationChapter"
+            type="text"
+            maxlength="160"
+            [value]="formChapter()"
+            (input)="formChapter.set($any($event.target).value)"
+            [placeholder]="i18n.t().annotations.chapterPlaceholder"
+            class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label
+          for="annotation-content-textarea"
+          class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
+        >
+          {{ i18n.t().annotations.contentLabel }}
+        </label>
+        <textarea
+          id="annotation-content-textarea"
+          name="annotationContent"
+          rows="3"
+          maxlength="4000"
+          [value]="formContent()"
+          (input)="formContent.set($any($event.target).value)"
+          [placeholder]="i18n.t().annotations.contentPlaceholder"
+          class="w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        ></textarea>
+      </div>
+
+      @if (formType() !== 'note') {
+        <div>
+          <label
+            for="annotation-commentary-input"
+            class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
+          >
+            {{ i18n.t().annotations.commentaryLabel }}
+          </label>
+          <input
+            id="annotation-commentary-input"
+            name="annotationCommentary"
+            type="text"
+            maxlength="2000"
+            [value]="formCommentary()"
+            (input)="formCommentary.set($any($event.target).value)"
+            [placeholder]="i18n.t().annotations.commentaryPlaceholder"
+            class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          />
+        </div>
+      }
+
+      @if (formError()) {
+        <p
+          data-testid="annotations-form-error"
+          class="text-xs font-semibold text-rose-600 dark:text-rose-400"
+        >
+          {{ formError() }}
+        </p>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          data-testid="annotations-cancel-btn"
+          (click)="closeComposer()"
+          class="min-h-[44px] rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          {{ i18n.t().annotations.cancelAction }}
+        </button>
+        <button
+          type="button"
+          data-testid="annotations-save-btn"
+          [disabled]="isSaving()"
+          (click)="saveAnnotation()"
+          class="min-h-[44px] rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+        >
+          {{ editingId() ? i18n.t().annotations.updateAction : i18n.t().annotations.saveAction }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Annotations List -->
+  @if (filteredAnnotations().length === 0) {
+    <p
+      data-testid="annotations-empty-state"
+      class="rounded-xl border border-dashed border-subtle bg-surface-subtle/40 p-4 text-center text-xs text-ink-muted italic"
+    >
+      {{
+        bookAnnotations().length === 0
+          ? i18n.t().annotations.emptyAll
+          : i18n.t().annotations.emptyFiltered
+      }}
+    </p>
+  } @else {
+    <ul class="max-h-80 space-y-2.5 overflow-y-auto pr-1" data-testid="annotations-list">
+      @for (item of filteredAnnotations(); track item.id) {
+        <li
+          [attr.data-testid]="'annotation-item-' + item.id"
+          class="rounded-2xl border border-subtle bg-surface-subtle/40 p-3.5"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span
+                class="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-bold text-ink-secondary"
+              >
+                <svg
+                  [lucideIcon]="
+                    item.type === 'quote'
+                      ? QuoteIcon
+                      : item.type === 'bookmark'
+                        ? BookmarkIcon
+                        : NoteIcon
+                  "
+                  size="12"
+                  stroke-width="2"
+                  aria-hidden="true"
+                ></svg>
+                <span>{{ getTypeLabel(item.type) }}</span>
+              </span>
+
+              @if (getLocationSummary(item); as locSummary) {
+                <span
+                  class="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-muted tabular-nums"
+                >
+                  {{ locSummary }}
+                </span>
+              }
+
+              <span class="text-[11px] text-ink-muted">
+                {{ formatDate(item.createdAt) }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                [attr.data-testid]="'annotation-fav-' + item.id"
+                (click)="toggleFavorite(item)"
+                [attr.aria-pressed]="!!item.favorite"
+                [attr.aria-label]="
+                  item.favorite
+                    ? i18n.t().annotations.favoriteRemoveAria
+                    : i18n.t().annotations.favoriteAddAria
+                "
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                [class.text-amber-500]="!!item.favorite"
+                [class.text-ink-muted]="!item.favorite"
+              >
+                <svg [lucideIcon]="StarIcon" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+
+              <button
+                type="button"
+                [attr.data-testid]="'annotation-edit-' + item.id"
+                (click)="openEditComposer(item)"
+                [attr.aria-label]="i18n.t().annotations.editAria"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <svg [lucideIcon]="PencilIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+
+              <button
+                type="button"
+                [attr.data-testid]="'annotation-delete-' + item.id"
+                (click)="deleteAnnotation(item)"
+                [attr.aria-label]="i18n.t().annotations.deleteAria"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:text-rose-400 dark:hover:bg-rose-950/40"
+              >
+                <svg [lucideIcon]="TrashIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+
+          @if (item.type === 'quote') {
+            <blockquote
+              class="mt-2 border-l-2 border-accent pl-3 font-editorial text-sm leading-relaxed break-words text-ink italic"
+            >
+              "{{ item.content }}"
+            </blockquote>
+          } @else {
+            <p class="mt-2 text-sm leading-relaxed break-words text-ink">
+              {{ item.content }}
+            </p>
+          }
+
+          @if (item.commentary) {
+            <p class="mt-1.5 text-xs break-words text-ink-secondary">
+              {{ item.commentary }}
+            </p>
+          }
+
+          @if ((item.cfi && hasEbook()) || item.type === 'quote') {
+            <div class="mt-2.5 flex flex-wrap items-center gap-2">
+              @if (item.cfi && hasEbook()) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'annotation-reader-jump-' + item.id"
+                  (click)="goToReader(item)"
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <svg
+                    [lucideIcon]="BookOpenIcon"
+                    size="14"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ i18n.t().annotations.goToReaderAction }}</span>
+                </button>
+              }
+
+              @if (item.type === 'quote') {
+                <button
+                  type="button"
+                  [attr.data-testid]="'annotation-export-card-' + item.id"
+                  (click)="exportQuoteCard.emit(item)"
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <svg [lucideIcon]="ImageIcon" size="14" stroke-width="2" aria-hidden="true"></svg>
+                  <span>{{ i18n.t().annotations.exportQuoteCardAction }}</span>
+                </button>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -96,6 +96,15 @@ export interface ReaderI18n {
     bookmarksEmptyHint: string;
     bookmarksJumpAria: string;
     bookmarksDeleteAria: string;
+    annotationsTabBookmarks: string;
+    annotationsTabQuotes: string;
+    annotationsTabNotes: string;
+    annotationsQuickAddTitle: string;
+    annotationsQuickTypeQuote: string;
+    annotationsQuickTypeNote: string;
+    annotationsQuickPlaceholder: string;
+    annotationsQuickSave: string;
+    annotationsSavedToast: string;
     sessionSavedToast: string;
     sessionSavedPagesOnly: string;
     sessionSavedMinutesOnly: string;
@@ -204,6 +213,15 @@ export const ES_READER: ReaderI18n = {
       'Pulsa «Marcar página» para guardar tu posición exacta y volver cuando quieras.',
     bookmarksJumpAria: 'Ir al marcador',
     bookmarksDeleteAria: 'Eliminar marcador',
+    annotationsTabBookmarks: 'Marcadores',
+    annotationsTabQuotes: 'Citas',
+    annotationsTabNotes: 'Notas',
+    annotationsQuickAddTitle: 'Guardar cita o nota en esta posición',
+    annotationsQuickTypeQuote: 'Cita',
+    annotationsQuickTypeNote: 'Nota',
+    annotationsQuickPlaceholder: 'Escribe una cita o nota rápida de esta página...',
+    annotationsQuickSave: 'Guardar',
+    annotationsSavedToast: 'Anotación guardada en tu biblioteca',
     sessionSavedToast: 'Sesión guardada: +{pages} págs · {minutes} min',
     sessionSavedPagesOnly: 'Sesión guardada: +{pages} págs',
     sessionSavedMinutesOnly: 'Sesión guardada: {minutes} min',
@@ -311,6 +329,15 @@ export const EN_READER: ReaderI18n = {
     bookmarksEmptyHint: 'Tap "Bookmark page" to save your exact spot and jump back anytime.',
     bookmarksJumpAria: 'Jump to bookmark',
     bookmarksDeleteAria: 'Delete bookmark',
+    annotationsTabBookmarks: 'Bookmarks',
+    annotationsTabQuotes: 'Quotes',
+    annotationsTabNotes: 'Notes',
+    annotationsQuickAddTitle: 'Save quote or note at this location',
+    annotationsQuickTypeQuote: 'Quote',
+    annotationsQuickTypeNote: 'Note',
+    annotationsQuickPlaceholder: 'Write a quick quote or note for this page...',
+    annotationsQuickSave: 'Save',
+    annotationsSavedToast: 'Annotation saved to your library',
     sessionSavedToast: 'Session saved: +{pages} pages · {minutes} min',
     sessionSavedPagesOnly: 'Session saved: +{pages} pages',
     sessionSavedMinutesOnly: 'Session saved: {minutes} min',

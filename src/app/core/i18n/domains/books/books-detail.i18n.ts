@@ -36,6 +36,42 @@ export interface BooksDetailI18n {
     deleteAction: string;
     volumePrefix: string;
   };
+  annotations: {
+    sectionTitle: string;
+    addAction: string;
+    filterAll: string;
+    filterQuotes: string;
+    filterNotes: string;
+    filterBookmarks: string;
+    typeLabel: string;
+    typeQuote: string;
+    typeNote: string;
+    typeBookmark: string;
+    contentLabel: string;
+    contentPlaceholder: string;
+    commentaryLabel: string;
+    commentaryPlaceholder: string;
+    pageNumberLabel: string;
+    pageNumberPlaceholder: string;
+    chapterLabel: string;
+    chapterPlaceholder: string;
+    saveAction: string;
+    updateAction: string;
+    cancelAction: string;
+    emptyAll: string;
+    emptyFiltered: string;
+    favoriteAddAria: string;
+    favoriteRemoveAria: string;
+    editAria: string;
+    deleteAria: string;
+    deleteConfirmTitle: string;
+    deleteConfirmMessage: string;
+    goToReaderAction: string;
+    exportQuoteCardAction: string;
+    pagePrefix: string;
+    errorContentRequired: string;
+    errorInvalidPage: string;
+  };
   readingLog: {
     badge: string;
     editTitle: string;
@@ -150,6 +186,42 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Editar',
     deleteAction: 'Borrar',
     volumePrefix: 'Vol.',
+  },
+  annotations: {
+    sectionTitle: 'Anotaciones y citas',
+    addAction: '+ Añadir anotación',
+    filterAll: 'Todas',
+    filterQuotes: 'Citas',
+    filterNotes: 'Notas',
+    filterBookmarks: 'Marcadores',
+    typeLabel: 'Tipo',
+    typeQuote: 'Cita',
+    typeNote: 'Nota',
+    typeBookmark: 'Marcador',
+    contentLabel: 'Contenido',
+    contentPlaceholder: 'Escribe una cita textual, nota personal o referencia...',
+    commentaryLabel: 'Comentario personal',
+    commentaryPlaceholder: 'Reflexión o contexto opcional...',
+    pageNumberLabel: 'Página',
+    pageNumberPlaceholder: 'Ej. 142',
+    chapterLabel: 'Capítulo',
+    chapterPlaceholder: 'Ej. Cap. 7',
+    saveAction: 'Guardar anotación',
+    updateAction: 'Actualizar anotación',
+    cancelAction: 'Cancelar',
+    emptyAll: 'Aún no hay citas, notas ni marcadores para este libro.',
+    emptyFiltered: 'No hay anotaciones en esta categoría.',
+    favoriteAddAria: 'Marcar como favorita',
+    favoriteRemoveAria: 'Quitar de favoritas',
+    editAria: 'Editar anotación',
+    deleteAria: 'Eliminar anotación',
+    deleteConfirmTitle: '¿Eliminar anotación?',
+    deleteConfirmMessage: 'Esta acción eliminará permanentemente la anotación seleccionada.',
+    goToReaderAction: 'Ir al lector',
+    exportQuoteCardAction: 'Tarjeta',
+    pagePrefix: 'p.',
+    errorContentRequired: 'El contenido no puede estar vacío.',
+    errorInvalidPage: 'Introduce un número de página válido.',
   },
   readingLog: {
     badge: 'Sesión de lectura',
@@ -270,6 +342,42 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Edit',
     deleteAction: 'Delete',
     volumePrefix: 'Vol.',
+  },
+  annotations: {
+    sectionTitle: 'Annotations & quotes',
+    addAction: '+ Add annotation',
+    filterAll: 'All',
+    filterQuotes: 'Quotes',
+    filterNotes: 'Notes',
+    filterBookmarks: 'Bookmarks',
+    typeLabel: 'Type',
+    typeQuote: 'Quote',
+    typeNote: 'Note',
+    typeBookmark: 'Bookmark',
+    contentLabel: 'Content',
+    contentPlaceholder: 'Write a quote, personal note, or bookmark label...',
+    commentaryLabel: 'Personal commentary',
+    commentaryPlaceholder: 'Optional thought or context...',
+    pageNumberLabel: 'Page',
+    pageNumberPlaceholder: 'e.g. 142',
+    chapterLabel: 'Chapter',
+    chapterPlaceholder: 'e.g. Ch. 7',
+    saveAction: 'Save annotation',
+    updateAction: 'Update annotation',
+    cancelAction: 'Cancel',
+    emptyAll: 'No quotes, notes, or bookmarks saved for this book yet.',
+    emptyFiltered: 'No annotations in this category.',
+    favoriteAddAria: 'Mark as favorite',
+    favoriteRemoveAria: 'Remove from favorites',
+    editAria: 'Edit annotation',
+    deleteAria: 'Delete annotation',
+    deleteConfirmTitle: 'Delete annotation?',
+    deleteConfirmMessage: 'This will permanently delete the selected annotation.',
+    goToReaderAction: 'Go to reader',
+    exportQuoteCardAction: 'Quote card',
+    pagePrefix: 'p.',
+    errorContentRequired: 'Content cannot be empty.',
+    errorInvalidPage: 'Enter a valid page number.',
   },
   readingLog: {
     badge: 'Reading session',

@@ -62,9 +62,13 @@ export class ReadingAnnotationsService {
 
   constructor() {
     void this.ensureInitialized();
-    this.tabSync.onRemoteChange(['factoryReset'], () => this.rehydrateFromStorage(), {
-      destroyRef: this.destroyRef,
-    });
+    this.tabSync.onRemoteChange(
+      ['annotations', 'factoryReset'],
+      () => this.rehydrateFromStorage(),
+      {
+        destroyRef: this.destroyRef,
+      }
+    );
   }
 
   async ensureInitialized(): Promise<void> {
@@ -124,6 +128,7 @@ export class ReadingAnnotationsService {
       throw new Error('Failed to persist reading annotation.');
     }
     this.annotations.update((current) => [...current, parsed]);
+    this.tabSync.notify('annotations');
     return parsed;
   }
 
@@ -150,6 +155,7 @@ export class ReadingAnnotationsService {
       throw new Error('Failed to persist updated reading annotation.');
     }
     this.annotations.update((current) => current.map((item) => (item.id === id ? updated : item)));
+    this.tabSync.notify('annotations');
     return updated;
   }
 
@@ -157,32 +163,114 @@ export class ReadingAnnotationsService {
     await this.ensureInitialized();
     await this.storage.remove(this.storeName, id);
     this.annotations.update((current) => current.filter((item) => item.id !== id));
+    this.tabSync.notify('annotations');
+  }
+
+  async deleteMany(ids: readonly string[]): Promise<number> {
+    await this.ensureInitialized();
+    if (ids.length === 0) {
+      return 0;
+    }
+    const idSet = new Set(ids);
+    const existingIds = this.annotations()
+      .filter((item) => idSet.has(item.id))
+      .map((item) => item.id);
+    if (existingIds.length === 0) {
+      return 0;
+    }
+    if (typeof this.storage.removeMany === 'function') {
+      await this.storage.removeMany(this.storeName, existingIds);
+    } else {
+      await Promise.all(existingIds.map((id) => this.storage.remove(this.storeName, id)));
+    }
+    const removedSet = new Set(existingIds);
+    this.annotations.update((current) => current.filter((item) => !removedSet.has(item.id)));
+    this.tabSync.notify('annotations');
+    return existingIds.length;
   }
 
   async deleteByBookId(bookId: string): Promise<number> {
+    return this.deleteByBookIds([bookId]);
+  }
+
+  async deleteByBookIds(bookIds: readonly string[]): Promise<number> {
     await this.ensureInitialized();
+    if (bookIds.length === 0) {
+      return 0;
+    }
+    const bookIdSet = new Set(bookIds);
     const targetIds = this.annotations()
-      .filter((item) => item.bookId === bookId)
+      .filter((item) => bookIdSet.has(item.bookId))
       .map((item) => item.id);
     if (targetIds.length === 0) {
       return 0;
     }
-    await this.storage.removeMany(this.storeName, targetIds);
+    if (typeof this.storage.removeMany === 'function') {
+      await this.storage.removeMany(this.storeName, targetIds);
+    } else {
+      await Promise.all(targetIds.map((id) => this.storage.remove(this.storeName, id)));
+    }
     const idSet = new Set(targetIds);
     this.annotations.update((current) => current.filter((item) => !idSet.has(item.id)));
+    this.tabSync.notify('annotations');
     return targetIds.length;
   }
 
-  async replaceAll(annotations: ReadingAnnotation[]): Promise<boolean> {
+  async restoreMany(annotations: readonly ReadingAnnotation[]): Promise<void> {
     await this.ensureInitialized();
-    const valid = parseStoredReadingAnnotations(annotations);
-    const persisted = await this.storage.replaceStore(this.storeName, valid);
+    if (annotations.length === 0) {
+      return;
+    }
+    const valid = parseStoredReadingAnnotations([...annotations]);
+    if (valid.length === 0) {
+      return;
+    }
+    let persisted = true;
+    if (typeof this.storage.putMany === 'function') {
+      persisted = await this.storage.putMany(this.storeName, valid);
+    } else {
+      const results = await Promise.all(
+        valid.map((item) => this.storage.set(this.storeName, item))
+      );
+      persisted = results.every((result) => result !== false);
+    }
     if (!persisted) {
       this.uiState.showToast(this.i18n.t().books.persistenceError);
-      return false;
+      return;
+    }
+    const restoredIds = new Set(valid.map((item) => item.id));
+    this.annotations.update((current) => [
+      ...current.filter((item) => !restoredIds.has(item.id)),
+      ...valid,
+    ]);
+    this.tabSync.notify('annotations');
+  }
+
+  async replaceAll(
+    annotations: ReadingAnnotation[],
+    options?: { skipStorageWrite?: boolean }
+  ): Promise<boolean> {
+    await this.ensureInitialized();
+    const valid = parseStoredReadingAnnotations([...annotations]);
+    if (!options?.skipStorageWrite) {
+      const persisted = await this.storage.replaceStore(this.storeName, valid);
+      if (!persisted) {
+        this.uiState.showToast(this.i18n.t().books.persistenceError);
+        return false;
+      }
     }
     this.annotations.set(valid);
+    if (!options?.skipStorageWrite) {
+      this.tabSync.notify('annotations');
+    }
     return true;
+  }
+
+  async clearAll(): Promise<void> {
+    await this.ensureInitialized();
+    await this.storage.clearStore(this.storeName);
+    this.annotations.set([]);
+    this.tabSync.notify('annotations');
   }
 
   /**
@@ -244,6 +332,7 @@ export class ReadingAnnotationsService {
         return { migratedCount: 0, updatedBooks: [] };
       }
       this.annotations.update((items) => [...items, ...toInsert]);
+      this.tabSync.notify('annotations');
     }
 
     return {

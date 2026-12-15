@@ -7,8 +7,10 @@ import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
@@ -44,7 +46,9 @@ describe('DataHealthService', () => {
   let service: DataHealthService;
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let logsSignal: ReturnType<typeof signal<ReadingLog[]>>;
+  let annotationsSignal: ReturnType<typeof signal<ReadingAnnotation[]>>;
   let metadataSignal: ReturnType<typeof signal<SeriesMetadata[]>>;
+  let deleteManyAnnotationsMock: ReturnType<typeof vi.fn>;
 
   const updateBookMock = vi.fn<(id: string, book: Book) => Promise<void>>();
   const updateManyMock = vi.fn<(books: Book[]) => Promise<boolean>>();
@@ -86,6 +90,8 @@ describe('DataHealthService', () => {
     deleteManyCoversMock.mockResolvedValue(undefined);
     getCachedTintKeysMock.mockReturnValue([]);
     pruneOrphanTintKeysMock.mockReturnValue(0);
+    annotationsSignal = signal<ReadingAnnotation[]>([]);
+    deleteManyAnnotationsMock = vi.fn().mockResolvedValue(0);
 
     TestBed.configureTestingModule({
       providers: [
@@ -106,6 +112,13 @@ describe('DataHealthService', () => {
             readingLogs: logsSignal.asReadonly(),
             update: updateLogMock,
             updateMany: updateManyLogsMock,
+          },
+        },
+        {
+          provide: ReadingAnnotationsService,
+          useValue: {
+            annotations: annotationsSignal.asReadonly(),
+            deleteMany: deleteManyAnnotationsMock,
           },
         },
         {
@@ -393,6 +406,44 @@ describe('DataHealthService', () => {
     expect(deleteManyCoversMock).toHaveBeenCalledWith(['orphan-cover']);
     expect(pruneOrphanTintKeysMock).toHaveBeenCalledWith(new Set(['book-1']));
     expect(service.lastReclaimedBytes()).toBe(4096 + 2048 + 1024 + 64);
+    expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
+  });
+
+  it('detects orphan readingAnnotations and purges them in 1 click', async () => {
+    booksSignal.set([makeBook({ id: 'book-1' })]);
+    annotationsSignal.set([
+      {
+        id: 'ann-valid',
+        bookId: 'book-1',
+        type: 'quote',
+        content: 'Viaje antes que destino',
+        createdAt: '2026-04-01T10:00:00.000Z',
+        updatedAt: '2026-04-01T10:00:00.000Z',
+      },
+      {
+        id: 'ann-orphan',
+        bookId: 'deleted-book-99',
+        type: 'note',
+        content: 'Nota huérfana',
+        createdAt: '2026-04-01T10:00:00.000Z',
+        updatedAt: '2026-04-01T10:00:00.000Z',
+      },
+    ]);
+    deleteManyAnnotationsMock.mockImplementation(async (ids: readonly string[]) => {
+      const idSet = new Set(ids);
+      annotationsSignal.update((items) => items.filter((item) => !idSet.has(item.id)));
+      return ids.length;
+    });
+
+    const orphanIssues = service.report().issuesByCategory['orphan-asset'];
+    expect(orphanIssues).toHaveLength(1);
+    expect(orphanIssues[0].id).toBe('orphan-annotations-cleanup');
+    expect(orphanIssues[0].canAutoFix).toBe(true);
+
+    const fixed = await service.applyIssueFix(orphanIssues[0].id);
+    expect(fixed).toBe(true);
+    expect(deleteManyAnnotationsMock).toHaveBeenCalledWith(['ann-orphan']);
+    expect(annotationsSignal().map((item) => item.id)).toEqual(['ann-valid']);
     expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
   });
 });

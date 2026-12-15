@@ -1,4 +1,5 @@
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
   BackupPreferences,
@@ -72,6 +73,7 @@ export async function queryStoragePersistenceStatus(): Promise<StoragePersistenc
 export interface StorageBreakdownInput {
   books: readonly Book[];
   readingLogs: readonly ReadingLog[];
+  annotations?: readonly ReadingAnnotation[];
   seriesMetadata: readonly SeriesMetadata[];
   readingGoals: ReadingGoals;
   preferences: BackupPreferences;
@@ -106,6 +108,7 @@ export function computeStorageBreakdownSummary(
     measureUtf8Bytes(JSON.stringify(booksWithoutDataCovers)) +
     measureUtf8Bytes(JSON.stringify(input.seriesMetadata));
   const readingLogsBytes = measureUtf8Bytes(JSON.stringify(input.readingLogs));
+  const annotationsBytes = measureUtf8Bytes(JSON.stringify(input.annotations ?? []));
   const preferencesBytes =
     measureUtf8Bytes(JSON.stringify({ readingGoals: input.readingGoals, ...input.preferences })) +
     (input.coverTintsBytes ?? 0);
@@ -114,6 +117,7 @@ export function computeStorageBreakdownSummary(
     coversBase64Bytes +
     input.ebookFilesBytes +
     readingLogsBytes +
+    annotationsBytes +
     preferencesBytes;
 
   const healthStatus = resolveStorageHealthStatus(
@@ -132,11 +136,13 @@ export function computeStorageBreakdownSummary(
     coversBase64Bytes,
     ebookFilesBytes: input.ebookFilesBytes,
     readingLogsBytes,
+    annotationsBytes,
     preferencesBytes,
     booksCount: input.books.length,
     coversCount,
     ebookFilesCount: input.ebookFilesCount,
     readingLogsCount: input.readingLogs.length,
+    annotationsCount: input.annotations?.length ?? 0,
     browserUsageBytes: input.quotaEstimate.usageBytes,
     browserQuotaBytes: input.quotaEstimate.quotaBytes,
     healthStatus,

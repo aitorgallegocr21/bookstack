@@ -23,8 +23,10 @@ import {
 } from '../../books/models/catalog-filter.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookFileRecord } from '@domain/books/models/ebook.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { SeriesMetadata } from '@domain/series/models/series.model';
@@ -59,6 +61,7 @@ describe('DataPortabilityService', () => {
 
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let logsSignal: ReturnType<typeof signal<ReadingLog[]>>;
+  let annotationsSignal: ReturnType<typeof signal<ReadingAnnotation[]>>;
   let goalsSignal: ReturnType<typeof signal<ReadingGoals>>;
   let localeSignal: ReturnType<typeof signal<SupportedLocale>>;
   let viewModeSignal: ReturnType<typeof signal<CatalogViewMode>>;
@@ -72,6 +75,12 @@ describe('DataPortabilityService', () => {
   };
   let readingLogServiceMock: {
     readingLogs: ReturnType<typeof signal<ReadingLog[]>>;
+    replaceAll: ReturnType<typeof vi.fn>;
+    clearAll: ReturnType<typeof vi.fn>;
+  };
+  let readingAnnotationsServiceMock: {
+    annotations: ReturnType<typeof signal<ReadingAnnotation[]>>;
+    ensureInitialized: ReturnType<typeof vi.fn>;
     replaceAll: ReturnType<typeof vi.fn>;
     clearAll: ReturnType<typeof vi.fn>;
   };
@@ -129,6 +138,7 @@ describe('DataPortabilityService', () => {
     ebookFilesState = new Map<string, EbookFileRecord>();
     booksSignal = signal<Book[]>([makeBook()]);
     logsSignal = signal<ReadingLog[]>([makeLog()]);
+    annotationsSignal = signal<ReadingAnnotation[]>([]);
     goalsSignal = signal<ReadingGoals>({ year: 2026, targetBooks: 24, targetPages: 6000 });
     localeSignal = signal<SupportedLocale>('es');
     viewModeSignal = signal<CatalogViewMode>('grid');
@@ -152,6 +162,18 @@ describe('DataPortabilityService', () => {
       }),
       clearAll: vi.fn(async () => {
         logsSignal.set([]);
+      }),
+    };
+
+    readingAnnotationsServiceMock = {
+      annotations: annotationsSignal,
+      ensureInitialized: vi.fn().mockResolvedValue(undefined),
+      replaceAll: vi.fn(async (nextAnnotations: ReadingAnnotation[]) => {
+        annotationsSignal.set([...nextAnnotations]);
+        return true;
+      }),
+      clearAll: vi.fn(async () => {
+        annotationsSignal.set([]);
       }),
     };
 
@@ -252,6 +274,7 @@ describe('DataPortabilityService', () => {
         DataPortabilityService,
         { provide: BooksService, useValue: booksServiceMock },
         { provide: ReadingLogService, useValue: readingLogServiceMock },
+        { provide: ReadingAnnotationsService, useValue: readingAnnotationsServiceMock },
         { provide: ReadingStatsService, useValue: readingStatsServiceMock },
         { provide: SeriesService, useValue: seriesServiceMock },
         { provide: CatalogFilterService, useValue: catalogFilterServiceMock },
@@ -572,6 +595,7 @@ describe('DataPortabilityService', () => {
         breakdown.booksMetadataBytes +
           breakdown.coversBase64Bytes +
           breakdown.readingLogsBytes +
+          (breakdown.annotationsBytes ?? 0) +
           breakdown.preferencesBytes
       );
       expect(breakdown.healthStatus).toBe('healthy');
@@ -1271,6 +1295,56 @@ describe('DataPortabilityService', () => {
       const preview = await service.analyzeImportZipFile('idb-covers.zip', zipBytes);
       expect(preview.rehydratedCoversCount).toBe(1);
       expect(preview.validBooks[0].coverUrl).toMatch(/^data:image\/png;base64,/);
+    });
+  });
+
+  describe('Phase 25B.2: ReadingAnnotations Portability & Factory Reset', () => {
+    it('round-trips readingAnnotations in JSON and .ZIP backups and clears them on factoryResetAllData', async () => {
+      const annotation: ReadingAnnotation = {
+        id: 'ann-1',
+        bookId: 'book-1',
+        type: 'quote',
+        content: 'En un lugar de la Mancha',
+        pageNumber: 1,
+        createdAt: '2026-03-01T10:00:00.000Z',
+        updatedAt: '2026-03-01T10:00:00.000Z',
+      };
+      annotationsSignal.set([annotation]);
+
+      const jsonRaw = await service.exportJsonBackup();
+      const zipBytes = await service.exportZipBundle();
+
+      await service.factoryResetAllData();
+      expect(annotationsSignal()).toEqual([]);
+
+      const jsonPreview = service.analyzeImportFile('backup.json', jsonRaw);
+      expect(jsonPreview.validAnnotations).toEqual([annotation]);
+      const jsonResult = await service.executeImport(jsonPreview, 'overwrite');
+      expect(jsonResult.annotationsImported).toBe(1);
+      expect(annotationsSignal()).toEqual([annotation]);
+
+      annotationsSignal.set([]);
+      const zipPreview = await service.analyzeImportZipFile('backup.zip', zipBytes);
+      expect(zipPreview.validAnnotations).toEqual([annotation]);
+      await service.executeImport(zipPreview, 'merge');
+      expect(annotationsSignal()).toEqual([annotation]);
+    });
+
+    it('imports legacy JSON backups omitting annotations without errors', async () => {
+      const legacyPayload = JSON.stringify({
+        schemaVersion: 1,
+        app: 'BookStack',
+        exportedAt: '2026-01-10T00:00:00.000Z',
+        books: [makeBook({ id: 'legacy-book', title: 'Legacy Book' })],
+        readingLogs: [],
+      });
+
+      const preview = service.analyzeImportFile('legacy.json', legacyPayload);
+      expect(preview.validAnnotations).toEqual([]);
+      const result = await service.executeImport(preview, 'overwrite');
+      expect(result.booksImported).toBe(1);
+      expect(result.annotationsImported).toBe(0);
+      expect(annotationsSignal()).toEqual([]);
     });
   });
 });

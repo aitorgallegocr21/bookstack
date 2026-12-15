@@ -7,6 +7,7 @@ import { StorageAdapterService } from '../../../core/services/storage-adapter.se
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
@@ -23,6 +24,7 @@ import {
   collectBookIssues,
   collectDuplicateBookIssues,
   collectFragmentedSagaIssues,
+  collectOrphanAnnotationIssues,
   collectOrphanAssetIssues,
   collectReadingLogIssues,
   computeHealthScore,
@@ -36,6 +38,7 @@ import {
 export class DataHealthService {
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
+  private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly storageAdapter = inject(StorageAdapterService);
@@ -56,6 +59,7 @@ export class DataHealthService {
   readonly report = computed<DataHealthReport>(() => {
     const books = this.booksService.books();
     const logs = this.readingLogService.readingLogs();
+    const annotations = this.readingAnnotationsService.annotations();
     const seriesMetadata = this.seriesService.metadata();
     const t = this.i18n.t().settings.dataHealth;
 
@@ -76,6 +80,12 @@ export class DataHealthService {
     collectFragmentedSagaIssues(books, metadataByKey, t, issuesByCategory['fragmented-saga']);
     collectOrphanAssetIssues(
       this.orphanAssetsSnapshot(),
+      new Set(booksById.keys()),
+      t,
+      issuesByCategory['orphan-asset']
+    );
+    collectOrphanAnnotationIssues(
+      annotations,
       new Set(booksById.keys()),
       t,
       issuesByCategory['orphan-asset']
@@ -140,6 +150,9 @@ export class DataHealthService {
     }
 
     if (issue.category === 'orphan-asset') {
+      if (issue.id === 'orphan-annotations-cleanup') {
+        return this.cleanupOrphanAnnotations(issue.reclaimedBytes ?? 0);
+      }
       return this.cleanupOrphanAssets(issue.reclaimedBytes ?? 0);
     }
 
@@ -180,11 +193,11 @@ export class DataHealthService {
     const dirtyLogIds = new Set<string>();
     const now = new Date().toISOString();
     let fixedCount = 0;
-    let orphanIssueToFix: DataHealthIssue | null = null;
+    const orphanIssuesToFix: DataHealthIssue[] = [];
 
     for (const issue of autoFixable) {
       if (issue.category === 'orphan-asset') {
-        orphanIssueToFix = issue;
+        orphanIssuesToFix.push(issue);
         continue;
       }
       if (this.stageIssueFix(issue, now, repairedBooks, repairedLogs, dirtyBookIds, dirtyLogIds)) {
@@ -213,16 +226,39 @@ export class DataHealthService {
       }
     }
 
-    if (orphanIssueToFix) {
-      const cleaned = await this.cleanupOrphanAssets(orphanIssueToFix.reclaimedBytes ?? 0);
-      if (cleaned) {
-        fixedCount++;
+    if (orphanIssuesToFix.length > 0) {
+      let totalReclaimed = 0;
+      for (const orphanIssue of orphanIssuesToFix) {
+        const bytes = orphanIssue.reclaimedBytes ?? 0;
+        const cleaned =
+          orphanIssue.id === 'orphan-annotations-cleanup'
+            ? await this.cleanupOrphanAnnotations(bytes)
+            : await this.cleanupOrphanAssets(bytes);
+        if (cleaned) {
+          fixedCount++;
+          totalReclaimed += bytes;
+        }
       }
+      this.lastReclaimedBytes.set(totalReclaimed);
     } else {
       this.lastReclaimedBytes.set(0);
     }
 
     return fixedCount;
+  }
+
+  private async cleanupOrphanAnnotations(expectedReclaimedBytes: number): Promise<boolean> {
+    const validBookIds = new Set(this.booksService.books().map((book) => book.id));
+    const orphanIds = this.readingAnnotationsService
+      .annotations()
+      .filter((item) => !validBookIds.has(item.bookId))
+      .map((item) => item.id);
+
+    if (orphanIds.length > 0 && typeof this.readingAnnotationsService.deleteMany === 'function') {
+      await this.readingAnnotationsService.deleteMany(orphanIds);
+    }
+    this.lastReclaimedBytes.set(expectedReclaimedBytes);
+    return true;
   }
 
   private async cleanupOrphanAssets(expectedReclaimedBytes: number): Promise<boolean> {

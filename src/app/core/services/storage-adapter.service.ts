@@ -527,11 +527,15 @@ export class StorageAdapterService {
     books: ReadonlyArray<{ id: string }>;
     readingLogs: ReadonlyArray<{ id: string }>;
     seriesMetadata: ReadonlyArray<{ id: string }>;
+    annotations?: ReadonlyArray<{ id: string }>;
   }): Promise<boolean> {
     const entries: Array<{ storeName: string; items: ReadonlyArray<{ id: string }> }> = [
       { storeName: 'books', items: collections.books },
       { storeName: 'readingLogs', items: collections.readingLogs },
       { storeName: 'seriesMetadata', items: collections.seriesMetadata },
+      ...(collections.annotations !== undefined
+        ? [{ storeName: this.readingAnnotationsStoreName, items: collections.annotations }]
+        : []),
     ];
 
     try {
@@ -553,6 +557,12 @@ export class StorageAdapterService {
       const seriesOk = replaceInLocalStorageStore('seriesMetadata', [
         ...collections.seriesMetadata,
       ]);
+      const annotationsOk =
+        collections.annotations !== undefined
+          ? replaceInLocalStorageStore(this.readingAnnotationsStoreName, [
+              ...collections.annotations,
+            ])
+          : true;
       if (booksOk) this.legacyLocalStorageStores.set('books', collections.books.length > 0);
       if (logsOk) {
         this.legacyLocalStorageStores.set('readingLogs', collections.readingLogs.length > 0);
@@ -560,7 +570,13 @@ export class StorageAdapterService {
       if (seriesOk) {
         this.legacyLocalStorageStores.set('seriesMetadata', collections.seriesMetadata.length > 0);
       }
-      return booksOk && logsOk && seriesOk;
+      if (annotationsOk && collections.annotations !== undefined) {
+        this.legacyLocalStorageStores.set(
+          this.readingAnnotationsStoreName,
+          collections.annotations.length > 0
+        );
+      }
+      return booksOk && logsOk && seriesOk && annotationsOk;
     }
   }
 

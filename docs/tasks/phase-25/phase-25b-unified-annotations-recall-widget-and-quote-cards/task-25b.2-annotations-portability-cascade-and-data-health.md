@@ -1,7 +1,7 @@
 # Task 25B.2: Annotations Portability (JSON/`.ZIP`), Cascade Delete, Factory Reset, TabSync & Data Health
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (Medium) — cross-cutting persistence, backup/restore rollback, cross-tab sync, and integrity audits
 
 ---

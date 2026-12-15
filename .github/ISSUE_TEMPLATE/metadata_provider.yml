@@ -1,0 +1,43 @@
+name: Metadata Provider / ISBN Issue
+description: Report a broken book lookup, missing ISBN, or propose a new public metadata provider
+title: '[Metadata]: '
+labels: ['metadata', 'triage']
+body:
+  - type: dropdown
+    id: report-type
+    attributes:
+      label: Report Type
+      options:
+        - Broken lookup / wrong metadata
+        - Missing book / ISBN not found
+        - Propose new Local-First public metadata provider
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - Open Library
+        - Google Books
+        - Wikidata
+        - Apple Books ES
+        - Internet Archive / Crossref
+        - New Provider Proposal
+    validations:
+      required: true
+  - type: input
+    id: sample-query
+    attributes:
+      label: Sample ISBN / Title & Author
+      description: Provide an ISBN-10, ISBN-13, or exact Title + Author to reproduce the lookup.
+      placeholder: 978-0140449136 or The Odyssey - Homer
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / API Documentation URL
+      description: Describe what metadata is missing/incorrect, or link the public CORS-friendly API documentation for a new provider proposal.
+    validations:
+      required: true

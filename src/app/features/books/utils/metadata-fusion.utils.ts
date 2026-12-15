@@ -5,6 +5,26 @@ import {
 } from '../models/book-metadata.model';
 import { Book } from '@domain/books/models/book.model';
 import { areIsbnsEquivalent } from './isbn.utils';
+import {
+  CandidateRankingContext,
+  isStrictAuthorMatch,
+  isStrictTitleMatch,
+  normalizeTextForComparison,
+  scoreCandidateCompleteness,
+  scoreCandidateRelevance,
+} from './metadata-matching.utils';
+
+export {
+  computeAuthorSimilarityScore,
+  computeTitleSimilarityScore,
+  isStrictAuthorMatch,
+  isStrictTitleMatch,
+  normalizeTextForComparison,
+  scoreCandidateCompleteness,
+  scoreCandidateRelevance,
+  stripEditionNoise,
+} from './metadata-matching.utils';
+export type { CandidateRankingContext } from './metadata-matching.utils';
 
 export const MAX_SEARCH_RESULTS = 8;
 export const PROVIDER_QUOTA_ORDER: readonly MetadataProviderSource[] = [
@@ -25,45 +45,6 @@ export interface ParsedSearchHint {
   query: string;
   title?: string;
   author?: string;
-}
-
-export function normalizeTextForComparison(value?: string | null): string {
-  if (!value) return '';
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function extractPrimaryTitle(rawTitle: string): string {
-  const primarySegment = rawTitle.split(/\s*[:–—]\s*|\s+-\s+/)[0] ?? rawTitle;
-  return normalizeTextForComparison(primarySegment);
-}
-
-export function isStrictTitleMatch(bookTitle: string, candidateTitle: string): boolean {
-  const normBook = normalizeTextForComparison(bookTitle);
-  const normCandidate = normalizeTextForComparison(candidateTitle);
-  if (!normBook || !normCandidate) return false;
-  if (normBook === normCandidate) return true;
-  const primaryBook = extractPrimaryTitle(bookTitle);
-  const primaryCandidate = extractPrimaryTitle(candidateTitle);
-  return primaryBook.length >= 4 && primaryBook === primaryCandidate;
-}
-
-export function isStrictAuthorMatch(bookAuthor: string, candidateAuthor: string): boolean {
-  const normBook = normalizeTextForComparison(bookAuthor);
-  const normCandidate = normalizeTextForComparison(candidateAuthor);
-  if (!normBook || !normCandidate) return false;
-  if (normBook === normCandidate) return true;
-
-  const allBookTokens = normBook.split(' ').filter(Boolean);
-  const significantBookTokens = allBookTokens.filter((token) => token.length >= 2);
-  const tokensToMatch = significantBookTokens.length > 0 ? significantBookTokens : allBookTokens;
-  const candidateTokenSet = new Set(normCandidate.split(' ').filter(Boolean));
-  return tokensToMatch.every((token) => candidateTokenSet.has(token));
 }
 
 export function hasAllKeyFields(candidate: BookMetadataCandidate): boolean {
@@ -112,14 +93,52 @@ function selectRealisticPageCount(
   return primaryPages ?? secondaryPages;
 }
 
+function selectBestSynopsis(
+  primary: BookMetadataCandidate,
+  secondary: BookMetadataCandidate,
+  preferredLanguage?: string
+): string | undefined {
+  const pSyn = primary.synopsis?.trim();
+  const sSyn = secondary.synopsis?.trim();
+  if (!pSyn && !sSyn) return undefined;
+  if (pSyn && !sSyn) return pSyn;
+  if (!pSyn && sSyn) return sSyn;
+
+  if (preferredLanguage) {
+    const pref = preferredLanguage.toLowerCase();
+    const pMatches = primary.language?.toLowerCase() === pref;
+    const sMatches = secondary.language?.toLowerCase() === pref;
+    if (pMatches && !sMatches) return pSyn;
+    if (sMatches && !pMatches) return sSyn;
+  }
+
+  return (sSyn?.length ?? 0) > (pSyn?.length ?? 0) ? sSyn : pSyn;
+}
+
+function selectPreferredLanguage(
+  primaryLang?: string,
+  secondaryLang?: string,
+  preferredLanguage?: string
+): string | undefined {
+  if (preferredLanguage) {
+    const pref = preferredLanguage.toLowerCase();
+    if (primaryLang?.toLowerCase() === pref) return primaryLang;
+    if (secondaryLang?.toLowerCase() === pref) return secondaryLang;
+  }
+  return primaryLang || secondaryLang;
+}
+
 export function mergeCandidates(
   primary: BookMetadataCandidate,
-  secondary: BookMetadataCandidate
+  secondary: BookMetadataCandidate,
+  preferredLanguage?: string
 ): BookMetadataCandidate {
   const uniqueSources = Array.from(
     new Set([...collectCandidateSources(primary), ...collectCandidateSources(secondary)])
   );
   const mergedGenres = Array.from(new Set([...(primary.genre ?? []), ...(secondary.genre ?? [])]));
+  const synopsis = selectBestSynopsis(primary, secondary, preferredLanguage);
+  const language = selectPreferredLanguage(primary.language, secondary.language, preferredLanguage);
 
   return {
     id: primary.id,
@@ -140,31 +159,21 @@ export function mergeCandidates(
       ? { seriesOrder: primary.seriesOrder ?? secondary.seriesOrder }
       : {}),
     ...(mergedGenres.length > 0 ? { genre: mergedGenres } : {}),
+    ...(synopsis ? { synopsis } : {}),
+    ...(language ? { language } : {}),
     source: uniqueSources.length >= 2 ? 'merged' : (uniqueSources[0] ?? primary.source),
     ...(uniqueSources.length > 0 ? { sources: uniqueSources } : {}),
   };
 }
 
-export function scoreCandidateCompleteness(candidate: BookMetadataCandidate): number {
-  let score = 0;
-  if (candidate.coverUrl) score += 3;
-  if (candidate.totalPages && candidate.totalPages > 1) score += 2;
-  if (candidate.isbn) score += 2;
-  if (candidate.publisher) score += 1;
-  if (candidate.publicationYear) score += 1;
-  if (candidate.seriesName) score += 1;
-  if (candidate.genre && candidate.genre.length > 0) score += 1;
-  if (candidate.source === 'merged') score += 1;
-  return score;
-}
-
 export function rankBalancedCandidates(
   candidates: readonly BookMetadataCandidate[],
   limit = MAX_SEARCH_RESULTS,
-  providerOrder: readonly MetadataProviderSource[] = PROVIDER_QUOTA_ORDER
+  providerOrder: readonly MetadataProviderSource[] = PROVIDER_QUOTA_ORDER,
+  context?: CandidateRankingContext
 ): BookMetadataCandidate[] {
   const sorted = [...candidates].sort(
-    (a, b) => scoreCandidateCompleteness(b) - scoreCandidateCompleteness(a)
+    (a, b) => scoreCandidateRelevance(b, context) - scoreCandidateRelevance(a, context)
   );
   const selected: BookMetadataCandidate[] = [];
   const selectedIds = new Set<string>();
@@ -194,7 +203,9 @@ export function rankBalancedCandidates(
     }
   }
 
-  return selected;
+  return selected.sort(
+    (a, b) => scoreCandidateRelevance(b, context) - scoreCandidateRelevance(a, context)
+  );
 }
 
 export function areCandidatesSameEdition(
@@ -210,7 +221,8 @@ export function areCandidatesSameEdition(
 }
 
 export function fuseEquivalentCandidates(
-  candidates: readonly BookMetadataCandidate[]
+  candidates: readonly BookMetadataCandidate[],
+  preferredLanguage?: string
 ): BookMetadataCandidate[] {
   const deduplicated: BookMetadataCandidate[] = [];
   for (const incoming of candidates) {
@@ -220,7 +232,11 @@ export function fuseEquivalentCandidates(
     if (existingIndex === -1) {
       deduplicated.push(incoming);
     } else {
-      deduplicated[existingIndex] = mergeCandidates(deduplicated[existingIndex], incoming);
+      deduplicated[existingIndex] = mergeCandidates(
+        deduplicated[existingIndex],
+        incoming,
+        preferredLanguage
+      );
     }
   }
 
@@ -238,15 +254,18 @@ export function fuseEquivalentCandidates(
   }
 
   const result: BookMetadataCandidate[] = [...deduplicated];
+  const groupContext: CandidateRankingContext | undefined = preferredLanguage
+    ? { preferredLanguage }
+    : undefined;
   for (const group of groups) {
     if (group.length < 2) continue;
 
     const sortedGroup = [...group].sort(
-      (a, b) => scoreCandidateCompleteness(b) - scoreCandidateCompleteness(a)
+      (a, b) => scoreCandidateRelevance(b, groupContext) - scoreCandidateRelevance(a, groupContext)
     );
     let fused = sortedGroup[0];
     for (let i = 1; i < sortedGroup.length; i++) {
-      fused = mergeCandidates(fused, sortedGroup[i]);
+      fused = mergeCandidates(fused, sortedGroup[i], preferredLanguage);
     }
 
     const synthesized: BookMetadataCandidate = {

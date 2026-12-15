@@ -200,6 +200,7 @@ export function applyMetadataCandidateToForm(params: {
       seriesName: raw.seriesName,
       seriesOrder: raw.seriesVolumeNumber,
       genre: params.currentGenres,
+      synopsis: raw.synopsis,
     },
     params.candidate,
     params.applyMode
@@ -370,6 +371,7 @@ export interface MetadataFormValuesSnapshot {
   seriesName?: string | null;
   seriesOrder?: number | null;
   genre?: string[] | null;
+  synopsis?: string | null;
 }
 
 export interface MetadataFormPatch {
@@ -383,6 +385,7 @@ export interface MetadataFormPatch {
   seriesName?: string;
   seriesOrder?: number | null;
   genre?: string[];
+  synopsis?: string;
 }
 
 /**
@@ -463,6 +466,9 @@ export function buildMetadataFormPatch(
   ) {
     patch.genre = [...candidate.genre];
   }
+
+  const synopsis = shouldApplyText(currentFormValues.synopsis, candidate.synopsis);
+  if (synopsis !== undefined) patch.synopsis = synopsis;
 
   return patch;
 }

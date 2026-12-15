@@ -7,7 +7,10 @@ import {
   MAX_API_ARRAY,
   MAX_API_PAGES,
   boundedString,
+  boundedDescription,
   stripHtmlTags,
+  sanitizeSynopsisText,
+  normalizeLanguageCode,
   parsePositiveInt,
   sanitizeExternalCoverUrl,
   extractPublicationYear,
@@ -24,6 +27,38 @@ const OpenLibraryNamedEntitySchema = z
   })
   .passthrough();
 
+const OpenLibraryDescriptionSchema = z.union([
+  boundedDescription,
+  z.object({ value: boundedDescription }).passthrough(),
+]);
+
+const OpenLibraryLanguageRefSchema = z
+  .object({
+    key: boundedString.optional(),
+  })
+  .passthrough();
+
+function extractOpenLibraryDescription(raw?: string | { value?: string }): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const text = typeof raw === 'string' ? raw : raw.value;
+  return sanitizeSynopsisText(text);
+}
+
+function extractOpenLibraryLanguage(languages?: readonly { key?: string }[]): string | undefined {
+  if (!languages) {
+    return undefined;
+  }
+  for (const lang of languages) {
+    const normalized = normalizeLanguageCode(lang.key);
+    if (normalized) {
+      return normalized;
+    }
+  }
+  return undefined;
+}
+
 const OpenLibraryBookDataSchema = z
   .object({
     title: boundedString.optional(),
@@ -31,6 +66,8 @@ const OpenLibraryBookDataSchema = z
     publishers: z.array(OpenLibraryNamedEntitySchema).max(MAX_API_ARRAY).optional(),
     publish_date: boundedString.optional(),
     number_of_pages: z.number().max(MAX_API_PAGES).optional(),
+    description: OpenLibraryDescriptionSchema.optional(),
+    languages: z.array(OpenLibraryLanguageRefSchema).max(MAX_API_ARRAY).optional(),
     identifiers: z
       .object({
         isbn_13: z.array(boundedString).max(MAX_API_ARRAY).optional(),
@@ -89,6 +126,8 @@ function mapOpenLibraryBookData(
   const coverUrl = sanitizeExternalCoverUrl(
     entry.cover?.large ?? entry.cover?.medium ?? entry.cover?.small
   );
+  const synopsis = extractOpenLibraryDescription(entry.description);
+  const language = extractOpenLibraryLanguage(entry.languages);
 
   return {
     id: `openlibrary:${isbn ?? cleanedRequested}`,
@@ -99,6 +138,8 @@ function mapOpenLibraryBookData(
     publicationYear: extractPublicationYear(entry.publish_date),
     totalPages,
     coverUrl,
+    ...(synopsis ? { synopsis } : {}),
+    ...(language ? { language } : {}),
     source: 'openlibrary',
   };
 }
@@ -183,6 +224,7 @@ const OpenLibrarySearchDocSchema = z
     first_publish_year: z.number().optional(),
     number_of_pages_median: z.number().max(MAX_API_PAGES).optional(),
     cover_i: z.number().optional(),
+    language: z.array(boundedString).max(MAX_API_ARRAY).optional(),
   })
   .passthrough();
 
@@ -234,6 +276,9 @@ export function parseOpenLibrarySearchResponse(payload: unknown): BookMetadataCa
         : undefined;
 
     const workKey = doc.key?.startsWith('/works/') ? doc.key : undefined;
+    const language = doc.language
+      ?.map((code) => normalizeLanguageCode(code))
+      .find((code): code is string => Boolean(code));
 
     candidates.push({
       id: `openlibrary:${doc.key ?? isbn ?? index}`,
@@ -245,6 +290,7 @@ export function parseOpenLibrarySearchResponse(payload: unknown): BookMetadataCa
       totalPages,
       coverUrl,
       ...(workKey ? { workKey } : {}),
+      ...(language ? { language } : {}),
       source: 'openlibrary',
     });
   }
@@ -269,6 +315,8 @@ const OpenLibraryWorkEditionSchema = z
     isbn_13: z.array(boundedString).max(MAX_API_ARRAY).optional(),
     isbn_10: z.array(boundedString).max(MAX_API_ARRAY).optional(),
     covers: z.array(z.number()).max(MAX_API_ARRAY).optional(),
+    description: OpenLibraryDescriptionSchema.optional(),
+    languages: z.array(OpenLibraryLanguageRefSchema).max(MAX_API_ARRAY).optional(),
   })
   .passthrough();
 
@@ -313,6 +361,8 @@ export function parseOpenLibraryWorkEditionsResponse(
     const coverUrl = coverId
       ? sanitizeExternalCoverUrl(`https://covers.openlibrary.org/b/id/${coverId}-L.jpg`)
       : undefined;
+    const synopsis = extractOpenLibraryDescription(entry.description);
+    const language = extractOpenLibraryLanguage(entry.languages);
 
     candidates.push({
       id: `openlibrary:${entry.key ?? isbn ?? index}`,
@@ -323,6 +373,8 @@ export function parseOpenLibraryWorkEditionsResponse(
       publicationYear: extractPublicationYear(entry.publish_date),
       totalPages,
       coverUrl,
+      ...(synopsis ? { synopsis } : {}),
+      ...(language ? { language } : {}),
       source: 'openlibrary',
     });
   }

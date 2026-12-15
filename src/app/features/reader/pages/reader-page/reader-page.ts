@@ -216,11 +216,14 @@ export class ReaderPageComponent {
       return;
     }
 
-    this.persistence.updateCurrentPage(
-      projectFractionToPage(nextLocation.fraction, currentBook.totalPages)
-    );
+    const projectedPage = projectFractionToPage(nextLocation.fraction, currentBook.totalPages);
     const allowPendingToReading = this.hasSeenInitialRelocate;
-    this.hasSeenInitialRelocate = true;
+    if (!this.hasSeenInitialRelocate) {
+      this.hasSeenInitialRelocate = true;
+      this.persistence.syncBaselinePage(projectedPage);
+    } else {
+      this.persistence.updateCurrentPage(projectedPage);
+    }
     this.persistence.scheduleProgressPersist(
       currentBook.id,
       nextLocation,

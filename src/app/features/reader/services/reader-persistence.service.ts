@@ -3,6 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
+import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -89,6 +90,10 @@ export class ReaderPersistenceService {
 
   updateCurrentPage(page: number): void {
     this.sessionTracker.updateCurrentPage(page);
+  }
+
+  syncBaselinePage(page: number): void {
+    this.sessionTracker.syncBaselinePage(page);
   }
 
   recordInteraction(): void {
@@ -222,15 +227,22 @@ export class ReaderPersistenceService {
       return null;
     }
 
-    const projectedPage = projectFractionToPage(pending.location.fraction, latestBook.totalPages);
+    const rawProjectedPage = projectFractionToPage(
+      pending.location.fraction,
+      latestBook.totalPages
+    );
     const nextStatus = pending.allowPendingToReading
       ? resolveReaderBookStatus(
           latestBook.status,
           pending.location.fraction,
-          projectedPage,
+          rawProjectedPage,
           latestBook.totalPages
         )
       : latestBook.status;
+    const projectedPage =
+      nextStatus === 'completed' && latestBook.totalPages > 0
+        ? latestBook.totalPages
+        : rawProjectedPage;
     const today = formatLocalIsoDate();
     const now = new Date().toISOString();
 
@@ -339,11 +351,16 @@ export class ReaderPersistenceService {
       event.extracted
     );
 
-    await this.booksService.update(currentBook.id, {
-      ...currentBook,
-      ...merged,
-      ebook: summary,
-      updatedAt: now,
-    });
+    const updatedBook = withAddedBookFormat(
+      {
+        ...currentBook,
+        ...merged,
+        ebook: summary,
+        updatedAt: now,
+      },
+      'Ebook'
+    );
+
+    await this.booksService.update(currentBook.id, updatedBook);
   }
 }

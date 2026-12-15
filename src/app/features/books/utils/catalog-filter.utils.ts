@@ -8,7 +8,12 @@ import {
   CatalogSagaScope,
   CatalogSortOption,
 } from '../models/catalog-filter.model';
-import { canonicalizeBookFormat, matchesFormat } from '@domain/books/utils/book-format.utils';
+import {
+  canonicalizeBookFormat,
+  getBookFormats,
+  matchesBookFormats,
+  matchesFormat,
+} from '@domain/books/utils/book-format.utils';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 export { matchesFormat, normalizeSearchText };
 import { isValidIsbn } from './isbn.utils';
@@ -160,7 +165,7 @@ function matchesSecondaryCriteria(
 ): boolean {
   return (
     matchesNormalizedSearch(book, normalizedQuery) &&
-    matchesFormat(book.format, criteria.format) &&
+    matchesBookFormats(book, criteria.format) &&
     matchesRating(book.rating, criteria.minRating) &&
     matchesSagaScope(book, criteria.sagaScope, criteria.seriesId) &&
     matchesGenres(book, criteria.genres) &&
@@ -179,7 +184,7 @@ export interface IndexedBookEntry {
   authorNorm: string;
   seriesNorm: string;
   publisherNorm: string;
-  formatNorm: string;
+  formatsNorm: ReadonlySet<string>;
   genreKeys: ReadonlySet<string>;
 }
 
@@ -201,7 +206,7 @@ export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[]
       authorNorm: normalizeSearchText(book.author),
       seriesNorm: normalizeSearchText(book.series?.name ?? book.seriesInfo?.seriesName),
       publisherNorm: normalizeSearchText(book.publisher),
-      formatNorm: canonicalizeBookFormat(book.format).toLowerCase(),
+      formatsNorm: new Set(getBookFormats(book).map((fmt) => fmt.toLowerCase())),
       genreKeys,
     };
   });
@@ -237,7 +242,7 @@ export function filterSecondaryIndexedBooks(
     ) {
       continue;
     }
-    if (normalizedFormat && entry.formatNorm !== normalizedFormat) {
+    if (normalizedFormat && !entry.formatsNorm.has(normalizedFormat)) {
       continue;
     }
     if (normalizedPublisher && entry.publisherNorm !== normalizedPublisher) {

@@ -108,27 +108,31 @@
         />
       </div>
       <div>
-        <label [for]="idPrefix() + '-book-format'" class="field-label">{{
+        <span [id]="idPrefix() + '-book-format-label'" class="field-label">{{
           i18n.t().bookForm.formatLabel
-        }}</label>
-        <div class="select-wrap">
-          <select
-            [id]="idPrefix() + '-book-format'"
-            name="format"
-            [title]="i18n.t().bookForm.formatTitle"
-            formControlName="format"
-            class="field-select"
-          >
-            <option value="Físico">
-              {{ i18n.t().bookForm.formats.physical }}
-            </option>
-            <option value="Ebook">
-              {{ i18n.t().bookForm.formats.ebook }}
-            </option>
-            <option value="Audiolibro">
-              {{ i18n.t().bookForm.formats.audiobook }}
-            </option>
-          </select>
+        }}</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="idPrefix() + '-book-format-label'"
+          [title]="i18n.t().bookForm.formatTitle"
+          class="flex flex-wrap gap-2 pt-0.5"
+        >
+          @for (formatOption of formatOptions; track formatOption) {
+            <button
+              type="button"
+              (click)="toggleFormat(formatOption)"
+              [attr.aria-pressed]="isFormatSelected(formatOption)"
+              [attr.data-testid]="'format-pill-' + formatOption"
+              class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                isFormatSelected(formatOption)
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+              "
+            >
+              <span>{{ getFormatOptionLabel(formatOption) }}</span>
+            </button>
+          }
         </div>
       </div>
     </div>

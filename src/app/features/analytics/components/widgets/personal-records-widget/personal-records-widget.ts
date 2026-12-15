@@ -4,6 +4,8 @@ import { getDateTimeFormatter } from '../../../../../core/utils/date-formatter';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import {
+  AllTimeRecordsScope,
+  AnalyticsDrilldownFilter,
   BookPagesRecord,
   BookPublicationRecord,
   BookRatingRecord,
@@ -39,8 +41,10 @@ export class PersonalRecordsWidgetComponent {
   protected readonly i18n = inject(I18nService);
 
   readonly bookSelected = output<string>();
+  readonly drilldown = output<AnalyticsDrilldownFilter>();
 
   protected readonly records = this.analyticsService.allTimeRecords;
+  protected readonly recordsScope = this.analyticsService.recordsScope;
 
   protected readonly hasAnyRecord = computed<boolean>(() => {
     const r = this.records();
@@ -86,5 +90,23 @@ export class PersonalRecordsWidgetComponent {
 
   protected selectBook(bookId: string): void {
     this.bookSelected.emit(bookId);
+  }
+
+  protected setRecordsScope(scope: AllTimeRecordsScope): void {
+    this.analyticsService.setRecordsScope(scope);
+  }
+
+  protected openTiedBooks(
+    record: BookPagesRecord | BookRatingRecord | BookPublicationRecord,
+    title: string
+  ): void {
+    if (record.tiedBookIds.length <= 1) {
+      return;
+    }
+    this.drilldown.emit({
+      kind: 'book-ids',
+      bookIds: record.tiedBookIds,
+      title,
+    });
   }
 }

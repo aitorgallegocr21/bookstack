@@ -47,6 +47,7 @@ import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { getBookFormats } from '@domain/books/utils/book-format.utils';
 import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
 
 export const INITIAL_VISIBLE_BOOKS = 36;
@@ -241,8 +242,8 @@ export class BooksPage {
   protected readonly availableFormats = computed(() => {
     const formatsSet = new Set<string>(['Físico', 'Ebook', 'Audiolibro']);
     for (const book of this.booksService.books()) {
-      if (book.format) {
-        formatsSet.add(canonicalizeBookFormat(book.format));
+      for (const fmt of getBookFormats(book)) {
+        formatsSet.add(canonicalizeBookFormat(fmt));
       }
     }
     return Array.from(formatsSet);

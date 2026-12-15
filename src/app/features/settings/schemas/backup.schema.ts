@@ -193,6 +193,9 @@ function cleanOptionalFields(normalized: Record<string, unknown>): void {
   if (normalized['format'] === null || normalized['format'] === '') {
     delete normalized['format'];
   }
+  if (normalized['formats'] === null) {
+    delete normalized['formats'];
+  }
 }
 
 /**

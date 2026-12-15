@@ -186,4 +186,29 @@ describe('TopBooksRankingWidgetComponent', () => {
     expect(resolveSpy).toHaveBeenCalledWith('idb-cover://book-idb-1', 'book-idb-1');
     expect(img?.getAttribute('src')).toBe('blob:stats-rank-cover');
   });
+
+  it('emits book-ids drilldown with all tied 10/10 books when clicking open full list', async () => {
+    await setup('highest-rated');
+
+    const twelveTens = Array.from({ length: 12 }, (_, idx) =>
+      makeRankItem(idx + 1, { bookId: `ten-${idx + 1}`, rating: 10 })
+    );
+    topRatedBooksSignal.set(twelveTens);
+    fixture.detectChanges();
+
+    const drilldownSpy = vi.fn();
+    fixture.componentInstance.drilldown.subscribe(drilldownSpy);
+
+    const drilldownBtn = fixture.nativeElement.querySelector(
+      '[data-testid="top-books-drilldown-highest-rated"]'
+    ) as HTMLButtonElement | null;
+    expect(drilldownBtn).toBeTruthy();
+
+    drilldownBtn?.click();
+    expect(drilldownSpy).toHaveBeenCalledWith({
+      kind: 'book-ids',
+      bookIds: twelveTens.map((b) => b.bookId),
+      title: expect.any(String),
+    });
+  });
 });

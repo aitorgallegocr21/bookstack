@@ -1,0 +1,43 @@
+# Declarative GitHub labels taxonomy for BookStack.
+# Sync with GitHub CLI (`gh`): see CONTRIBUTING.md ("Repository Labels Sync").
+# Colors use 6-character hex values without a leading `#`.
+
+- name: bug
+  color: d73a4a
+  description: Something isn't working as expected
+- name: enhancement
+  color: a2eeef
+  description: New feature or improvement request
+- name: good first issue
+  color: 7057ff
+  description: Good starter task for first-time contributors
+- name: help wanted
+  color: 008672
+  description: Extra attention or community PRs are welcome
+- name: triage
+  color: fbca04
+  description: Newly opened issue awaiting maintainer review
+- name: ux/ui
+  color: c5def5
+  description: Visual design, layout, responsiveness, or accessibility
+- name: analytics
+  color: 1d76db
+  description: Reading statistics, charts, goals, or habit insights
+- name: reader
+  color: 5319e7
+  description: Built-in eBook reader (EPUB, PDF, CBZ, FB2)
+- name: metadata
+  color: 0e8a16
+  description: ISBN scanner, public metadata providers, or cover fetching
+- name: i18n
+  color: bfdadc
+  description: Translations and bilingual UI parity (es / en)
+- name: docs
+  color: 0075ca
+  description: Improvements or additions to documentation
+- name: security
+  color: b60205
+  description: CSP, sanitization, encryption, or privacy hardening
+- name: performance
+  color: f9d0c4
+  description: Bundle size, IndexedDB queries, or rendering speed

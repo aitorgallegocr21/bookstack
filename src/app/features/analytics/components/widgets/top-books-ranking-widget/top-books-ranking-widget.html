@@ -11,6 +11,14 @@
         </h2>
         <p class="mt-0.5 text-xs text-ink-secondary">
           {{ subtitleText() }}
+          @if (periodLabel(); as period) {
+            <span
+              [attr.data-testid]="'top-books-period-badge-' + mode()"
+              class="ml-1.5 inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary"
+            >
+              {{ i18n.t().stats.topBooks.periodScopeLabel }} {{ period }}
+            </span>
+          }
         </p>
       </div>
 
@@ -149,19 +157,27 @@
   </div>
 
   @if (hasMoreThanTen()) {
-    <div class="mt-4 pt-2">
+    <div class="mt-4 flex flex-wrap items-center gap-2 pt-2">
       <button
         type="button"
         [attr.data-testid]="'top-books-expand-toggle-' + mode()"
         [attr.aria-expanded]="expanded()"
         (click)="toggleExpanded()"
-        class="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-strong hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-strong hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
       >
         @if (expanded()) {
           <span>{{ i18n.t().stats.topBooks.showTopTen }}</span>
         } @else {
           <span> {{ i18n.t().stats.topBooks.showAll }} ({{ filteredItems().length }}) </span>
         }
+      </button>
+      <button
+        type="button"
+        [attr.data-testid]="'top-books-drilldown-' + mode()"
+        (click)="openFullDrilldown()"
+        class="flex min-h-11 items-center justify-center rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent/40 hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        {{ i18n.t().stats.topBooks.viewAllModal }}
       </button>
     </div>
   }

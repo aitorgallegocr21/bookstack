@@ -25,7 +25,12 @@ import { Book, BookFormat, BookStatus, ReadingLog } from '@domain/books/models/b
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
-import { translateBookFormat } from '../../../utils/book-form.utils';
+import { projectFractionToPage } from '@features/reader/utils/reader-progress.utils';
+import {
+  formatBookFormatsLabel,
+  translateBookFormat,
+  translateBookFormats,
+} from '../../../utils/book-form.utils';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
@@ -112,6 +117,24 @@ export class BookDetailModalComponent implements OnDestroy {
     const currentBook = this.book();
     if (!currentBook || currentBook.totalPages <= 0) return 0;
     return Math.min(100, Math.round((currentBook.currentPage / currentBook.totalPages) * 100));
+  });
+
+  protected readonly ebookSyncSummary = computed<{
+    percent: number;
+    projectedPage: number | null;
+  } | null>(() => {
+    const currentBook = this.book();
+    const fraction = currentBook?.ebook?.progressFraction;
+    if (typeof fraction !== 'number' || !Number.isFinite(fraction)) {
+      return null;
+    }
+    const clamped = Math.max(0, Math.min(1, fraction));
+    const percent = Math.round(clamped * 100);
+    const projectedPage =
+      currentBook && currentBook.totalPages > 0
+        ? projectFractionToPage(clamped, currentBook.totalPages)
+        : null;
+    return { percent, projectedPage };
   });
 
   protected onRequestEdit(): void {
@@ -297,6 +320,14 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected getFormatLabel(format?: BookFormat | string): string {
     return translateBookFormat(format, this.i18n.t().bookForm.formats);
+  }
+
+  protected getFormatLabels(book?: Book): string[] {
+    return book ? translateBookFormats(book, this.i18n.t().bookForm.formats) : [];
+  }
+
+  protected getFormatsDisplay(book?: Book): string {
+    return book ? formatBookFormatsLabel(book, this.i18n.t().bookForm.formats) : '';
   }
 
   protected getSeriesLabel(book?: Book): string {

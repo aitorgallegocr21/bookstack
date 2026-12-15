@@ -324,7 +324,14 @@
             {{ progressPercent() }}%
           </span>
           @if (projectedPageLabel(); as pagesText) {
-            <span data-testid="reader-page-projection">{{ pagesText }}</span>
+            <span
+              data-testid="reader-page-projection"
+              class="cursor-help underline decoration-ink-muted/60 decoration-dotted underline-offset-2"
+              [attr.title]="i18n.t().reader.pageProjectionTooltip"
+              [attr.aria-label]="pagesText + ' — ' + i18n.t().reader.pageProjectionTooltip"
+            >
+              {{ pagesText }}
+            </span>
           }
         </div>
         @if (remainingTimeLabel(); as eta) {

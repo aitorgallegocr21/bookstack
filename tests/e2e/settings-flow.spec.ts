@@ -1094,7 +1094,12 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await page.goto('/books');
     await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
-    await expect(page.locator('#create-book-format')).toHaveValue('Ebook');
+    await expect(
+      page.locator('app-book-create-modal').getByTestId('format-pill-Ebook')
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.locator('app-book-create-modal').getByTestId('format-pill-Físico')
+    ).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#create-book-status')).toHaveValue('reading');
   });
 

@@ -1,4 +1,4 @@
-import { BookFormat } from '@domain/books/models/book.model';
+import { Book, BookFormat } from '@domain/books/models/book.model';
 
 /**
  * Normalizes a book format string or object to its trimmed display label, defaulting to `'Físico'`.
@@ -58,4 +58,79 @@ export function matchesFormat(
     canonicalizeBookFormat(bookFormat).toLowerCase() ===
     canonicalizeBookFormat(filterFormat).toLowerCase()
   );
+}
+
+/**
+ * Deduplicates and canonicalizes a list of format values, preserving first-seen order.
+ */
+export function deduplicateBookFormats(
+  formats: readonly (BookFormat | string | null | undefined)[]
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of formats) {
+    if (raw === null || raw === undefined) continue;
+    const rawText = typeof raw === 'string' ? raw.trim() : raw.name?.trim() || '';
+    if (!rawText) continue;
+
+    const canonical = canonicalizeBookFormat(rawText);
+    const key = canonical.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(canonical);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Returns the deduplicated, canonicalized list of formats owned for a book,
+ * falling back to `[book.format]` when `formats` is absent/empty, and defaulting to `['Físico']`.
+ */
+export function getBookFormats(book?: Pick<Book, 'format' | 'formats'> | null): string[] {
+  if (book?.formats && book.formats.length > 0) {
+    const deduped = deduplicateBookFormats(book.formats);
+    if (deduped.length > 0) {
+      return deduped;
+    }
+  }
+
+  if (book?.format !== undefined && book.format !== null) {
+    const deduped = deduplicateBookFormats([book.format]);
+    if (deduped.length > 0) {
+      return deduped;
+    }
+  }
+
+  return ['Físico'];
+}
+
+/**
+ * Checks whether any owned format of a book matches the active format filter (`'all'` matches everything).
+ */
+export function matchesBookFormats(
+  book: Pick<Book, 'format' | 'formats'> | null | undefined,
+  filterFormat: string
+): boolean {
+  if (!filterFormat || filterFormat === 'all') return true;
+  return getBookFormats(book).some((fmt) => matchesFormat(fmt, filterFormat));
+}
+
+/**
+ * Immutably appends a format to a book without duplicates and keeps `format` synced to the primary format.
+ */
+export function withAddedBookFormat<
+  T extends { format?: BookFormat | string; formats?: (BookFormat | string)[] },
+>(book: T, formatToAdd: BookFormat | string): T {
+  const existing = getBookFormats(book);
+  const nextFormats = deduplicateBookFormats([...existing, formatToAdd]);
+  const primary = nextFormats[0] ?? 'Físico';
+
+  return {
+    ...book,
+    formats: nextFormats,
+    format: primary,
+  };
 }

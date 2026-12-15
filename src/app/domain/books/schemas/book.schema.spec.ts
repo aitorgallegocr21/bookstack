@@ -111,4 +111,16 @@ describe('book.schema', () => {
     expect(BookSchema.safeParse({ ...validBook, publicationYear: 0 }).success).toBe(false);
     expect(BookSchema.safeParse({ ...validBook, publicationYear: 2925 }).success).toBe(false);
   });
+
+  it('should validate multi-format formats[] with max(10) bound and preserve legacy format', () => {
+    expect(
+      BookSchema.safeParse({ ...validBook, format: 'Físico', formats: ['Físico', 'Ebook'] }).success
+    ).toBe(true);
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        formats: Array.from({ length: 11 }, (_, i) => `Format-${i}`),
+      }).success
+    ).toBe(false);
+  });
 });

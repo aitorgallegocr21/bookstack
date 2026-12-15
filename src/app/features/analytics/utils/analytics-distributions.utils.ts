@@ -28,7 +28,7 @@ import {
 import {
   extractIsoDate,
   HybridDataset,
-  mapAnalyticsFormatKey,
+  mapAnalyticsFormatKeys,
   MS_PER_DAY,
 } from './analytics-period.utils';
 
@@ -110,9 +110,12 @@ export function computeFormatDistribution(dataset: HybridDataset): FormatDistrib
   for (const key of FORMAT_KEYS) totals.set(key, { count: 0, pages: 0 });
 
   for (const book of periodBooks) {
-    const bucket = totals.get(mapAnalyticsFormatKey(book.format))!;
-    bucket.count += 1;
-    bucket.pages += pagesByBookInPeriod.get(book.id) ?? 0;
+    const bookPages = pagesByBookInPeriod.get(book.id) ?? 0;
+    for (const formatKey of mapAnalyticsFormatKeys(book)) {
+      const bucket = totals.get(formatKey)!;
+      bucket.count += 1;
+      bucket.pages += bookPages;
+    }
   }
 
   return FORMAT_KEYS.map((formatKey) => {
@@ -325,11 +328,24 @@ export function computeLengthAndLongevity(dataset: HybridDataset): LengthAndLong
 
   const dayValues = durations.map((d) => d.days);
   const sampleSize = durations.length;
+  const collator = getLocaleCollator();
   let fastestBook: BookDurationRecord | null = null;
   let slowestBook: BookDurationRecord | null = null;
   for (const record of durations) {
-    if (!fastestBook || record.days < fastestBook.days) fastestBook = record;
-    if (!slowestBook || record.days > slowestBook.days) slowestBook = record;
+    if (
+      !fastestBook ||
+      record.days < fastestBook.days ||
+      (record.days === fastestBook.days && collator.compare(record.title, fastestBook.title) < 0)
+    ) {
+      fastestBook = record;
+    }
+    if (
+      !slowestBook ||
+      record.days > slowestBook.days ||
+      (record.days === slowestBook.days && collator.compare(record.title, slowestBook.title) < 0)
+    ) {
+      slowestBook = record;
+    }
   }
 
   return {
@@ -356,10 +372,13 @@ export function computePublicationEras(
   const eraCounts = new Map<PublicationEraKey, number>();
   for (const era of PUBLICATION_ERA_ORDER) eraCounts.set(era, 0);
 
+  const collator = getLocaleCollator();
   let sampleSize = 0;
   let yearSum = 0;
-  let oldestBook: BookPublicationRecord | null = null;
-  let newestBook: BookPublicationRecord | null = null;
+  let oldestYear = Infinity;
+  let oldestRecords: BookPublicationRecord[] = [];
+  let newestYear = -Infinity;
+  let newestRecords: BookPublicationRecord[] = [];
 
   for (const book of periodBooks) {
     const year = book.publicationYear;
@@ -376,10 +395,47 @@ export function computePublicationEras(
       author: book.author,
       publicationYear: year,
       coverUrl: book.coverUrl,
+      tiedCount: 1,
+      tiedBookIds: [book.id],
     };
-    if (!oldestBook || year < oldestBook.publicationYear) oldestBook = record;
-    if (!newestBook || year > newestBook.publicationYear) newestBook = record;
+    if (year < oldestYear) {
+      oldestYear = year;
+      oldestRecords = [record];
+    } else if (year === oldestYear) {
+      oldestRecords.push(record);
+    }
+    if (year > newestYear) {
+      newestYear = year;
+      newestRecords = [record];
+    } else if (year === newestYear) {
+      newestRecords.push(record);
+    }
   }
+
+  oldestRecords.sort(
+    (a, b) => collator.compare(a.title, b.title) || a.bookId.localeCompare(b.bookId)
+  );
+  newestRecords.sort(
+    (a, b) => collator.compare(a.title, b.title) || a.bookId.localeCompare(b.bookId)
+  );
+
+  const oldestBook: BookPublicationRecord | null =
+    oldestRecords.length > 0
+      ? {
+          ...oldestRecords[0],
+          tiedCount: oldestRecords.length,
+          tiedBookIds: oldestRecords.map((r) => r.bookId),
+        }
+      : null;
+
+  const newestBook: BookPublicationRecord | null =
+    newestRecords.length > 0
+      ? {
+          ...newestRecords[0],
+          tiedCount: newestRecords.length,
+          tiedBookIds: newestRecords.map((r) => r.bookId),
+        }
+      : null;
 
   return {
     eras: PUBLICATION_ERA_ORDER.map((era) => {

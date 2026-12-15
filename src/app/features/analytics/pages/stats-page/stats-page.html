@@ -188,6 +188,7 @@
                 @defer (on viewport) {
                   <app-personal-records-widget
                     (bookSelected)="handlePersonalRecordBookSelected($event)"
+                    (drilldown)="onDrilldownSelected($event)"
                   />
                 } @placeholder {
                   <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
@@ -198,6 +199,7 @@
                   <app-top-books-ranking-widget
                     [mode]="'longest'"
                     (bookSelected)="handlePersonalRecordBookSelected($event)"
+                    (drilldown)="onDrilldownSelected($event)"
                   />
                 } @placeholder {
                   <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
@@ -208,6 +210,7 @@
                   <app-top-books-ranking-widget
                     [mode]="'highest-rated'"
                     (bookSelected)="handlePersonalRecordBookSelected($event)"
+                    (drilldown)="onDrilldownSelected($event)"
                   />
                 } @placeholder {
                   <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>

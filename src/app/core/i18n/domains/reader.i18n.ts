@@ -53,6 +53,7 @@ export interface ReaderI18n {
     columnsToggleAria: string;
     scrubberAria: string;
     pageProjection: string;
+    pageProjectionTooltip: string;
     remainingMinutes: string;
     remainingHoursMinutes: string;
     remainingLessThanMinute: string;
@@ -158,7 +159,8 @@ export const ES_READER: ReaderI18n = {
     columnsSpread: '2 cols.',
     columnsToggleAria: 'Cambiar entre una o dos columnas en escritorio',
     scrubberAria: 'Progreso de lectura del libro',
-    pageProjection: 'pág. {current} / {total}',
+    pageProjection: '~pág. {current} / {total}',
+    pageProjectionTooltip: 'Página física estimada proporcionalmente según tu progreso en el eBook',
     remainingMinutes: '~{minutes} min restantes',
     remainingHoursMinutes: '~{hours} h {minutes} min restantes',
     remainingLessThanMinute: '< 1 min restante',
@@ -265,7 +267,8 @@ export const EN_READER: ReaderI18n = {
     columnsSpread: '2 cols',
     columnsToggleAria: 'Switch between single or two-column desktop spread',
     scrubberAria: 'Book reading progress',
-    pageProjection: 'p. {current} / {total}',
+    pageProjection: '~p. {current} / {total}',
+    pageProjectionTooltip: 'Physical page estimated proportionally from your eBook progress',
     remainingMinutes: '~{minutes} min left',
     remainingHoursMinutes: '~{hours}h {minutes}m left',
     remainingLessThanMinute: '< 1 min left',

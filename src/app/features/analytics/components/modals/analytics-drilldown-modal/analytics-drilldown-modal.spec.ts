@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
+import { AnalyticsDrilldownItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
 import { AnalyticsDrilldownModalComponent } from './analytics-drilldown-modal';
 
@@ -17,10 +18,24 @@ describe('AnalyticsDrilldownModalComponent', () => {
       currentPage: 412,
       rating: 5,
       genre: ['Sci-Fi'],
+      series: { id: 'saga-dune', name: 'Dune Chronicles', volumeNumber: 1 },
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
   ];
+
+  const sampleItems: AnalyticsDrilldownItem[] = [
+    {
+      book: sampleBooks[0],
+      pagesInContext: 42,
+      minutesInContext: 50,
+      isEstimated: true,
+      sagaId: 'saga-dune',
+      sagaName: 'Dune Chronicles',
+    },
+  ];
+
+  const getDrilldownItemsMock = vi.fn().mockReturnValue(sampleItems);
 
   const mockUiState = {
     acquireScrollLock: vi.fn(),
@@ -43,6 +58,7 @@ describe('AnalyticsDrilldownModalComponent', () => {
           provide: AnalyticsService,
           useValue: {
             getDrilldownBooks: vi.fn().mockReturnValue(sampleBooks),
+            getDrilldownItems: getDrilldownItemsMock,
           },
         },
       ],
@@ -81,6 +97,34 @@ describe('AnalyticsDrilldownModalComponent', () => {
       '[data-testid="drilldown-open-catalog-link"]'
     );
     expect(catalogLink).toBeTruthy();
+
+    const sagaLink = fixture.nativeElement.querySelector(
+      '[data-testid="drilldown-saga-link-b1"]'
+    ) as HTMLAnchorElement | null;
+    expect(sagaLink).toBeTruthy();
+    expect(sagaLink?.getAttribute('href')).toContain('/series?saga=saga-dune');
+  });
+
+  it('renders date drill-down summary and per-book contextual metrics with estimated pill', () => {
+    const fixture = TestBed.createComponent(AnalyticsDrilldownModalComponent);
+    fixture.componentRef.setInput('filter', { kind: 'date', date: '2026-03-10' });
+    fixture.detectChanges();
+
+    const summary = fixture.nativeElement.querySelector(
+      '[data-testid="drilldown-date-summary"]'
+    ) as HTMLElement | null;
+    expect(summary?.textContent).toContain('42');
+    expect(summary?.textContent).toContain('50');
+
+    const pagesBadge = fixture.nativeElement.querySelector(
+      '[data-testid="drilldown-book-context-pages-b1"]'
+    ) as HTMLElement | null;
+    expect(pagesBadge?.textContent).toContain('+42');
+
+    const estimatedPill = fixture.nativeElement.querySelector(
+      '[data-testid="drilldown-book-estimated-b1"]'
+    ) as HTMLElement | null;
+    expect(estimatedPill).toBeTruthy();
   });
 
   it('emits closed on Escape key press', () => {

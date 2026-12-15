@@ -1,6 +1,6 @@
-# Phase 24: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards
+# Phase 25: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards
 
-- **Status:** Planned (Draft Concept — Pending `/grill-me` after Phase 23)
+- **Status:** Planned (Draft Concept — Pending `/grill-me`)
 - **Primary Goal:** Upgrade metadata intelligence across both books and sagas, separate editorial synopsis from personal notes, introduce unified reading notes/quotes/bookmarks, streamline Dashboard book access, surface random saved quotes/notes on Home, and add styled local image export for quotes.
 
 ---

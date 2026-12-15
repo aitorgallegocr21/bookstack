@@ -70,29 +70,34 @@
 
       <ul data-testid="sagas-top-list" class="mt-4 space-y-2.5">
         @for (saga of topSagas(); track saga.sagaId) {
-          <li
-            [attr.data-testid]="'saga-row-' + saga.sagaId"
-            class="rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2"
-          >
-            <div class="flex items-center justify-between gap-2 text-sm">
-              <span class="truncate font-semibold text-ink">{{ saga.name }}</span>
-              <span class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
-                {{ saga.completedCount }}/{{ saga.totalTargetVolumes }} ·
-                {{ saga.progressPercent }}%
-              </span>
-            </div>
-            <div class="mt-1.5 flex items-center gap-2">
-              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
-                <div
-                  class="h-full rounded-full bg-accent transition-[width] duration-300"
-                  [style.width.%]="saga.progressPercent"
-                ></div>
+          <li [attr.data-testid]="'saga-row-' + saga.sagaId">
+            <a
+              [attr.data-testid]="'saga-link-' + saga.sagaId"
+              routerLink="/series"
+              [queryParams]="{ saga: saga.sagaId }"
+              [attr.aria-label]="i18n.t().stats.drilldown.openSaga + ': ' + saga.name"
+              class="block min-h-11 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2 transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="truncate font-semibold text-ink">{{ saga.name }}</span>
+                <span class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
+                  {{ saga.completedCount }}/{{ saga.totalTargetVolumes }} ·
+                  {{ saga.progressPercent }}%
+                </span>
               </div>
-              <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
-                {{ saga.readPages.toLocaleString() }}
-                {{ i18n.t().stats.composition.authorPagesUnit }}
-              </span>
-            </div>
+              <div class="mt-1.5 flex items-center gap-2">
+                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+                  <div
+                    class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
+                    [style.width.%]="saga.progressPercent"
+                  ></div>
+                </div>
+                <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                  {{ saga.readPages.toLocaleString() }}
+                  {{ i18n.t().stats.composition.authorPagesUnit }}
+                </span>
+              </div>
+            </a>
           </li>
         }
       </ul>

@@ -114,6 +114,19 @@ export class ReaderSessionTrackerService {
     }
   }
 
+  /**
+   * Aligns the initial baseline page after the reader resolves its starting location
+   * so opening an already-started eBook does not count prior progress as pages read now.
+   */
+  syncBaselinePage(page: number): void {
+    if (!this.isTracking() || this.sessionLoggedPages > 0) {
+      return;
+    }
+    const safePage = Number.isFinite(page) ? Math.max(0, Math.round(page)) : 0;
+    this.unflushedStartPage = safePage;
+    this.latestPage = safePage;
+  }
+
   getActiveSeconds(): number {
     const liveDelta =
       this.resumedAtMs !== null && !this.isPaused()

@@ -1,4 +1,4 @@
-import { BookStatus } from '@domain/books/models/book.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 
 export type AnalyticsPeriodMode = 'current-year' | 'last-12-months' | 'all-time' | 'specific-year';
 
@@ -206,6 +206,8 @@ export interface BookPublicationRecord {
   author: string;
   publicationYear: number;
   coverUrl?: string;
+  tiedCount: number;
+  tiedBookIds: string[];
 }
 
 export interface PublicationErasSummary {
@@ -276,6 +278,8 @@ export interface BookPagesRecord {
   author: string;
   pages: number;
   coverUrl?: string;
+  tiedCount: number;
+  tiedBookIds: string[];
 }
 
 export interface BookRatingRecord {
@@ -284,7 +288,11 @@ export interface BookRatingRecord {
   author: string;
   rating: number;
   coverUrl?: string;
+  tiedCount: number;
+  tiedBookIds: string[];
 }
+
+export type AllTimeRecordsScope = 'completed' | 'all';
 
 export interface TopBookRankItem {
   bookId: string;
@@ -316,4 +324,14 @@ export type AnalyticsDrilldownFilter =
   | { kind: 'length-bucket'; bucket: LengthBucketKey }
   | { kind: 'era'; era: PublicationEraKey }
   | { kind: 'date'; date: string }
-  | { kind: 'publisher'; publisher: string };
+  | { kind: 'publisher'; publisher: string }
+  | { kind: 'book-ids'; bookIds: string[]; title: string };
+
+export interface AnalyticsDrilldownItem {
+  book: Book;
+  pagesInContext?: number;
+  minutesInContext?: number;
+  isEstimated?: boolean;
+  sagaId?: string;
+  sagaName?: string;
+}

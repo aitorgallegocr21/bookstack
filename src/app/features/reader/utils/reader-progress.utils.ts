@@ -12,6 +12,9 @@ export function projectFractionToPage(fraction: number, totalPages: number): num
     return 0;
   }
   const clampedFraction = Math.min(1, fraction);
+  if (clampedFraction >= 0.99) {
+    return totalPages;
+  }
   return Math.min(totalPages, Math.max(0, Math.round(clampedFraction * totalPages)));
 }
 

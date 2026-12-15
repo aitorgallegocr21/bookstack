@@ -15,11 +15,16 @@ import { ExistingSeriesOption, SeriesService } from '@domain/series/services/ser
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { BookStatus } from '@domain/books/models/book.model';
 import {
+  canonicalizeBookFormat,
+  deduplicateBookFormats,
+} from '@domain/books/utils/book-format.utils';
+import {
   BOOK_STATUS_VALUES,
   BookFormGroup,
   applySeriesInputToForm,
   applySeriesOptionToForm,
   applyStatusAutofillToForm,
+  extractFormFormats,
 } from '../../../utils/book-form.utils';
 import {
   extractYearFromIsoPrefix,
@@ -71,6 +76,7 @@ export class BookFormFieldsComponent {
   private readonly metadataLookup = viewChild(BookMetadataLookupComponent);
 
   protected readonly statusValues = BOOK_STATUS_VALUES;
+  protected readonly formatOptions = ['Físico', 'Ebook', 'Audiolibro'] as const;
   protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
   protected readonly quickPickSeriesOptions = computed(() =>
     this.existingSeriesOptions().slice(0, 5)
@@ -120,6 +126,56 @@ export class BookFormFieldsComponent {
 
   protected onCoverUrlChange(coverUrl: string): void {
     this.form().controls.coverUrl.setValue(coverUrl);
+  }
+
+  protected isFormatSelected(canonicalFormat: string): boolean {
+    const { formats } = extractFormFormats(
+      this.form().controls.formats.value,
+      this.form().controls.format.value
+    );
+    return formats.some(
+      (fmt) => canonicalizeBookFormat(fmt).toLowerCase() === canonicalFormat.toLowerCase()
+    );
+  }
+
+  protected toggleFormat(canonicalFormat: string): void {
+    const { formats } = extractFormFormats(
+      this.form().controls.formats.value,
+      this.form().controls.format.value
+    );
+    const key = canonicalFormat.toLowerCase();
+    const exists = formats.some((fmt) => canonicalizeBookFormat(fmt).toLowerCase() === key);
+
+    let nextFormats: string[];
+    if (exists) {
+      if (formats.length <= 1) {
+        return;
+      }
+      nextFormats = formats.filter((fmt) => canonicalizeBookFormat(fmt).toLowerCase() !== key);
+    } else {
+      nextFormats = deduplicateBookFormats([...formats, canonicalFormat]);
+    }
+
+    const primary = nextFormats[0] ?? 'Físico';
+    this.form().patchValue({
+      formats: nextFormats,
+      format: primary,
+    });
+    this.form().controls.formats.markAsDirty();
+    this.form().controls.formats.markAsTouched();
+    this.form().controls.format.markAsDirty();
+  }
+
+  protected getFormatOptionLabel(canonicalFormat: 'Físico' | 'Ebook' | 'Audiolibro'): string {
+    const formats = this.i18n.t().bookForm.formats;
+    switch (canonicalFormat) {
+      case 'Físico':
+        return formats.physical;
+      case 'Ebook':
+        return formats.ebook;
+      case 'Audiolibro':
+        return formats.audiobook;
+    }
   }
 
   protected triggerInlineIsbnLookup(): void {

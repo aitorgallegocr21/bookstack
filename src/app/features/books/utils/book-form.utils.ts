@@ -7,10 +7,17 @@ import { BookMetadataApplyMode, BookMetadataCandidate } from '../models/book-met
 import {
   BOOK_RATING_MAX,
   BOOK_RATING_MIN,
+  Book,
   BookFormat,
   BookSeries,
   BookStatus,
 } from '@domain/books/models/book.model';
+import {
+  canonicalizeBookFormat,
+  deduplicateBookFormats,
+  getBookFormats,
+  normalizeBookFormat,
+} from '@domain/books/utils/book-format.utils';
 import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import {
   MIN_HISTORICAL_PUBLICATION_YEAR,
@@ -31,6 +38,7 @@ export interface BookFormControls {
   totalChapters: FormControl<number | null>;
   currentChapter: FormControl<number | null>;
   format: FormControl<string | null>;
+  formats: FormControl<string[] | null>;
   status: FormControl<BookStatus | null>;
   coverUrl: FormControl<string | null>;
   startDate: FormControl<string | null>;
@@ -92,6 +100,7 @@ export function createBookFormGroup(
     totalChapters: [0, [Validators.min(0)]],
     currentChapter: [0, [Validators.min(0)]],
     format: [options.defaultFormat ?? 'Físico'],
+    formats: [[options.defaultFormat ?? 'Físico']],
     status: [options.defaultStatus ?? ('pending' as BookStatus), [Validators.required]],
     coverUrl: [''],
     startDate: [''],
@@ -269,7 +278,6 @@ export function getCompletedAutofillValues(
   };
 }
 
-import { canonicalizeBookFormat, normalizeBookFormat } from '@domain/books/utils/book-format.utils';
 export { canonicalizeBookFormat, normalizeBookFormat };
 
 export function translateBookFormat(
@@ -281,7 +289,7 @@ export function translateBookFormat(
     return '';
   }
 
-  switch (raw) {
+  switch (canonicalizeBookFormat(raw)) {
     case 'Físico':
       return formats.physical;
     case 'Ebook':
@@ -291,6 +299,36 @@ export function translateBookFormat(
     default:
       return raw;
   }
+}
+
+export function translateBookFormats(
+  book: Pick<Book, 'format' | 'formats'> | null | undefined,
+  formats: TranslationDictionary['bookForm']['formats']
+): string[] {
+  return getBookFormats(book)
+    .map((fmt) => translateBookFormat(fmt, formats))
+    .filter((label) => label.length > 0);
+}
+
+export function formatBookFormatsLabel(
+  book: Pick<Book, 'format' | 'formats'> | null | undefined,
+  formats: TranslationDictionary['bookForm']['formats']
+): string {
+  return translateBookFormats(book, formats).join(' · ');
+}
+
+export function extractFormFormats(
+  formatsValue: readonly string[] | null | undefined,
+  fallbackFormat?: string | null
+): { format: string; formats: string[] } {
+  const deduped = deduplicateBookFormats(
+    formatsValue && formatsValue.length > 0 ? formatsValue : [fallbackFormat ?? 'Físico']
+  );
+  const resolved = deduped.length > 0 ? deduped : ['Físico'];
+  return {
+    format: resolved[0],
+    formats: resolved,
+  };
 }
 
 export function normalizeBookRating(rawRating: unknown): number | undefined {

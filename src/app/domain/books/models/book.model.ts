@@ -50,6 +50,7 @@ export interface Book {
 
   status: BookStatus;
   format?: BookFormat | string;
+  formats?: (BookFormat | string)[];
   series?: BookSeries;
   seriesInfo?: SeriesInfo;
   coverUrl?: string;
@@ -78,6 +79,7 @@ export interface BookCreateDto {
   currentChapter?: number;
   status: BookStatus;
   format?: BookFormat | string;
+  formats?: (BookFormat | string)[];
   series?: BookSeries;
   coverUrl?: string;
   rating?: number;

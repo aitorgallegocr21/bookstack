@@ -3,6 +3,8 @@ export interface BooksDetailI18n {
     closeModalAria: string;
     coverAltPrefix: string;
     progress: string;
+    ebookSyncLabel: string;
+    ebookSyncTooltip: string;
     logReading: string;
     logReadingButton: string;
     editBook: string;
@@ -111,6 +113,9 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     closeModalAria: 'Cerrar modal',
     coverAltPrefix: 'Portada de',
     progress: 'Progreso',
+    ebookSyncLabel: 'Sincronización eBook',
+    ebookSyncTooltip:
+      'Progreso del eBook proyectado proporcionalmente sobre las páginas físicas del libro',
     logReading: 'Registrar lectura',
     logReadingButton: '+ Registrar lectura',
     editBook: 'Editar libro',
@@ -225,6 +230,8 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     closeModalAria: 'Close modal',
     coverAltPrefix: 'Cover of',
     progress: 'Progress',
+    ebookSyncLabel: 'eBook sync',
+    ebookSyncTooltip: 'eBook progress projected proportionally onto the book’s physical pages',
     logReading: 'Log reading',
     logReadingButton: '+ Log reading',
     editBook: 'Edit book',

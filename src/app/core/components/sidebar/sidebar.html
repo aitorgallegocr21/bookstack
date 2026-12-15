@@ -67,7 +67,10 @@
     </div>
 
     <!-- Main navigation -->
-    <nav class="flex-1 space-y-1 px-3 py-4" [attr.aria-label]="i18n.t().nav.mainMenuAria">
+    <nav
+      class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4"
+      [attr.aria-label]="i18n.t().nav.mainMenuAria"
+    >
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"
@@ -232,8 +235,9 @@
 
       <button
         type="button"
+        data-testid="sidebar-theme-toggle"
         (click)="toggleTheme()"
-        class="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+        class="group flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
         [class.justify-center]="uiState.isSidebarCollapsed()"
         [class.justify-start]="!uiState.isSidebarCollapsed()"
         [attr.aria-label]="
@@ -265,13 +269,13 @@
 } @else {
   <!-- Horizontal Floating Dock (top / bottom) -->
   <aside
-    class="border-border-subtle fixed left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1.5 rounded-2xl border bg-surface-glass px-2.5 py-1.5 shadow-lg backdrop-blur-md"
+    class="border-border-subtle fixed left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-2xl border bg-surface-glass px-2 py-1.5 shadow-lg backdrop-blur-md xl:gap-1.5 xl:px-2.5"
     [class.top-3]="position() === 'top'"
     [class.bottom-3]="position() === 'bottom'"
   >
     <a
       routerLink="/"
-      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
       title="BookStack"
     >
       <app-brand-logo [size]="28" />
@@ -280,23 +284,23 @@
     <button
       type="button"
       (click)="openCreate()"
-      class="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-2.5 text-xs font-medium text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
+      class="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-2.5 text-xs font-medium text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
       [attr.aria-label]="i18n.t().nav.createBookAria"
       [title]="i18n.t().nav.createBookAria"
     >
       <svg [lucideIcon]="Plus" size="16" stroke-width="2.2"></svg>
-      <span class="hidden lg:inline">{{ i18n.t().nav.addBook }}</span>
+      <span class="hidden xl:inline">{{ i18n.t().nav.addBook }}</span>
     </button>
 
-    <div class="bg-border-subtle mx-0.5 h-6 w-px"></div>
+    <div class="bg-border-subtle mx-0.5 h-6 w-px shrink-0"></div>
 
-    <nav class="flex items-center gap-1" [attr.aria-label]="i18n.t().nav.mainMenuAria">
+    <nav class="flex min-w-0 items-center gap-1" [attr.aria-label]="i18n.t().nav.mainMenuAria">
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"
           [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
           [routerLinkActiveOptions]="item.path === '/' ? { exact: true } : { exact: false }"
-          class="group flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="group flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="item.label"
           [title]="item.label"
         >
@@ -306,7 +310,7 @@
             stroke-width="2"
             class="shrink-0 transition-transform duration-200 group-hover:scale-105"
           ></svg>
-          <span class="hidden lg:inline">{{ item.label }}</span>
+          <span class="hidden xl:inline">{{ item.label }}</span>
         </a>
       }
 
@@ -314,7 +318,7 @@
         <a
           [routerLink]="item.path"
           [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
-          class="group flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="group flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="item.label"
           [title]="item.label"
         >
@@ -329,14 +333,14 @@
       }
     </nav>
 
-    <div class="bg-border-subtle mx-0.5 h-6 w-px"></div>
+    <div class="bg-border-subtle mx-0.5 h-6 w-px shrink-0"></div>
 
     <!-- Utility cluster: Drag, Quick-Dock, GitHub, Theme -->
-    <div data-dock-menu-root class="relative flex items-center gap-1">
+    <div data-dock-menu-root class="relative flex shrink-0 items-center gap-1">
       <button
         type="button"
         (pointerdown)="onDragStart($event)"
-        class="flex h-9 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:cursor-grabbing"
+        class="flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:cursor-grabbing"
         [attr.aria-label]="i18n.t().nav.dockDragHint"
         [title]="i18n.t().nav.dockDragHint"
       >
@@ -346,7 +350,7 @@
       <button
         type="button"
         (click)="toggleDockMenu($event)"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
         [attr.aria-expanded]="isDockMenuOpen()"
         [attr.aria-label]="i18n.t().nav.quickDockAria"
         [title]="i18n.t().nav.quickDockAria"
@@ -393,7 +397,7 @@
       <button
         type="button"
         (click)="openGitHub()"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
         [attr.aria-label]="i18n.t().nav.github"
         [title]="i18n.t().nav.github"
       >
@@ -402,8 +406,9 @@
 
       <button
         type="button"
+        data-testid="sidebar-theme-toggle"
         (click)="toggleTheme()"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
         [attr.aria-label]="
           themeService.isDark() ? i18n.t().nav.switchToLight : i18n.t().nav.switchToDark
         "

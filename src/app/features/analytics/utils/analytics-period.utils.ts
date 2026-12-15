@@ -1,5 +1,6 @@
 import { Book, ReadingLog, StreakInfo } from '@domain/books/models/book.model';
-import { normalizeBookFormat, normalizeBookRating } from '../../books/utils/book-form.utils';
+import { getBookFormats, normalizeBookFormat } from '@domain/books/utils/book-format.utils';
+import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
 import { AnalyticsFormatKey, AnalyticsPeriodMode } from '../models/analytics.model';
 import { formatLocalIsoDate } from './analytics-metrics.utils';
@@ -79,6 +80,16 @@ export function mapAnalyticsFormatKey(format: Book['format']): AnalyticsFormatKe
   if (normalized === 'ebook' || normalized === 'e-book' || normalized === 'digital') return 'ebook';
   if (normalized === 'audiolibro' || normalized === 'audiobook') return 'audiobook';
   return 'physical';
+}
+
+export function mapAnalyticsFormatKeys(
+  book: Pick<Book, 'format' | 'formats'>
+): AnalyticsFormatKey[] {
+  const keys = new Set<AnalyticsFormatKey>();
+  for (const fmt of getBookFormats(book)) {
+    keys.add(mapAnalyticsFormatKey(fmt));
+  }
+  return Array.from(keys);
 }
 
 export function computeAverageBookRating(books: readonly Book[]): number {

@@ -172,4 +172,23 @@ describe('ReaderHudComponent', () => {
     expect(bar?.getAttribute('aria-valuenow')).toBe('25');
     expect(label?.textContent?.trim()).toBe('25%');
   });
+
+  it('shows approximate projected page tooltip and falls back to % only when totalPages is 0', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const projection = el.querySelector(
+      '[data-testid="reader-page-projection"]'
+    ) as HTMLElement | null;
+    expect(projection?.textContent).toContain('~');
+    expect(projection?.getAttribute('title')).toBeTruthy();
+
+    fixture.componentRef.setInput('totalPages', 0);
+    fixture.componentRef.setInput('fraction', 0.42);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="reader-progress-badge"]')?.textContent?.trim()).toBe(
+      '42%'
+    );
+    expect(el.querySelector('[data-testid="reader-page-projection"]')).toBeNull();
+    expect(el.querySelector('[data-testid="reader-remaining-time"]')).toBeNull();
+  });
 });

@@ -1,0 +1,54 @@
+name: Feature Request
+description: Propose a new feature, workflow improvement, or UI enhancement
+title: '[Feature]: '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make BookStack better? BookStack is 100% Local-First, privacy-respecting, and account-free. Let us know what you have in mind!
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      options:
+        - Dashboard (/)
+        - Catalog (/books)
+        - Sagas (/series)
+        - Analytics (/stats)
+        - eBook Reader (/reader)
+        - Settings & Backups (/settings)
+        - ISBN Scanner & Metadata
+        - PWA / Mobile Shell
+        - Accessibility / i18n
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What reading workflow problem or limitation does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the behavior, UI, or interaction you would like to see.
+    validations:
+      required: true
+  - type: checkboxes
+    id: local-first-alignment
+    attributes:
+      label: Local-First & Privacy Alignment
+      options:
+        - label: This proposal works 100% client-side without requiring user accounts, cloud databases, or tracking.
+          required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Mockups / Alternatives (Optional)
+      description: Share sketches, screenshots, or alternative approaches you considered.
+    validations:
+      required: false

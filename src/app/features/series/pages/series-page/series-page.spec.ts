@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -322,5 +322,19 @@ describe('SeriesPage', () => {
     expect(fixture.nativeElement.querySelectorAll('app-saga-bento-card').length).toBe(
       INITIAL_VISIBLE_SAGAS
     );
+  });
+
+  it('opens SagaDetailModalComponent when navigated with ?saga query param', async () => {
+    const book = makeBook();
+    const saga = makeSaga(book);
+    sagasSig.set([saga]);
+    filteredSagasSig.set([saga]);
+
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { saga: saga.id } });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('app-saga-detail-modal')).not.toBeNull();
   });
 });

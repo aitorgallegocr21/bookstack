@@ -143,4 +143,35 @@ describe('BookDetailModalComponent', () => {
     expect(root.querySelector('[data-testid="detail-attach-ebook-btn"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="detail-read-ebook-cta"]')).toBeNull();
   });
+
+  it('should render dual eBook sync indicator alongside physical progress when eBook progressFraction is set', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        totalPages: 320,
+        currentPage: 160,
+        ebook: {
+          format: 'epub',
+          fileName: 'solaris.epub',
+          sizeBytes: 2048,
+          uploadedAt: '2026-04-01T00:00:00.000Z',
+          estimatedPages: 680,
+          progressFraction: 0.5,
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const syncIndicator = root.querySelector('[data-testid="detail-ebook-sync-indicator"]');
+    expect(syncIndicator).not.toBeNull();
+    expect(syncIndicator?.textContent).toContain('50%');
+    expect(syncIndicator?.textContent).toContain('~160 / 320');
+  });
 });

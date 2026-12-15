@@ -15,7 +15,7 @@ import {
   getStatusBadgeClass,
 } from '../../../../../shared/utils/book-display.utils';
 import { BOOK_STATUS_CONFIG, Book } from '@domain/books/models/book.model';
-import { translateBookFormat } from '../../../utils/book-form.utils';
+import { formatBookFormatsLabel } from '../../../utils/book-form.utils';
 
 @Component({
   selector: 'app-book-compact-row',
@@ -52,7 +52,7 @@ export class BookCompactRowComponent {
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
 
   protected readonly formatLabel = computed(() => {
-    return translateBookFormat(this.book().format, this.i18n.t().bookForm.formats);
+    return formatBookFormatsLabel(this.book(), this.i18n.t().bookForm.formats);
   });
 
   protected readonly displayRating = computed(() => {

@@ -1,3 +1,38 @@
+<div class="mb-3 flex flex-wrap items-center justify-end gap-2">
+  <div
+    role="group"
+    [attr.aria-label]="i18n.t().stats.records.scopeAria"
+    class="inline-flex shrink-0 rounded-xl border border-subtle bg-surface-subtle p-1"
+  >
+    <button
+      type="button"
+      data-testid="records-scope-completed"
+      [attr.aria-pressed]="recordsScope() === 'completed'"
+      (click)="setRecordsScope('completed')"
+      class="min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      [class]="
+        recordsScope() === 'completed'
+          ? 'bg-accent text-white'
+          : 'text-ink-secondary hover:text-ink'
+      "
+    >
+      {{ i18n.t().stats.records.scopeCompleted }}
+    </button>
+    <button
+      type="button"
+      data-testid="records-scope-all"
+      [attr.aria-pressed]="recordsScope() === 'all'"
+      (click)="setRecordsScope('all')"
+      class="min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      [class]="
+        recordsScope() === 'all' ? 'bg-accent text-white' : 'text-ink-secondary hover:text-ink'
+      "
+    >
+      {{ i18n.t().stats.records.scopeAll }}
+    </button>
+  </div>
+</div>
+
 @if (!hasAnyRecord()) {
   <div
     data-testid="personal-records-empty"
@@ -12,107 +47,135 @@
   >
     @if (records().longestBook; as rec) {
       @let tint = getBookTint(rec);
-      <button
-        type="button"
-        data-testid="record-card-longest-book"
+      <div
         [style.--book-tint]="tint"
         [attr.data-book-tint-active]="tint ? 'true' : null"
-        (click)="selectBook(rec.bookId)"
-        class="book-tint-card card-lift flex min-h-11 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left shadow-xs focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="book-tint-card card-lift flex min-w-0 items-center gap-2 rounded-2xl border p-3 shadow-xs"
       >
-        <div
-          class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+        <button
+          type="button"
+          data-testid="record-card-longest-book"
+          (click)="selectBook(rec.bookId)"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
-          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
-            <img
-              [src]="resolvedCover"
-              [alt]="rec.title"
-              loading="lazy"
-              decoding="async"
-              class="h-full w-full object-cover"
-            />
-          } @else {
-            <div class="flex h-full w-full items-center justify-center text-ink-muted">
-              <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                />
-              </svg>
-            </div>
-          }
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-semibold text-ink-muted">
-            {{ i18n.t().stats.records.longestBook }}
-          </p>
-          <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
-          <p class="text-xs font-semibold text-accent tabular-nums">
-            {{ rec.pages.toLocaleString(i18n.intlLocale()) }}
-            {{ i18n.t().stats.heatmap.tooltipPages }}
-          </p>
-        </div>
-      </button>
+          <div
+            class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+          >
+            @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="rec.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center text-ink-muted">
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  />
+                </svg>
+              </div>
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold text-ink-muted">
+              {{ i18n.t().stats.records.longestBook }}
+            </p>
+            <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
+            <p class="text-xs font-semibold text-accent tabular-nums">
+              {{ rec.pages.toLocaleString(i18n.intlLocale()) }}
+              {{ i18n.t().stats.heatmap.tooltipPages }}
+            </p>
+          </div>
+        </button>
+        @if (rec.tiedCount > 1) {
+          <button
+            type="button"
+            data-testid="record-tied-badge-longest-book"
+            (click)="openTiedBooks(rec, i18n.t().stats.records.longestBook)"
+            class="min-h-11 shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-soft-text transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            +{{ rec.tiedCount - 1 }} {{ i18n.t().stats.records.tiedSuffix }}
+          </button>
+        }
+      </div>
     }
 
     @if (records().highestRatedBook; as rec) {
       @let tint = getBookTint(rec);
-      <button
-        type="button"
-        data-testid="record-card-highest-rated"
+      <div
         [style.--book-tint]="tint"
         [attr.data-book-tint-active]="tint ? 'true' : null"
-        (click)="selectBook(rec.bookId)"
-        class="book-tint-card card-lift flex min-h-11 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left shadow-xs focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="book-tint-card card-lift flex min-w-0 items-center gap-2 rounded-2xl border p-3 shadow-xs"
       >
-        <div
-          class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+        <button
+          type="button"
+          data-testid="record-card-highest-rated"
+          (click)="selectBook(rec.bookId)"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
-          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
-            <img
-              [src]="resolvedCover"
-              [alt]="rec.title"
-              loading="lazy"
-              decoding="async"
-              class="h-full w-full object-cover"
-            />
-          } @else {
-            <div class="flex h-full w-full items-center justify-center text-ink-muted">
-              <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-                />
-              </svg>
-            </div>
-          }
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-semibold text-ink-muted">
-            {{ i18n.t().stats.records.highestRated }}
-          </p>
-          <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
-          <p class="text-xs font-semibold text-accent tabular-nums">
-            ★ {{ rec.rating.toFixed(1) }}
-          </p>
-        </div>
-      </button>
+          <div
+            class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+          >
+            @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="rec.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center text-ink-muted">
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
+                  />
+                </svg>
+              </div>
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold text-ink-muted">
+              {{ i18n.t().stats.records.highestRated }}
+            </p>
+            <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
+            <p class="text-xs font-semibold text-accent tabular-nums">
+              ★ {{ rec.rating.toFixed(1) }}
+            </p>
+          </div>
+        </button>
+        @if (rec.tiedCount > 1) {
+          <button
+            type="button"
+            data-testid="record-tied-badge-highest-rated"
+            (click)="openTiedBooks(rec, i18n.t().stats.records.highestRated)"
+            class="min-h-11 shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-soft-text transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            +{{ rec.tiedCount - 1 }} {{ i18n.t().stats.records.tiedSuffix }}
+          </button>
+        }
+      </div>
     }
 
     @if (records().bestSingleDay; as day) {
@@ -208,54 +271,68 @@
 
     @if (records().oldestPublicationBook; as rec) {
       @let tint = getBookTint(rec);
-      <button
-        type="button"
-        data-testid="record-card-oldest-classic"
+      <div
         [style.--book-tint]="tint"
         [attr.data-book-tint-active]="tint ? 'true' : null"
-        (click)="selectBook(rec.bookId)"
-        class="book-tint-card card-lift flex min-h-11 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left shadow-xs focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="book-tint-card card-lift flex min-w-0 items-center gap-2 rounded-2xl border p-3 shadow-xs"
       >
-        <div
-          class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+        <button
+          type="button"
+          data-testid="record-card-oldest-classic"
+          (click)="selectBook(rec.bookId)"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
-          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
-            <img
-              [src]="resolvedCover"
-              [alt]="rec.title"
-              loading="lazy"
-              decoding="async"
-              class="h-full w-full object-cover"
-            />
-          } @else {
-            <div class="flex h-full w-full items-center justify-center text-ink-muted">
-              <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-          }
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-semibold text-ink-muted">
-            {{ i18n.t().stats.records.oldestClassic }}
-          </p>
-          <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
-          <p class="text-xs font-semibold text-accent tabular-nums">
-            {{ rec.publicationYear }}
-          </p>
-        </div>
-      </button>
+          <div
+            class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+          >
+            @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="rec.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center text-ink-muted">
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </div>
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold text-ink-muted">
+              {{ i18n.t().stats.records.oldestClassic }}
+            </p>
+            <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
+            <p class="text-xs font-semibold text-accent tabular-nums">
+              {{ rec.publicationYear }}
+            </p>
+          </div>
+        </button>
+        @if (rec.tiedCount > 1) {
+          <button
+            type="button"
+            data-testid="record-tied-badge-oldest-classic"
+            (click)="openTiedBooks(rec, i18n.t().stats.records.oldestClassic)"
+            class="min-h-11 shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-soft-text transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            +{{ rec.tiedCount - 1 }} {{ i18n.t().stats.records.tiedSuffix }}
+          </button>
+        }
+      </div>
     }
 
     @if (records().mostProlificYear; as yearRec) {
@@ -290,55 +367,69 @@
 
     @if (records().shortestCompletedBook; as rec) {
       @let tint = getBookTint(rec);
-      <button
-        type="button"
-        data-testid="record-card-shortest-book"
+      <div
         [style.--book-tint]="tint"
         [attr.data-book-tint-active]="tint ? 'true' : null"
-        (click)="selectBook(rec.bookId)"
-        class="book-tint-card card-lift flex min-h-11 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left shadow-xs focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="book-tint-card card-lift flex min-w-0 items-center gap-2 rounded-2xl border p-3 shadow-xs"
       >
-        <div
-          class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+        <button
+          type="button"
+          data-testid="record-card-shortest-book"
+          (click)="selectBook(rec.bookId)"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
-          @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
-            <img
-              [src]="resolvedCover"
-              [alt]="rec.title"
-              loading="lazy"
-              decoding="async"
-              class="h-full w-full object-cover"
-            />
-          } @else {
-            <div class="flex h-full w-full items-center justify-center text-ink-muted">
-              <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                />
-              </svg>
-            </div>
-          }
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-semibold text-ink-muted">
-            {{ i18n.t().stats.records.shortestBook }}
-          </p>
-          <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
-          <p class="text-xs font-semibold text-accent tabular-nums">
-            {{ rec.pages.toLocaleString(i18n.intlLocale()) }}
-            {{ i18n.t().stats.heatmap.tooltipPages }}
-          </p>
-        </div>
-      </button>
+          <div
+            class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+          >
+            @if (rec.coverUrl | resolveCover: rec.bookId; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="rec.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center text-ink-muted">
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  />
+                </svg>
+              </div>
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold text-ink-muted">
+              {{ i18n.t().stats.records.shortestBook }}
+            </p>
+            <p class="truncate text-sm font-bold text-ink">{{ rec.title }}</p>
+            <p class="text-xs font-semibold text-accent tabular-nums">
+              {{ rec.pages.toLocaleString(i18n.intlLocale()) }}
+              {{ i18n.t().stats.heatmap.tooltipPages }}
+            </p>
+          </div>
+        </button>
+        @if (rec.tiedCount > 1) {
+          <button
+            type="button"
+            data-testid="record-tied-badge-shortest-book"
+            (click)="openTiedBooks(rec, i18n.t().stats.records.shortestBook)"
+            class="min-h-11 shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-soft-text transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            +{{ rec.tiedCount - 1 }} {{ i18n.t().stats.records.tiedSuffix }}
+          </button>
+        }
+      </div>
     }
   </div>
 }

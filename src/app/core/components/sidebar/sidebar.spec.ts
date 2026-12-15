@@ -187,4 +187,49 @@ describe('SidebarComponent', () => {
     await fixture.whenStable();
     expect(root.querySelector('[role="menu"]')).toBeNull();
   });
+
+  it('keeps theme toggle within bounds with >=44px touch target across all 4 dock positions on tablet viewports (regression)', async () => {
+    const dockPosition = TestBed.inject(DockPositionService);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Vertical modes: left & right
+    for (const pos of ['left', 'right'] as const) {
+      dockPosition.setDesktopPosition(pos);
+      fixture.detectChanges();
+
+      const nav = root.querySelector('aside nav');
+      expect(nav?.classList.contains('min-h-0')).toBe(true);
+      expect(nav?.classList.contains('overflow-y-auto')).toBe(true);
+
+      const themeBtn = root.querySelector('[data-testid="sidebar-theme-toggle"]');
+      expect(themeBtn).not.toBeNull();
+      expect(themeBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    }
+
+    // Horizontal modes: top & bottom
+    for (const pos of ['top', 'bottom'] as const) {
+      dockPosition.setDesktopPosition(pos);
+      fixture.detectChanges();
+
+      const aside = root.querySelector('aside');
+      expect(aside?.classList.contains('max-w-[calc(100vw-2rem)]')).toBe(true);
+
+      const nav = aside?.querySelector('nav');
+      expect(nav?.classList.contains('min-w-0')).toBe(true);
+
+      // Text labels must stay hidden on tablet widths (md..lg) and only show at xl+
+      const xlLabels = aside?.querySelectorAll('span.xl\\:inline');
+      expect(xlLabels?.length).toBeGreaterThan(0);
+      xlLabels?.forEach((label) => {
+        expect(label.classList.contains('hidden')).toBe(true);
+        expect(label.classList.contains('lg:inline')).toBe(false);
+      });
+
+      const themeBtn = aside?.querySelector('[data-testid="sidebar-theme-toggle"]');
+      expect(themeBtn).not.toBeNull();
+      expect(themeBtn?.classList.contains('h-11')).toBe(true);
+      expect(themeBtn?.classList.contains('w-11')).toBe(true);
+    }
+  });
 });

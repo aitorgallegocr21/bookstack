@@ -48,6 +48,10 @@ export interface AnalyticsInsightsI18n {
     highestRated: string;
     oldestClassic: string;
     bestYear: string;
+    scopeAria: string;
+    scopeCompleted: string;
+    scopeAll: string;
+    tiedSuffix: string;
   };
   drilldown: {
     title: string;
@@ -56,6 +60,12 @@ export interface AnalyticsInsightsI18n {
     close: string;
     openBook: string;
     openInCatalog: string;
+    openSaga: string;
+    pagesOnDay: string;
+    pagesInPeriod: string;
+    estimated: string;
+    minutesShort: string;
+    daySummaryPages: string;
     empty: string;
   };
   readingCard: {
@@ -87,6 +97,8 @@ export interface AnalyticsInsightsI18n {
     scopeAll: string;
     showAll: string;
     showTopTen: string;
+    viewAllModal: string;
+    periodScopeLabel: string;
     pagesShort: string;
     emptyLongest: string;
     emptyRated: string;
@@ -144,6 +156,10 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     highestRated: 'Obra mejor valorada',
     oldestClassic: 'Clásico más antiguo',
     bestYear: 'Año más prolífico',
+    scopeAria: 'Alcance de los récords',
+    scopeCompleted: 'Completados',
+    scopeAll: 'Toda la biblioteca',
+    tiedSuffix: 'empatados',
   },
   drilldown: {
     title: 'Detalle del segmento',
@@ -152,6 +168,12 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     close: 'Cerrar',
     openBook: 'Ver detalle',
     openInCatalog: 'Ver catálogo',
+    openSaga: 'Ver saga',
+    pagesOnDay: 'págs. ese día',
+    pagesInPeriod: 'págs. en período',
+    estimated: 'Estimado',
+    minutesShort: 'min',
+    daySummaryPages: 'Total del día',
     empty: 'Sin coincidencias.',
   },
   readingCard: {
@@ -183,6 +205,8 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     scopeAll: 'Todos',
     showAll: 'Ver todos',
     showTopTen: 'Ver top 10',
+    viewAllModal: 'Abrir lista completa',
+    periodScopeLabel: 'Período:',
     pagesShort: 'págs.',
     emptyLongest: 'No hay libros con páginas registradas en este período.',
     emptyRated: 'No hay libros valorados en este período.',
@@ -240,6 +264,10 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     highestRated: 'Highest rated',
     oldestClassic: 'Oldest classic',
     bestYear: 'Most prolific year',
+    scopeAria: 'Records scope',
+    scopeCompleted: 'Completed',
+    scopeAll: 'All library',
+    tiedSuffix: 'tied',
   },
   drilldown: {
     title: 'Segment details',
@@ -248,6 +276,12 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     close: 'Close',
     openBook: 'View details',
     openInCatalog: 'View catalog',
+    openSaga: 'Open saga',
+    pagesOnDay: 'pages on day',
+    pagesInPeriod: 'pages in period',
+    estimated: 'Estimated',
+    minutesShort: 'min',
+    daySummaryPages: 'Day total',
     empty: 'No matching books.',
   },
   readingCard: {
@@ -279,6 +313,8 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     scopeAll: 'All',
     showAll: 'Show all',
     showTopTen: 'Show top 10',
+    viewAllModal: 'Open full list',
+    periodScopeLabel: 'Period:',
     pagesShort: 'pages',
     emptyLongest: 'No books with recorded pages in this period.',
     emptyRated: 'No rated books in this period.',

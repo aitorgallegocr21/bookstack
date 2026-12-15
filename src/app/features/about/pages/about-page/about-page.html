@@ -330,6 +330,18 @@
         <span>{{ i18n.t().about.sourceCodeLabel }}</span>
         <svg [lucideIcon]="ExternalLink" size="14" stroke-width="2" aria-hidden="true"></svg>
       </a>
+
+      <a
+        href="https://github.com/aitorgallegocr21/bookstack/issues/new/choose"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="about-feedback-link"
+        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [attr.aria-label]="i18n.t().about.feedbackAria"
+      >
+        <svg [lucideIcon]="ExternalLink" size="16" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().about.feedbackLabel }}</span>
+      </a>
     </div>
   </article>
 

@@ -28,7 +28,11 @@
         </h3>
         <p class="text-[11px] text-ink-secondary tabular-nums">
           {{ recentSessions().length }}
-          {{ recentSessions().length === 1 ? 'sesión reciente' : 'sesiones recientes' }}
+          {{
+            recentSessions().length === 1
+              ? i18n.t().dashboard.recentSessionSingular
+              : i18n.t().dashboard.recentSessionPlural
+          }}
         </p>
       </div>
     </div>

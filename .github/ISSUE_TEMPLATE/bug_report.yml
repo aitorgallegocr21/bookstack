@@ -1,0 +1,77 @@
+name: Bug Report
+description: Report a bug, layout issue, or unexpected behavior in BookStack
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please fill in the fields below so we can reproduce and fix it quickly.
+  - type: dropdown
+    id: route
+    attributes:
+      label: Affected Route / Area
+      description: Which part of BookStack is affected?
+      options:
+        - Dashboard (/)
+        - Catalog (/books)
+        - Sagas (/series)
+        - Analytics (/stats)
+        - eBook Reader (/reader)
+        - Settings & Backups (/settings)
+        - ISBN Scanner & Metadata
+        - PWA / Mobile Shell
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device / Viewport
+      options:
+        - Desktop
+        - Tablet
+        - Mobile
+    validations:
+      required: true
+  - type: input
+    id: browser-os
+    attributes:
+      label: Browser & OS
+      description: e.g., Firefox 133 on Linux, Chrome 131 on Android 15, Safari 18 on iOS
+      placeholder: Chrome 131 on Windows 11
+    validations:
+      required: false
+  - type: input
+    id: app-version
+    attributes:
+      label: App Version
+      description: You can find the version at the top of the `/about` page.
+      placeholder: v2.14.0
+    validations:
+      required: false
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Clear, numbered steps to trigger the issue.
+      placeholder: |
+        1. Navigate to '/books'
+        2. Click '...'
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs-screenshots
+    attributes:
+      label: Screenshots / Console Logs (Optional)
+      description: Paste any DevTools console errors or drag-and-drop screenshots here. Never include personal library backups or sensitive data.
+    validations:
+      required: false

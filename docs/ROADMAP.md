@@ -1,8 +1,8 @@
-# BookStack Product & Architecture Roadmap (Phases 24–29)
+# BookStack Product & Architecture Roadmap (Phases 25–29)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing draft-concept phases (`Phase 24A`, `Phase 24B`, `Phase 25`, `Phase 26`, `Phase 28`, `Phase 29`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing draft-concept phases (`Phase 25`, `Phase 26`, `Phase 28`, `Phase 29`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
 
 ---
 
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P24B["Phase 24B: Visual README & OSS Issues/Contributing"] --> P25["Phase 25: Metadata, Synopsis, Notes & Quote Cards"]
-  P25 --> P26["Phase 26: Reading Companion (Entity Graph)"]
+  P25["Phase 25: Metadata, Synopsis, Notes & Quote Cards"] --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
   P28 --> P29["Phase 29: Reading Gamification (XP & Levels)"]
@@ -19,13 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 24B–29)
-
-### [Phase 24B: Visual README Showcase & Open-Source Contributions / Issues System](tasks/phase-24/phase-24b-readme-showcase-and-oss-governance/index.md)
-
-- **Status:** Planned (Atomic Tasks Documented)
-- **Planned Branch:** `docs/phase-24b-readme-showcase-and-oss-governance`
-- **Summary:** Visual-first redesign of `README.md` and `README.es.md` (less dense text, prominent Live Demo link, curated light/dark/mobile screenshots) paired with a complete GitHub Open-Source workflow (validated YAML Issue Forms, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, refined PR template, and label taxonomy).
+## 2. Upcoming Feature Phases (Phases 25–29)
 
 ### [Phase 25: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-25-metadata-synopsis-notes-and-quote-cards/index.md)
 

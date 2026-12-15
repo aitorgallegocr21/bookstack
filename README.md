@@ -1,92 +1,143 @@
+<div align="center">
+
+<img src="public/icons/icon-192x192.png" alt="BookStack Logo" width="72" height="72" />
+
 # BookStack
 
-> 🌐 **Language:** English | [Leer en Español](README.es.md)
+**Private, Local-First reading tracker, distraction-free eBook reader, and modular habit analytics studio.**
 
-Modern, minimalist, **Local-First** web application for personal reading tracking, session logging, habit analytics, and private library management.
+🌐 **English** | [Leer en Español](README.es.md)
 
-![Angular](https://img.shields.io/badge/Angular-22%2B-DD0031?style=flat-square&logo=angular)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.3-38B2AC?style=flat-square&logo=tailwind-css)
-![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+<p>
+  <a href="https://aitorgallegocr21.github.io/bookstack/">
+    <img src="https://img.shields.io/badge/Live_Demo-Open_BookStack-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Demo" />
+  </a>
+</p>
 
----
+<p>
+  <a href="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml">
+    <img src="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status" />
+  </a>
+  <img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=flat-square&logo=angular" alt="Angular 22+" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS 4" />
+  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript" alt="TypeScript 6.0" />
+  <img src="https://img.shields.io/badge/PWA-Local--First_%26_Offline-0F766E?style=flat-square" alt="Local-First Offline PWA" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License" />
+  </a>
+</p>
 
-## Core Features
-
-- **Interactive Dashboard Hub:** "Currently Reading" hero showcase with inline fast page updater, parallel active reads selector, smart dual empty states (welcome prompt vs. pick from pending), daily reading streak with animated flame and weekly activity indicators, combined annual goals (books + pages) with modal editor, and recent activity feed.
-- **Versatile Catalog Browsing & View Density:** Switch seamlessly between three distinct library views (Visual Bookshelf Grid, Media-Object Detailed Cards, and High-Density Compact List). Features progressive 36-card catalog windowing (`IntersectionObserver`), `120ms` debounced omni-search across title, author, and saga/series, quick status filter chips with dynamic count badges, an **Advanced Filters Modal** (format, minimum rating, smart expandable Top-8 genres + search, saga membership, cover/metadata completeness, publication & reading years, page tiers, and publisher) with 1-click removable active filter chips, comprehensive sorting (7 criteria), persistent view preferences in LocalStorage, and a dedicated zero-match empty state with 1-click filter reset.
-- **Sagas, Series & Collections (`/series`):** Variable-scale Bento gallery (`1×1` compact, `2×1` medium, `2×2` showcase) grouping series automatically with a Missing-Volume Radar, 1-click "Continue / Next Volume" action, an **Advanced Saga Filters Modal** (publication status, volume tiers, rating, format, smart expandable genres, author, reading year, missing covers) with 1-click removable active chips, interactive Saga Detail Modal (chronological volume timeline, inline renumbering, `+ Add Vol. X` prefill, and standalone book bulk linker), series autocomplete, and full IndexedDB v2 + JSON/`.ZIP` backup portability.
-- **Modular Analytics Studio (`/stats`):** 100% client-side analytics powered by Angular Signals and native SVG/CSS visualizations across **16 customizable Bento widgets** with drag-and-drop & accessible button reordering, show/hide toggles, span sizing, and 3 1-click presets persisted in `AppPreferencesService` (featuring balanced desktop Bento rows and container-aware zero-truncation format legends). Includes reactive time-horizon filters, period-over-period delta badges, **proportional hybrid page distribution & inferred daily sessions** (with subtle "Estimated" heatmap badges), **adaptive time/reading-speed disclosure**, **Annual Goal Pace Forecast**, **365-day GitHub-style Activity Heatmap**, Bar/Cumulative Area velocity chart, **Genres & Thematic DNA**, triple-mode **Top Authors**, expandable **Top 10 Longest & Highest-Rated Books** rankings (with Completed/All toggle), **Length & Longevity**, **Publication Eras**, **Reader Critic Profile**, **Saga Analytics**, **TBR Clear-Time Forecast**, **All-Time Hall of Fame** with `--book-tint` cover cards, click-to-inspect **Drill-Down Modal** & direct **Book Detail** inspection from widgets, and a **Reading Card PNG Preview Modal** with **4 curated styles** (`editorial-light`, `editorial-dark`, `warm-parchment`, `accent-bold`).
-- **Genres & Custom Tags Taxonomy (`Book.genre`):** Reusable `<app-tag-chips-input>` with library autocomplete and bilingual presets across Create/Edit modals, clickable chips in Book Detail view, and deep-linked `/books?genre=` catalog filtering.
-- **Library Management:** Organize books by reading status (_Pending_, _Reading_, _Completed_, _Abandoned_) with cover previews, ratings, and format tracking.
-- **Local eBook Binary Storage, Metadata Extractor & Structured `.ZIP` Export:** Attach 1 DRM-free eBook file per book (`.EPUB`, `.MOBI`, `.AZW3`/`KF8`, `.FB2`, `.CBZ`) stored 1:1 in an isolated IndexedDB `ebookFiles` store, extract embedded metadata/covers/TOC locally via lazy-loaded `foliate-js`, selectively merge metadata while preserving physical edition page counts (`<app-ebook-attach-modal>`), inspect/delete eBook binaries per book in `/settings`, include eBooks in full `.ZIP` backups (AES-GCM compatible), and export a clean `<Author>/<Saga>/01 - <Title>.<ext>` eBook library `.ZIP`.
-- **Integrated Distraction-Free eBook Reader (`/reader/:id`):** Lazy-loaded `100dvh` reader powered by `foliate-js` with paginated (1/2-column) & continuous scroll modes, comic fit-width/fit-page zoom, configurable auto-hiding editorial HUD with explicit hide/show controls, viewport-normalized center-tap menu zone, `2px` hairline progress indicator, chapter scrubber & ETA, hierarchical TOC drawer, full-text in-book search, lightweight CFI bookmarks (with full mobile parity), 5 reading themes (`Follow App`, `Day Paper`, `Warm Sepia`, `Editorial Night`, `Pure OLED`) & 4 font families synced with `AppPreferencesService`, exact CFI resumption with physical-page projection, and automatic active-reading `ReadingLog` session tracking.
-- **ISBN Barcode Scanner & 5-Source Metadata Auto-Fill:** Native `getUserMedia()` + hardware `BarcodeDetector` & lazy local `ZXing-WASM` (`barcode-detector`) camera/photo ISBN-10/13 scanner with `<500 ms` repeat rear-camera startup, progressive autofocus, and flashlight (torch) control, paired with an on-demand 5-provider progressive metadata waterfall (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, and **Internet Archive / Crossref**) with streaming incremental results, tiered timeouts, `AbortController` cancellation, cross-edition fusion, balanced 8-result ranking, on-demand edition enrichment, automatic local cover compression, duplicate detection, and smart edit-mode field protection.
-- **Session Logging & Bidirectional Progress:** Log reading sessions with page deltas and time spent; BookStack automatically recalculates `currentPage`, completion percentage, and status transitions.
-- **Reading Analytics:** Real-time computed metrics for reading speed (`pp/h`), status distribution, and monthly reading activity.
-- **Client-Side Cover Optimization:** Built-in HTML5 Canvas pipeline compresses uploaded covers ($\le 400\text{px}$, WebP/JPEG) before saving locally.
-- **Warm Modern Editorial Design System & 4-Edge Dockable Shell:** Semantic `@theme` surfaces with 5 WCAG AA accent palettes (`blue`, `indigo`, `emerald`, `amber`, `rose`), `Light` / `Dark` / `System` theme persistence, per-key $O(1)$ `16×16` canvas cover-color adaptive tinting (`--book-tint`) with zero-cost pure-CSS hover intensification and strict reduced-motion guards, lightweight GPU-composited editorial route transitions (`withViewTransitions`) & `@media (hover: hover)` micro-interactions, a 4-edge dockable desktop shell (`left`/`right` collapsible `68px` ↔ `240px`, or `top`/`bottom` floating bar with magnetic drag-and-snap and auto-closing layout popover), and a symmetric 2-edge (`top`/`bottom`) floating mobile dock (`< 768px`) with centered drag pill and `@container`-driven grids.
-- **100% Local-First Privacy & Offline PWA:** Data stays on your device using ACID-resilient `IndexedDB` v6 batch transactions with secondary indexes (including isolated `ebookFiles`, lightweight `ebookMetadata`, and bounded LRU `ObjectURL`-hydrated `bookCovers` `Blob` storage, real-time cross-tab `BroadcastChannel` sync, `pagehide`/`beforeunload` unsaved-changes guards, full Factory Reset, and `zod` `jitless` runtime validation), while `@angular/service-worker` caches the app shell, prompts cleanly on new releases (`SwUpdate`), exposes an in-app install button (`beforeinstallprompt`), and configures OS launcher `shortcuts` + `.epub`/`.cbz` `file_handlers` (`launchQueue`). Includes dynamic localized `<title>` tags, a WCAG `Skip to main content` link, passive offline connectivity notices, global keyboard shortcuts (`N`, `/`, `?`) + `@defer` `Ctrl/Cmd+K` Command Palette, 5-second Undo toasts for book/log deletions, an eBook XHTML/HTML sanitizer (`script-src 'none'`), ZIP decompression bounds, transparent privacy/MIT/API disclosures in `/about`, and an explicit camera consent gate for barcode scanning.
-- **Categorized Settings Control Center, Privacy & Encrypted Backups (`/settings`):** 5-tab Master-Detail hub (**General & Appearance**, **Catalog & Reading**, **Data & Backups**, **Privacy & Scanner**, **Advanced & System**) with zero-scroll Adaptive Bento mobile/tablet category navigation, `?tab=` URL sync, bilingual instant settings search, passive 30-day backup reminder, unified `AppPreferencesService` (adaptive cover tinting, reduced motion, catalog/reading defaults, granular confirmation toggles), master **100% Offline Mode**, enable/reorder controls for all 5 metadata providers, camera consent & scanner defaults, `navigator.storage.persist()` eviction protection, 4-mode export/import (`.ZIP` with SHA-256 `integrity.json` tamper detection, Full JSON, Light JSON, RFC 4180 CSV) offloaded to a dedicated **Web Worker** with optional zero-dependency **OWASP `600_000`-iteration `PBKDF2` + `AES-GCM-256` AAD password encryption** (and v1 backward compatibility), local passphrase strength meter, and preferences sync, post-import **Integral Metadata & Cover Enrichment**, 1-click **Data Health Auditor** (including orphan cover/eBook asset cleanup), cover compression tuning, selective partial resets, and anonymous diagnostics.
-- **Multi-Language i18n (`es` / `en`):** Spanish (`es`) default UI with complete modular Signal-based Spanish and English translation dictionaries switchable live from `/settings`.
+</div>
 
 ---
 
-## Tech Stack
-
-- **Frontend:** Angular 22+ (Standalone Components, Signals, `@if`/`@for` Control Flow, `OnPush`, Lazy Routes)
-- **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`)
-- **Icons:** Pure Lucide SVG data registry (`src/app/core/icons/`)
-- **Validation:** `zod`
-- **Local Persistence:** Browser `IndexedDB` + `LocalStorage` fallback
-- **Testing & Quality:** Vitest 5, Playwright E2E, ESLint + `angular-eslint`, Prettier
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/dashboard-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/dashboard-light.png" />
+    <img alt="BookStack Dashboard Preview" src="docs/assets/screenshots/dashboard-light.png" width="100%" />
+  </picture>
+</div>
 
 ---
 
-## Getting Started
+## Key Highlights
+
+- **100% Local-First & Private PWA:** Your library stays on your device in ACID-resilient **IndexedDB v6** with `zod` runtime validation, **100% Offline Mode**, `BroadcastChannel` cross-tab sync, and optional **OWASP `PBKDF2` + `AES-GCM-256` encrypted `.ZIP` backups** with SHA-256 integrity checks—zero servers, zero tracking.
+- **Interactive Dashboard & Multi-Format Library:** Track parallel active reads with inline page updates, daily streaks, and annual goals. Manage **Physical, eBook, and Audiobook** editions simultaneously across 3 catalog views, advanced filters, and a **Sagas & Series** Bento gallery with a Missing-Volume Radar.
+- **Integrated Distraction-Free eBook Reader (`/reader/:id`):** Attach DRM-free `.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, and `.CBZ` files locally via lazy-loaded `foliate-js`. Includes 5 reading themes, 4 font families, CFI bookmarks, full-text search, physical-page projection, and automatic `ReadingLog` session tracking.
+- **Modular Analytics Studio (`/stats`):** 16 customizable Bento widgets powered by Angular Signals and native SVG/CSS—featuring a **365-day activity heatmap**, pace & TBR forecasts, reading speed (`pp/h`), genre DNA, interactive drill-downs, and **shareable PNG Reading Cards** in 4 editorial styles.
+- **ISBN Barcode Scanner & 5-Source Metadata:** Scan barcodes via native `BarcodeDetector` or local `ZXing-WASM`, paired with a progressive 5-provider waterfall (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, **Internet Archive / Crossref**) and client-side Canvas cover optimization.
+- **Warm Editorial Design System:** 4-edge dockable desktop shell, symmetric mobile floating dock (`< 768px`), 5 WCAG AA accent palettes, $O(1)$ adaptive cover tinting (`--book-tint`), strict reduced-motion support, `Ctrl/Cmd+K` Command Palette, and live **`es` / `en`** switching.
+
+---
+
+## Visual Showcase
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/catalog-desktop.png" alt="BookStack Catalog View" width="100%" />
+      <br />
+      <sub><strong>Versatile Catalog</strong> — 3 view modes, progressive windowing &amp; deep filtering</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/analytics-desktop.png" alt="BookStack Analytics Studio" width="100%" />
+      <br />
+      <sub><strong>Analytics Studio</strong> — 16 customizable Bento widgets &amp; 365-day heatmap</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/reader-desktop.png" alt="BookStack Integrated eBook Reader" width="100%" />
+      <br />
+      <sub><strong>Distraction-Free Reader</strong> — Local EPUB/CBZ/MOBI reader with auto-session tracking</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/screenshots/mobile-showcase.png" alt="BookStack Mobile Experience" width="100%" />
+      <br />
+      <sub><strong>Mobile-First Parity</strong> — Floating 2-edge dock, zero overflow down to 320px</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Quick Start
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/aitorgallegocr21/bookstack.git
-cd bookstack
-
-# 2. Checkout develop for active development
-git checkout develop
-
-# 3. Install dependencies
+cd bookstack && git checkout develop
 npm install
-
-# 4. Start the local dev server
 npm run dev
 ```
 
+<details>
+<summary><strong>Tech Stack &amp; Architecture</strong></summary>
+
+- **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`) + semantic `@theme` tokens
+- **Validation & Security:** `zod` (`jitless` CSP-safe), strict Content Security Policy, XHTML/HTML eBook sanitizer (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)
+- **Local Storage & Offloading:** IndexedDB v6 (`ebookFiles`, `ebookMetadata`, `bookCovers` LRU `ObjectURL` cache) + Dedicated Web Worker for `.ZIP`/CSV/crypto
+- **eBook & Barcode Engines:** Lazy-loaded `foliate-js` and local `ZXing-WASM` (`barcode-detector`)
+- **Icons & Testing:** Pure Lucide SVG registry (`src/app/core/icons/`), Vitest 5, Playwright E2E, ESLint + `angular-eslint`, Prettier
+
+</details>
+
+<details>
+<summary><strong>Quality &amp; Verification Commands</strong></summary>
+
+| Command                      | Description                                                                           |
+| :--------------------------- | :------------------------------------------------------------------------------------ |
+| `npm run verify:quiet`       | Token-optimized gate (auto-fixes format/lint + compact `check`/`lint`/`test`/`build`) |
+| `npm run verify`             | Full verbose quality gate (`check` + `lint` + `format` + `test` + `build`)            |
+| `npm run verify:fast`        | Quick quality gate (`check` + `lint` + `format` + `test`)                             |
+| `npm run test:file -- <f>`   | Run Vitest on a single spec file with minimal output                                  |
+| `npm run check`              | Strict TypeScript type checking (`app` and `spec`)                                    |
+| `npm run lint`               | ESLint + `angular-eslint` + template accessibility rules                              |
+| `npm run format`             | Prettier formatting and Tailwind v4 class sorting check                               |
+| `npm test`                   | Run Vitest unit & component tests                                                     |
+| `npm run test:e2e`           | Run Playwright End-to-End browser tests                                               |
+| `npm run screenshots:readme` | Opt-in Playwright generator for curated `docs/assets/screenshots/` assets             |
+| `npm run build`              | Production build to `dist/bookstack/browser`                                          |
+
+</details>
+
+<details>
+<summary><strong>Branching &amp; Engineering Documentation</strong></summary>
+
+- **`main`:** Production branch deployed automatically to GitHub Pages via verified Pull Requests from `develop`.
+- **`develop`:** Primary integration branch for daily feature (`feat/*`), fix (`fix/*`), refactor (`refactor/*`), and docs (`docs/*`) work.
+- **Engineering Docs:** [`AGENTS.md`](AGENTS.md), [`CONTEXT.md`](CONTEXT.md), [`docs/TASKS.md`](docs/TASKS.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
+
+</details>
+
 ---
 
-## Quality & Verification Commands
+## Contributing, Community & License
 
-| Command                    | Description                                                                           |
-| :------------------------- | :------------------------------------------------------------------------------------ |
-| `npm run verify:quiet`     | Token-optimized gate (auto-fixes format/lint + compact `check`/`lint`/`test`/`build`) |
-| `npm run verify`           | Full verbose quality gate (`check` + `lint` + `format` + `test` + `build`)            |
-| `npm run verify:fast`      | Quick quality gate (`check` + `lint` + `format` + `test`)                             |
-| `npm run test:file -- <f>` | Run Vitest on a single spec file with minimal output                                  |
-| `npm run check`            | Strict TypeScript type checking (`app` and `spec`)                                    |
-| `npm run lint`             | ESLint + `angular-eslint` + template accessibility rules                              |
-| `npm run format`           | Prettier formatting and Tailwind v4 class sorting check                               |
-| `npm test`                 | Run Vitest unit & component tests                                                     |
-| `npm run test:e2e`         | Run Playwright End-to-End browser tests                                               |
-| `npm run build`            | Production build to `dist/bookstack/browser`                                          |
+Contributions, bug reports, and ideas are welcome! Read the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening a Pull Request, or check [Security Policy](SECURITY.md) for vulnerability reporting.
 
----
-
-## Branching & Documentation Workflow
-
-- **`main`:** Production-ready branch deployed automatically to GitHub Pages. Updated strictly via verified GitHub Pull Requests from `develop`.
-- **`develop`:** Primary integration branch for daily feature, fix, and refactoring work.
-- **Engineering Docs:** See [`AGENTS.md`](AGENTS.md), [`CONTEXT.md`](CONTEXT.md), [`docs/TASKS.md`](docs/TASKS.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-
----
-
-## License
+Have feedback or a feature idea? Open a [GitHub Issue](https://github.com/aitorgallegocr21/bookstack/issues/new/choose) or join [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions).
 
 Licensed under the [MIT License](LICENSE).

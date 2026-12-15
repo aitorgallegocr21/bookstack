@@ -27,6 +27,8 @@ export interface AboutI18n {
     instagramAria: string;
     sourceCodeLabel: string;
     githubRepoAria: string;
+    feedbackLabel: string;
+    feedbackAria: string;
     featuresTitle: string;
     features: {
       catalog: string;
@@ -93,6 +95,9 @@ export const ES_ABOUT: AboutI18n = {
     instagramAria: 'Perfil de Instagram de Aitor Gallego-Casilda Romero',
     sourceCodeLabel: 'Código fuente',
     githubRepoAria: 'Código fuente de BookStack en GitHub',
+    feedbackLabel: 'Reportar un fallo o sugerir mejora',
+    feedbackAria:
+      'Abrir selector de issues de GitHub en una nueva pestaña para reportar un fallo o sugerir una mejora',
     featuresTitle: 'Características',
     features: {
       catalog: 'Catálogo editorial y gestión completa de sagas y series',
@@ -169,6 +174,8 @@ export const EN_ABOUT: AboutI18n = {
     instagramAria: 'Aitor Gallego-Casilda Romero Instagram profile',
     sourceCodeLabel: 'Source Code',
     githubRepoAria: 'BookStack source code on GitHub',
+    feedbackLabel: 'Report a bug or suggest a feature',
+    feedbackAria: 'Open GitHub issue chooser in a new tab to report a bug or suggest a feature',
     featuresTitle: 'Features',
     features: {
       catalog: 'Catalog & Sagas management with rich editorial metadata',

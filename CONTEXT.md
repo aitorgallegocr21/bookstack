@@ -184,6 +184,9 @@ src/
 tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
+scripts/capture-readme-screenshots.mjs         # Opt-in Playwright README screenshot generator (docs/assets/screenshots/)
+CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md  # Open-source contribution, conduct & security policies
+.github/                                       # YAML Issue Forms, config.yml, labels.yml, PR template & CI/CD workflows
 ```
 
 ---

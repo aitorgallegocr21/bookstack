@@ -89,4 +89,34 @@ describe('AboutPage', () => {
     const brandLogo = root.querySelector('header app-brand-logo svg');
     expect(brandLogo).not.toBeNull();
   });
+
+  it('should render an accessible GitHub issue feedback shortcut with bilingual text and aria-label', async () => {
+    const fixture = TestBed.createComponent(AboutPage);
+    const i18n = TestBed.inject(I18nService);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const feedbackLink = root.querySelector(
+      '[data-testid="about-feedback-link"]'
+    ) as HTMLAnchorElement | null;
+
+    expect(feedbackLink).not.toBeNull();
+    expect(feedbackLink?.getAttribute('href')).toBe(
+      'https://github.com/aitorgallegocr21/bookstack/issues/new/choose'
+    );
+    expect(feedbackLink?.getAttribute('target')).toBe('_blank');
+    expect(feedbackLink?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(feedbackLink?.textContent?.trim()).toBe('Reportar un fallo o sugerir mejora');
+    expect(feedbackLink?.getAttribute('aria-label')).toBe(
+      'Abrir selector de issues de GitHub en una nueva pestaña para reportar un fallo o sugerir una mejora'
+    );
+
+    await i18n.setLocale('en');
+    fixture.detectChanges();
+
+    expect(feedbackLink?.textContent?.trim()).toBe('Report a bug or suggest a feature');
+    expect(feedbackLink?.getAttribute('aria-label')).toBe(
+      'Open GitHub issue chooser in a new tab to report a bug or suggest a feature'
+    );
+  });
 });

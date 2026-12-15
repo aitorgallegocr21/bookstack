@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ConfigurableMetadataProvider } from '../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import {
   BookMetadataCandidate,
   DuplicateLibraryMatch,
@@ -56,6 +57,7 @@ const MAX_OPEN_LIBRARY_BATCH_SIZE = 20;
 @Injectable({ providedIn: 'root' })
 export class BookMetadataService {
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly imageOptimizer = inject(ImageOptimizerService);
 
@@ -286,11 +288,18 @@ export class BookMetadataService {
     if (enabledProviders.length === 0) return [];
 
     const quotaLimit = this.appPreferences.metadataSearchQuota();
+    const preferredLanguage = this.i18n.locale();
     const baseKey =
       hints?.title || hints?.author
         ? `${query.toLowerCase()}|t:${parsedHint.title?.toLowerCase() ?? ''}|a:${parsedHint.author?.toLowerCase() ?? ''}`
         : query.toLowerCase();
-    const cacheKey = `${baseKey}|p:${enabledProviders.join(',')}|q:${quotaLimit}`;
+    const cacheKey = `${baseKey}|p:${enabledProviders.join(',')}|q:${quotaLimit}|l:${preferredLanguage}`;
+    const rankingContext = {
+      query,
+      title: parsedHint.title,
+      author: parsedHint.author,
+      preferredLanguage,
+    };
     const cached = this.getFromCache(this.queryCache, cacheKey);
     if (cached) {
       onProgress?.({
@@ -340,8 +349,8 @@ export class BookMetadataService {
             !signal?.aborted &&
             (candidates.length > 0 || completedProviders === totalProviders)
           ) {
-            const fused = fuseEquivalentCandidates(collected);
-            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
+            const fused = fuseEquivalentCandidates(collected, preferredLanguage);
+            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
             onProgress?.({
               candidates: ranked,
               completedProviders,
@@ -359,8 +368,8 @@ export class BookMetadataService {
             completedProviders === totalProviders &&
             failedProviders < totalProviders
           ) {
-            const fused = fuseEquivalentCandidates(collected);
-            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
+            const fused = fuseEquivalentCandidates(collected, preferredLanguage);
+            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
             onProgress?.({
               candidates: ranked,
               completedProviders,
@@ -381,8 +390,8 @@ export class BookMetadataService {
       throw new BookMetadataError('LOOKUP_FAILED', 'All metadata providers failed during search.');
     }
 
-    const fused = fuseEquivalentCandidates(collected);
-    const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder);
+    const fused = fuseEquivalentCandidates(collected, preferredLanguage);
+    const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
 
     this.setInCache(this.queryCache, cacheKey, ranked);
     return ranked;
@@ -419,9 +428,10 @@ export class BookMetadataService {
       );
       if (signal?.aborted || editions.length === 0) return candidate;
 
+      const preferredLanguage = this.i18n.locale();
       let enriched = candidate;
       for (const edition of editions) {
-        enriched = mergeCandidates(enriched, edition);
+        enriched = mergeCandidates(enriched, edition, preferredLanguage);
         if (hasAllKeyFields(enriched)) break;
       }
       return enriched;

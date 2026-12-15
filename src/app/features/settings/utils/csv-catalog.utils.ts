@@ -24,6 +24,7 @@ export const CSV_COLUMNS = [
   'publisher',
   'publicationYear',
   'genre',
+  'synopsis',
   'notes',
   'createdAt',
   'updatedAt',
@@ -82,6 +83,8 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
       return book.publicationYear !== undefined ? String(book.publicationYear) : '';
     case 'genre':
       return book.genre && book.genre.length > 0 ? book.genre.join('; ') : '';
+    case 'synopsis':
+      return book.synopsis ?? '';
     case 'notes':
       return book.notes ?? '';
     case 'createdAt':
@@ -222,6 +225,7 @@ function mapCsvRowToBookCandidate(
   const publicationYear = publicationYearRaw ? Number.parseInt(publicationYearRaw, 10) : undefined;
   const genreRaw = getCell('genre') || getAliasCell('genres') || getAliasCell('tags');
   const genre = genreRaw ? parseRawGenreInput(genreRaw) : undefined;
+  const synopsis = getCell('synopsis') || getAliasCell('description') || undefined;
   const notes = getCell('notes') || undefined;
   const createdAt = getCell('createdAt') || nowIso;
   const updatedAt = getCell('updatedAt') || nowIso;
@@ -250,6 +254,7 @@ function mapCsvRowToBookCandidate(
     candidate['publicationYear'] = publicationYear;
   }
   if (genre && genre.length > 0) candidate['genre'] = genre;
+  if (synopsis) candidate['synopsis'] = synopsis;
   if (notes) candidate['notes'] = notes;
   if (seriesName) {
     candidate['series'] = {

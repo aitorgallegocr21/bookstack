@@ -65,6 +65,7 @@ export type EbookMetadataFieldKey =
   | 'coverUrl'
   | 'genre'
   | 'series'
+  | 'synopsis'
   | 'notes';
 
 export type EbookTotalPagesSource = 'ebook-estimate' | 'manual-physical' | 'metadata-lookup';

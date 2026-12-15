@@ -5,7 +5,10 @@ import {
   MAX_API_ITEMS,
   MAX_API_ARRAY,
   boundedString,
+  boundedDescription,
   stripHtmlTags,
+  sanitizeSynopsisText,
+  normalizeLanguageCode,
   sanitizeExternalCoverUrl,
   extractPublicationYear,
 } from './metadata-common.schema';
@@ -20,6 +23,8 @@ const AppleBooksItemSchema = z
     trackName: boundedString.optional(),
     artistName: boundedString.optional(),
     releaseDate: boundedString.optional(),
+    description: boundedDescription.optional(),
+    language: boundedString.optional(),
     genres: z.array(boundedString).max(MAX_API_ARRAY).optional(),
     artworkUrl100: boundedString.optional(),
     artworkUrl60: boundedString.optional(),
@@ -43,7 +48,10 @@ function upgradeAppleArtworkUrl(rawUrl?: string): string | undefined {
 /**
  * Validates and maps an Apple Books / iTunes Search API payload into `BookMetadataCandidate[]`.
  */
-export function parseAppleBooksSearchResponse(payload: unknown): BookMetadataCandidate[] {
+export function parseAppleBooksSearchResponse(
+  payload: unknown,
+  defaultLanguage?: string
+): BookMetadataCandidate[] {
   const parsed = AppleBooksSearchResponseSchema.safeParse(payload);
   if (!parsed.success) {
     return [];
@@ -68,6 +76,8 @@ export function parseAppleBooksSearchResponse(payload: unknown): BookMetadataCan
       new Set((item.genres ?? []).map((g) => stripHtmlTags(g)).filter(Boolean))
     );
     const coverUrl = upgradeAppleArtworkUrl(item.artworkUrl100 ?? item.artworkUrl60);
+    const synopsis = sanitizeSynopsisText(item.description);
+    const language = normalizeLanguageCode(item.language) ?? normalizeLanguageCode(defaultLanguage);
 
     candidates.push({
       id: `applebooks:${item.trackId ?? index}`,
@@ -76,6 +86,8 @@ export function parseAppleBooksSearchResponse(payload: unknown): BookMetadataCan
       publicationYear,
       coverUrl,
       ...(genreList.length > 0 ? { genre: genreList } : {}),
+      ...(synopsis ? { synopsis } : {}),
+      ...(language ? { language } : {}),
       source: 'applebooks',
     });
   }

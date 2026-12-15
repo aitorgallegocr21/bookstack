@@ -132,6 +132,8 @@ src/
         │   ├── components/                    # Sub-grouped: layout/{analytics-header,analytics-widget-shell}, modals/{analytics-drilldown-modal,reading-card-preview-modal}, widgets/{15 Bento analytics widgets}
         │   └── pages/stats-page/              # Modular Bento Studio (/stats), Customize Mode, @defer (on viewport) & integration spec
         ├── series/                            # Sagas, Series & Collections domain (/series; shared domain in @domain/series/)
+        │   ├── models/series-metadata-lookup.model.ts # SagaMetadataCandidate & lookup result contracts
+        │   ├── services/series-metadata-lookup.service.ts # Offline-aware Wikidata SPARQL + Open Library saga metadata lookup
         │   ├── components/{series-toolbar,series-advanced-filters-modal,saga-bento-card,saga-detail-modal}/
         │   └── pages/series-page/             # Variable-scale Bento gallery (/series) & modal coordinator
         ├── settings/                          # Settings, Data Portability & Backup Engine (/settings)

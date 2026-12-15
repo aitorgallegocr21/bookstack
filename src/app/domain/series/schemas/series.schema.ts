@@ -10,6 +10,7 @@ export const SeriesMetadataSchema = z.object({
   name: z.string().min(1).max(300),
   expectedVolumes: z.number().int().min(1).max(500).optional(),
   publicationStatus: SeriesPublicationStatusSchema.optional(),
+  description: z.string().max(5_000).optional(),
   notes: z.string().max(5_000).optional(),
   createdAt: z.string().min(1).max(64),
   updatedAt: z.string().min(1).max(64),

@@ -24,6 +24,7 @@
           (bookSelected)="handleSelectActiveBook($event)"
           (startReading)="handleStartReading($event)"
           (openFullLog)="handleOpenFullLog($event)"
+          (openBookDetail)="handleSelectBook($event)"
           (readBook)="handleReadBook($event)"
           (openCreateModal)="handleOpenCreateModal()"
         />
@@ -213,10 +214,21 @@
     }
   }
 
-  <!-- Book Detail Modal (Opened from Recent Activity Feed) -->
+  <!-- Book Detail Modal (Opened from Hero or Recent Activity Feed) -->
   @defer (when selectedBookForDetail()) {
     @if (selectedBookForDetail(); as detailBook) {
-      <app-book-detail-modal [bookId]="detailBook.id" (closed)="handleCloseDetail()" />
+      <app-book-detail-modal
+        [bookId]="detailBook.id"
+        (closed)="handleCloseDetail()"
+        (editRequested)="handleEditRequestedFromDetail($event)"
+      />
+    }
+  }
+
+  <!-- Book Edit Modal (Opened from Book Detail Modal) -->
+  @defer (when selectedBookForEditId()) {
+    @if (selectedBookForEditId(); as editBookId) {
+      <app-book-edit-modal [bookId]="editBookId" (closed)="handleCloseEdit()" />
     }
   }
 </div>

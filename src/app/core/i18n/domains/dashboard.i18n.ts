@@ -22,6 +22,8 @@ export interface DashboardI18n {
     pageInputAria: string;
     openFullLogAction: string;
     openFullLogAria: string;
+    viewBookDetailAction: string;
+    viewBookDetailAriaPrefix: string;
     welcomeTitle: string;
     welcomeSubtitle: string;
     addFirstBook: string;
@@ -95,6 +97,8 @@ export const ES_DASHBOARD: DashboardI18n = {
     pageInputAria: 'Número de página actual',
     openFullLogAction: 'Añadir lectura detallada',
     openFullLogAria: 'Abrir registro completo de lectura',
+    viewBookDetailAction: 'Ver detalle',
+    viewBookDetailAriaPrefix: 'Ver detalles de',
     welcomeTitle: '¡Te damos la bienvenida a BookStack!',
     welcomeSubtitle:
       'Tu espacio privado y local para registrar tus lecturas y hábitos. Empieza añadiendo tu primer libro.',
@@ -170,6 +174,8 @@ export const EN_DASHBOARD: DashboardI18n = {
     pageInputAria: 'Current page number input',
     openFullLogAction: 'Add detailed session',
     openFullLogAria: 'Open full reading log editor',
+    viewBookDetailAction: 'Details',
+    viewBookDetailAriaPrefix: 'View details for',
     welcomeTitle: 'Welcome to BookStack!',
     welcomeSubtitle:
       'Your private, local sanctuary to log books and build reading habits. Start by adding your first book.',

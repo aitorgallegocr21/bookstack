@@ -6,7 +6,10 @@ import {
   MAX_API_ARRAY,
   MAX_API_PAGES,
   boundedString,
+  boundedDescription,
   stripHtmlTags,
+  sanitizeSynopsisText,
+  normalizeLanguageCode,
   sanitizeExternalCoverUrl,
   extractPublicationYear,
   pickBestNormalizedIsbn,
@@ -27,6 +30,8 @@ const GoogleBooksVolumeItemSchema = z
         publisher: boundedString.optional(),
         publishedDate: boundedString.optional(),
         pageCount: z.number().max(MAX_API_PAGES).optional(),
+        description: boundedDescription.optional(),
+        language: boundedString.optional(),
         categories: z.array(boundedString).max(MAX_API_ARRAY).optional(),
         industryIdentifiers: z
           .array(
@@ -121,6 +126,9 @@ export function parseGoogleBooksVolumesResponse(payload: unknown): BookMetadataC
         info.imageLinks?.smallThumbnail
     );
 
+    const synopsis = sanitizeSynopsisText(info.description);
+    const language = normalizeLanguageCode(info.language);
+
     candidates.push({
       id: `googlebooks:${item.id ?? isbn ?? index}`,
       title,
@@ -131,6 +139,8 @@ export function parseGoogleBooksVolumesResponse(payload: unknown): BookMetadataC
       totalPages,
       coverUrl,
       ...(genreList.length > 0 ? { genre: genreList } : {}),
+      ...(synopsis ? { synopsis } : {}),
+      ...(language ? { language } : {}),
       source: 'googlebooks',
     });
   }

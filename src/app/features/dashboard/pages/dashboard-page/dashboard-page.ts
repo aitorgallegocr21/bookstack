@@ -18,6 +18,7 @@ import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annua
 import { RecentActivityFeedComponent } from '../../components/recent-activity-feed/recent-activity-feed';
 import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
+import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -31,6 +32,7 @@ import { BookDetailModalComponent } from '@features/books/components/modals/book
     RecentActivityFeedComponent,
     ReadingLogEditorComponent,
     BookDetailModalComponent,
+    BookEditModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +52,16 @@ export class DashboardPage {
 
   protected readonly selectedActiveBookId = signal<string | null>(null);
   protected readonly selectedBookForLog = signal<Book | null>(null);
-  protected readonly selectedBookForDetail = signal<Book | null>(null);
+  private readonly selectedBookForDetailId = signal<string | null>(null);
+  protected readonly selectedBookForEditId = signal<string | null>(null);
+
+  protected readonly selectedBookForDetail = computed<Book | null>(() => {
+    const id = this.selectedBookForDetailId();
+    if (!id) {
+      return null;
+    }
+    return this.allBooks().find((b) => b.id === id) ?? null;
+  });
 
   protected readonly activeReadingBooks = computed<Book[]>(() => {
     return this.allBooks()
@@ -170,11 +181,20 @@ export class DashboardPage {
   }
 
   protected handleSelectBook(book: Book): void {
-    this.selectedBookForDetail.set(book);
+    this.selectedBookForDetailId.set(book.id);
   }
 
   protected handleCloseDetail(): void {
-    this.selectedBookForDetail.set(null);
+    this.selectedBookForDetailId.set(null);
+  }
+
+  protected handleEditRequestedFromDetail(bookId: string): void {
+    this.handleCloseDetail();
+    this.selectedBookForEditId.set(bookId);
+  }
+
+  protected handleCloseEdit(): void {
+    this.selectedBookForEditId.set(null);
   }
 
   protected handleGoalsUpdated(newGoals: ReadingGoals): void {

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  parseAppleBooksSearchResponse,
+  parseGoogleBooksVolumesResponse,
+  parseOpenLibraryBibkeyResponse,
+  parseOpenLibraryWorkEditionsResponse,
+} from '../schemas/book-metadata.schema';
+import {
   buildWikidataTitleSearchSparql,
   DEFAULT_METADATA_TIMEOUT_MS,
   fetchArchiveAndCrossrefCandidates,
@@ -141,5 +147,69 @@ describe('metadata-providers.utils', () => {
     const result = await probeOpenLibraryIsbnCover('9780441172719', 4500, controller.signal);
     expect(result).toBeUndefined();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('extracts and sanitizes plain-text synopsis and language hints across providers', () => {
+    const gbCandidates = parseGoogleBooksVolumesResponse({
+      items: [
+        {
+          id: 'gb-1',
+          volumeInfo: {
+            title: 'Dune',
+            authors: ['Frank Herbert'],
+            language: 'es-ES',
+            description:
+              '<p>En el planeta <b>Arrakis</b>,&nbsp;la especia melange lo es todo.</p><p>Una obra maestra &mdash; imprescindible.</p>',
+          },
+        },
+      ],
+    });
+    expect(gbCandidates[0].language).toBe('es');
+    expect(gbCandidates[0].synopsis).toBe(
+      'En el planeta Arrakis , la especia melange lo es todo.\nUna obra maestra — imprescindible.'
+    );
+
+    const appleCandidates = parseAppleBooksSearchResponse(
+      {
+        results: [
+          {
+            trackId: 123,
+            trackName: 'Dune',
+            artistName: 'Frank Herbert',
+            description: 'Edición especial.<br/>Sinopsis limpia &amp; completa.',
+          },
+        ],
+      },
+      'es'
+    );
+    expect(appleCandidates[0].language).toBe('es');
+    expect(appleCandidates[0].synopsis).toContain('Sinopsis limpia & completa.');
+    expect(appleCandidates[0].synopsis).not.toContain('<br');
+
+    const olBibkey = parseOpenLibraryBibkeyResponse(
+      {
+        'ISBN:9780441172719': {
+          title: 'Dune',
+          description: { value: '<b>Classic</b> sci-fi novel.' },
+          languages: [{ key: '/languages/eng' }],
+        },
+      },
+      '9780441172719'
+    );
+    expect(olBibkey?.synopsis).toBe('Classic sci-fi novel.');
+    expect(olBibkey?.language).toBe('en');
+
+    const olEditions = parseOpenLibraryWorkEditionsResponse({
+      entries: [
+        {
+          key: '/books/OL1M',
+          title: 'Dune',
+          description: '<p>Edición en español.</p>',
+          languages: [{ key: '/languages/spa' }],
+        },
+      ],
+    });
+    expect(olEditions[0].synopsis).toBe('Edición en español.');
+    expect(olEditions[0].language).toBe('es');
   });
 });

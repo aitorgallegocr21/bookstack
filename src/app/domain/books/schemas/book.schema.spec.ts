@@ -123,4 +123,20 @@ describe('book.schema', () => {
       }).success
     ).toBe(false);
   });
+
+  it('accepts optional synopsis up to 10,000 characters and rejects longer ones', () => {
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        synopsis: 'A'.repeat(10_000),
+      }).success
+    ).toBe(true);
+
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        synopsis: 'A'.repeat(10_001),
+      }).success
+    ).toBe(false);
+  });
 });

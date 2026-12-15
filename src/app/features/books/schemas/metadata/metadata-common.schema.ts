@@ -6,15 +6,120 @@ import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 export const MAX_API_ITEMS = 100;
 export const MAX_API_ARRAY = 50;
 export const MAX_API_STRING = 2_000;
+export const MAX_API_DESCRIPTION = 15_000;
+export const MAX_SYNOPSIS_LENGTH = 10_000;
 export const MAX_API_PAGES = 100_000;
 
 export const boundedString = z.string().max(MAX_API_STRING);
+export const boundedDescription = z.string().max(MAX_API_DESCRIPTION);
+
+const HTML_ENTITY_MAP: Readonly<Record<string, string>> = {
+  '&nbsp;': ' ',
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+  '&mdash;': '—',
+  '&ndash;': '–',
+  '&hellip;': '…',
+};
+
+const ISO_639_MAP: Readonly<Record<string, string>> = {
+  spa: 'es',
+  eng: 'en',
+  fra: 'fr',
+  fre: 'fr',
+  deu: 'de',
+  ger: 'de',
+  ita: 'it',
+  por: 'pt',
+  cat: 'ca',
+  glg: 'gl',
+  eus: 'eu',
+  baq: 'eu',
+};
 
 export function stripHtmlTags(raw: string): string {
   return raw
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Strips HTML markup, decodes common entities safely, normalizes whitespace,
+ * and truncates to `maxLength` without leaving raw HTML in editorial synopses.
+ */
+export function sanitizeSynopsisText(
+  raw?: string | null,
+  maxLength = MAX_SYNOPSIS_LENGTH
+): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+
+  let text = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|blockquote|h[1-6])>/gi, '\n')
+    .replace(/<[^>]*>/g, ' ');
+
+  text = text
+    .replace(/&(nbsp|amp|lt|gt|quot|apos|mdash|ndash|hellip);|&#39;/gi, (entity) => {
+      return HTML_ENTITY_MAP[entity.toLowerCase()] ?? entity;
+    })
+    .replace(/&#(\d+);/g, (_match, dec: string) => {
+      const code = Number(dec);
+      return Number.isInteger(code) && code >= 32 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : '';
+    })
+    .replace(/&#x([\da-f]+);/gi, (_match, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isInteger(code) && code >= 32 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : '';
+    });
+
+  const normalized = text
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  if (!normalized) {
+    return undefined;
+  }
+
+  if (normalized.length <= maxLength) {
+    return normalized;
+  }
+
+  return normalized.slice(0, maxLength).trimEnd();
+}
+
+/**
+ * Normalizes ISO-639-1/2/BCP-47 language codes or Open Library `/languages/...` URIs
+ * into a lowercase 2-letter code when known (`es`, `en`, etc.).
+ */
+export function normalizeLanguageCode(raw?: string | null): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const withoutPrefix = trimmed.replace(/^\/languages\//, '');
+  const primary = withoutPrefix.split(/[-_]/)[0]?.trim() ?? '';
+  if (!/^[a-z]{2,3}$/.test(primary)) {
+    return undefined;
+  }
+
+  return ISO_639_MAP[primary] ?? primary;
 }
 
 export function parsePositiveInt(raw: unknown): number | undefined {

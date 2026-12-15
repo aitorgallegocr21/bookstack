@@ -1,7 +1,7 @@
 # Task 25A.5: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync
 
 - **Phase:** 25A — Smart Book & Saga Metadata, Dedicated Synopsis & Dashboard Reading Shortcut
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (High) — Playwright E2E coverage, full verification gate, and Tier-2 documentation sync
 
 ---

@@ -9,6 +9,10 @@ export interface BooksDetailI18n {
     logReadingButton: string;
     editBook: string;
     detailsHeading: string;
+    synopsisHeading: string;
+    notesHeading: string;
+    readMoreSynopsis: string;
+    readLessSynopsis: string;
     isbn: string;
     publisher: string;
     year: string;
@@ -120,6 +124,10 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     logReadingButton: '+ Registrar lectura',
     editBook: 'Editar libro',
     detailsHeading: 'Detalles del libro',
+    synopsisHeading: 'Sinopsis',
+    notesHeading: 'Notas personales',
+    readMoreSynopsis: 'Leer más',
+    readLessSynopsis: 'Leer menos',
     isbn: 'ISBN',
     publisher: 'Editorial',
     year: 'Año',
@@ -236,6 +244,10 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     logReadingButton: '+ Log reading',
     editBook: 'Edit book',
     detailsHeading: 'Book details',
+    synopsisHeading: 'Synopsis',
+    notesHeading: 'Personal notes',
+    readMoreSynopsis: 'Read more',
+    readLessSynopsis: 'Show less',
     isbn: 'ISBN',
     publisher: 'Publisher',
     year: 'Year',

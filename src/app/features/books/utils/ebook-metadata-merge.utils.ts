@@ -210,7 +210,7 @@ export function buildEbookMetadataMergePlan(
       ebookValue: extracted.genres?.length ? extracted.genres : undefined,
     },
     { key: 'series', currentValue: currentSeriesDisplay, ebookValue: extractedSeriesDisplay },
-    { key: 'notes', currentValue: existingBook?.notes, ebookValue: extracted.description },
+    { key: 'synopsis', currentValue: existingBook?.synopsis, ebookValue: extracted.description },
   ];
 
   const isNewBook = existingBook === null;
@@ -347,6 +347,9 @@ export function applyEbookMetadataMergePlan(
         };
         break;
       }
+      case 'synopsis':
+        nextPatch.synopsis = String(field.ebookValue);
+        break;
       case 'notes':
         nextPatch.notes = String(field.ebookValue);
         break;

@@ -2,11 +2,13 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { SagaAggregation } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
+import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
 import { SagaDetailModalComponent } from './saga-detail-modal';
 
 function makeBook(overrides: Partial<Book> = {}): Book {
@@ -84,6 +86,7 @@ describe('SagaDetailModalComponent', () => {
   let component: SagaDetailModalComponent;
 
   const booksSig = signal<Book[]>([]);
+  const offlineModeSig = signal<boolean>(false);
 
   const mockUiState = {
     acquireScrollLock: vi.fn(),
@@ -101,8 +104,28 @@ describe('SagaDetailModalComponent', () => {
     books: booksSig.asReadonly(),
   };
 
+  const mockSeriesLookupService = {
+    lookupSeries: vi.fn().mockResolvedValue({
+      status: 'success',
+      candidates: [
+        {
+          id: 'wikidata:Q1',
+          source: 'wikidata',
+          title: 'Nacidos de la bruma',
+          authors: ['Brandon Sanderson'],
+          description: 'Sinopsis editorial externa de la saga.',
+          expectedVolumes: 7,
+          publicationStatus: 'ongoing',
+          volumes: [{ title: 'El imperio final', volumeNumber: 1 }],
+          matchScore: 140,
+        },
+      ],
+    }),
+  };
+
   beforeEach(async () => {
     vi.clearAllMocks();
+    offlineModeSig.set(false);
     booksSig.set([
       makeBook({
         id: 'b1',
@@ -127,6 +150,11 @@ describe('SagaDetailModalComponent', () => {
         { provide: UiStateService, useValue: mockUiState },
         { provide: SeriesService, useValue: mockSeriesService },
         { provide: BooksService, useValue: mockBooksService },
+        { provide: SeriesMetadataLookupService, useValue: mockSeriesLookupService },
+        {
+          provide: AppPreferencesService,
+          useValue: { offlineMode: offlineModeSig.asReadonly() },
+        },
       ],
     }).compileComponents();
 
@@ -216,6 +244,7 @@ describe('SagaDetailModalComponent', () => {
       name: 'Mistborn Era 1',
       expectedVolumes: 4,
       publicationStatus: 'ongoing',
+      description: null,
       notes: 'Lectura recomendada',
     });
   });
@@ -286,5 +315,67 @@ describe('SagaDetailModalComponent', () => {
     expect(mockSeriesService.linkBooksToSeries).toHaveBeenCalledWith('Nacidos de la bruma', [
       'standalone-1',
     ]);
+  });
+
+  it('triggers external saga lookup, applies candidate non-destructively, and preserves personal notes', async () => {
+    const sagaWithoutEditorialDesc = makeSaga({
+      expectedVolumes: undefined,
+      metadata: {
+        id: 's1',
+        normalizedKey: 'nacidos de la bruma',
+        name: 'Nacidos de la bruma',
+        notes: 'Mis notas personales intactas',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+      },
+    });
+    fixture.componentRef.setInput('saga', sagaWithoutEditorialDesc);
+    fixture.detectChanges();
+
+    const lookupBtn = fixture.nativeElement.querySelector(
+      '[data-testid="saga-lookup-btn"]'
+    ) as HTMLButtonElement;
+    lookupBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(mockSeriesLookupService.lookupSeries).toHaveBeenCalledWith(
+      'Nacidos de la bruma',
+      'Brandon Sanderson',
+      expect.any(AbortSignal)
+    );
+
+    const applyBtn = fixture.nativeElement.querySelector(
+      '[data-testid="saga-lookup-apply-btn"]'
+    ) as HTMLButtonElement;
+    expect(applyBtn).toBeTruthy();
+    applyBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const descTextarea = fixture.nativeElement.querySelector(
+      '#saga-edit-description'
+    ) as HTMLTextAreaElement;
+    const notesTextarea = fixture.nativeElement.querySelector(
+      '#saga-edit-notes'
+    ) as HTMLTextAreaElement;
+    const expectedInput = fixture.nativeElement.querySelector(
+      '#saga-edit-expected'
+    ) as HTMLInputElement;
+
+    expect(descTextarea.value).toBe('Sinopsis editorial externa de la saga.');
+    expect(expectedInput.value).toBe('7');
+    expect(notesTextarea.value).toBe('Mis notas personales intactas');
+  });
+
+  it('disables saga lookup button when offlineMode is active', () => {
+    offlineModeSig.set(true);
+    fixture.detectChanges();
+
+    const lookupBtn = fixture.nativeElement.querySelector(
+      '[data-testid="saga-lookup-btn"]'
+    ) as HTMLButtonElement;
+    expect(lookupBtn.disabled).toBe(true);
   });
 });

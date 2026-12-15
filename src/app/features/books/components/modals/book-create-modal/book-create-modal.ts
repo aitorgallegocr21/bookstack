@@ -214,6 +214,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       this.providerApprovedYear.set(merged.publicationYear);
     }
     if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
+    if (merged.synopsis !== undefined) formPatch['synopsis'] = merged.synopsis;
     if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
     if (merged.series) {
       formPatch['seriesEnabled'] = true;
@@ -372,6 +373,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       rating: normalizedRating,
       startDate: val.startDate || undefined,
       endDate: val.endDate || undefined,
+      synopsis: val.synopsis?.trim() || undefined,
       notes: val.notes?.trim() || undefined,
       ...(ebookAttachment ? { ebook: ebookAttachment.summary } : {}),
       createdAt: now,

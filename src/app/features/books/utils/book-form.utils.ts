@@ -44,6 +44,7 @@ export interface BookFormControls {
   startDate: FormControl<string | null>;
   endDate: FormControl<string | null>;
   rating: FormControl<number | null>;
+  synopsis: FormControl<string | null>;
   notes: FormControl<string | null>;
   seriesEnabled: FormControl<boolean | null>;
   seriesName: FormControl<string | null>;
@@ -106,6 +107,7 @@ export function createBookFormGroup(
     startDate: [''],
     endDate: [''],
     rating: [0, [Validators.min(BOOK_RATING_MIN), Validators.max(BOOK_RATING_MAX)]],
+    synopsis: [''],
     notes: [''],
     seriesEnabled: [false],
     seriesName: [''],

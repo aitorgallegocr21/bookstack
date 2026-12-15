@@ -73,6 +73,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly editingLog = signal<ReadingLog | undefined>(undefined);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly showAllLogs = signal<boolean>(false);
+  protected readonly isSynopsisExpanded = signal<boolean>(false);
   protected readonly isEbookAttachOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
@@ -94,6 +95,14 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
   });
+
+  protected readonly synopsisNeedsCollapse = computed<boolean>(() => {
+    return (this.book()?.synopsis?.trim().length ?? 0) > 220;
+  });
+
+  protected toggleSynopsis(): void {
+    this.isSynopsisExpanded.update((expanded) => !expanded);
+  }
 
   protected readonly bookTint = computed<string | null>(() => {
     const currentBook = this.book();

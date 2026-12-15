@@ -10,6 +10,7 @@ export interface BooksFormI18n {
     progressFormatSection: string;
     seriesSection: string;
     datesCoverSection: string;
+    synopsisSection: string;
     notesSection: string;
     genresLabel: string;
     genresPlaceholder: string;
@@ -55,6 +56,7 @@ export interface BooksFormI18n {
     antiqueYearConfirmMessage: string;
     antiqueYearConfirmAction: string;
     antiqueYearCancelAction: string;
+    synopsisPlaceholder: string;
     notesPlaceholder: string;
     formats: {
       physical: string;
@@ -156,6 +158,7 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
     progressFormatSection: 'Progreso y formato',
     seriesSection: 'Saga / serie',
     datesCoverSection: 'Fechas y portada',
+    synopsisSection: 'Sinopsis',
     notesSection: 'Notas',
     genresLabel: 'Géneros y etiquetas',
     genresPlaceholder: 'Ej. Fantasía, Ciencia ficción... (Enter o coma)',
@@ -202,7 +205,8 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
       'Has introducido manualmente un año anterior a 1900 ({years}). ¿Es intencional para una obra clásica o se trata de un error tipográfico?',
     antiqueYearConfirmAction: 'Sí, guardar así',
     antiqueYearCancelAction: 'Corregir año',
-    notesPlaceholder: 'Sinopsis, expectativas o notas personales...',
+    synopsisPlaceholder: 'Resumen editorial o descripción de la obra...',
+    notesPlaceholder: 'Expectativas, reseña breve o notas personales...',
     formats: {
       physical: 'Físico',
       ebook: 'Ebook',
@@ -307,6 +311,7 @@ export const EN_BOOKS_FORM: BooksFormI18n = {
     progressFormatSection: 'Progress & format',
     seriesSection: 'Series / saga',
     datesCoverSection: 'Dates & cover',
+    synopsisSection: 'Synopsis',
     notesSection: 'Notes',
     genresLabel: 'Genres & tags',
     genresPlaceholder: 'e.g. Fantasy, Sci-Fi... (Enter or comma)',
@@ -353,7 +358,8 @@ export const EN_BOOKS_FORM: BooksFormI18n = {
       'You manually entered a year prior to 1900 ({years}). Is this intentional for a classic or historical work, or a typo?',
     antiqueYearConfirmAction: 'Yes, keep year',
     antiqueYearCancelAction: 'Fix year',
-    notesPlaceholder: 'Synopsis, expectations, or personal notes...',
+    synopsisPlaceholder: 'Editorial summary or book description...',
+    notesPlaceholder: 'Expectations, brief review, or personal notes...',
     formats: {
       physical: 'Physical',
       ebook: 'Ebook',

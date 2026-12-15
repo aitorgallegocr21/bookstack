@@ -1,6 +1,6 @@
 # Phase 25A: Smart Book & Saga Metadata, Dedicated Synopsis & Dashboard Reading Shortcut
 
-- **Status:** Planned (Atomic Tasks Documented)
+- **Status:** In Progress
 - **Planned Branch:** `feat/phase-25a-metadata-synopsis-and-dashboard-shortcut`
 - **Target Version:** `v2.15.0`
 - **Primary Goal:** Separate editorial book synopsis from personal reading notes across the domain, UI, eBook extractor, and backups; upgrade book metadata matching intelligence and introduce Local-First external Saga/Series metadata lookup; and add a direct one-click "Currently Reading" shortcut on the Dashboard (`/`) to open `BookDetailModal` inline.
@@ -17,7 +17,7 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 25A.1: Dedicated `Book.synopsis` Domain Model, Zod Schema, Forms, Detail View & Portability](task-25a.1-book-synopsis-domain-schema-and-portability.md)** — Add `Book.synopsis` across `@domain/books/`, `BookSchema`, `<app-book-form-fields>`, `<app-book-detail-modal>`, `ebook-metadata-merge.utils.ts`, and JSON/CSV/`.ZIP` backups with full backward compatibility.
+- [x] **[Task 25A.1: Dedicated `Book.synopsis` Domain Model, Zod Schema, Forms, Detail View & Portability](task-25a.1-book-synopsis-domain-schema-and-portability.md)** — Add `Book.synopsis` across `@domain/books/`, `BookSchema`, `<app-book-form-fields>`, `<app-book-detail-modal>`, `ebook-metadata-merge.utils.ts`, and JSON/CSV/`.ZIP` backups with full backward compatibility.
 - [ ] **[Task 25A.2: Smarter Book Metadata Matching, Language Scoring & Synopsis Extraction](task-25a.2-smarter-book-metadata-matching-and-synopsis-autofill.md)** — Upgrade `metadata-providers.utils.ts`, `metadata-fusion.utils.ts`, and `BookMetadataService` with improved title/subtitle/author scoring, locale-aware language ranking, and `synopsis` extraction + smart form patching.
 - [ ] **[Task 25A.3: External Saga/Series Metadata Lookup & `/series` Integration](task-25a.3-saga-metadata-lookup-and-series-modal-integration.md)** — Extend `SeriesMetadata` with optional `description`, build an offline-aware Local-First saga lookup engine (Wikidata + Open Library), and integrate a non-destructive autofill lookup panel into `SagaDetailModalComponent`.
 - [ ] **[Task 25A.4: Direct Dashboard "Currently Reading" Shortcut to Inline Book Detail](task-25a.4-dashboard-currently-reading-book-detail-shortcut.md)** — Wire cover/title click and keyboard-accessible detail trigger in `CurrentlyReadingHeroComponent` to open `BookDetailModalComponent` inline on `/`, including edit/delete/reader parity.

@@ -59,6 +59,7 @@ export interface Book {
 
   startDate?: string;
   endDate?: string;
+  synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
 
@@ -86,6 +87,7 @@ export interface BookCreateDto {
   genre?: string[];
   startDate?: string;
   endDate?: string;
+  synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
 }

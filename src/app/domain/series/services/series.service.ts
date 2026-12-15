@@ -45,6 +45,7 @@ export interface UpsertSeriesMetadataPayload {
   name: string;
   expectedVolumes?: number | null;
   publicationStatus?: SeriesPublicationStatus | null;
+  description?: string | null;
   notes?: string | null;
 }
 

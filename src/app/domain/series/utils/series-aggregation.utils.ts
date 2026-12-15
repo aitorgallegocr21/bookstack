@@ -374,6 +374,7 @@ export interface SeriesMetadataUpsertInput {
   name: string;
   expectedVolumes?: number | null;
   publicationStatus?: SeriesMetadata['publicationStatus'] | null;
+  description?: string | null;
   notes?: string | null;
 }
 
@@ -401,6 +402,13 @@ export function buildUpsertedSeriesMetadata(
         ? payload.publicationStatus
         : existing?.publicationStatus;
 
+  const description =
+    payload.description === null
+      ? undefined
+      : typeof payload.description === 'string'
+        ? payload.description.trim() || undefined
+        : existing?.description;
+
   const notes =
     payload.notes === null
       ? undefined
@@ -414,6 +422,7 @@ export function buildUpsertedSeriesMetadata(
     name: trimmedName,
     expectedVolumes,
     publicationStatus,
+    description,
     notes,
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,

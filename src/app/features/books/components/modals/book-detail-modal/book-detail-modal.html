@@ -423,6 +423,16 @@
             </section>
           }
 
+          <div class="border-t border-subtle pt-4">
+            <app-book-annotations-section
+              [bookId]="currentBook.id"
+              [totalPages]="currentBook.totalPages"
+              [hasEbook]="!!currentBook.ebook"
+              (navigateToCfi)="openReaderAtCfi(currentBook.id, $event)"
+              (exportQuoteCard)="openQuoteCardPreview($event)"
+            />
+          </div>
+
           <section
             class="space-y-3 border-t border-subtle pt-4"
             aria-labelledby="reading-sessions-title"
@@ -526,5 +536,17 @@
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
     />
+  }
+}
+
+@defer (when selectedQuoteForExport()) {
+  @if (selectedQuoteForExport(); as targetQuote) {
+    @if (book(); as currentBook) {
+      <app-quote-card-preview-modal
+        [annotation]="targetQuote"
+        [book]="currentBook"
+        (closed)="closeQuoteCardPreview()"
+      />
+    }
   }
 }

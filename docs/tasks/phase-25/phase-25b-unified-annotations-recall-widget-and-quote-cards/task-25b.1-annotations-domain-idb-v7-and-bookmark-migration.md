@@ -1,7 +1,7 @@
 # Task 25B.1: Unified `ReadingAnnotation` Domain Model, IndexedDB v7 Store, Service & Legacy Bookmark Migration
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (Medium) — IndexedDB v7 upgrade, Zod schema, reactive domain service, and idempotent migration
 
 ---

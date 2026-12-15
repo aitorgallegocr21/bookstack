@@ -1,7 +1,9 @@
 import '../../../core/zod-config';
 import * as z from 'zod';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema';
+import { ReadingAnnotationSchema } from '@domain/books/schemas/reading-annotation.schema';
 import {
   normalizeGenreList,
   parseRawGenreInput,
@@ -91,6 +93,7 @@ export const BackupEnvelopeSchema = z.object({
     .array(z.unknown())
     .max(MAX_BACKUP_RECORDS * 5)
     .default([]),
+  annotations: z.array(z.unknown()).max(100_000).optional(),
   seriesMetadata: z.array(z.unknown()).max(MAX_BACKUP_RECORDS).default([]),
   readingGoals: ReadingGoalsSchema.nullable().optional(),
   preferences: BackupPreferencesSchema.optional(),
@@ -100,12 +103,14 @@ export const BackupEnvelopeSchema = z.object({
 export interface ParsedBackupPayload {
   validBooks: Book[];
   validReadingLogs: ReadingLog[];
+  validAnnotations?: ReadingAnnotation[];
   validSeriesMetadata: SeriesMetadata[];
   readingGoals: ReadingGoals | null;
   preferences: BackupPreferences | null;
   ebooksManifest?: BackupEbookManifestEntry[];
   invalidBooksCount: number;
   invalidLogsCount: number;
+  invalidAnnotationsCount?: number;
   invalidSeriesMetadataCount: number;
 }
 
@@ -355,6 +360,28 @@ function filterReadingLogs(rawLogs: unknown[]): {
   return { validReadingLogs, invalidLogsCount };
 }
 
+function filterReadingAnnotations(rawAnnotations: unknown[] | undefined): {
+  validAnnotations: ReadingAnnotation[];
+  invalidAnnotationsCount: number;
+} {
+  if (!rawAnnotations || rawAnnotations.length === 0) {
+    return { validAnnotations: [], invalidAnnotationsCount: 0 };
+  }
+  const validAnnotations: ReadingAnnotation[] = [];
+  let invalidAnnotationsCount = 0;
+
+  for (const item of rawAnnotations) {
+    const parsed = ReadingAnnotationSchema.safeParse(item);
+    if (parsed.success) {
+      validAnnotations.push(parsed.data);
+    } else {
+      invalidAnnotationsCount += 1;
+    }
+  }
+
+  return { validAnnotations, invalidAnnotationsCount };
+}
+
 function filterSeriesMetadata(rawSeriesMetadata: unknown[]): {
   validSeriesMetadata: SeriesMetadata[];
   invalidSeriesMetadataCount: number;
@@ -393,11 +420,13 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
       data: {
         validBooks,
         validReadingLogs: [],
+        validAnnotations: [],
         validSeriesMetadata: [],
         readingGoals: null,
         preferences: null,
         invalidBooksCount,
         invalidLogsCount: 0,
+        invalidAnnotationsCount: 0,
         invalidSeriesMetadataCount: 0,
       },
     };
@@ -413,6 +442,9 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
 
   const { validBooks, invalidBooksCount } = filterBooks(envelope.data.books);
   const { validReadingLogs, invalidLogsCount } = filterReadingLogs(envelope.data.readingLogs);
+  const { validAnnotations, invalidAnnotationsCount } = filterReadingAnnotations(
+    envelope.data.annotations
+  );
   const { validSeriesMetadata, invalidSeriesMetadataCount } = filterSeriesMetadata(
     envelope.data.seriesMetadata
   );
@@ -422,12 +454,14 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
     data: {
       validBooks,
       validReadingLogs,
+      validAnnotations,
       validSeriesMetadata,
       readingGoals: envelope.data.readingGoals ?? null,
       preferences: envelope.data.preferences ?? null,
       ebooksManifest: envelope.data.ebooks ?? [],
       invalidBooksCount,
       invalidLogsCount,
+      invalidAnnotationsCount,
       invalidSeriesMetadataCount,
     },
   };

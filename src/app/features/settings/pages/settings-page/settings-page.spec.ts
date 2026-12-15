@@ -113,6 +113,7 @@ describe('SettingsPage', () => {
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
+            showDashboardQuoteRecall: signal<boolean>(true).asReadonly(),
             trackReadingTime: signal<boolean>(true).asReadonly(),
             offlineMode: signal<boolean>(false).asReadonly(),
             metadataProviders: signal<MetadataProviderPreference[]>(

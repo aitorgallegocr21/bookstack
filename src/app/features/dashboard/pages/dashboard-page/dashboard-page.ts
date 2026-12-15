@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import {
   formatLocalIsoDate,
   formatLocalizedMonth,
@@ -10,15 +11,21 @@ import {
 } from '../../../../core/utils/date-formatter';
 import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { CurrentlyReadingHeroComponent } from '../../components/currently-reading-hero/currently-reading-hero';
+import {
+  QuoteRecallWidgetComponent,
+  RecallEntry,
+} from '../../components/quote-recall-widget/quote-recall-widget';
 import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';
 import { RecentActivityFeedComponent } from '../../components/recent-activity-feed/recent-activity-feed';
 import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
+import { QuoteCardPreviewModalComponent } from '@features/books/components/modals/quote-card-preview-modal/quote-card-preview-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -27,12 +34,14 @@ import { BookEditModalComponent } from '@features/books/components/modals/book-e
     CommonModule,
     RouterLink,
     CurrentlyReadingHeroComponent,
+    QuoteRecallWidgetComponent,
     ReadingStreakWidgetComponent,
     AnnualGoalCardComponent,
     RecentActivityFeedComponent,
     ReadingLogEditorComponent,
     BookDetailModalComponent,
     BookEditModalComponent,
+    QuoteCardPreviewModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,18 +51,29 @@ export class DashboardPage {
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly readingStatsService = inject(ReadingStatsService);
+  private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
+  private readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly stats = this.readingStatsService.stats;
   protected readonly goals = this.readingStatsService.goals;
   protected readonly allBooks = this.booksService.books;
   protected readonly allLogs = this.readingLogService.readingLogs;
+  protected readonly recallCandidates = this.readingAnnotationsService.recallCandidates;
+  protected readonly showQuoteRecall = computed(
+    () => this.appPreferences.showDashboardQuoteRecall() && this.recallCandidates().length > 0
+  );
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
 
   protected readonly selectedActiveBookId = signal<string | null>(null);
   protected readonly selectedBookForLog = signal<Book | null>(null);
   private readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
+  protected readonly selectedQuoteForExport = signal<RecallEntry | null>(null);
+
+  constructor() {
+    void this.readingAnnotationsService.ensureInitialized();
+  }
 
   protected readonly selectedBookForDetail = computed<Book | null>(() => {
     const id = this.selectedBookForDetailId();
@@ -174,6 +194,16 @@ export class DashboardPage {
 
   protected handleReadBook(book: Book): void {
     void this.router.navigate(['/reader', book.id]);
+  }
+
+  protected handleOpenAnnotationInReader(event: { book: Book; cfi: string }): void {
+    void this.router.navigate(['/reader', event.book.id], {
+      queryParams: { cfi: event.cfi },
+    });
+  }
+
+  protected handleExportQuoteCard(entry: RecallEntry): void {
+    this.selectedQuoteForExport.set(entry);
   }
 
   protected handleCloseFullLog(): void {

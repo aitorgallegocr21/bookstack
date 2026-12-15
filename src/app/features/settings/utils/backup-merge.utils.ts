@@ -1,5 +1,6 @@
 import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { isValidIsbn } from '../../books/utils/isbn.utils';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
@@ -139,6 +140,49 @@ export function mergeSeriesMetadata(
   return merged;
 }
 
+/**
+ * Reconciles existing and incoming annotations during Merge import:
+ * remaps `bookId` for matched books, filters out annotations referencing non-existent books,
+ * and deduplicates by `id` keeping the record with the newest `updatedAt`.
+ */
+export function mergeReadingAnnotations(
+  existing: readonly ReadingAnnotation[],
+  incoming: readonly ReadingAnnotation[],
+  validBookIds: ReadonlySet<string>,
+  idRemap: ReadonlyMap<string, string>
+): ReadingAnnotation[] {
+  const byId = new Map<string, ReadingAnnotation>();
+
+  for (const item of existing) {
+    if (validBookIds.has(item.bookId)) {
+      byId.set(item.id, item);
+    }
+  }
+
+  for (const item of incoming) {
+    const remappedBookId = idRemap.get(item.bookId) ?? item.bookId;
+    if (!validBookIds.has(remappedBookId)) {
+      continue;
+    }
+    const candidate: ReadingAnnotation = {
+      ...item,
+      bookId: remappedBookId,
+    };
+    const current = byId.get(candidate.id);
+    if (!current) {
+      byId.set(candidate.id, candidate);
+      continue;
+    }
+    const incomingTime = Date.parse(candidate.updatedAt);
+    const currentTime = Date.parse(current.updatedAt);
+    if (Number.isNaN(currentTime) || (!Number.isNaN(incomingTime) && incomingTime >= currentTime)) {
+      byId.set(candidate.id, candidate);
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
 export function computePostImportCoverageStats(allBooks: readonly Book[]): {
   missingCoversCount: number;
   missingCoversWithIsbnCount: number;
@@ -192,12 +236,14 @@ export function analyzeImportFileContent(
       fileName,
       validBooks: validation.data.validBooks,
       validReadingLogs: validation.data.validReadingLogs,
+      validAnnotations: validation.data.validAnnotations ?? [],
       validSeriesMetadata: validation.data.validSeriesMetadata,
       readingGoals: validation.data.readingGoals,
       preferences: validation.data.preferences,
       hasPreferences: validation.data.preferences !== null,
       invalidBooksCount: validation.data.invalidBooksCount,
       invalidLogsCount: validation.data.invalidLogsCount,
+      invalidAnnotationsCount: validation.data.invalidAnnotationsCount ?? 0,
       invalidSeriesMetadataCount: validation.data.invalidSeriesMetadataCount,
       duplicateBooksCount,
       newBooksCount,
@@ -215,12 +261,14 @@ export function analyzeImportFileContent(
     fileName,
     validBooks: csvResult.validBooks,
     validReadingLogs: [],
+    validAnnotations: [],
     validSeriesMetadata: [],
     readingGoals: null,
     preferences: null,
     hasPreferences: false,
     invalidBooksCount: csvResult.invalidBooksCount,
     invalidLogsCount: 0,
+    invalidAnnotationsCount: 0,
     invalidSeriesMetadataCount: 0,
     duplicateBooksCount,
     newBooksCount,
@@ -230,6 +278,7 @@ export function analyzeImportFileContent(
 export function buildBookstackBackupEnvelope(input: {
   books: readonly Book[];
   readingLogs: readonly ReadingLog[];
+  annotations?: readonly ReadingAnnotation[];
   seriesMetadata: readonly SeriesMetadata[];
   readingGoals: ReadingGoals;
   includeCovers: boolean;
@@ -249,6 +298,7 @@ export function buildBookstackBackupEnvelope(input: {
     exportedAt: new Date().toISOString(),
     books,
     readingLogs: [...input.readingLogs],
+    ...(input.annotations !== undefined ? { annotations: [...input.annotations] } : {}),
     seriesMetadata: [...input.seriesMetadata],
     readingGoals: { ...input.readingGoals },
     ...(input.preferences ? { preferences: input.preferences } : {}),

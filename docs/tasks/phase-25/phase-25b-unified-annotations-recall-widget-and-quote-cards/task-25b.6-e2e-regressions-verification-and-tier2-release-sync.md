@@ -1,7 +1,7 @@
 # Task 25B.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (High) — Playwright E2E suite, performance check, full verification gate, and Tier-2 release sync
 
 ---

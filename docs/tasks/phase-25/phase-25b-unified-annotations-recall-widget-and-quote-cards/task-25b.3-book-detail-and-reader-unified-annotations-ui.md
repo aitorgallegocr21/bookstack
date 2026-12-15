@@ -1,7 +1,7 @@
 # Task 25B.3: Unified Notes, Quotes & Bookmarks UI in `BookDetailModal` & `/reader/:id` Sync
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Neon (Medium) — bidirectional `/reader/:id` CFI sync, deep-linking, and modular annotation panel UI
 
 ---

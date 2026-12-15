@@ -191,16 +191,17 @@
       />
     }
 
-    <!-- Lightweight CFI Bookmarks Drawer -->
+    <!-- Lightweight CFI Annotations & Bookmarks Drawer -->
     @defer (when hasOpenedBookmarks()) {
       <app-reader-bookmarks-drawer
         [isOpen]="activeDrawer() === 'bookmarks'"
-        [bookmarks]="bookmarks()"
+        [annotations]="bookAnnotations()"
         [currentCfi]="location().cfi ?? null"
         [canBookmarkCurrent]="!!location().cfi"
         (toggleCurrentRequested)="toggleCurrentBookmark()"
         (bookmarkSelected)="jumpToBookmark($event)"
         (bookmarkDeleted)="deleteBookmark($event)"
+        (quickAnnotationAdded)="addQuickAnnotation($event)"
         (closed)="closeDrawer()"
       />
     }

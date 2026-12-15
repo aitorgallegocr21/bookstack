@@ -11,21 +11,25 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { map, of } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideBookOpen, LucideDynamicIcon, LucideUpload } from '@core/icons/lucide-icons';
 import { BookstackTitleStrategy } from '@core/routing/bookstack-title.strategy';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ThemeService } from '@core/services/theme.service';
 import { Book } from '@domain/books/models/book.model';
-import { EbookBookmark } from '@domain/books/models/ebook.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '@features/books/components/modals/ebook-attach-modal/ebook-attach-modal';
 import { EbookReaderViewportComponent } from '../../components/ebook-reader-viewport/ebook-reader-viewport';
 import { ReaderAppearancePanelComponent } from '../../components/reader-appearance-panel/reader-appearance-panel';
-import { ReaderBookmarksDrawerComponent } from '../../components/reader-bookmarks-drawer/reader-bookmarks-drawer';
+import {
+  QuickReaderAnnotationEvent,
+  ReaderBookmarksDrawerComponent,
+} from '../../components/reader-bookmarks-drawer/reader-bookmarks-drawer';
 import { ReaderHudComponent } from '../../components/reader-hud/reader-hud';
 import { ReaderSearchDrawerComponent } from '../../components/reader-search-drawer/reader-search-drawer';
 import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
@@ -80,6 +84,7 @@ export class ReaderPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly persistence = inject(ReaderPersistenceService);
+  private readonly annotationsService = inject(ReadingAnnotationsService);
   private readonly titleStrategy = inject(BookstackTitleStrategy);
   protected readonly ui = inject(ReaderUiService);
   protected readonly appPreferences = inject(AppPreferencesService);
@@ -90,6 +95,11 @@ export class ReaderPageComponent {
   private readonly routeBookId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
     { initialValue: this.route.snapshot.paramMap.get('id') ?? '' }
+  );
+  private readonly routeQueryCfi = toSignal(
+    this.route.queryParamMap?.pipe(map((params) => params.get('cfi'))) ??
+      of(this.route.snapshot?.queryParamMap?.get('cfi') ?? null),
+    { initialValue: this.route.snapshot?.queryParamMap?.get('cfi') ?? null }
   );
 
   protected readonly BookOpen = LucideBookOpen;
@@ -105,14 +115,20 @@ export class ReaderPageComponent {
   protected readonly isAttachModalOpen = signal<boolean>(false);
   protected readonly isAttaching = signal<boolean>(false);
 
-  protected readonly initialReaderLocation = computed(() => this.book()?.ebook?.lastCfi ?? null);
+  protected readonly initialReaderLocation = computed(
+    () => this.routeQueryCfi() || this.book()?.ebook?.lastCfi || null
+  );
   protected readonly initialReaderFraction = computed(() => {
     const currentBook = this.book();
     return currentBook ? resolveInitialReaderFraction(currentBook) : null;
   });
-  protected readonly bookmarks = computed<readonly EbookBookmark[]>(
-    () => this.book()?.ebook?.bookmarks ?? []
-  );
+  protected readonly bookAnnotations = computed<readonly ReadingAnnotation[]>(() => {
+    const id = this.book()?.id;
+    if (!id) {
+      return [];
+    }
+    return this.annotationsService.annotations().filter((item) => item.bookId === id);
+  });
   protected readonly averagePagesPerHour = computed<number>(() =>
     this.persistence.computeAveragePagesPerHour()
   );
@@ -187,6 +203,7 @@ export class ReaderPageComponent {
     this.ui.activeDrawer.set(null);
 
     try {
+      void this.annotationsService.ensureInitialized();
       const result = await this.persistence.loadBookAndFile(bookId);
       if (token !== this.loadToken) {
         return;
@@ -319,10 +336,7 @@ export class ReaderPageComponent {
   }
 
   protected async toggleCurrentBookmark(): Promise<void> {
-    const updatedBook = await this.persistence.toggleBookmark(this.book(), this.location());
-    if (updatedBook) {
-      this.syncUpdatedBook(updatedBook);
-    }
+    await this.persistence.toggleBookmark(this.book(), this.location());
   }
 
   protected async jumpToBookmark(cfi: string): Promise<void> {
@@ -331,10 +345,16 @@ export class ReaderPageComponent {
   }
 
   protected async deleteBookmark(id: string): Promise<void> {
-    const updatedBook = await this.persistence.deleteBookmark(this.book(), id);
-    if (updatedBook) {
-      this.syncUpdatedBook(updatedBook);
-    }
+    await this.persistence.deleteBookmark(id);
+  }
+
+  protected async addQuickAnnotation(event: QuickReaderAnnotationEvent): Promise<void> {
+    await this.persistence.addQuickAnnotation(
+      this.book(),
+      this.location(),
+      event.type,
+      event.content
+    );
   }
 
   protected async toggleFullscreen(): Promise<void> {

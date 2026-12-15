@@ -22,7 +22,7 @@ import { StorageBreakdownSummary } from '../../models/data-portability.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
 
 export interface StorageCategoryItem {
-  id: 'metadata' | 'covers' | 'ebooks' | 'logs' | 'preferences';
+  id: 'metadata' | 'covers' | 'ebooks' | 'logs' | 'annotations' | 'preferences';
   label: string;
   bytes: number;
   formattedBytes: string;
@@ -186,6 +186,7 @@ export class StorageQuotaInspectorComponent {
       summary.coversBase64Bytes +
       ebookFilesBytes +
       summary.readingLogsBytes +
+      (summary.annotationsBytes ?? 0) +
       summary.preferencesBytes
     );
   });
@@ -296,6 +297,16 @@ export class StorageQuotaInspectorComponent {
         dotClass: 'bg-emerald-500',
         barClass: 'bg-emerald-500',
         countText: `${summary.readingLogsCount} ${t.logsCountLabel.toLowerCase()}`,
+      },
+      {
+        id: 'annotations',
+        label: t.categoryAnnotations,
+        bytes: summary.annotationsBytes ?? 0,
+        formattedBytes: this.formatBytes(summary.annotationsBytes ?? 0),
+        percentage: toPct(summary.annotationsBytes ?? 0),
+        dotClass: 'bg-violet-500',
+        barClass: 'bg-violet-500',
+        countText: `${summary.annotationsCount ?? 0} ${t.annotationsCountLabel.toLowerCase()}`,
       },
       {
         id: 'preferences',

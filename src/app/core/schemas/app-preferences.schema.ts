@@ -158,6 +158,7 @@ export const AppPreferencesSchema = z.object({
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
+  showDashboardQuoteRecall: z.boolean().catch(DEFAULT_APP_PREFERENCES.showDashboardQuoteRecall),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   offlineMode: z.boolean().catch(DEFAULT_APP_PREFERENCES.offlineMode),
   metadataProviders: z

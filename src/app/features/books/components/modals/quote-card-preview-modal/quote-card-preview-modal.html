@@ -1,0 +1,203 @@
+<div
+  data-testid="quote-card-preview-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="quote-card-modal-title"
+  tabindex="-1"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-6"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="close()"
+>
+  <div
+    class="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-subtle bg-surface-elevated shadow-2xl"
+  >
+    <header
+      class="flex items-start justify-between gap-3 border-b border-subtle px-4 py-3.5 sm:px-5 sm:py-4"
+    >
+      <div class="min-w-0">
+        <h2
+          id="quote-card-modal-title"
+          class="font-editorial text-lg font-bold tracking-tight text-ink sm:text-xl"
+        >
+          {{ i18n.t().quoteCard.title }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().quoteCard.subtitle }}
+        </p>
+      </div>
+      <button
+        #closeButton
+        type="button"
+        data-testid="quote-card-close"
+        (click)="close()"
+        [attr.aria-label]="i18n.t().quoteCard.closeLabel"
+        class="quote-card-btn inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <svg [lucideIcon]="X" size="18" stroke-width="2.2" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+      <div>
+        <p class="mb-2 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().quoteCard.styleLabel }}
+        </p>
+        <div
+          role="radiogroup"
+          [attr.aria-label]="i18n.t().quoteCard.styleLabel"
+          class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          @for (option of styleOptions(); track option.id) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="selectedStyle() === option.id"
+              [attr.data-testid]="'quote-card-style-' + option.id"
+              (click)="selectStyle(option.id)"
+              [class]="
+                selectedStyle() === option.id
+                  ? 'border-accent bg-accent-soft text-accent-soft-text ring-1 ring-accent'
+                  : 'border-subtle bg-surface text-ink hover:bg-surface-subtle'
+              "
+              class="quote-card-btn flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-black/15 shadow-xs"
+                [style.background-color]="option.background"
+                aria-hidden="true"
+              >
+                <span class="h-2 w-2 rounded-full" [style.background-color]="option.accent"></span>
+              </span>
+              <span class="truncate">{{ option.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <p class="mb-2 text-xs font-semibold tracking-wide text-ink-secondary uppercase">
+          {{ i18n.t().quoteCard.aspectRatioLabel }}
+        </p>
+        <div
+          role="radiogroup"
+          [attr.aria-label]="i18n.t().quoteCard.aspectRatioLabel"
+          class="grid grid-cols-3 gap-2"
+        >
+          @for (ratio of aspectRatioOptions(); track ratio.id) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="selectedRatio() === ratio.id"
+              [attr.data-testid]="'quote-card-ratio-' + ratio.id"
+              (click)="selectAspectRatio(ratio.id)"
+              [class]="
+                selectedRatio() === ratio.id
+                  ? 'border-accent bg-accent-soft text-accent-soft-text ring-1 ring-accent'
+                  : 'border-subtle bg-surface text-ink hover:bg-surface-subtle'
+              "
+              class="quote-card-btn flex min-h-11 items-center justify-center rounded-xl border px-2.5 py-2 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span class="truncate">{{ ratio.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center gap-3 rounded-2xl border border-subtle bg-surface px-3.5 py-2.5"
+      >
+        @if (hasCover()) {
+          <label
+            for="quote-card-show-cover"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink"
+          >
+            <input
+              id="quote-card-show-cover"
+              name="quote-card-show-cover"
+              type="checkbox"
+              [checked]="showCoverThumbnail()"
+              (change)="toggleShowCover($event)"
+              class="h-4 w-4 rounded border-subtle accent-accent"
+            />
+            <span>{{ i18n.t().quoteCard.showCoverLabel }}</span>
+          </label>
+        }
+
+        @if (hasLocation()) {
+          <label
+            for="quote-card-show-location"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink"
+          >
+            <input
+              id="quote-card-show-location"
+              name="quote-card-show-location"
+              type="checkbox"
+              [checked]="showLocation()"
+              (change)="toggleShowLocation($event)"
+              class="h-4 w-4 rounded border-subtle accent-accent"
+            />
+            <span>{{ i18n.t().quoteCard.showLocationLabel }}</span>
+          </label>
+        }
+
+        <label
+          for="quote-card-show-watermark"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink"
+        >
+          <input
+            id="quote-card-show-watermark"
+            name="quote-card-show-watermark"
+            type="checkbox"
+            [checked]="showWatermark()"
+            (change)="toggleShowWatermark($event)"
+            class="h-4 w-4 rounded border-subtle accent-accent"
+          />
+          <span>{{ i18n.t().quoteCard.showWatermarkLabel }}</span>
+        </label>
+      </div>
+
+      <div
+        class="flex justify-center rounded-2xl border border-subtle bg-surface-subtle/60 p-3 sm:p-4"
+      >
+        <canvas
+          #previewCanvas
+          data-testid="quote-card-preview-canvas"
+          [class]="canvasAspectClass() + ' max-h-[44dvh] w-auto max-w-full rounded-2xl shadow-md'"
+        ></canvas>
+      </div>
+    </div>
+
+    <footer
+      class="flex flex-wrap items-center justify-end gap-2.5 border-t border-subtle px-4 py-3.5 sm:px-5"
+    >
+      @if (canCopyToClipboard()) {
+        <button
+          type="button"
+          data-testid="quote-card-copy-btn"
+          [disabled]="isExporting()"
+          (click)="copyImage()"
+          class="quote-card-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
+        >
+          @if (copied()) {
+            <svg [lucideIcon]="Check" size="16" stroke-width="2.2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().quoteCard.copiedFeedback }}</span>
+          } @else {
+            <svg [lucideIcon]="ImageIcon" size="16" stroke-width="2.2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().quoteCard.copyImage }}</span>
+          }
+        </button>
+      }
+
+      <button
+        type="button"
+        data-testid="quote-card-download-btn"
+        [disabled]="isExporting()"
+        (click)="downloadPng()"
+        class="quote-card-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
+      >
+        <svg [lucideIcon]="Download" size="16" stroke-width="2.2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().quoteCard.downloadPng }}</span>
+      </button>
+    </footer>
+  </div>
+</div>

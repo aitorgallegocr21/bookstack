@@ -1,4 +1,4 @@
-# BookStack Product & Architecture Roadmap (Phases 25–29)
+# BookStack Product & Architecture Roadmap (Phases 26–29)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,20 +10,14 @@
 
 ```mermaid
 flowchart LR
-  P25B["Phase 25B: Annotations, Recall Widget & Quote Cards"] --> P26["Phase 26: Reading Companion (Entity Graph)"]
-  P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
+  P26["Phase 26: Reading Companion (Entity Graph)"] --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
   P28 --> P29["Phase 29: Reading Gamification (XP & Levels)"]
 ```
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 25B–29)
-
-### [Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)
-
-- **Status:** Planned (Atomic Tasks Documented)
-- **Summary:** Dedicated IndexedDB v7 `readingAnnotations` store unifying reading notes, quotes, and bookmarks with automatic `ebook.bookmarks` migration, bidirectional `/reader/:id` ↔ `BookDetailModal` sync, full backup/cascade/data-health parity, inline Dashboard Random Quote/Note Recall Bento widget governed via `/settings`, and 100% local Canvas PNG Quote Card export (4 editorial styles × 3 aspect ratios `1:1` / `4:5` / `9:16`).
+## 2. Upcoming Feature Phases (Phases 26–29)
 
 ### [Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)
 

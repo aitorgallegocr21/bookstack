@@ -113,6 +113,9 @@ export interface SettingsMaintenanceI18n {
       orphanAssetsTitle: string;
       orphanAssetsDescription: string;
       orphanAssetsSuggestedAction: string;
+      orphanAnnotationsTitle: string;
+      orphanAnnotationsDescription: string;
+      orphanAnnotationsSuggestedAction: string;
       manualFixHint: string;
     };
   };
@@ -254,6 +257,10 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       orphanAssetsDescription:
         'eBooks: {ebooks} · Metadatos eBook: {metadata} · Portadas: {covers} · Caché de tintes: {tints} ({size} recuperables).',
       orphanAssetsSuggestedAction: 'Liberar {size}',
+      orphanAnnotationsTitle: '{count} anotaciones o citas huérfanas',
+      orphanAnnotationsDescription:
+        'Existen {count} anotaciones/citas/marcadores vinculados a libros eliminados ({size} recuperables).',
+      orphanAnnotationsSuggestedAction: 'Limpiar {count}',
       manualFixHint: 'Requiere revisión manual',
     },
   },
@@ -391,6 +398,10 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
       orphanAssetsDescription:
         'eBooks: {ebooks} · eBook metadata: {metadata} · Covers: {covers} · Tint cache: {tints} ({size} reclaimable).',
       orphanAssetsSuggestedAction: 'Reclaim {size}',
+      orphanAnnotationsTitle: '{count} orphan annotations or quotes',
+      orphanAnnotationsDescription:
+        'Found {count} notes, quotes, or bookmarks referencing deleted books ({size} reclaimable).',
+      orphanAnnotationsSuggestedAction: 'Clean up {count}',
       manualFixHint: 'Manual review required',
     },
   },

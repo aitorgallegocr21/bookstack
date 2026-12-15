@@ -30,6 +30,19 @@
         />
       </section>
 
+      <!-- Random Quote / Note Recall Widget -->
+      @if (showQuoteRecall()) {
+        <section [attr.aria-label]="i18n.t().dashboard.quoteRecall.sectionTitle">
+          <app-quote-recall-widget
+            [candidates]="recallCandidates()"
+            [books]="allBooks()"
+            (openBook)="handleSelectBook($event)"
+            (openInReader)="handleOpenAnnotationInReader($event)"
+            (exportQuoteCard)="handleExportQuoteCard($event)"
+          />
+        </section>
+      }
+
       <!-- Recent Activity Feed -->
       <section [attr.aria-label]="i18n.t().dashboard.recentActivityTitle">
         <app-recent-activity-feed
@@ -229,6 +242,17 @@
   @defer (when selectedBookForEditId()) {
     @if (selectedBookForEditId(); as editBookId) {
       <app-book-edit-modal [bookId]="editBookId" (closed)="handleCloseEdit()" />
+    }
+  }
+
+  <!-- Quote Card Preview Modal (Opened from Recall Widget) -->
+  @defer (when selectedQuoteForExport()) {
+    @if (selectedQuoteForExport(); as exportEntry) {
+      <app-quote-card-preview-modal
+        [annotation]="exportEntry.annotation"
+        [book]="exportEntry.book"
+        (closed)="selectedQuoteForExport.set(null)"
+      />
     }
   }
 </div>

@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 
 export type TabSyncScope =
-  'books' | 'readingLogs' | 'seriesMetadata' | 'preferences' | 'factoryReset';
+  'books' | 'readingLogs' | 'annotations' | 'seriesMetadata' | 'preferences' | 'factoryReset';
 
 export interface TabSyncEvent {
   sourceTabId: string;
@@ -19,6 +19,7 @@ const DEFAULT_DEBOUNCE_MS = 100;
 const VALID_SCOPES = new Set<TabSyncScope>([
   'books',
   'readingLogs',
+  'annotations',
   'seriesMetadata',
   'preferences',
   'factoryReset',

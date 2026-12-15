@@ -22,6 +22,7 @@ import {
   getStatusBadgeClass,
 } from '../../../../../shared/utils/book-display.utils';
 import { Book, BookFormat, BookStatus, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -40,12 +41,21 @@ import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
+import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
+import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-editor';
 
 @Component({
   selector: 'app-book-detail-modal',
   standalone: true,
-  imports: [CommonModule, EbookAttachModalComponent, ReadingLogEditorComponent, ResolveCoverPipe],
+  imports: [
+    CommonModule,
+    BookAnnotationsSectionComponent,
+    EbookAttachModalComponent,
+    QuoteCardPreviewModalComponent,
+    ReadingLogEditorComponent,
+    ResolveCoverPipe,
+  ],
   templateUrl: './book-detail-modal.html',
   styleUrl: './book-detail-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +78,7 @@ export class BookDetailModalComponent implements OnDestroy {
   readonly bookId = input.required<string>();
   readonly closed = output<void>();
   readonly editRequested = output<string>();
+  readonly quoteCardRequested = output<ReadingAnnotation>();
 
   protected readonly showLogEditor = signal<boolean>(false);
   protected readonly editingLog = signal<ReadingLog | undefined>(undefined);
@@ -77,6 +88,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly isEbookAttachOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
+  protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -206,10 +218,23 @@ export class BookDetailModalComponent implements OnDestroy {
   }
 
   protected handleEscape(): void {
-    if (this.confirmDialogService.activeDialog() !== null || this.isEbookAttachOpen()) {
+    if (
+      this.confirmDialogService.activeDialog() !== null ||
+      this.isEbookAttachOpen() ||
+      this.selectedQuoteForExport() !== null
+    ) {
       return;
     }
     this.cancel();
+  }
+
+  protected openQuoteCardPreview(annotation: ReadingAnnotation): void {
+    this.selectedQuoteForExport.set(annotation);
+    this.quoteCardRequested.emit(annotation);
+  }
+
+  protected closeQuoteCardPreview(): void {
+    this.selectedQuoteForExport.set(null);
   }
 
   protected openEbookAttach(): void {
@@ -306,6 +331,11 @@ export class BookDetailModalComponent implements OnDestroy {
   protected openReader(bookId: string): void {
     this.closed.emit();
     void this.router.navigate(['/reader', bookId]);
+  }
+
+  protected openReaderAtCfi(bookId: string, cfi: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/reader', bookId], { queryParams: { cfi } });
   }
 
   protected cancel(): void {

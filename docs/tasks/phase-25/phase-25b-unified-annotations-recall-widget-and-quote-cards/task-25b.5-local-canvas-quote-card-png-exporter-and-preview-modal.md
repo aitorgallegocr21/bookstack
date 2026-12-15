@@ -1,7 +1,7 @@
 # Task 25B.5: Local Canvas PNG Quote Card Exporter (4 Styles × 3 Ratios) & `@defer` Preview Modal
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Hydrogen (Medium) — Canvas rendering utility + `@defer` modal UI following the `/stats` Reading Card pattern
 
 ---

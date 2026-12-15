@@ -25,6 +25,7 @@ import { RecentActivityFeedComponent } from '../../components/recent-activity-fe
 import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
+import { QuoteCardPreviewModalComponent } from '@features/books/components/modals/quote-card-preview-modal/quote-card-preview-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -40,6 +41,7 @@ import { BookEditModalComponent } from '@features/books/components/modals/book-e
     ReadingLogEditorComponent,
     BookDetailModalComponent,
     BookEditModalComponent,
+    QuoteCardPreviewModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

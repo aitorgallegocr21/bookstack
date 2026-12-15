@@ -42,6 +42,7 @@ import {
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
 import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
+import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-editor';
 
 @Component({
@@ -51,6 +52,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
     CommonModule,
     BookAnnotationsSectionComponent,
     EbookAttachModalComponent,
+    QuoteCardPreviewModalComponent,
     ReadingLogEditorComponent,
     ResolveCoverPipe,
   ],
@@ -86,6 +88,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly isEbookAttachOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
+  protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -215,10 +218,23 @@ export class BookDetailModalComponent implements OnDestroy {
   }
 
   protected handleEscape(): void {
-    if (this.confirmDialogService.activeDialog() !== null || this.isEbookAttachOpen()) {
+    if (
+      this.confirmDialogService.activeDialog() !== null ||
+      this.isEbookAttachOpen() ||
+      this.selectedQuoteForExport() !== null
+    ) {
       return;
     }
     this.cancel();
+  }
+
+  protected openQuoteCardPreview(annotation: ReadingAnnotation): void {
+    this.selectedQuoteForExport.set(annotation);
+    this.quoteCardRequested.emit(annotation);
+  }
+
+  protected closeQuoteCardPreview(): void {
+    this.selectedQuoteForExport.set(null);
   }
 
   protected openEbookAttach(): void {

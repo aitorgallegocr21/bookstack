@@ -146,6 +146,32 @@ export interface BooksDetailI18n {
     confirmReplaceAction: string;
     catalogBadgeAria: string;
   };
+  quoteCard: {
+    title: string;
+    subtitle: string;
+    closeLabel: string;
+    styleLabel: string;
+    styles: {
+      'editorial-light': string;
+      'editorial-dark': string;
+      'cover-tint': string;
+      'warm-paper': string;
+    };
+    aspectRatioLabel: string;
+    aspectRatios: {
+      '1:1': string;
+      '4:5': string;
+      '9:16': string;
+    };
+    optionsLabel: string;
+    showCoverLabel: string;
+    showLocationLabel: string;
+    showWatermarkLabel: string;
+    downloadPng: string;
+    copyImage: string;
+    copiedFeedback: string;
+    pagePrefix: string;
+  };
 }
 
 export const ES_BOOKS_DETAIL: BooksDetailI18n = {
@@ -303,6 +329,32 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     confirmReplaceAction: 'Reemplazar eBook',
     catalogBadgeAria: 'Tiene archivo eBook adjunto:',
   },
+  quoteCard: {
+    title: 'Exportar tarjeta de cita',
+    subtitle: 'Genera una imagen PNG local lista para compartir, sin conexión ni envíos externos.',
+    closeLabel: 'Cerrar vista previa',
+    styleLabel: 'Estilo editorial',
+    styles: {
+      'editorial-light': 'Editorial claro',
+      'editorial-dark': 'Editorial oscuro',
+      'cover-tint': 'Tono de portada',
+      'warm-paper': 'Papel cálido',
+    },
+    aspectRatioLabel: 'Formato',
+    aspectRatios: {
+      '1:1': '1:1 Cuadrado',
+      '4:5': '4:5 Post',
+      '9:16': '9:16 Historia',
+    },
+    optionsLabel: 'Opciones de tarjeta',
+    showCoverLabel: 'Incluir portada',
+    showLocationLabel: 'Mostrar ubicación',
+    showWatermarkLabel: 'Marca BookStack',
+    downloadPng: 'Descargar PNG',
+    copyImage: 'Copiar imagen',
+    copiedFeedback: 'Imagen copiada',
+    pagePrefix: 'p.',
+  },
 };
 
 export const EN_BOOKS_DETAIL: BooksDetailI18n = {
@@ -457,5 +509,31 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     confirmAttachAction: 'Attach eBook',
     confirmReplaceAction: 'Replace eBook',
     catalogBadgeAria: 'Has attached eBook file:',
+  },
+  quoteCard: {
+    title: 'Export quote card',
+    subtitle: 'Generate a local PNG image ready to share, completely offline and private.',
+    closeLabel: 'Close preview',
+    styleLabel: 'Editorial style',
+    styles: {
+      'editorial-light': 'Editorial light',
+      'editorial-dark': 'Editorial dark',
+      'cover-tint': 'Cover tint',
+      'warm-paper': 'Warm paper',
+    },
+    aspectRatioLabel: 'Aspect ratio',
+    aspectRatios: {
+      '1:1': '1:1 Square',
+      '4:5': '4:5 Post',
+      '9:16': '9:16 Story',
+    },
+    optionsLabel: 'Card options',
+    showCoverLabel: 'Include cover',
+    showLocationLabel: 'Show location',
+    showWatermarkLabel: 'BookStack watermark',
+    downloadPng: 'Download PNG',
+    copyImage: 'Copy image',
+    copiedFeedback: 'Image copied',
+    pagePrefix: 'p.',
   },
 };

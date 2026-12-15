@@ -429,7 +429,7 @@
               [totalPages]="currentBook.totalPages"
               [hasEbook]="!!currentBook.ebook"
               (navigateToCfi)="openReaderAtCfi(currentBook.id, $event)"
-              (exportQuoteCard)="quoteCardRequested.emit($event)"
+              (exportQuoteCard)="openQuoteCardPreview($event)"
             />
           </div>
 
@@ -536,5 +536,17 @@
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
     />
+  }
+}
+
+@defer (when selectedQuoteForExport()) {
+  @if (selectedQuoteForExport(); as targetQuote) {
+    @if (book(); as currentBook) {
+      <app-quote-card-preview-modal
+        [annotation]="targetQuote"
+        [book]="currentBook"
+        (closed)="closeQuoteCardPreview()"
+      />
+    }
   }
 }

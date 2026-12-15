@@ -2,7 +2,7 @@
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing draft-concept phases (`Phase 25`, `Phase 26`, `Phase 28`, `Phase 29`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing draft-concept phases (`Phase 26`, `Phase 28`, `Phase 29`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
 
 ---
 
@@ -10,7 +10,8 @@
 
 ```mermaid
 flowchart LR
-  P25["Phase 25: Metadata, Synopsis, Notes & Quote Cards"] --> P26["Phase 26: Reading Companion (Entity Graph)"]
+  P25A["Phase 25A: Metadata, Synopsis & Dashboard Shortcut"] --> P25B["Phase 25B: Annotations, Recall Widget & Quote Cards"]
+  P25B --> P26["Phase 26: Reading Companion (Entity Graph)"]
   P26 --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
   P27 --> P28["Phase 28: Local Folder Sync (File System Access)"]
   P28 --> P29["Phase 29: Reading Gamification (XP & Levels)"]
@@ -20,10 +21,15 @@ flowchart LR
 
 ## 2. Upcoming Feature Phases (Phases 25–29)
 
-### [Phase 25: Smart Book & Saga Metadata, Dedicated Synopsis, Unified Notes/Quotes & Quote Cards](tasks/phase-25-metadata-synopsis-notes-and-quote-cards/index.md)
+### [Phase 25A: Smart Book & Saga Metadata, Dedicated Synopsis & Dashboard Reading Shortcut](tasks/phase-25/phase-25a-metadata-synopsis-and-dashboard-shortcut/index.md)
 
-- **Status:** Planned (Draft Concept)
-- **Summary:** Smarter book metadata matching + new external saga metadata lookup, dedicated `Book.synopsis` field separated from personal notes, unified reading notes/quotes/bookmarks, direct "Currently Reading" Dashboard shortcut to Book Detail, Home random quote/note recall widget, and local Canvas PNG Quote Card export.
+- **Status:** Planned (Atomic Tasks Documented)
+- **Summary:** Dedicated `Book.synopsis` field separated from personal notes (with eBook extractor & JSON/CSV/`.ZIP` portability), smarter book metadata matching + language affinity + synopsis extraction, Local-First external Saga/Series metadata lookup in `/series`, and direct one-click Dashboard (`/`) "Currently Reading" shortcut opening `BookDetailModal` inline.
+
+### [Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)
+
+- **Status:** Planned (Atomic Tasks Documented)
+- **Summary:** Dedicated IndexedDB v7 `readingAnnotations` store unifying reading notes, quotes, and bookmarks with automatic `ebook.bookmarks` migration, bidirectional `/reader/:id` ↔ `BookDetailModal` sync, full backup/cascade/data-health parity, inline Dashboard Random Quote/Note Recall Bento widget governed via `/settings`, and 100% local Canvas PNG Quote Card export (4 editorial styles × 3 aspect ratios `1:1` / `4:5` / `9:16`).
 
 ### [Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)
 

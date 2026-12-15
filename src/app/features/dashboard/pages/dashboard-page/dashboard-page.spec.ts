@@ -229,4 +229,55 @@ describe('DashboardPage', () => {
 
     mockStats.set(originalStats);
   });
+
+  it('should open inline BookDetailModal from hero shortcut, reflect live updates, and support edit transition', async () => {
+    const fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+
+    const titleTrigger = root.querySelector(
+      '[data-testid="hero-title-detail-trigger"]'
+    ) as HTMLButtonElement;
+    expect(titleTrigger).not.toBeNull();
+    titleTrigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const detailModal = root.querySelector('app-book-detail-modal');
+    expect(detailModal).not.toBeNull();
+    expect(detailModal?.textContent).toContain('Current Read');
+
+    // Live book update is reflected while modal is open
+    mockBooks.set([
+      {
+        ...mockBooks()[0],
+        currentPage: 210,
+        updatedAt: '2026-01-03T00:00:00.000Z',
+      },
+    ]);
+    fixture.detectChanges();
+    expect(root.querySelector('app-book-detail-modal')?.textContent).toContain('210');
+
+    // Requesting edit closes detail modal and opens BookEditModal via @defer
+    const editBtn = Array.from(detailModal?.querySelectorAll('button') ?? []).find((btn) =>
+      btn.textContent?.includes('Editar')
+    ) as HTMLButtonElement | undefined;
+    expect(editBtn).toBeDefined();
+    editBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+    expect(root.querySelector('app-book-edit-modal')).not.toBeNull();
+
+    // Deleting the active book clears detail modal state cleanly if reopened and removed
+    mockBooks.set([]);
+    fixture.detectChanges();
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+  });
 });

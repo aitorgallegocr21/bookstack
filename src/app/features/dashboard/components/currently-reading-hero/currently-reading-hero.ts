@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LucideDynamicIcon, LucideEye } from '../../../../core/icons/lucide-icons';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { Book, BOOK_STATUS_CONFIG } from '@domain/books/models/book.model';
@@ -18,7 +19,7 @@ import { formatBookFormatsLabel } from '../../../books/utils/book-form.utils';
 @Component({
   selector: 'app-currently-reading-hero',
   standalone: true,
-  imports: [ResolveCoverPipe],
+  imports: [LucideDynamicIcon, ResolveCoverPipe],
   templateUrl: './currently-reading-hero.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -29,6 +30,7 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly uiState = inject(UiStateService);
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
+  protected readonly Eye = LucideEye;
 
   readonly activeBook = input<Book | null>(null);
   readonly otherActiveBooks = input<Book[]>([]);
@@ -39,6 +41,7 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
   readonly bookSelected = output<Book>();
   readonly startReading = output<Book>();
   readonly openFullLog = output<Book>();
+  readonly openBookDetail = output<Book>();
   readonly readBook = output<Book>();
   readonly openCreateModal = output<void>();
 
@@ -96,6 +99,10 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
       return 0;
     }
     return Math.min(100, Math.round((book.currentPage / book.totalPages) * 100));
+  }
+
+  protected viewDetailsAria(book: Book): string {
+    return `${this.i18n.t().dashboard.viewBookDetailAriaPrefix} ${book.title}`;
   }
 
   protected onPageInput(event: Event): void {

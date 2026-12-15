@@ -104,7 +104,9 @@ describe('CurrentlyReadingHeroComponent', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     const input = root.querySelector('input[type="number"]') as HTMLInputElement;
-    const submitBtn = root.querySelectorAll('button')[1] as HTMLButtonElement;
+    const submitBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Actualizar')
+    ) as HTMLButtonElement;
 
     // By default value is 160 (currentPage) => button is disabled but warning is not shown until attempted
     expect(submitBtn.disabled).toBe(true);
@@ -155,7 +157,9 @@ describe('CurrentlyReadingHeroComponent', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const submitBtn = root.querySelectorAll('button')[1] as HTMLButtonElement;
+    const submitBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Actualizar')
+    ) as HTMLButtonElement;
     submitBtn.click();
     fixture.detectChanges();
 
@@ -202,7 +206,9 @@ describe('CurrentlyReadingHeroComponent', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const submitBtn = root.querySelectorAll('button')[1] as HTMLButtonElement;
+    const submitBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Actualizar')
+    ) as HTMLButtonElement;
     submitBtn.click();
 
     expect(pageUpdateSpy).toHaveBeenCalledWith({
@@ -305,5 +311,88 @@ describe('CurrentlyReadingHeroComponent', () => {
     const detailBtn = root.querySelector('button') as HTMLButtonElement;
     detailBtn.click();
     expect(openLogSpy).toHaveBeenCalledWith(sampleBook);
+  });
+
+  it('should emit openBookDetail when clicking cover, title, or details CTA without interfering with other actions', () => {
+    const ebookBook: Book = {
+      ...sampleBook,
+      ebook: {
+        fileName: 'atomic.epub',
+        sizeBytes: 1024,
+        format: 'epub',
+        uploadedAt: '2026-01-02T00:00:00.000Z',
+      },
+    };
+    const openDetailSpy = vi.fn();
+    const bookSelectedSpy = vi.fn();
+    const openFullLogSpy = vi.fn();
+    const readBookSpy = vi.fn();
+    const pageUpdatedSpy = vi.fn();
+
+    component.openBookDetail.subscribe(openDetailSpy);
+    component.bookSelected.subscribe(bookSelectedSpy);
+    component.openFullLog.subscribe(openFullLogSpy);
+    component.readBook.subscribe(readBookSpy);
+    component.pageUpdated.subscribe(pageUpdatedSpy);
+
+    fixture.componentRef.setInput('totalBooksCount', 3);
+    fixture.componentRef.setInput('activeBook', ebookBook);
+    fixture.componentRef.setInput('otherActiveBooks', [parallelBook]);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const coverBtn = root.querySelector(
+      '[data-testid="hero-cover-detail-trigger"]'
+    ) as HTMLButtonElement;
+    const titleBtn = root.querySelector(
+      '[data-testid="hero-title-detail-trigger"]'
+    ) as HTMLButtonElement;
+    const detailBtn = root.querySelector(
+      '[data-testid="hero-book-detail-cta"]'
+    ) as HTMLButtonElement;
+
+    expect(coverBtn?.tagName).toBe('BUTTON');
+    expect(coverBtn?.getAttribute('aria-label')).toContain('Atomic Habits');
+    expect(titleBtn?.tagName).toBe('BUTTON');
+    expect(titleBtn?.getAttribute('aria-label')).toContain('Atomic Habits');
+    expect(detailBtn?.tagName).toBe('BUTTON');
+    expect(detailBtn?.textContent).toContain('Ver detalle');
+
+    coverBtn.click();
+    titleBtn.click();
+    detailBtn.click();
+    expect(openDetailSpy).toHaveBeenCalledTimes(3);
+    expect(openDetailSpy).toHaveBeenNthCalledWith(1, ebookBook);
+    expect(openDetailSpy).toHaveBeenNthCalledWith(2, ebookBook);
+    expect(openDetailSpy).toHaveBeenNthCalledWith(3, ebookBook);
+
+    // Other hero actions must NOT emit openBookDetail
+    const readBtn = root.querySelector('[data-testid="hero-read-ebook-cta"]') as HTMLButtonElement;
+    readBtn.click();
+    expect(readBookSpy).toHaveBeenCalledWith(ebookBook);
+
+    const logBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Añadir lectura detallada')
+    ) as HTMLButtonElement;
+    logBtn.click();
+    expect(openFullLogSpy).toHaveBeenCalledWith(ebookBook);
+
+    const pageInput = root.querySelector('#fast-page-input-book-1') as HTMLInputElement;
+    pageInput.value = '175';
+    pageInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const updateBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Actualizar')
+    ) as HTMLButtonElement;
+    updateBtn.click();
+    expect(pageUpdatedSpy).toHaveBeenCalledWith({ bookId: 'book-1', newPage: 175 });
+
+    const parallelBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Deep Work')
+    ) as HTMLButtonElement;
+    parallelBtn.click();
+    expect(bookSelectedSpy).toHaveBeenCalledWith(parallelBook);
+
+    expect(openDetailSpy).toHaveBeenCalledTimes(3);
   });
 });

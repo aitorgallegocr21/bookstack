@@ -23,7 +23,7 @@ flowchart LR
 
 ### [Phase 24B: Visual README Showcase & Open-Source Contributions / Issues System](tasks/phase-24/phase-24b-readme-showcase-and-oss-governance/index.md)
 
-- **Status:** Planned (Pending `/grill-me`)
+- **Status:** Planned (Atomic Tasks Documented)
 - **Planned Branch:** `docs/phase-24b-readme-showcase-and-oss-governance`
 - **Summary:** Visual-first redesign of `README.md` and `README.es.md` (less dense text, prominent Live Demo link, curated light/dark/mobile screenshots) paired with a complete GitHub Open-Source workflow (validated YAML Issue Forms, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, refined PR template, and label taxonomy).
 

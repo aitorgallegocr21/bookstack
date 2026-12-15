@@ -1,0 +1,254 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { StorageAdapterService } from '@core/services/storage-adapter.service';
+import { TabSyncService } from '@core/services/tab-sync.service';
+import { UiStateService } from '@core/services/ui-state.service';
+import { Book } from '@domain/books/models/book.model';
+import {
+  CreateReadingAnnotationInput,
+  ReadingAnnotation,
+} from '@domain/books/models/reading-annotation.model';
+import {
+  ReadingAnnotationSchema,
+  parseStoredReadingAnnotations,
+} from '@domain/books/schemas/reading-annotation.schema';
+
+export interface LegacyBookmarkMigrationResult {
+  migratedCount: number;
+  updatedBooks: Book[];
+}
+
+function generateAnnotationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ann-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReadingAnnotationsService {
+  private readonly storage = inject(StorageAdapterService);
+  private readonly uiState = inject(UiStateService);
+  private readonly i18n = inject(I18nService);
+  private readonly tabSync = inject(TabSyncService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly storeName = this.storage.readingAnnotationsStoreName;
+  private initPromise: Promise<void> | null = null;
+
+  readonly annotations = signal<ReadingAnnotation[]>([]);
+  readonly loading = signal<boolean>(false);
+
+  private readonly annotationsByBookId = computed(() => {
+    const grouped = new Map<string, ReadingAnnotation[]>();
+    for (const annotation of this.annotations()) {
+      const list = grouped.get(annotation.bookId);
+      if (list) {
+        list.push(annotation);
+      } else {
+        grouped.set(annotation.bookId, [annotation]);
+      }
+    }
+    return grouped;
+  });
+
+  readonly quotes = computed(() => this.annotations().filter((item) => item.type === 'quote'));
+  readonly notes = computed(() => this.annotations().filter((item) => item.type === 'note'));
+  readonly bookmarks = computed(() =>
+    this.annotations().filter((item) => item.type === 'bookmark')
+  );
+  readonly recallCandidates = computed(() =>
+    this.annotations().filter((item) => item.content.trim().length > 0)
+  );
+
+  constructor() {
+    void this.ensureInitialized();
+    this.tabSync.onRemoteChange(['factoryReset'], () => this.rehydrateFromStorage(), {
+      destroyRef: this.destroyRef,
+    });
+  }
+
+  async ensureInitialized(): Promise<void> {
+    if (!this.initPromise) {
+      this.loading.set(true);
+      this.initPromise = this.storage
+        .getAll<unknown>(this.storeName)
+        .then((stored) => {
+          this.annotations.set(parseStoredReadingAnnotations(stored));
+        })
+        .catch((error: unknown) => {
+          console.error('[ReadingAnnotationsService] Failed to initialize annotations:', error);
+          this.annotations.set([]);
+        })
+        .finally(() => {
+          this.loading.set(false);
+        });
+    }
+    return this.initPromise;
+  }
+
+  async rehydrateFromStorage(): Promise<void> {
+    await this.ensureInitialized();
+    this.loading.set(true);
+    try {
+      const stored = await this.storage.getAll<unknown>(this.storeName);
+      this.annotations.set(parseStoredReadingAnnotations(stored));
+    } catch (error: unknown) {
+      console.error('[ReadingAnnotationsService] Failed to rehydrate annotations:', error);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  getByBookId(bookId: string): ReadingAnnotation[] {
+    return this.annotationsByBookId().get(bookId) ?? [];
+  }
+
+  async getAll(): Promise<ReadingAnnotation[]> {
+    await this.ensureInitialized();
+    return this.annotations();
+  }
+
+  async addAnnotation(input: CreateReadingAnnotationInput): Promise<ReadingAnnotation> {
+    await this.ensureInitialized();
+    const now = new Date().toISOString();
+    const candidate: ReadingAnnotation = {
+      ...input,
+      id: input.id?.trim() || generateAnnotationId(),
+      createdAt: input.createdAt?.trim() || now,
+      updatedAt: input.updatedAt?.trim() || now,
+    };
+    const parsed = ReadingAnnotationSchema.parse(candidate);
+    const persisted = await this.storage.set(this.storeName, parsed);
+    if (!persisted) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist reading annotation.');
+    }
+    this.annotations.update((current) => [...current, parsed]);
+    return parsed;
+  }
+
+  async updateAnnotation(
+    id: string,
+    patch: Partial<Omit<ReadingAnnotation, 'id' | 'bookId' | 'createdAt'>>
+  ): Promise<ReadingAnnotation | null> {
+    await this.ensureInitialized();
+    const existing = this.annotations().find((item) => item.id === id);
+    if (!existing) {
+      return null;
+    }
+    const updated: ReadingAnnotation = ReadingAnnotationSchema.parse({
+      ...existing,
+      ...patch,
+      id: existing.id,
+      bookId: existing.bookId,
+      createdAt: existing.createdAt,
+      updatedAt: patch.updatedAt ?? new Date().toISOString(),
+    });
+    const persisted = await this.storage.set(this.storeName, updated);
+    if (!persisted) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist updated reading annotation.');
+    }
+    this.annotations.update((current) => current.map((item) => (item.id === id ? updated : item)));
+    return updated;
+  }
+
+  async deleteAnnotation(id: string): Promise<void> {
+    await this.ensureInitialized();
+    await this.storage.remove(this.storeName, id);
+    this.annotations.update((current) => current.filter((item) => item.id !== id));
+  }
+
+  async deleteByBookId(bookId: string): Promise<number> {
+    await this.ensureInitialized();
+    const targetIds = this.annotations()
+      .filter((item) => item.bookId === bookId)
+      .map((item) => item.id);
+    if (targetIds.length === 0) {
+      return 0;
+    }
+    await this.storage.removeMany(this.storeName, targetIds);
+    const idSet = new Set(targetIds);
+    this.annotations.update((current) => current.filter((item) => !idSet.has(item.id)));
+    return targetIds.length;
+  }
+
+  async replaceAll(annotations: ReadingAnnotation[]): Promise<boolean> {
+    await this.ensureInitialized();
+    const valid = parseStoredReadingAnnotations(annotations);
+    const persisted = await this.storage.replaceStore(this.storeName, valid);
+    if (!persisted) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return false;
+    }
+    this.annotations.set(valid);
+    return true;
+  }
+
+  /**
+   * Idempotently migrates legacy Phase 22B `book.ebook.bookmarks` into the unified
+   * `readingAnnotations` store and returns books whose `ebook.bookmarks` were cleared.
+   */
+  async migrateLegacyEbookBookmarks(books: Book[]): Promise<LegacyBookmarkMigrationResult> {
+    await this.ensureInitialized();
+    const current = this.annotations();
+    const existingIds = new Set(current.map((item) => item.id));
+    const existingCfiKeys = new Set(
+      current
+        .filter((item) => item.type === 'bookmark' && item.cfi)
+        .map((item) => `${item.bookId}::${item.cfi}`)
+    );
+
+    const toInsert: ReadingAnnotation[] = [];
+    const updatedBooks: Book[] = [];
+
+    for (const book of books) {
+      const legacyBookmarks = book.ebook?.bookmarks;
+      if (!book.ebook || !legacyBookmarks || legacyBookmarks.length === 0) {
+        continue;
+      }
+
+      for (const bm of legacyBookmarks) {
+        const cfiKey = `${book.id}::${bm.cfi}`;
+        if (existingIds.has(bm.id) || existingCfiKeys.has(cfiKey)) {
+          continue;
+        }
+        const parsed = ReadingAnnotationSchema.safeParse({
+          id: bm.id,
+          bookId: book.id,
+          type: 'bookmark',
+          content: bm.label.trim() || bm.cfi,
+          cfi: bm.cfi,
+          progressFraction: bm.progressFraction,
+          createdAt: bm.createdAt,
+          updatedAt: bm.createdAt,
+        });
+        if (parsed.success) {
+          toInsert.push(parsed.data);
+          existingIds.add(parsed.data.id);
+          existingCfiKeys.add(cfiKey);
+        }
+      }
+
+      const { bookmarks: _clearedBookmarks, ...restEbook } = book.ebook;
+      updatedBooks.push({
+        ...book,
+        ebook: restEbook,
+      });
+    }
+
+    if (toInsert.length > 0) {
+      const persisted = await this.storage.putMany(this.storeName, toInsert);
+      if (!persisted) {
+        this.uiState.showToast(this.i18n.t().books.persistenceError);
+        return { migratedCount: 0, updatedBooks: [] };
+      }
+      this.annotations.update((items) => [...items, ...toInsert]);
+    }
+
+    return {
+      migratedCount: toInsert.length,
+      updatedBooks,
+    };
+  }
+}

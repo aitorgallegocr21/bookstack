@@ -48,12 +48,13 @@ import {
 })
 export class StorageAdapterService {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 6;
+  private readonly dbVersion = 7;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
   readonly ebookMetadataStoreName = 'ebookMetadata';
   readonly bookCoversStoreName = 'bookCovers';
+  readonly readingAnnotationsStoreName = 'readingAnnotations';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -64,7 +65,7 @@ export class StorageAdapterService {
     return {
       dbName: this.dbName,
       version: this.dbVersion,
-      objectStoresCount: 6,
+      objectStoresCount: 7,
     };
   }
 
@@ -81,7 +82,8 @@ export class StorageAdapterService {
       () => {
         this.dbPromise = null;
       },
-      this.bookCoversStoreName
+      this.bookCoversStoreName,
+      this.readingAnnotationsStoreName
     ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;

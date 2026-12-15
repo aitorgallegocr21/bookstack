@@ -1,6 +1,6 @@
 # Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
 
-- **Status:** Planned (Atomic Tasks Documented)
+- **Status:** In Progress
 - **Planned Branch:** `feat/phase-25b-unified-annotations-recall-widget-and-quote-cards`
 - **Target Version:** `v2.16.0`
 - **Primary Goal:** Build a unified, scalable Local-First reading annotations engine (`notes`, `quotes`, `bookmarks`) persisted in IndexedDB v7 (`readingAnnotations`) with automatic migration of legacy eBook CFI bookmarks and full `/reader/:id` ↔ `BookDetailModal` synchronization; surface a random Quote/Note Recall Bento widget on the Dashboard (`/`) governed via `/settings`; and add 100% local Canvas PNG Quote Card export across 4 editorial styles and 3 aspect ratios.
@@ -17,7 +17,7 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 25B.1: Unified `ReadingAnnotation` Domain Model, IndexedDB v7 Store, Service & Legacy Bookmark Migration](task-25b.1-annotations-domain-idb-v7-and-bookmark-migration.md)** — Define `ReadingAnnotation` (`note` | `quote` | `bookmark`) & Zod schemas in `@domain/books/`, upgrade `StorageAdapterService` to IndexedDB v7 (`readingAnnotations` store + indexes), build `ReadingAnnotationsService`, and automatically migrate `book.ebook.bookmarks`.
+- [x] **[Task 25B.1: Unified `ReadingAnnotation` Domain Model, IndexedDB v7 Store, Service & Legacy Bookmark Migration](task-25b.1-annotations-domain-idb-v7-and-bookmark-migration.md)** — Define `ReadingAnnotation` (`note` | `quote` | `bookmark`) & Zod schemas in `@domain/books/`, upgrade `StorageAdapterService` to IndexedDB v7 (`readingAnnotations` store + indexes), build `ReadingAnnotationsService`, and automatically migrate `book.ebook.bookmarks`.
 - [ ] **[Task 25B.2: Annotations Portability (JSON/`.ZIP`), Cascade Delete, Factory Reset, TabSync & Data Health](task-25b.2-annotations-portability-cascade-and-data-health.md)** — Wire `readingAnnotations` into `BooksService` cascade delete, `factoryResetAllData()`, `TabSyncService`, `DataPortabilityService` (JSON/`.ZIP` + encrypted backups + rollback), `StorageQuotaInspector`, and `DataHealthService` orphan detection.
 - [ ] **[Task 25B.3: Unified Notes, Quotes & Bookmarks UI in `BookDetailModal` & `/reader/:id` Sync](task-25b.3-book-detail-and-reader-unified-annotations-ui.md)** — Add a tabbed/filtered Annotations section inside `BookDetailModal` (CRUD + deep-link to `/reader/:id?cfi=...`), and wire `/reader/:id` (`ReaderPersistenceService` & `ReaderBookmarksDrawerComponent`) to read/write unified annotations directly.
 - [ ] **[Task 25B.4: Dashboard Random Quote/Note Recall Bento Widget & `/settings` Toggle](task-25b.4-dashboard-random-quote-recall-widget-and-settings.md)** — Add `showDashboardQuoteRecall` preference to `AppPreferencesService` + `/settings?tab=general` + `SETTINGS_SEARCH_ENTRIES`, and build `<app-quote-recall-widget>` inline on `/` with Shuffle, Open Book / Jump to Reader, and Export Quote Card actions.

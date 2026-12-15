@@ -10,6 +10,7 @@ import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.servi
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 
 export type { CreateBookPrefill } from '@core/services/ui-state.service';
@@ -56,6 +57,7 @@ export class BooksService {
         this.books.set(parsed);
         queueMicrotask(() => {
           void this.migrateInlineCovers(parsed);
+          void this.migrateLegacyBookmarks(parsed);
         });
       })
       .catch((error: unknown) => {
@@ -76,6 +78,27 @@ export class BooksService {
       }
     } catch (error: unknown) {
       console.warn('[BooksService] Background cover migration failed:', error);
+    }
+  }
+
+  private async migrateLegacyBookmarks(books: Book[]): Promise<void> {
+    if (!books.some((book) => (book.ebook?.bookmarks?.length ?? 0) > 0)) {
+      return;
+    }
+    try {
+      const annotationsService = this.injector.get(ReadingAnnotationsService, null);
+      if (
+        !annotationsService ||
+        typeof annotationsService.migrateLegacyEbookBookmarks !== 'function'
+      ) {
+        return;
+      }
+      const { updatedBooks } = await annotationsService.migrateLegacyEbookBookmarks(books);
+      if (updatedBooks.length > 0) {
+        await this.updateMany(updatedBooks);
+      }
+    } catch (error: unknown) {
+      console.warn('[BooksService] Background legacy bookmark migration failed:', error);
     }
   }
 

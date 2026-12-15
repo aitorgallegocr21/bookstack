@@ -275,10 +275,10 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 6 with 6 object stores including ebookFiles, ebookMetadata, and bookCovers', async () => {
+    it('should report version 7 with 7 object stores including readingAnnotations', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(6);
-      expect(diagnostics.objectStoresCount).toBe(6);
+      expect(diagnostics.version).toBe(7);
+      expect(diagnostics.objectStoresCount).toBe(7);
     });
 
     it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {
@@ -498,7 +498,7 @@ describe('StorageAdapterService', () => {
       expect(logsByDate.map((item) => item.id)).toEqual(['log-1']);
 
       const upgradedDb = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open(seedDbName, 6);
+        const req = indexedDB.open(seedDbName);
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
@@ -567,6 +567,69 @@ describe('StorageAdapterService', () => {
       await freshService.putMany('books', [{ id: 'legacy-1', title: 'Migrated' }]);
       expect(removeSpy).toHaveBeenCalledWith('books_legacy-1');
       expect(localStorage.getItem('books_legacy-1')).toBeNull();
+    });
+
+    it('should upgrade v6 database to v7 creating readingAnnotations with by_bookId and by_type indexes without data loss', async () => {
+      const seedDbName = 'bookstackDB_v6_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 6);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          const books = db.createObjectStore('books', { keyPath: 'id' });
+          books.createIndex('by_status', 'status', { unique: false });
+          const logs = db.createObjectStore('readingLogs', { keyPath: 'id' });
+          logs.createIndex('by_bookId', 'bookId', { unique: false });
+          logs.createIndex('by_date', 'date', { unique: false });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          db.createObjectStore('bookCovers', { keyPath: 'bookId' });
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('books', 'readwrite');
+          tx.objectStore('books').put({ id: 'keep-book-1', title: 'Preserved' });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const upgradedService = TestBed.resetTestingModule().inject(StorageAdapterService);
+      Object.defineProperty(upgradedService, 'dbName', { value: seedDbName });
+
+      expect(
+        await upgradedService.get<{ id: string; title: string }>('books', 'keep-book-1')
+      ).toEqual({ id: 'keep-book-1', title: 'Preserved' });
+
+      await upgradedService.putMany(upgradedService.readingAnnotationsStoreName, [
+        { id: 'ann-1', bookId: 'keep-book-1', type: 'quote', content: 'Quote 1' },
+        { id: 'ann-2', bookId: 'keep-book-1', type: 'note', content: 'Note 1' },
+      ]);
+
+      const byBook = await upgradedService.getAllByIndex<{ id: string }>(
+        upgradedService.readingAnnotationsStoreName,
+        'by_bookId',
+        'keep-book-1'
+      );
+      expect(byBook).toHaveLength(2);
+
+      const byType = await upgradedService.getAllByIndex<{ id: string }>(
+        upgradedService.readingAnnotationsStoreName,
+        'by_type',
+        'quote'
+      );
+      expect(byType.map((item) => item.id)).toEqual(['ann-1']);
+
+      await new Promise<void>((resolve) => {
+        const delReq = indexedDB.deleteDatabase(seedDbName);
+        delReq.onsuccess = () => resolve();
+        delReq.onerror = () => resolve();
+        delReq.onblocked = () => resolve();
+      });
     });
   });
 });

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None (awaiting next phase selection)._
+- **[Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)** — _In Progress (`feat/phase-25b-unified-annotations-recall-widget-and-quote-cards`, Target `v2.16.0`)_
 
 ---
 

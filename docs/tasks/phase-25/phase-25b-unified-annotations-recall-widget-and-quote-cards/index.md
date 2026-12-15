@@ -1,6 +1,6 @@
 # Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
 
-- **Status:** In Progress
+- **Status:** Completed (`v2.16.0`)
 - **Planned Branch:** `feat/phase-25b-unified-annotations-recall-widget-and-quote-cards`
 - **Target Version:** `v2.16.0`
 - **Primary Goal:** Build a unified, scalable Local-First reading annotations engine (`notes`, `quotes`, `bookmarks`) persisted in IndexedDB v7 (`readingAnnotations`) with automatic migration of legacy eBook CFI bookmarks and full `/reader/:id` ↔ `BookDetailModal` synchronization; surface a random Quote/Note Recall Bento widget on the Dashboard (`/`) governed via `/settings`; and add 100% local Canvas PNG Quote Card export across 4 editorial styles and 3 aspect ratios.
@@ -22,7 +22,7 @@
 - [x] **[Task 25B.3: Unified Notes, Quotes & Bookmarks UI in `BookDetailModal` & `/reader/:id` Sync](task-25b.3-book-detail-and-reader-unified-annotations-ui.md)** — Add a tabbed/filtered Annotations section inside `BookDetailModal` (CRUD + deep-link to `/reader/:id?cfi=...`), and wire `/reader/:id` (`ReaderPersistenceService` & `ReaderBookmarksDrawerComponent`) to read/write unified annotations directly.
 - [x] **[Task 25B.4: Dashboard Random Quote/Note Recall Bento Widget & `/settings` Toggle](task-25b.4-dashboard-random-quote-recall-widget-and-settings.md)** — Add `showDashboardQuoteRecall` preference to `AppPreferencesService` + `/settings?tab=general` + `SETTINGS_SEARCH_ENTRIES`, and build `<app-quote-recall-widget>` inline on `/` with Shuffle, Open Book / Jump to Reader, and Export Quote Card actions.
 - [x] **[Task 25B.5: Local Canvas PNG Quote Card Exporter (4 Styles × 3 Ratios) & `@defer` Preview Modal](task-25b.5-local-canvas-quote-card-png-exporter-and-preview-modal.md)** — Build pure Canvas PNG renderer (`quote-card-export.utils.ts`) supporting 4 editorial styles and 3 aspect ratios (`1:1`, `4:5`, `9:16`), plus `@defer` `<app-quote-card-preview-modal>` triggered from `BookDetailModal` and `<app-quote-recall-widget>`.
-- [ ] **[Task 25B.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync](task-25b.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E coverage for unified annotations CRUD, legacy bookmark migration, `/reader/:id?cfi=` jump, Dashboard Recall Widget + `/settings` toggle, Quote Card PNG modal, and `.ZIP` backup round-trip; pass `verify:quiet` + `test:e2e`; bump `v2.16.0`; sync Tier-2 docs; and clean up the branch.
+- [x] **[Task 25B.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Release Sync](task-25b.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E coverage for unified annotations CRUD, legacy bookmark migration, `/reader/:id?cfi=` jump, Dashboard Recall Widget + `/settings` toggle, Quote Card PNG modal, and `.ZIP` backup round-trip; pass `verify:quiet` + `test:e2e`; bump `v2.16.0`; sync Tier-2 docs; and clean up the branch.
 
 ---
 

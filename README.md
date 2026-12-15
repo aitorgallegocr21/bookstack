@@ -43,8 +43,8 @@
 
 ## Key Highlights
 
-- **100% Local-First & Private PWA:** Your library stays on your device in ACID-resilient **IndexedDB v6** with `zod` runtime validation, **100% Offline Mode**, `BroadcastChannel` cross-tab sync, and optional **OWASP `PBKDF2` + `AES-GCM-256` encrypted `.ZIP` backups** with SHA-256 integrity checks—zero servers, zero tracking.
-- **Interactive Dashboard & Multi-Format Library:** Track parallel active reads with inline page updates, one-click book detail shortcuts, daily streaks, and annual goals. Manage **Physical, eBook, and Audiobook** editions simultaneously across 3 catalog views, separated editorial synopses & personal notes, advanced filters, and a **Sagas & Series** Bento gallery with a Missing-Volume Radar & saga metadata lookup.
+- **100% Local-First & Private PWA:** Your library stays on your device in ACID-resilient **IndexedDB v7** (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) with `zod` runtime validation, **100% Offline Mode**, `BroadcastChannel` cross-tab sync, and optional **OWASP `PBKDF2` + `AES-GCM-256` encrypted `.ZIP` backups** with SHA-256 integrity checks—zero servers, zero tracking.
+- **Interactive Dashboard, Annotations & Multi-Format Library:** Track parallel active reads with inline page updates, one-click book detail shortcuts, daily streaks, annual goals, and an inline **Quote/Note Recall** Bento widget. Manage **Physical, eBook, and Audiobook** editions simultaneously across 3 catalog views, separated editorial synopses & unified quotes/notes/bookmarks (`?cfi=` reader sync + **shareable PNG Quote Cards** across 4 styles × 3 ratios), advanced filters, and a **Sagas & Series** Bento gallery with a Missing-Volume Radar & saga metadata lookup.
 - **Integrated Distraction-Free eBook Reader (`/reader/:id`):** Attach DRM-free `.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, and `.CBZ` files locally via lazy-loaded `foliate-js`. Includes 5 reading themes, 4 font families, CFI bookmarks, full-text search, physical-page projection, and automatic `ReadingLog` session tracking.
 - **Modular Analytics Studio (`/stats`):** 16 customizable Bento widgets powered by Angular Signals and native SVG/CSS—featuring a **365-day activity heatmap**, pace & TBR forecasts, reading speed (`pp/h`), genre DNA, interactive drill-downs, and **shareable PNG Reading Cards** in 4 editorial styles.
 - **ISBN Barcode Scanner & 5-Source Metadata:** Scan barcodes via native `BarcodeDetector` or local `ZXing-WASM`, paired with a progressive 5-provider waterfall (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, **Internet Archive / Crossref**) and client-side Canvas cover optimization.
@@ -98,7 +98,7 @@ npm run dev
 - **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`) + semantic `@theme` tokens
 - **Validation & Security:** `zod` (`jitless` CSP-safe), strict Content Security Policy, XHTML/HTML eBook sanitizer (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)
-- **Local Storage & Offloading:** IndexedDB v6 (`ebookFiles`, `ebookMetadata`, `bookCovers` LRU `ObjectURL` cache) + Dedicated Web Worker for `.ZIP`/CSV/crypto
+- **Local Storage & Offloading:** IndexedDB v7 (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers` LRU `ObjectURL` cache) + Dedicated Web Worker for `.ZIP`/CSV/crypto
 - **eBook & Barcode Engines:** Lazy-loaded `foliate-js` and local `ZXing-WASM` (`barcode-detector`)
 - **Icons & Testing:** Pure Lucide SVG registry (`src/app/core/icons/`), Vitest 5, Playwright E2E, ESLint + `angular-eslint`, Prettier
 

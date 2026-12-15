@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- **[Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)** — _In Progress (`feat/phase-25b-unified-annotations-recall-widget-and-quote-cards`, Target `v2.16.0`)_
+_None — Ready to define Phase 26 (`Reading Companion — Character, Place & Entity Relationship Graph`)._
 
 ---
 
@@ -16,7 +16,6 @@
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)** — _Planned (Atomic Tasks Documented)_ (Dedicated IndexedDB v7 `readingAnnotations` store with automatic `ebook.bookmarks` migration and `/reader` ↔ `BookDetailModal` sync, full backup/cascade/data-health parity, inline Dashboard random quote/note recall Bento widget + `/settings` toggle, and local Canvas PNG Quote Card export across 4 styles × 3 ratios).
 - [ ] **[Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)** — _Planned (Draft Concept)_ (Interactive relationship graph for characters, places, and proper nouns inspired by Liseur's _Compañero_, enhanced with spoiler-safe progress filtering and Local-First `.ZIP` portability).
 - [ ] **[Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)** — _Planned_ (Auto-detected Goodreads/StoryGraph/Calibre CSV import presets, multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode, custom user-defined shelves, and physical book lending tracker with 1-click return).
 - [ ] **[Phase 28: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-28-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
@@ -25,6 +24,8 @@
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards (`v2.16.0`)](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)** — _Completed 2026-12_ (Upgraded `bookstackDB` to IndexedDB v7 with `readingAnnotations` store [`by_bookId`, `by_type`], `ReadingAnnotationsService`, Zod `ReadingAnnotationSchema`, and automatic migration of legacy `book.ebook.bookmarks`; integrated `readingAnnotations` into `BooksService` cascade delete + Undo, `factoryResetAllData()`, `TabSyncService`, `DataPortabilityService` JSON/`.ZIP`/encrypted backups, `StorageQuotaInspector`, and `DataHealthService` orphan cleanup; added `<app-book-annotations-section>` CRUD/filtering/favorites in `BookDetailModal` with `/reader/:id?cfi=` deep-link and bidirectional bookmark sync; added `showDashboardQuoteRecall` in `AppPreferencesService` + `/settings?tab=general` + `SETTINGS_SEARCH_ENTRIES` governing `<app-quote-recall-widget>` inline on `/`; built local Canvas PNG Quote Card exporter [`4 styles × 3 ratios`: `1:1`, `4:5`, `9:16`] inside `@defer` `<app-quote-card-preview-modal>`; and passed `verify:quiet` + 166/166 Playwright E2E).
 
 - [x] **[Phase 25A: Smart Book & Saga Metadata, Dedicated Synopsis & Dashboard Reading Shortcut (`v2.15.0`)](tasks/phase-25/phase-25a-metadata-synopsis-and-dashboard-shortcut/index.md)** — _Completed 2026-12_ (Added dedicated `Book.synopsis` separated from personal `notes` across `@domain/books`, Zod `BookSchema`, eBook metadata merge, forms, collapsible `BookDetailModal` section, and JSON/CSV/`.ZIP` backups; upgraded book metadata matching with locale-aware language affinity, normalized title/author scoring, and synopsis extraction/patching; added `SeriesMetadata.description` + Local-First Wikidata SPARQL & Open Library saga lookup inside `SagaDetailModalComponent` gated by `offlineMode`; wired direct Dashboard (`/`) "Currently Reading" cover/title/CTA shortcut to open `BookDetailModal` inline with live edit/delete/reader parity; and passed `verify:quiet` + Playwright E2E across desktop & `375px` mobile).
 

@@ -43,8 +43,8 @@
 
 ## Características Destacadas
 
-- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v6** con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`) y **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256; sin servidores ni rastreo.
-- **Panel Interactivo y Biblioteca Multi-Formato:** Registra lecturas paralelas activas con avance rápido en línea, acceso directo al detalle del libro, rachas diarias y metas anuales. Gestiona ediciones **Físico, eBook y Audiolibro** a la vez con 3 vistas de catálogo, sinopsis editorial separada de notas personales, filtros avanzados y una galería Bento de **Sagas y Series** con Radar de Volúmenes Faltantes y búsqueda de metadatos.
+- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v7** (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`) y **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256; sin servidores ni rastreo.
+- **Panel Interactivo, Anotaciones y Biblioteca Multi-Formato:** Registra lecturas paralelas activas con avance rápido en línea, acceso directo al detalle del libro, rachas diarias, metas anuales y un widget Bento de **Recuerdo de Citas y Notas**. Gestiona ediciones **Físico, eBook y Audiolibro** a la vez con 3 vistas de catálogo, sinopsis editorial separada de citas/notas/marcadores unificados (sincronización `?cfi=` con el lector y **Tarjetas PNG de Citas** en 4 estilos × 3 formatos), filtros avanzados y una galería Bento de **Sagas y Series** con Radar de Volúmenes Faltantes y búsqueda de metadatos.
 - **Lector Integrado Sin Distracciones (`/reader/:id`):** Adjunta archivos sin DRM (`.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, `.CBZ`) localmente con `foliate-js` bajo demanda. Incluye 5 temas de lectura, 4 tipografías, marcadores CFI, búsqueda en el libro, proyección a páginas físicas y registro automático de `ReadingLog`.
 - **Estudio de Analítica Modular (`/stats`):** 16 widgets Bento personalizables impulsados por Angular Signals y SVG/CSS nativo, con **mapa de actividad de 365 días**, previsiones de meta y pendientes (TBR), velocidad (`pp/h`), ADN de géneros, exploración interactiva y **Tarjetas de Lectura PNG** en 4 estilos.
 - **Escáner ISBN Nativo y 5 Fuentes de Metadatos:** Escanea códigos con `BarcodeDetector` o `ZXing-WASM` local, combinado con una cascada progresiva de 5 proveedores (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, **Internet Archive / Crossref**) y compresión local de portadas en Canvas.
@@ -98,7 +98,7 @@ npm run dev
 - **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
 - **Estilos:** Tailwind CSS v4 (`@tailwindcss/postcss`) y tokens semánticos `@theme`
 - **Validación y Seguridad:** `zod` (`jitless` compatible con CSP), Política de Seguridad de Contenidos estricta, sanitizador XHTML/HTML para eBooks (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)
-- **Almacenamiento Local y Web Workers:** IndexedDB v6 (`ebookFiles`, `ebookMetadata`, caché LRU `ObjectURL` para `bookCovers`) + Web Worker dedicado para `.ZIP`/CSV/cifrado
+- **Almacenamiento Local y Web Workers:** IndexedDB v7 (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, caché LRU `ObjectURL` para `bookCovers`) + Web Worker dedicado para `.ZIP`/CSV/cifrado
 - **Motores de eBook y Códigos:** `foliate-js` y `ZXing-WASM` local (`barcode-detector`) cargados bajo demanda
 - **Iconos y Calidad:** Registro SVG puro de Lucide (`src/app/core/icons/`), Vitest 5, Playwright E2E, ESLint + `angular-eslint`, Prettier
 

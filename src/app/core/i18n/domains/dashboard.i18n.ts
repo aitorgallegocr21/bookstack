@@ -60,6 +60,8 @@ export interface DashboardI18n {
     monthlyAverageLabel: string;
     pagesPerMonthUnit: string;
     recentActivityTitle: string;
+    recentSessionSingular: string;
+    recentSessionPlural: string;
     noRecentActivity: string;
     pagesReadBadge: string;
     minutesBadge: string;
@@ -133,6 +135,8 @@ export const ES_DASHBOARD: DashboardI18n = {
     monthlyAverageLabel: 'Media mensual',
     pagesPerMonthUnit: 'págs./mes',
     recentActivityTitle: 'Actividad reciente',
+    recentSessionSingular: 'sesión reciente',
+    recentSessionPlural: 'sesiones recientes',
     noRecentActivity: 'Aún no has registrado sesiones de lectura.',
     pagesReadBadge: 'págs.',
     minutesBadge: 'min.',
@@ -206,6 +210,8 @@ export const EN_DASHBOARD: DashboardI18n = {
     monthlyAverageLabel: 'Monthly avg',
     pagesPerMonthUnit: 'pages/mo',
     recentActivityTitle: 'Recent Activity',
+    recentSessionSingular: 'recent session',
+    recentSessionPlural: 'recent sessions',
     noRecentActivity: 'No reading sessions logged yet.',
     pagesReadBadge: 'pages',
     minutesBadge: 'min.',

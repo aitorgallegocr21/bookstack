@@ -30,6 +30,19 @@
         />
       </section>
 
+      <!-- Random Quote / Note Recall Widget -->
+      @if (showQuoteRecall()) {
+        <section [attr.aria-label]="i18n.t().dashboard.quoteRecall.sectionTitle">
+          <app-quote-recall-widget
+            [candidates]="recallCandidates()"
+            [books]="allBooks()"
+            (openBook)="handleSelectBook($event)"
+            (openInReader)="handleOpenAnnotationInReader($event)"
+            (exportQuoteCard)="handleExportQuoteCard($event)"
+          />
+        </section>
+      }
+
       <!-- Recent Activity Feed -->
       <section [attr.aria-label]="i18n.t().dashboard.recentActivityTitle">
         <app-recent-activity-feed

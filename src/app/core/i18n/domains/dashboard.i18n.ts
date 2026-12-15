@@ -70,6 +70,21 @@ export interface DashboardI18n {
     editGoalModalTitle: string;
     targetBooksInputLabel: string;
     targetPagesInputLabel: string;
+    quoteRecall: {
+      sectionTitle: string;
+      shuffleAction: string;
+      shuffleAria: string;
+      openBookAction: string;
+      openInReaderAction: string;
+      exportCardAction: string;
+      expandAction: string;
+      collapseAction: string;
+      typeQuote: string;
+      typeNote: string;
+      typeBookmark: string;
+      pageBadgePrefix: string;
+      favoriteAria: string;
+    };
   };
 }
 
@@ -147,6 +162,21 @@ export const ES_DASHBOARD: DashboardI18n = {
     editGoalModalTitle: 'Configurar metas anuales',
     targetBooksInputLabel: 'Objetivo de libros',
     targetPagesInputLabel: 'Objetivo de páginas',
+    quoteRecall: {
+      sectionTitle: 'Recuerdo de lectura',
+      shuffleAction: 'Otra cita',
+      shuffleAria: 'Mostrar otra cita o nota aleatoria',
+      openBookAction: 'Abrir libro',
+      openInReaderAction: 'Leer en lector',
+      exportCardAction: 'Compartir tarjeta',
+      expandAction: 'Leer más',
+      collapseAction: 'Ver menos',
+      typeQuote: 'Cita',
+      typeNote: 'Nota',
+      typeBookmark: 'Marcador',
+      pageBadgePrefix: 'p.',
+      favoriteAria: 'Destacada',
+    },
   },
 };
 
@@ -224,5 +254,20 @@ export const EN_DASHBOARD: DashboardI18n = {
     editGoalModalTitle: 'Set Annual Goals',
     targetBooksInputLabel: 'Target books',
     targetPagesInputLabel: 'Target pages',
+    quoteRecall: {
+      sectionTitle: 'Reading recall',
+      shuffleAction: 'Shuffle',
+      shuffleAria: 'Show another random quote or note',
+      openBookAction: 'Open book',
+      openInReaderAction: 'Open in reader',
+      exportCardAction: 'Share card',
+      expandAction: 'Read more',
+      collapseAction: 'Show less',
+      typeQuote: 'Quote',
+      typeNote: 'Note',
+      typeBookmark: 'Bookmark',
+      pageBadgePrefix: 'p.',
+      favoriteAria: 'Favorite',
+    },
   },
 };

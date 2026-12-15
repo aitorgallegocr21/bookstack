@@ -45,6 +45,8 @@ export interface SettingsShellI18n {
     mobileDockLabel: string;
     adaptiveTintLabel: string;
     adaptiveTintDescription: string;
+    dashboardQuoteRecallLabel: string;
+    dashboardQuoteRecallDescription: string;
     keyboardShortcutsLabel: string;
     keyboardShortcutsDescription: string;
     reducedMotionLabel: string;
@@ -108,6 +110,9 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     adaptiveTintLabel: 'Tinte adaptativo por portada',
     adaptiveTintDescription:
       'Aplica un sutil halo cromático (--book-tint) extraído de cada portada en tarjetas y sagas.',
+    dashboardQuoteRecallLabel: 'Recuerdo de citas y notas en Inicio',
+    dashboardQuoteRecallDescription:
+      'Muestra una tarjeta aleatoria en el panel principal cuando tienes citas, notas o marcadores guardados.',
     keyboardShortcutsLabel: 'Atajos de teclado y paleta de comandos',
     keyboardShortcutsDescription:
       'Habilita Ctrl/Cmd+K para buscar y atajos rápidos (N, /, ?) fuera de campos de texto.',
@@ -174,6 +179,9 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     adaptiveTintLabel: 'Adaptive cover tinting',
     adaptiveTintDescription:
       'Applies a subtle chromatic halo (--book-tint) extracted from each cover to cards and sagas.',
+    dashboardQuoteRecallLabel: 'Quote & note recall on Home',
+    dashboardQuoteRecallDescription:
+      'Show a random recall card on the dashboard when you have saved quotes, notes, or bookmarks.',
     keyboardShortcutsLabel: 'Keyboard shortcuts & command palette',
     keyboardShortcutsDescription:
       'Enable Ctrl/Cmd+K quick search and single-key shortcuts (N, /, ?) outside text inputs.',

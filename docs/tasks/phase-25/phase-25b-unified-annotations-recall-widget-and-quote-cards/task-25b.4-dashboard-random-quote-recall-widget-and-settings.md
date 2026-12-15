@@ -1,7 +1,7 @@
 # Task 25B.4: Dashboard Random Quote/Note Recall Bento Widget & `/settings` Toggle
 
 - **Phase:** 25B — Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards
-- **Status:** Pending
+- **Status:** Completed
 - **Recommended Model:** Gemini 4 Hydrogen (Medium) — preference toggle, Bento card UI, and Dashboard integration
 
 ---

@@ -202,6 +202,49 @@
       </button>
     </div>
 
+    <!-- Row 5b: Dashboard Quote Recall -->
+    <div
+      data-setting-id="pref-dashboard-quote-recall"
+      data-testid="pref-row-dashboard-quote-recall"
+      class="flex items-center justify-between gap-4 py-4"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span
+          id="settings-dashboard-quote-recall-label"
+          class="block text-sm font-semibold text-ink"
+        >
+          {{ i18n.t().settings.preferences.dashboardQuoteRecallLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.dashboardQuoteRecallDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-dashboard-quote-recall"
+        [attr.aria-checked]="appPreferences.showDashboardQuoteRecall()"
+        aria-labelledby="settings-dashboard-quote-recall-label"
+        (click)="toggleDashboardQuoteRecall()"
+        [class]="
+          appPreferences.showDashboardQuoteRecall()
+            ? 'border-accent bg-accent'
+            : 'border-subtle bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.preferences.dashboardQuoteRecallLabel }}</span>
+        <span
+          [class]="
+            appPreferences.showDashboardQuoteRecall()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
     <!-- Row 6: Reduced Motion Override -->
     <div
       data-setting-id="pref-reduced-motion"

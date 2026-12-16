@@ -8,7 +8,7 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.goto('/');
 
     // 1. Initial Empty State: Welcome Card
-    await expect(page.getByText('¡Te damos la bienvenida a BookStack!')).toBeVisible();
+    await expect(page.getByText('¡Te damos la bienvenida a Pawlum!')).toBeVisible();
     const addFirstBookBtn = page.getByRole('button', { name: 'Añadir mi primer libro' });
     await expect(addFirstBookBtn).toBeVisible();
 
@@ -88,7 +88,7 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.waitForSelector('main');
 
     // Welcome card displays cleanly
-    await expect(page.getByText('¡Te damos la bienvenida a BookStack!')).toBeVisible();
+    await expect(page.getByText('¡Te damos la bienvenida a Pawlum!')).toBeVisible();
 
     // Verify zero horizontal overflow at 375px
     const metrics = await page.evaluate(() => ({
@@ -136,5 +136,82 @@ test.describe('Dashboard Interactive Hub Flow', () => {
 
     await page.reload();
     await expect(goalsCard.getByText('0 / 8000 (0%)')).toBeVisible();
+  });
+
+  test('should open BookDetailModal inline from Currently Reading hero cover/title/CTA on desktop and mobile with zero overflow', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      consoleErrors.push(err.message);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    await page.getByRole('button', { name: 'Añadir mi primer libro' }).click();
+    await expect(page.locator('#create-modal-title')).toBeVisible();
+    await page.locator('#create-book-title').fill('El Imperio Final');
+    await page.locator('#create-book-author').fill('Brandon Sanderson');
+    await page.locator('#create-book-total-pages').fill('650');
+    await page.locator('#create-book-status').selectOption('reading');
+    await page
+      .locator('#create-book-synopsis')
+      .fill(
+        'En un mundo cubierto de ceniza, un grupo de rebeldes planea derrocar al Lord Legislador.'
+      );
+    await page.getByRole('button', { name: 'Añadir libro', exact: true }).click();
+    await expect(page.locator('#create-modal-title')).toBeHidden();
+
+    // 1. Clicking hero cover opens BookDetailModal inline without changing route
+    await page.getByTestId('hero-cover-detail-trigger').click();
+    const detailPanel = page.locator('app-book-detail-modal .modal-panel');
+    await expect(detailPanel).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(detailPanel.getByTestId('detail-synopsis-section')).toContainText(
+      'En un mundo cubierto de ceniza'
+    );
+
+    // Closes cleanly with Escape
+    await page.keyboard.press('Escape');
+    await expect(detailPanel).toBeHidden();
+
+    // 2. Clicking hero title opens BookDetailModal inline and allows editing in place
+    await page.getByTestId('hero-title-detail-trigger').click();
+    await expect(detailPanel).toBeVisible();
+    await detailPanel.getByRole('button', { name: 'Editar libro', exact: true }).click();
+
+    const editPanel = page.locator('app-book-edit-modal .modal-panel');
+    await expect(editPanel).toBeVisible();
+    await page.locator('#edit-book-title').fill('Nacidos de la Bruma: El Imperio Final');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(editPanel).toBeHidden();
+
+    if (await detailPanel.isVisible()) {
+      await detailPanel.getByRole('button', { name: 'Cerrar' }).first().click();
+      await expect(detailPanel).toBeHidden();
+    }
+
+    await expect(page.getByTestId('hero-title-detail-trigger')).toContainText(
+      'Nacidos de la Bruma: El Imperio Final'
+    );
+    await expect(page).toHaveURL(/\/$/);
+
+    // 3. Mobile (375px): hero CTA opens detail modal with zero horizontal overflow
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByTestId('hero-book-detail-cta').click();
+    await expect(detailPanel).toBeVisible();
+
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(consoleErrors).toEqual([]);
   });
 });

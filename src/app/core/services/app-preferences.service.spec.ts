@@ -225,4 +225,19 @@ describe('AppPreferencesService', () => {
     service.resetReaderPreferences();
     expect(service.readerPreferences()).toEqual(DEFAULT_APP_PREFERENCES.readerPreferences);
   });
+
+  it('defaults showDashboardQuoteRecall to true and persists updates', () => {
+    expect(service.showDashboardQuoteRecall()).toBe(true);
+
+    service.updatePreferences({ showDashboardQuoteRecall: false });
+    expect(service.showDashboardQuoteRecall()).toBe(false);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.showDashboardQuoteRecall()).toBe(false);
+    expect(
+      parseAppPreferences({ showDashboardQuoteRecall: 'invalid' }).showDashboardQuoteRecall
+    ).toBe(true);
+  });
 });

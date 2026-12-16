@@ -20,6 +20,8 @@ export interface BookMetadataCandidate {
   seriesName?: string;
   seriesOrder?: number;
   genre?: string[];
+  synopsis?: string;
+  language?: string;
   source: MetadataProviderSource;
   sources?: MetadataProviderSource[];
 }

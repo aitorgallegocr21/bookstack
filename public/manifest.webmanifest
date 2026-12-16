@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "BookStack",
-  "short_name": "BookStack",
+  "name": "Pawlum",
+  "short_name": "Pawlum",
   "description": "Gestor Local-First de biblioteca personal, sagas, lector eBook integrado y analíticas de lectura.",
   "lang": "es",
   "categories": ["books", "lifestyle", "productivity"],

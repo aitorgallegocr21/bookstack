@@ -22,6 +22,8 @@ export interface DashboardI18n {
     pageInputAria: string;
     openFullLogAction: string;
     openFullLogAria: string;
+    viewBookDetailAction: string;
+    viewBookDetailAriaPrefix: string;
     welcomeTitle: string;
     welcomeSubtitle: string;
     addFirstBook: string;
@@ -68,6 +70,21 @@ export interface DashboardI18n {
     editGoalModalTitle: string;
     targetBooksInputLabel: string;
     targetPagesInputLabel: string;
+    quoteRecall: {
+      sectionTitle: string;
+      shuffleAction: string;
+      shuffleAria: string;
+      openBookAction: string;
+      openInReaderAction: string;
+      exportCardAction: string;
+      expandAction: string;
+      collapseAction: string;
+      typeQuote: string;
+      typeNote: string;
+      typeBookmark: string;
+      pageBadgePrefix: string;
+      favoriteAria: string;
+    };
   };
 }
 
@@ -95,7 +112,9 @@ export const ES_DASHBOARD: DashboardI18n = {
     pageInputAria: 'Número de página actual',
     openFullLogAction: 'Añadir lectura detallada',
     openFullLogAria: 'Abrir registro completo de lectura',
-    welcomeTitle: '¡Te damos la bienvenida a BookStack!',
+    viewBookDetailAction: 'Ver detalle',
+    viewBookDetailAriaPrefix: 'Ver detalles de',
+    welcomeTitle: '¡Te damos la bienvenida a Pawlum!',
     welcomeSubtitle:
       'Tu espacio privado y local para registrar tus lecturas y hábitos. Empieza añadiendo tu primer libro.',
     addFirstBook: 'Añadir mi primer libro',
@@ -143,6 +162,21 @@ export const ES_DASHBOARD: DashboardI18n = {
     editGoalModalTitle: 'Configurar metas anuales',
     targetBooksInputLabel: 'Objetivo de libros',
     targetPagesInputLabel: 'Objetivo de páginas',
+    quoteRecall: {
+      sectionTitle: 'Recuerdo de lectura',
+      shuffleAction: 'Otra cita',
+      shuffleAria: 'Mostrar otra cita o nota aleatoria',
+      openBookAction: 'Abrir libro',
+      openInReaderAction: 'Leer en lector',
+      exportCardAction: 'Compartir tarjeta',
+      expandAction: 'Leer más',
+      collapseAction: 'Ver menos',
+      typeQuote: 'Cita',
+      typeNote: 'Nota',
+      typeBookmark: 'Marcador',
+      pageBadgePrefix: 'p.',
+      favoriteAria: 'Destacada',
+    },
   },
 };
 
@@ -170,7 +204,9 @@ export const EN_DASHBOARD: DashboardI18n = {
     pageInputAria: 'Current page number input',
     openFullLogAction: 'Add detailed session',
     openFullLogAria: 'Open full reading log editor',
-    welcomeTitle: 'Welcome to BookStack!',
+    viewBookDetailAction: 'Details',
+    viewBookDetailAriaPrefix: 'View details for',
+    welcomeTitle: 'Welcome to Pawlum!',
     welcomeSubtitle:
       'Your private, local sanctuary to log books and build reading habits. Start by adding your first book.',
     addFirstBook: 'Add my first book',
@@ -218,5 +254,20 @@ export const EN_DASHBOARD: DashboardI18n = {
     editGoalModalTitle: 'Set Annual Goals',
     targetBooksInputLabel: 'Target books',
     targetPagesInputLabel: 'Target pages',
+    quoteRecall: {
+      sectionTitle: 'Reading recall',
+      shuffleAction: 'Shuffle',
+      shuffleAria: 'Show another random quote or note',
+      openBookAction: 'Open book',
+      openInReaderAction: 'Open in reader',
+      exportCardAction: 'Share card',
+      expandAction: 'Read more',
+      collapseAction: 'Show less',
+      typeQuote: 'Quote',
+      typeNote: 'Note',
+      typeBookmark: 'Bookmark',
+      pageBadgePrefix: 'p.',
+      favoriteAria: 'Favorite',
+    },
   },
 };

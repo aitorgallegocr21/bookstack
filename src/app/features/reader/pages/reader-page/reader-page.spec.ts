@@ -49,7 +49,7 @@ describe('ReaderPageComponent', () => {
   const ensureInitializedMock = vi.fn().mockResolvedValue(undefined);
   const getFileMock = vi.fn();
 
-  async function setup(bookId = 'book-123') {
+  async function setup(bookId = 'book-123', queryCfi: string | null = null) {
     await TestBed.configureTestingModule({
       imports: [ReaderPageComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -59,8 +59,12 @@ describe('ReaderPageComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { paramMap: convertToParamMap({ id: bookId }) },
+            snapshot: {
+              paramMap: convertToParamMap({ id: bookId }),
+              queryParamMap: convertToParamMap(queryCfi ? { cfi: queryCfi } : {}),
+            },
             paramMap: of(convertToParamMap({ id: bookId })),
+            queryParamMap: of(convertToParamMap(queryCfi ? { cfi: queryCfi } : {})),
           },
         },
         {
@@ -325,5 +329,36 @@ describe('ReaderPageComponent', () => {
       vi.useRealTimers();
       window.localStorage.removeItem('bookstack:reader-tap-hint-seen');
     }
+  });
+
+  it('prefers ?cfi= query parameter over ebook.lastCfi for initial reader location', async () => {
+    getByIdMock.mockResolvedValue({
+      ...SAMPLE_BOOK,
+      ebook: {
+        format: 'epub',
+        fileName: 'pragmatic.epub',
+        sizeBytes: 4,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        lastCfi: 'epubcfi(/6/2)',
+        progressFraction: 0.1,
+      },
+    });
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      blob: new Blob(['epub'], { type: 'application/epub+zip' }),
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      sizeBytes: 4,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup('book-123', 'epubcfi(/6/18!/4/2)');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance as unknown as {
+      initialReaderLocation: () => string | null;
+    };
+    expect(comp.initialReaderLocation()).toBe('epubcfi(/6/18!/4/2)');
   });
 });

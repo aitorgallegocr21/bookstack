@@ -3,9 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { Book, ReadingStats } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { DashboardPage } from './dashboard-page';
 
 describe('DashboardPage', () => {
@@ -31,6 +34,13 @@ describe('DashboardPage', () => {
   const mockReadingLogService = {
     readingLogs: signal([]),
     add: vi.fn(async () => undefined),
+  };
+
+  const mockRecallCandidates = signal<ReadingAnnotation[]>([]);
+  const mockReadingAnnotationsService = {
+    annotations: mockRecallCandidates.asReadonly(),
+    recallCandidates: mockRecallCandidates.asReadonly(),
+    ensureInitialized: vi.fn(async () => undefined),
   };
 
   const mockStats = signal<ReadingStats>({
@@ -74,6 +84,8 @@ describe('DashboardPage', () => {
   });
 
   beforeEach(async () => {
+    localStorage.clear();
+    mockRecallCandidates.set([]);
     mockBooks.set([
       {
         id: 'b-1',
@@ -105,6 +117,10 @@ describe('DashboardPage', () => {
         {
           provide: ReadingLogService,
           useValue: mockReadingLogService,
+        },
+        {
+          provide: ReadingAnnotationsService,
+          useValue: mockReadingAnnotationsService,
         },
       ],
     }).compileComponents();
@@ -149,7 +165,7 @@ describe('DashboardPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('¡Te damos la bienvenida a BookStack!');
+    expect(root.textContent).toContain('¡Te damos la bienvenida a Pawlum!');
     expect(root.textContent).toContain('Añadir mi primer libro');
   });
 
@@ -228,5 +244,82 @@ describe('DashboardPage', () => {
     expect(root.querySelectorAll('[role="list"] [role="listitem"]').length).toBe(0);
 
     mockStats.set(originalStats);
+  });
+
+  it('should open inline BookDetailModal from hero shortcut, reflect live updates, and support edit transition', async () => {
+    const fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+
+    const titleTrigger = root.querySelector(
+      '[data-testid="hero-title-detail-trigger"]'
+    ) as HTMLButtonElement;
+    expect(titleTrigger).not.toBeNull();
+    titleTrigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const detailModal = root.querySelector('app-book-detail-modal');
+    expect(detailModal).not.toBeNull();
+    expect(detailModal?.textContent).toContain('Current Read');
+
+    // Live book update is reflected while modal is open
+    mockBooks.set([
+      {
+        ...mockBooks()[0],
+        currentPage: 210,
+        updatedAt: '2026-01-03T00:00:00.000Z',
+      },
+    ]);
+    fixture.detectChanges();
+    expect(root.querySelector('app-book-detail-modal')?.textContent).toContain('210');
+
+    // Requesting edit closes detail modal and opens BookEditModal via @defer
+    const editBtn = Array.from(detailModal?.querySelectorAll('button') ?? []).find((btn) =>
+      btn.textContent?.includes('Editar')
+    ) as HTMLButtonElement | undefined;
+    expect(editBtn).toBeDefined();
+    editBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+    expect(root.querySelector('app-book-edit-modal')).not.toBeNull();
+
+    // Deleting the active book clears detail modal state cleanly if reopened and removed
+    mockBooks.set([]);
+    fixture.detectChanges();
+    expect(root.querySelector('app-book-detail-modal')).toBeNull();
+  });
+
+  it('shows quote recall widget only when preference is enabled and candidates exist', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    const fixture = TestBed.createComponent(DashboardPage);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="quote-recall-widget"]')).toBeNull();
+
+    mockRecallCandidates.set([
+      {
+        id: 'ann-1',
+        bookId: 'b-1',
+        type: 'quote',
+        content: 'A memorable quote.',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="quote-recall-widget"]')).not.toBeNull();
+
+    appPreferences.updatePreferences({ showDashboardQuoteRecall: false });
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="quote-recall-widget"]')).toBeNull();
   });
 });

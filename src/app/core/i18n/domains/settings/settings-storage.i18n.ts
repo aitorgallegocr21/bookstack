@@ -16,11 +16,13 @@ export interface SettingsStorageI18n {
     categoryCoversBase64: string;
     categoryEbookFiles: string;
     categoryReadingLogs: string;
+    categoryAnnotations: string;
     categoryPreferences: string;
     booksCountLabel: string;
     coversCountLabel: string;
     ebookFilesCountLabel: string;
     logsCountLabel: string;
+    annotationsCountLabel: string;
     ebookManagerTitle: string;
     ebookManagerToggleExpand: string;
     ebookManagerToggleCollapse: string;
@@ -58,18 +60,20 @@ export const ES_SETTINGS_STORAGE: SettingsStorageI18n = {
     healthHealthy: 'Saludable',
     healthModerate: 'Moderado',
     healthNearLimit: 'Cerca del límite',
-    totalUsedLabel: 'Uso total de BookStack',
+    totalUsedLabel: 'Uso total de Pawlum',
     browserQuotaLabel: 'Cuota del navegador',
     quotaUnavailable: 'No disponible',
     categoryBooksMetadata: 'Metadatos de libros',
     categoryCoversBase64: 'Portadas locales (Base64)',
     categoryEbookFiles: 'Archivos eBook (IndexedDB)',
     categoryReadingLogs: 'Sesiones de lectura',
+    categoryAnnotations: 'Anotaciones y citas',
     categoryPreferences: 'Ajustes y metas',
     booksCountLabel: 'Libros',
     coversCountLabel: 'Portadas locales',
     ebookFilesCountLabel: 'eBooks',
     logsCountLabel: 'Sesiones',
+    annotationsCountLabel: 'Anotaciones',
     ebookManagerTitle: 'Gestión de archivos eBook locales',
     ebookManagerToggleExpand: 'Ver archivos',
     ebookManagerToggleCollapse: 'Ocultar archivos',
@@ -110,18 +114,20 @@ export const EN_SETTINGS_STORAGE: SettingsStorageI18n = {
     healthHealthy: 'Healthy',
     healthModerate: 'Moderate',
     healthNearLimit: 'Near limit',
-    totalUsedLabel: 'Total BookStack usage',
+    totalUsedLabel: 'Total Pawlum usage',
     browserQuotaLabel: 'Browser quota',
     quotaUnavailable: 'Unavailable',
     categoryBooksMetadata: 'Book metadata',
     categoryCoversBase64: 'Local covers (Base64)',
     categoryEbookFiles: 'eBook files (IndexedDB)',
     categoryReadingLogs: 'Reading sessions',
+    categoryAnnotations: 'Notes & quotes',
     categoryPreferences: 'Settings & goals',
     booksCountLabel: 'Books',
     coversCountLabel: 'Local covers',
     ebookFilesCountLabel: 'eBooks',
     logsCountLabel: 'Sessions',
+    annotationsCountLabel: 'Annotations',
     ebookManagerTitle: 'Local eBook files manager',
     ebookManagerToggleExpand: 'View files',
     ebookManagerToggleCollapse: 'Hide files',

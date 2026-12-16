@@ -4,6 +4,7 @@ import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model
 import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { EbookFormat } from '@domain/books/models/ebook.model';
 import { CatalogSortOption, CatalogViewMode } from '../../books/models/catalog-filter.model';
 import { SeriesMetadata } from '@domain/series/models/series.model';
@@ -71,6 +72,7 @@ export interface BookstackBackupEnvelope {
   exportedAt: string;
   books: Book[];
   readingLogs: ReadingLog[];
+  annotations?: ReadingAnnotation[];
   seriesMetadata?: SeriesMetadata[];
   readingGoals?: ReadingGoals | null;
   preferences?: BackupPreferences;
@@ -82,12 +84,14 @@ export interface ImportPreviewSummary {
   fileName: string;
   validBooks: Book[];
   validReadingLogs: ReadingLog[];
+  validAnnotations?: ReadingAnnotation[];
   validSeriesMetadata: SeriesMetadata[];
   readingGoals: ReadingGoals | null;
   preferences: BackupPreferences | null;
   hasPreferences: boolean;
   invalidBooksCount: number;
   invalidLogsCount: number;
+  invalidAnnotationsCount?: number;
   invalidSeriesMetadataCount: number;
   duplicateBooksCount: number;
   newBooksCount: number;
@@ -104,6 +108,7 @@ export interface ImportExecutionResult {
   format: ImportFormat;
   booksImported: number;
   logsImported: number;
+  annotationsImported?: number;
   seriesMetadataImported: number;
   skippedRecords: number;
   goalsRestored: boolean;
@@ -123,11 +128,13 @@ export interface StorageBreakdownSummary {
   coversBase64Bytes: number;
   ebookFilesBytes?: number;
   readingLogsBytes: number;
+  annotationsBytes?: number;
   preferencesBytes: number;
   booksCount: number;
   coversCount: number;
   ebookFilesCount?: number;
   readingLogsCount: number;
+  annotationsCount?: number;
   browserUsageBytes: number | null;
   browserQuotaBytes: number | null;
   healthStatus: StorageHealthStatus;

@@ -89,6 +89,17 @@ describe('SettingsPreferencesSectionComponent', () => {
     expect(appPreferences.adaptiveCoverTint()).toBe(false);
     expect(tintSwitch.getAttribute('aria-checked')).toBe('false');
 
+    const recallSwitch = host.querySelector(
+      '[data-testid="toggle-dashboard-quote-recall"]'
+    ) as HTMLButtonElement;
+    expect(recallSwitch).not.toBeNull();
+    expect(recallSwitch.getAttribute('role')).toBe('switch');
+    expect(recallSwitch.getAttribute('aria-checked')).toBe('true');
+    recallSwitch.click();
+    fixture.detectChanges();
+    expect(appPreferences.showDashboardQuoteRecall()).toBe(false);
+    expect(recallSwitch.getAttribute('aria-checked')).toBe('false');
+
     const reduceBtn = host.querySelector(
       '[data-testid="reduced-motion-reduce-btn"]'
     ) as HTMLButtonElement;

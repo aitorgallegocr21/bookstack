@@ -1,29 +1,29 @@
 <div align="center">
 
-<img src="public/icons/icon-192x192.png" alt="Logo de BookStack" width="72" height="72" />
+<img src="public/icons/icon-192x192.png" alt="Logo de Pawlum" width="72" height="72" />
 
-# BookStack
+# Pawlum
 
 **Seguimiento de lectura privado y Local-First, lector de eBooks sin distracciones y estudio modular de analítica.**
 
 🌐 [English](README.md) | **Español**
 
 <p>
-  <a href="https://aitorgallegocr21.github.io/bookstack/">
-    <img src="https://img.shields.io/badge/Demo_en_Vivo-Abrir_BookStack-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Abrir Demo en Vivo" />
+  <a href="https://pawlum.github.io/pawlum-web/">
+    <img src="https://img.shields.io/badge/Demo_en_Vivo-Abrir_Pawlum-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Abrir Demo en Vivo" />
   </a>
 </p>
 
 <p>
-  <a href="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml">
-    <img src="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml/badge.svg?branch=main" alt="Estado de CI" />
+  <a href="https://github.com/pawlum/pawlum-web/actions/workflows/ci.yml">
+    <img src="https://github.com/pawlum/pawlum-web/actions/workflows/ci.yml/badge.svg?branch=main" alt="Estado de CI" />
   </a>
   <img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=flat-square&logo=angular" alt="Angular 22+" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS 4" />
   <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript" alt="TypeScript 6.0" />
   <img src="https://img.shields.io/badge/PWA-Local--First_%26_Offline-0F766E?style=flat-square" alt="PWA Local-First y Offline" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/Licencia-MIT-16A34A?style=flat-square" alt="Licencia MIT" />
+    <img src="https://img.shields.io/badge/Licencia-AGPL--3.0-16A34A?style=flat-square" alt="Licencia AGPL-3.0" />
   </a>
 </p>
 
@@ -35,7 +35,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/dashboard-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/dashboard-light.png" />
-    <img alt="Vista previa del Panel de BookStack" src="docs/assets/screenshots/dashboard-light.png" width="100%" />
+    <img alt="Vista previa del Panel de Pawlum" src="docs/assets/screenshots/dashboard-light.png" width="100%" />
   </picture>
 </div>
 
@@ -43,8 +43,8 @@
 
 ## Características Destacadas
 
-- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v6** con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`) y **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256; sin servidores ni rastreo.
-- **Panel Interactivo y Biblioteca Multi-Formato:** Registra lecturas paralelas activas con avance rápido en línea, rachas diarias y metas anuales. Gestiona ediciones **Físico, eBook y Audiolibro** a la vez con 3 vistas de catálogo, filtros avanzados y una galería Bento de **Sagas y Series** con Radar de Volúmenes Faltantes.
+- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v7** (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`) y **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256; sin servidores ni rastreo.
+- **Panel Interactivo, Anotaciones y Biblioteca Multi-Formato:** Registra lecturas paralelas activas con avance rápido en línea, acceso directo al detalle del libro, rachas diarias, metas anuales y un widget Bento de **Recuerdo de Citas y Notas**. Gestiona ediciones **Físico, eBook y Audiolibro** a la vez con 3 vistas de catálogo, sinopsis editorial separada de citas/notas/marcadores unificados (sincronización `?cfi=` con el lector y **Tarjetas PNG de Citas** en 4 estilos × 3 formatos), filtros avanzados y una galería Bento de **Sagas y Series** con Radar de Volúmenes Faltantes y búsqueda de metadatos.
 - **Lector Integrado Sin Distracciones (`/reader/:id`):** Adjunta archivos sin DRM (`.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, `.CBZ`) localmente con `foliate-js` bajo demanda. Incluye 5 temas de lectura, 4 tipografías, marcadores CFI, búsqueda en el libro, proyección a páginas físicas y registro automático de `ReadingLog`.
 - **Estudio de Analítica Modular (`/stats`):** 16 widgets Bento personalizables impulsados por Angular Signals y SVG/CSS nativo, con **mapa de actividad de 365 días**, previsiones de meta y pendientes (TBR), velocidad (`pp/h`), ADN de géneros, exploración interactiva y **Tarjetas de Lectura PNG** en 4 estilos.
 - **Escáner ISBN Nativo y 5 Fuentes de Metadatos:** Escanea códigos con `BarcodeDetector` o `ZXing-WASM` local, combinado con una cascada progresiva de 5 proveedores (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, **Internet Archive / Crossref**) y compresión local de portadas en Canvas.
@@ -57,24 +57,24 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/catalog-desktop.png" alt="Vista de Catálogo de BookStack" width="100%" />
+      <img src="docs/assets/screenshots/catalog-desktop.png" alt="Vista de Catálogo de Pawlum" width="100%" />
       <br />
       <sub><strong>Catálogo Versátil</strong> — 3 modos de vista, renderizado progresivo y filtros avanzados</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/analytics-desktop.png" alt="Estudio de Analítica de BookStack" width="100%" />
+      <img src="docs/assets/screenshots/analytics-desktop.png" alt="Estudio de Analítica de Pawlum" width="100%" />
       <br />
       <sub><strong>Estudio de Analítica</strong> — 16 widgets Bento personalizables y mapa de 365 días</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/reader-desktop.png" alt="Lector Integrado de BookStack" width="100%" />
+      <img src="docs/assets/screenshots/reader-desktop.png" alt="Lector Integrado de Pawlum" width="100%" />
       <br />
       <sub><strong>Lector Sin Distracciones</strong> — Lector local EPUB/CBZ/MOBI con registro automático</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/mobile-showcase.png" alt="Experiencia Móvil de BookStack" width="100%" />
+      <img src="docs/assets/screenshots/mobile-showcase.png" alt="Experiencia Móvil de Pawlum" width="100%" />
       <br />
       <sub><strong>Paridad Mobile-First</strong> — Dock flotante en 2 bordes, cero desbordamiento hasta 320px</sub>
     </td>
@@ -86,7 +86,7 @@
 ## Inicio Rápido
 
 ```bash
-git clone https://github.com/aitorgallegocr21/bookstack.git
+git clone https://github.com/pawlum/pawlum-web.git
 cd bookstack && git checkout develop
 npm install
 npm run dev
@@ -98,7 +98,7 @@ npm run dev
 - **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
 - **Estilos:** Tailwind CSS v4 (`@tailwindcss/postcss`) y tokens semánticos `@theme`
 - **Validación y Seguridad:** `zod` (`jitless` compatible con CSP), Política de Seguridad de Contenidos estricta, sanitizador XHTML/HTML para eBooks (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)
-- **Almacenamiento Local y Web Workers:** IndexedDB v6 (`ebookFiles`, `ebookMetadata`, caché LRU `ObjectURL` para `bookCovers`) + Web Worker dedicado para `.ZIP`/CSV/cifrado
+- **Almacenamiento Local y Web Workers:** IndexedDB v7 (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, caché LRU `ObjectURL` para `bookCovers`) + Web Worker dedicado para `.ZIP`/CSV/cifrado
 - **Motores de eBook y Códigos:** `foliate-js` y `ZXing-WASM` local (`barcode-detector`) cargados bajo demanda
 - **Iconos y Calidad:** Registro SVG puro de Lucide (`src/app/core/icons/`), Vitest 5, Playwright E2E, ESLint + `angular-eslint`, Prettier
 
@@ -138,6 +138,6 @@ npm run dev
 
 ¡Las contribuciones, reportes de errores e ideas son bienvenidos! Consulta la [Guía de Contribución](CONTRIBUTING.md) y el [Código de Conducta](CODE_OF_CONDUCT.md) antes de abrir un Pull Request, o revisa la [Política de Seguridad](SECURITY.md) para reportar vulnerabilidades.
 
-¿Tienes sugerencias o comentarios? Abre un [Issue en GitHub](https://github.com/aitorgallegocr21/bookstack/issues/new/choose) o únete a [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions).
+¿Tienes sugerencias o comentarios? Abre un [Issue en GitHub](https://github.com/pawlum/pawlum-web/issues/new/choose) o únete a [GitHub Discussions](https://github.com/pawlum/pawlum-web/discussions).
 
-Distribuido bajo la licencia [MIT](LICENSE).
+Distribuido bajo la licencia [AGPL-3.0](LICENSE).

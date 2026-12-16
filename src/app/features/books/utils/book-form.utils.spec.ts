@@ -230,5 +230,48 @@ describe('book-form.utils', () => {
       expect(overwritePatch.seriesOrder).toBe(1);
       expect(overwritePatch.genre).toEqual(['Fantasy', 'Epic']);
     });
+
+    it('fills synopsis from metadata candidate without overwriting user synopsis in fill-empty mode and never touches notes', () => {
+      const candidateWithSynopsis: BookMetadataCandidate = {
+        id: 'gb:syn',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        synopsis: 'Sinopsis editorial oficial de Dune.',
+        source: 'googlebooks',
+      };
+
+      const emptyPatch = buildMetadataFormPatch(
+        {
+          title: 'Dune',
+          synopsis: '',
+        },
+        candidateWithSynopsis,
+        'fill-empty'
+      );
+      expect(emptyPatch.synopsis).toBe('Sinopsis editorial oficial de Dune.');
+      expect('notes' in emptyPatch).toBe(false);
+
+      const preservedPatch = buildMetadataFormPatch(
+        {
+          title: 'Dune',
+          synopsis: 'Mi propia sinopsis editada.',
+        },
+        candidateWithSynopsis,
+        'fill-empty'
+      );
+      expect(preservedPatch.synopsis).toBeUndefined();
+      expect('notes' in preservedPatch).toBe(false);
+
+      const overwritePatch = buildMetadataFormPatch(
+        {
+          title: 'Dune',
+          synopsis: 'Mi propia sinopsis editada.',
+        },
+        candidateWithSynopsis,
+        'overwrite-public'
+      );
+      expect(overwritePatch.synopsis).toBe('Sinopsis editorial oficial de Dune.');
+      expect('notes' in overwritePatch).toBe(false);
+    });
   });
 });

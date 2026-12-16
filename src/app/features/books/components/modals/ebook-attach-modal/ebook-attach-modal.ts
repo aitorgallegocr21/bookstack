@@ -333,6 +333,7 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
         return labels.genres;
       case 'series':
         return labels.series;
+      case 'synopsis':
       case 'notes':
         return labels.synopsis;
     }

@@ -129,6 +129,12 @@ export class SettingsPreferencesSectionComponent {
     });
   }
 
+  protected toggleDashboardQuoteRecall(): void {
+    this.appPreferences.updatePreferences({
+      showDashboardQuoteRecall: !this.appPreferences.showDashboardQuoteRecall(),
+    });
+  }
+
   protected setReducedMotion(mode: ReducedMotionPreference): void {
     this.appPreferences.updatePreferences({ reducedMotion: mode });
   }

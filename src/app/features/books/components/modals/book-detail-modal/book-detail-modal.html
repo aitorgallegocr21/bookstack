@@ -89,11 +89,6 @@
                 <p class="mt-1 text-base font-medium text-ink-secondary">
                   {{ currentBook.author }}
                 </p>
-                @if (currentBook.notes) {
-                  <p class="mt-2 line-clamp-2 text-xs text-ink-muted italic">
-                    "{{ currentBook.notes }}"
-                  </p>
-                }
 
                 @if (currentBook.genre?.length) {
                   <div
@@ -374,6 +369,70 @@
             </div>
           </section>
 
+          @if (currentBook.synopsis) {
+            <section
+              class="space-y-2 border-t border-subtle pt-4"
+              data-testid="detail-synopsis-section"
+              aria-labelledby="detail-synopsis-heading"
+            >
+              <h3
+                id="detail-synopsis-heading"
+                class="text-xs font-bold tracking-wider text-ink-secondary uppercase"
+              >
+                {{ i18n.t().bookDetail.synopsisHeading }}
+              </h3>
+              <p
+                class="detail-synopsis-text text-sm leading-relaxed whitespace-pre-line text-ink-secondary"
+                [class.line-clamp-4]="!isSynopsisExpanded()"
+              >
+                {{ currentBook.synopsis }}
+              </p>
+              @if (synopsisNeedsCollapse()) {
+                <button
+                  type="button"
+                  data-testid="detail-synopsis-toggle"
+                  [attr.aria-expanded]="isSynopsisExpanded()"
+                  (click)="toggleSynopsis()"
+                  class="inline-flex min-h-[44px] items-center text-xs font-bold text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{
+                    isSynopsisExpanded()
+                      ? i18n.t().bookDetail.readLessSynopsis
+                      : i18n.t().bookDetail.readMoreSynopsis
+                  }}
+                </button>
+              }
+            </section>
+          }
+
+          @if (currentBook.notes) {
+            <section
+              class="space-y-2 border-t border-subtle pt-4"
+              data-testid="detail-notes-section"
+              aria-labelledby="detail-notes-heading"
+            >
+              <h3
+                id="detail-notes-heading"
+                class="text-xs font-bold tracking-wider text-ink-secondary uppercase"
+              >
+                {{ i18n.t().bookDetail.notesHeading }}
+              </h3>
+              <p class="text-sm leading-relaxed whitespace-pre-line text-ink-muted italic">
+                "{{ currentBook.notes }}"
+              </p>
+            </section>
+          }
+
+          <div class="border-t border-subtle pt-4">
+            <app-book-annotations-section
+              [bookId]="currentBook.id"
+              [totalPages]="currentBook.totalPages"
+              [hasEbook]="!!currentBook.ebook"
+              (navigateToCfi)="openReaderAtCfi(currentBook.id, $event)"
+              (exportQuoteCard)="openQuoteCardPreview($event)"
+            />
+          </div>
+
           <section
             class="space-y-3 border-t border-subtle pt-4"
             aria-labelledby="reading-sessions-title"
@@ -477,5 +536,17 @@
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
     />
+  }
+}
+
+@defer (when selectedQuoteForExport()) {
+  @if (selectedQuoteForExport(); as targetQuote) {
+    @if (book(); as currentBook) {
+      <app-quote-card-preview-modal
+        [annotation]="targetQuote"
+        [book]="currentBook"
+        (closed)="closeQuoteCardPreview()"
+      />
+    }
   }
 }

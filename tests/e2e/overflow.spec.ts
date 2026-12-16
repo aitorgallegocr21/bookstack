@@ -82,7 +82,7 @@ async function seedPopulatedLibrary(page: Page): Promise<void> {
   await page.goto('/books');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 6);
+      const openReq = indexedDB.open('bookstackDB', 7);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -165,7 +165,7 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
       'https://github.com/aitorgallegocr21',
       'https://aitorgallegocr21.github.io/personal-website/',
       'https://www.instagram.com/aitorgallegoo_cr/',
-      'https://github.com/aitorgallegocr21/bookstack',
+      'https://github.com/pawlum/pawlum-web',
     ];
 
     for (const url of expectedLinks) {

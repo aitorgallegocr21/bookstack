@@ -86,6 +86,7 @@ export const BookSchema = z
     genre: z.array(z.string().max(100)).max(30).optional(),
     startDate: z.string().max(64).optional(),
     endDate: z.string().max(64).optional(),
+    synopsis: z.string().max(10_000).optional(),
     notes: z.string().max(20_000).optional(),
     ebook: EbookSummarySchema.optional(),
     createdAt: z.string().min(1).max(64),

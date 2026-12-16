@@ -20,7 +20,7 @@ describe('AboutPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Acerca de BookStack');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Acerca de Pawlum');
     expect(root.textContent).toContain('Privacidad y Permisos del Dispositivo');
     expect(root.textContent).toContain('Aviso Legal, Licencia y Atribuciones');
     expect(root.textContent).toContain('Copyright © 2026 Aitor Gallego-Casilda Romero');
@@ -41,11 +41,11 @@ describe('AboutPage', () => {
     await i18n.setLocale('en');
     fixture.detectChanges();
 
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('About BookStack');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('About Pawlum');
     expect(root.textContent).toContain('Local-First Manifesto');
     expect(root.textContent).toContain('Privacy & Device Permissions');
     expect(root.textContent).toContain('Legal Notice, License & Attributions');
-    expect(root.textContent).toContain('MIT License');
+    expect(root.textContent).toContain('AGPL-3.0');
     expect(root.textContent).toContain('Open Library');
     expect(root.textContent).toContain('Google Books');
     expect(root.textContent).toContain('Apple Books');
@@ -70,7 +70,7 @@ describe('AboutPage', () => {
       'https://github.com/aitorgallegocr21',
       'https://aitorgallegocr21.github.io/personal-website/',
       'https://www.instagram.com/aitorgallegoo_cr/',
-      'https://github.com/aitorgallegocr21/bookstack',
+      'https://github.com/pawlum/pawlum-web',
     ];
 
     for (const url of expectedUrls) {
@@ -102,7 +102,7 @@ describe('AboutPage', () => {
 
     expect(feedbackLink).not.toBeNull();
     expect(feedbackLink?.getAttribute('href')).toBe(
-      'https://github.com/aitorgallegocr21/bookstack/issues/new/choose'
+      'https://github.com/pawlum/pawlum-web/issues/new/choose'
     );
     expect(feedbackLink?.getAttribute('target')).toBe('_blank');
     expect(feedbackLink?.getAttribute('rel')).toBe('noopener noreferrer');

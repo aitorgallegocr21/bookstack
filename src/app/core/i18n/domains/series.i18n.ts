@@ -55,9 +55,22 @@ export interface SeriesI18n {
       expectedVolumesLabel: string;
       expectedVolumesPlaceholder: string;
       publicationStatusLabel: string;
+      descriptionLabel: string;
+      descriptionPlaceholder: string;
       notesLabel: string;
       notesPlaceholder: string;
       saveMetadata: string;
+      lookupButton: string;
+      lookupSearching: string;
+      lookupOfflineNotice: string;
+      lookupEmpty: string;
+      lookupError: string;
+      lookupApply: string;
+      lookupApplied: string;
+      lookupVolumesPreview: string;
+      lookupDismissAria: string;
+      providerWikidata: string;
+      providerOpenLibrary: string;
       timelineTitle: string;
       missingSlotLabel: string;
       addMissingVolume: string;
@@ -184,9 +197,22 @@ export const ES_SERIES: SeriesI18n = {
       expectedVolumesLabel: 'Volúmenes esperados',
       expectedVolumesPlaceholder: 'Ej. 7',
       publicationStatusLabel: 'Estado de publicación',
+      descriptionLabel: 'Descripción editorial de la saga',
+      descriptionPlaceholder: 'Sinopsis o descripción general de la colección...',
       notesLabel: 'Notas de la saga',
       notesPlaceholder: 'Orden de lectura, spin-offs o notas personales...',
       saveMetadata: 'Guardar saga',
+      lookupButton: 'Buscar metadatos de la saga',
+      lookupSearching: 'Buscando saga...',
+      lookupOfflineNotice: 'Modo sin conexión activo: las búsquedas externas están bloqueadas.',
+      lookupEmpty: 'No se encontraron metadatos externos para esta saga.',
+      lookupError: 'No se pudieron consultar los proveedores externos en este momento.',
+      lookupApply: 'Aplicar datos',
+      lookupApplied: 'Campos vacíos rellenados en el editor. Revisa y guarda los cambios.',
+      lookupVolumesPreview: 'volúmenes conocidos',
+      lookupDismissAria: 'Cerrar resultados de búsqueda',
+      providerWikidata: 'Wikidata',
+      providerOpenLibrary: 'Open Library',
       timelineTitle: 'Línea temporal de volúmenes',
       missingSlotLabel: 'Faltante',
       addMissingVolume: '+ Añadir Vol.',
@@ -314,9 +340,22 @@ export const EN_SERIES: SeriesI18n = {
       expectedVolumesLabel: 'Expected volumes',
       expectedVolumesPlaceholder: 'e.g. 7',
       publicationStatusLabel: 'Publication status',
+      descriptionLabel: 'Editorial series description',
+      descriptionPlaceholder: 'Synopsis or general overview of the series...',
       notesLabel: 'Series notes',
       notesPlaceholder: 'Reading order, spin-offs, or personal notes...',
       saveMetadata: 'Save series',
+      lookupButton: 'Search saga metadata',
+      lookupSearching: 'Searching series...',
+      lookupOfflineNotice: 'Offline mode active: external metadata lookups are blocked.',
+      lookupEmpty: 'No external metadata found for this series.',
+      lookupError: 'Could not reach external metadata providers right now.',
+      lookupApply: 'Apply metadata',
+      lookupApplied: 'Empty fields populated in the editor. Review and save changes.',
+      lookupVolumesPreview: 'known volumes',
+      lookupDismissAria: 'Close lookup results',
+      providerWikidata: 'Wikidata',
+      providerOpenLibrary: 'Open Library',
       timelineTitle: 'Volume timeline',
       missingSlotLabel: 'Missing',
       addMissingVolume: '+ Add Vol.',

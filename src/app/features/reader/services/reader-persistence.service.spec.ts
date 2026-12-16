@@ -1,8 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { Book } from '@domain/books/models/book.model';
+import {
+  CreateReadingAnnotationInput,
+  ReadingAnnotation,
+} from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReaderPersistenceService } from './reader-persistence.service';
 import { ReaderSessionTrackerService } from './reader-session-tracker.service';
@@ -34,8 +39,34 @@ describe('ReaderPersistenceService', () => {
   const getFileMock = vi.fn();
   const saveFileMock = vi.fn();
   const stopSessionMock = vi.fn();
+  let storedAnnotations: ReadingAnnotation[] = [];
+  const annotationsEnsureInitMock = vi.fn().mockResolvedValue(undefined);
+  const annotationsGetByBookIdMock = vi.fn((bookId: string) =>
+    storedAnnotations.filter((item) => item.bookId === bookId)
+  );
+  const annotationsAddMock = vi.fn(async (input: CreateReadingAnnotationInput) => {
+    const created: ReadingAnnotation = {
+      id: `ann-${storedAnnotations.length + 1}`,
+      bookId: input.bookId,
+      type: input.type,
+      content: input.content,
+      commentary: input.commentary,
+      pageNumber: input.pageNumber,
+      chapter: input.chapter,
+      cfi: input.cfi,
+      progressFraction: input.progressFraction,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    storedAnnotations = [created, ...storedAnnotations];
+    return created;
+  });
+  const annotationsDeleteMock = vi.fn(async (id: string) => {
+    storedAnnotations = storedAnnotations.filter((item) => item.id !== id);
+  });
 
   function setup(): ReaderPersistenceService {
+    storedAnnotations = [];
     TestBed.configureTestingModule({
       providers: [
         ReaderPersistenceService,
@@ -44,6 +75,15 @@ describe('ReaderPersistenceService', () => {
           useValue: {
             getById: getByIdMock,
             update: updateMock,
+          },
+        },
+        {
+          provide: ReadingAnnotationsService,
+          useValue: {
+            ensureInitialized: annotationsEnsureInitMock,
+            getByBookId: annotationsGetByBookIdMock,
+            addAnnotation: annotationsAddMock,
+            deleteAnnotation: annotationsDeleteMock,
           },
         },
         {
@@ -135,22 +175,44 @@ describe('ReaderPersistenceService', () => {
     expect((updateMock.mock.calls[0][1] as Book).currentPage).toBe(200);
   });
 
-  it('toggles and deletes bookmarks on the latest book record', async () => {
+  it('toggles bookmarks, adds quick annotations, and deletes via ReadingAnnotationsService', async () => {
     const service = setup();
     const book = makeDigitalBook();
-    getByIdMock.mockResolvedValue(book);
 
-    const added = await service.toggleBookmark(book, {
+    const addedResult = await service.toggleBookmark(book, {
+      fraction: 0.3,
+      cfi: 'epubcfi(/6/6)',
+      chapterLabel: 'Chapter 3',
+    });
+    expect(addedResult).toBe('added');
+    expect(annotationsAddMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-1',
+        type: 'bookmark',
+        cfi: 'epubcfi(/6/6)',
+        chapter: 'Chapter 3',
+        pageNumber: 120,
+      })
+    );
+
+    const removedResult = await service.toggleBookmark(book, {
       fraction: 0.3,
       cfi: 'epubcfi(/6/6)',
     });
-    expect(added?.ebook?.bookmarks?.length).toBe(1);
-    const bookmarkId = added!.ebook!.bookmarks![0].id;
+    expect(removedResult).toBe('removed');
+    expect(annotationsDeleteMock).toHaveBeenCalledWith('ann-1');
 
-    getByIdMock.mockResolvedValue(added);
-    const deleted = await service.deleteBookmark(added, bookmarkId);
-    expect(deleted?.ebook?.bookmarks?.length).toBe(0);
-    expect(updateMock).toHaveBeenCalledTimes(2);
+    const quote = await service.addQuickAnnotation(
+      book,
+      { fraction: 0.5, cfi: 'epubcfi(/6/10)', chapterLabel: 'Chapter 5' },
+      'quote',
+      'The sleeper must awaken.'
+    );
+    expect(quote?.type).toBe('quote');
+    expect(quote?.pageNumber).toBe(200);
+
+    await service.deleteBookmark(quote!.id);
+    expect(annotationsDeleteMock).toHaveBeenCalledWith(quote!.id);
   });
 
   it('returns typed load errors for missing book, missing file, and storage exceptions', async () => {

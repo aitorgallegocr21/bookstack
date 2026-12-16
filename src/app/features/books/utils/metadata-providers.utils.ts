@@ -168,7 +168,7 @@ export async function fetchOpenLibrarySearchCandidates(
   signal?: AbortSignal
 ): Promise<BookMetadataCandidate[]> {
   const fields =
-    'key,title,author_name,isbn,publisher,first_publish_year,number_of_pages_median,cover_i';
+    'key,title,author_name,isbn,publisher,first_publish_year,number_of_pages_median,cover_i,language';
   let candidates: BookMetadataCandidate[] = [];
 
   if (hint.title && hint.author) {
@@ -227,7 +227,7 @@ export async function fetchAppleBooksSearchCandidates(
     `https://itunes.apple.com/search?term=${encodeURIComponent(query)}` +
     '&media=ebook&entity=ebook&country=ES&limit=5';
   const payload = await fetchJsonWithTimeout(url, PRIMARY_METADATA_TIMEOUT_MS, signal);
-  return parseAppleBooksSearchResponse(payload);
+  return parseAppleBooksSearchResponse(payload, 'es');
 }
 
 export async function fetchWikidataSearchCandidates(

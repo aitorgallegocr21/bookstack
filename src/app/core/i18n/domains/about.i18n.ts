@@ -64,7 +64,7 @@ export interface AboutI18n {
 
 export const ES_ABOUT: AboutI18n = {
   about: {
-    title: 'Acerca de BookStack',
+    title: 'Acerca de Pawlum',
     subtitle: 'Gestor de lectura basado en la filosofía Local-First',
     manifestoTitle: 'Manifiesto Local-First',
     manifestoIntroPrefix: 'Diseñado bajo arquitectura ',
@@ -94,7 +94,7 @@ export const ES_ABOUT: AboutI18n = {
     instagramLabel: 'Instagram',
     instagramAria: 'Perfil de Instagram de Aitor Gallego-Casilda Romero',
     sourceCodeLabel: 'Código fuente',
-    githubRepoAria: 'Código fuente de BookStack en GitHub',
+    githubRepoAria: 'Código fuente de Pawlum en GitHub',
     feedbackLabel: 'Reportar un fallo o sugerir mejora',
     feedbackAria:
       'Abrir selector de issues de GitHub en una nueva pestaña para reportar un fallo o sugerir una mejora',
@@ -111,7 +111,7 @@ export const ES_ABOUT: AboutI18n = {
     },
     privacyTitle: 'Privacidad y Permisos del Dispositivo',
     privacyIntro:
-      'BookStack minimiza la exposición de datos, ofrece un Modo Offline estricto y solicita permisos únicamente cuando activas funciones opcionales:',
+      'Pawlum minimiza la exposición de datos, ofrece un Modo Offline estricto y solicita permisos únicamente cuando activas funciones opcionales:',
     privacyItems: {
       localStorageTitle: 'Almacenamiento local (IndexedDB y LocalStorage):',
       localStorageText:
@@ -124,9 +124,9 @@ export const ES_ABOUT: AboutI18n = {
         'Se utiliza exclusivamente en tu navegador mediante BarcodeDetector nativo o zxing-wasm local para decodificar códigos de barras ISBN en local. Ningún fotograma de vídeo se almacena ni se transmite.',
     },
     legalTitle: 'Aviso Legal, Licencia y Atribuciones',
-    licenseHeading: 'Licencia MIT — Copyright © 2026 Aitor Gallego-Casilda Romero',
+    licenseHeading: 'Licencia AGPL-3.0 — Copyright © 2026 Aitor Gallego-Casilda Romero',
     licenseSummary:
-      'Este proyecto es software libre bajo licencia MIT. Puedes consultar el texto completo en el repositorio de GitHub.',
+      'Este proyecto es software libre bajo licencia GNU Affero General Public License v3.0 (AGPL-3.0). Puedes consultar el texto completo en el repositorio de GitHub.',
     warrantyNotice:
       'El software se proporciona «tal cual» (as is), sin garantías de ningún tipo. Recuerda exportar copias de seguridad periódicas (JSON, CSV, .ZIP o copias cifradas .enc.json con PBKDF2 + AES-GCM-256) desde Ajustes.',
     attributionsHeading: 'APIs de terceros y stack de código abierto',
@@ -135,15 +135,15 @@ export const ES_ABOUT: AboutI18n = {
     footerTagline: 'Construido con dedicación. Propiedad tuya. Siempre.',
     installTitle: 'Instalar aplicación',
     installDescription:
-      'Añade BookStack a tu escritorio o pantalla de inicio para abrirlo como aplicación independiente.',
-    installAction: 'Instalar BookStack',
+      'Añade Pawlum a tu escritorio o pantalla de inicio para abrirlo como aplicación independiente.',
+    installAction: 'Instalar Pawlum',
     installingAction: 'Instalando...',
   },
 };
 
 export const EN_ABOUT: AboutI18n = {
   about: {
-    title: 'About BookStack',
+    title: 'About Pawlum',
     subtitle: 'Reading tracker built around the Local-First philosophy',
     manifestoTitle: 'Local-First Manifesto',
     manifestoIntroPrefix: 'Engineered under ',
@@ -173,7 +173,7 @@ export const EN_ABOUT: AboutI18n = {
     instagramLabel: 'Instagram',
     instagramAria: 'Aitor Gallego-Casilda Romero Instagram profile',
     sourceCodeLabel: 'Source Code',
-    githubRepoAria: 'BookStack source code on GitHub',
+    githubRepoAria: 'Pawlum source code on GitHub',
     feedbackLabel: 'Report a bug or suggest a feature',
     feedbackAria: 'Open GitHub issue chooser in a new tab to report a bug or suggest a feature',
     featuresTitle: 'Features',
@@ -189,7 +189,7 @@ export const EN_ABOUT: AboutI18n = {
     },
     privacyTitle: 'Privacy & Device Permissions',
     privacyIntro:
-      'BookStack minimizes data exposure, includes a strict 100% Offline Mode, and only requests permissions when you explicitly trigger optional features:',
+      'Pawlum minimizes data exposure, includes a strict 100% Offline Mode, and only requests permissions when you explicitly trigger optional features:',
     privacyItems: {
       localStorageTitle: 'Local Storage (IndexedDB & LocalStorage):',
       localStorageText:
@@ -202,9 +202,9 @@ export const EN_ABOUT: AboutI18n = {
         'Used exclusively in-browser via native BarcodeDetector or local zxing-wasm to decode ISBN barcodes locally. Video frames are never transmitted or stored.',
     },
     legalTitle: 'Legal Notice, License & Attributions',
-    licenseHeading: 'MIT License — Copyright © 2026 Aitor Gallego-Casilda Romero',
+    licenseHeading: 'AGPL-3.0 License — Copyright © 2026 Aitor Gallego-Casilda Romero',
     licenseSummary:
-      'This project is open-source software licensed under the MIT License. See the full license text in the GitHub repository.',
+      'This project is open-source software licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See the full license text in the GitHub repository.',
     warrantyNotice:
       'The software is provided "as is", without warranty of any kind. Remember to export periodic backups (JSON, CSV, .ZIP, or PBKDF2 + AES-GCM-256 encrypted .enc.json) from Settings.',
     attributionsHeading: 'Third-Party APIs & Open-Source Stack',
@@ -213,8 +213,8 @@ export const EN_ABOUT: AboutI18n = {
     footerTagline: 'Built with care. Yours forever.',
     installTitle: 'Install application',
     installDescription:
-      'Add BookStack to your desktop or home screen to launch it as a standalone app.',
-    installAction: 'Install BookStack',
+      'Add Pawlum to your desktop or home screen to launch it as a standalone app.',
+    installAction: 'Install Pawlum',
     installingAction: 'Installing...',
   },
 };

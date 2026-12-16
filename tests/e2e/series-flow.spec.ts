@@ -13,7 +13,7 @@ async function seedSeriesLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 6);
+        const openReq = indexedDB.open('bookstackDB', 7);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -502,6 +502,114 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
     expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
 
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+  });
+
+  test('Scenario 7: fetches saga metadata into description & expectedVolumes without overwriting notes, and blocks network in offlineMode', async ({
+    page,
+  }) => {
+    let externalRequests = 0;
+    await page.route('https://query.wikidata.org/sparql**', async (route) => {
+      externalRequests++;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: {
+            bindings: [
+              {
+                series: { value: 'http://www.wikidata.org/entity/Q99' },
+                seriesLabel: { value: 'Nacidos de la bruma' },
+                seriesDescription: { value: 'Trilogía original de fantasía épica en Scadrial.' },
+                authorLabel: { value: 'Brandon Sanderson' },
+                volumeCount: { value: '3' },
+                startTime: { value: '2006-01-01T00:00:00Z' },
+              },
+            ],
+          },
+        }),
+      });
+    });
+    await page.route('https://openlibrary.org/**', async (route) => {
+      externalRequests++;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ numFound: 0, docs: [] }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedSeriesLibrary(
+      page,
+      [
+        makeSeedBook({
+          id: 's7-1',
+          title: 'El Imperio Final',
+          author: 'Brandon Sanderson',
+          series: { id: 's7-mistborn', name: 'Nacidos de la bruma', volumeNumber: 1 },
+        }),
+      ],
+      [],
+      [
+        {
+          id: 's7-mistborn',
+          normalizedKey: 'nacidos de la bruma',
+          name: 'Nacidos de la bruma',
+          notes: 'Mis notas personales de la saga',
+          createdAt: '2026-01-01T10:00:00.000Z',
+          updatedAt: '2026-01-01T10:00:00.000Z',
+        },
+      ]
+    );
+
+    await page.getByRole('button', { name: /Abrir detalles de la saga/ }).click();
+    const modal = page.locator('app-saga-detail-modal [role="dialog"]');
+    await expect(modal).toBeVisible();
+
+    await modal.getByTestId('saga-lookup-btn').click();
+    await expect(modal.getByTestId('saga-lookup-panel')).toBeVisible();
+    await expect(modal.getByTestId('saga-lookup-candidate').first()).toContainText(
+      'Trilogía original de fantasía épica en Scadrial.'
+    );
+
+    await modal.getByTestId('saga-lookup-apply-btn').first().click();
+    await expect(modal.getByTestId('saga-lookup-applied-feedback')).toBeVisible();
+    await expect(modal.locator('#saga-edit-description')).toHaveValue(
+      'Trilogía original de fantasía épica en Scadrial.'
+    );
+    await expect(modal.locator('#saga-edit-expected')).toHaveValue('3');
+    await expect(modal.locator('#saga-edit-notes')).toHaveValue('Mis notas personales de la saga');
+
+    await modal.getByRole('button', { name: 'Guardar' }).click();
+    await expect(modal.getByTestId('saga-editorial-description')).toContainText(
+      'Trilogía original de fantasía épica en Scadrial.'
+    );
+
+    await page.reload();
+    await page.getByRole('button', { name: /Abrir detalles de la saga/ }).click();
+    await expect(modal.getByTestId('saga-editorial-description')).toContainText(
+      'Trilogía original de fantasía épica en Scadrial.'
+    );
+    await expect(modal).toContainText('Mis notas personales de la saga');
+
+    // Offline mode blocks external saga metadata requests
+    const requestsBeforeOffline = externalRequests;
+    await page.goto('/settings?tab=privacy');
+    await page.getByTestId('offline-mode-toggle').click();
+    await expect(page.getByTestId('offline-status-pill')).toBeVisible();
+
+    await page.goto('/series');
+    await page.getByRole('button', { name: /Abrir detalles de la saga/ }).click();
+    await expect(modal).toBeVisible();
+    await expect(modal.getByTestId('saga-lookup-btn')).toBeDisabled();
+    expect(externalRequests).toBe(requestsBeforeOffline);
+
+    // Mobile 375px zero horizontal overflow inside SagaDetailModal
+    await page.setViewportSize({ width: 375, height: 667 });
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );

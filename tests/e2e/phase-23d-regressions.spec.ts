@@ -32,12 +32,12 @@ test.describe('Phase 23D Regressions: PWA Manifest, Dynamic Titles, Skip Link, S
     await page.setViewportSize({ width: 1280, height: 800 });
 
     const expectedSpanishTitles: Array<{ path: string; title: string }> = [
-      { path: '/', title: 'Inicio · BookStack' },
-      { path: '/books', title: 'Biblioteca · BookStack' },
-      { path: '/series', title: 'Sagas · BookStack' },
-      { path: '/stats', title: 'Estadísticas · BookStack' },
-      { path: '/settings', title: 'Ajustes · BookStack' },
-      { path: '/about', title: 'Acerca de · BookStack' },
+      { path: '/', title: 'Inicio · Pawlum' },
+      { path: '/books', title: 'Biblioteca · Pawlum' },
+      { path: '/series', title: 'Sagas · Pawlum' },
+      { path: '/stats', title: 'Estadísticas · Pawlum' },
+      { path: '/settings', title: 'Ajustes · Pawlum' },
+      { path: '/about', title: 'Acerca de · Pawlum' },
     ];
 
     for (const entry of expectedSpanishTitles) {
@@ -48,10 +48,10 @@ test.describe('Phase 23D Regressions: PWA Manifest, Dynamic Titles, Skip Link, S
     // Switch locale on /settings and verify <title> updates immediately without reload
     await page.goto('/settings');
     await page.locator('#settings-language').selectOption('en');
-    await expect(page).toHaveTitle('Settings · BookStack');
+    await expect(page).toHaveTitle('Settings · Pawlum');
 
     await page.goto('/books');
-    await expect(page).toHaveTitle('Library · BookStack');
+    await expect(page).toHaveTitle('Library · Pawlum');
   });
 
   test('focuses Skip-to-Main link on first Tab and jumps to #main-content across viewports', async ({

@@ -104,7 +104,7 @@ test.describe('Navigation and Theme persistence', () => {
       await expect(feedbackLink).toBeVisible();
       await expect(feedbackLink).toHaveAttribute(
         'href',
-        'https://github.com/aitorgallegocr21/bookstack/issues/new/choose'
+        'https://github.com/pawlum/pawlum-web/issues/new/choose'
       );
       await expect(feedbackLink).toHaveAttribute('target', '_blank');
       await expect(feedbackLink).toHaveAttribute('rel', 'noopener noreferrer');

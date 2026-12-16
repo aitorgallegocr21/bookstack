@@ -14,20 +14,26 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   LucideBookOpen,
+  LucideCheck,
   LucideChevronDown,
   LucideChevronUp,
   LucideClock,
+  LucideGlobe,
   LucideLayers,
   LucideLink2,
+  LucideLoader2,
   LucidePencil,
   LucidePlus,
   LucideSearch,
+  LucideSparkles,
   LucideStar,
   LucideUnlink,
+  LucideWifiOff,
   LucideX,
   LucideDynamicIcon,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
@@ -36,6 +42,11 @@ import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { SagaAggregation, SeriesPublicationStatus } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
+import {
+  SagaMetadataCandidate,
+  SagaMetadataLookupStatus,
+} from '../../models/series-metadata-lookup.model';
+import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
 
 @Component({
   selector: 'app-saga-detail-modal',
@@ -52,6 +63,8 @@ export class SagaDetailModalComponent implements OnDestroy {
   private readonly seriesService = inject(SeriesService);
   private readonly booksService = inject(BooksService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly seriesMetadataLookup = inject(SeriesMetadataLookupService);
+  protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
   readonly saga = input.required<SagaAggregation>();
@@ -73,6 +86,11 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly Layers = LucideLayers;
   protected readonly ChevronDown = LucideChevronDown;
   protected readonly ChevronUp = LucideChevronUp;
+  protected readonly Sparkles = LucideSparkles;
+  protected readonly Globe = LucideGlobe;
+  protected readonly Check = LucideCheck;
+  protected readonly Loader2 = LucideLoader2;
+  protected readonly WifiOff = LucideWifiOff;
 
   protected readonly showMetadataEditor = signal<boolean>(false);
   protected readonly showBulkLinker = signal<boolean>(false);
@@ -82,9 +100,16 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly editName = signal<string>('');
   protected readonly editExpectedVolumes = signal<string | number | null>('');
   protected readonly editPublicationStatus = signal<SeriesPublicationStatus | ''>('');
+  protected readonly editDescription = signal<string>('');
   protected readonly editNotes = signal<string>('');
 
+  protected readonly isLookingUpMetadata = signal<boolean>(false);
+  protected readonly lookupStatus = signal<SagaMetadataLookupStatus>('idle');
+  protected readonly lookupCandidates = signal<SagaMetadataCandidate[]>([]);
+  protected readonly lookupAppliedFeedback = signal<boolean>(false);
+
   private lastSyncedKey: string | null = null;
+  private lookupAbortController: AbortController | null = null;
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -95,7 +120,7 @@ export class SagaDetailModalComponent implements OnDestroy {
 
     effect(() => {
       const currentSaga = this.saga();
-      const syncSignature = `${currentSaga.id}|${currentSaga.name}|${currentSaga.expectedVolumes ?? ''}|${currentSaga.metadata?.publicationStatus ?? ''}|${currentSaga.metadata?.notes ?? ''}`;
+      const syncSignature = `${currentSaga.id}|${currentSaga.name}|${currentSaga.expectedVolumes ?? ''}|${currentSaga.metadata?.publicationStatus ?? ''}|${currentSaga.metadata?.description ?? ''}|${currentSaga.metadata?.notes ?? ''}`;
       if (this.lastSyncedKey !== syncSignature) {
         this.lastSyncedKey = syncSignature;
         this.editName.set(currentSaga.name);
@@ -103,12 +128,15 @@ export class SagaDetailModalComponent implements OnDestroy {
           currentSaga.expectedVolumes !== undefined ? String(currentSaga.expectedVolumes) : ''
         );
         this.editPublicationStatus.set(currentSaga.metadata?.publicationStatus ?? '');
+        this.editDescription.set(currentSaga.metadata?.description ?? '');
         this.editNotes.set(currentSaga.metadata?.notes ?? '');
       }
     });
   }
 
   ngOnDestroy(): void {
+    this.lookupAbortController?.abort();
+    this.lookupAbortController = null;
     this.uiState.releaseScrollLock();
   }
 
@@ -171,6 +199,7 @@ export class SagaDetailModalComponent implements OnDestroy {
 
     const statusVal = this.editPublicationStatus();
     const publicationStatus = statusVal ? statusVal : null;
+    const descriptionVal = this.editDescription().trim();
     const notesVal = this.editNotes().trim();
 
     this.isSavingMetadata.set(true);
@@ -182,12 +211,72 @@ export class SagaDetailModalComponent implements OnDestroy {
         name: trimmedName,
         expectedVolumes,
         publicationStatus,
+        description: descriptionVal || null,
         notes: notesVal || null,
       });
       this.showMetadataEditor.set(false);
     } finally {
       this.isSavingMetadata.set(false);
     }
+  }
+
+  protected async searchSagaMetadata(): Promise<void> {
+    if (this.appPreferences.offlineMode()) {
+      this.lookupStatus.set('offline');
+      this.lookupCandidates.set([]);
+      return;
+    }
+
+    this.lookupAbortController?.abort();
+    const controller = new AbortController();
+    this.lookupAbortController = controller;
+
+    this.isLookingUpMetadata.set(true);
+    this.lookupAppliedFeedback.set(false);
+
+    try {
+      const current = this.saga();
+      const result = await this.seriesMetadataLookup.lookupSeries(
+        current.name,
+        current.authors[0],
+        controller.signal
+      );
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      this.lookupStatus.set(result.status);
+      this.lookupCandidates.set(result.candidates);
+    } finally {
+      if (this.lookupAbortController === controller) {
+        this.lookupAbortController = null;
+        this.isLookingUpMetadata.set(false);
+      }
+    }
+  }
+
+  protected applyMetadataCandidate(candidate: SagaMetadataCandidate): void {
+    if (!this.editDescription().trim() && candidate.description) {
+      this.editDescription.set(candidate.description);
+    }
+
+    if (!String(this.editExpectedVolumes() ?? '').trim() && candidate.expectedVolumes) {
+      this.editExpectedVolumes.set(String(candidate.expectedVolumes));
+    }
+
+    if (!this.editPublicationStatus() && candidate.publicationStatus) {
+      this.editPublicationStatus.set(candidate.publicationStatus);
+    }
+
+    this.showMetadataEditor.set(true);
+    this.lookupAppliedFeedback.set(true);
+  }
+
+  protected dismissLookupResults(): void {
+    this.lookupStatus.set('idle');
+    this.lookupCandidates.set([]);
+    this.lookupAppliedFeedback.set(false);
   }
 
   protected async onVolumeNumberCommit(bookId: string, rawValue: string): Promise<void> {

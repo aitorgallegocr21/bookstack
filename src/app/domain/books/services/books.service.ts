@@ -8,8 +8,10 @@ import { TabSyncService } from '@core/services/tab-sync.service';
 import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 
 export type { CreateBookPrefill } from '@core/services/ui-state.service';
@@ -56,6 +58,7 @@ export class BooksService {
         this.books.set(parsed);
         queueMicrotask(() => {
           void this.migrateInlineCovers(parsed);
+          void this.migrateLegacyBookmarks(parsed);
         });
       })
       .catch((error: unknown) => {
@@ -76,6 +79,27 @@ export class BooksService {
       }
     } catch (error: unknown) {
       console.warn('[BooksService] Background cover migration failed:', error);
+    }
+  }
+
+  private async migrateLegacyBookmarks(books: Book[]): Promise<void> {
+    if (!books.some((book) => (book.ebook?.bookmarks?.length ?? 0) > 0)) {
+      return;
+    }
+    try {
+      const annotationsService = this.injector.get(ReadingAnnotationsService, null);
+      if (
+        !annotationsService ||
+        typeof annotationsService.migrateLegacyEbookBookmarks !== 'function'
+      ) {
+        return;
+      }
+      const { updatedBooks } = await annotationsService.migrateLegacyEbookBookmarks(books);
+      if (updatedBooks.length > 0) {
+        await this.updateMany(updatedBooks);
+      }
+    } catch (error: unknown) {
+      console.warn('[BooksService] Background legacy bookmark migration failed:', error);
     }
   }
 
@@ -193,9 +217,12 @@ export class BooksService {
     await this.ensureInitialized();
     const bookSnapshot = this.books().find((b) => b.id === id);
     const readingLogService = this.injector.get(ReadingLogService);
+    const annotationsService = this.injector.get(ReadingAnnotationsService);
+    await annotationsService.ensureInitialized();
     const logsSnapshot = bookSnapshot
       ? readingLogService.readingLogs().filter((log) => log.bookId === id)
       : [];
+    const annotationsSnapshot = bookSnapshot ? annotationsService.getByBookId(id) : [];
     const coverSnapshot =
       bookSnapshot && typeof this.coverBlob.getCoverRecord === 'function'
         ? await this.coverBlob.getCoverRecord(id)
@@ -205,6 +232,7 @@ export class BooksService {
     await this.coverBlob.deleteCover(id);
     await this.injector.get(EbookStorageService).deleteFile(id);
     await readingLogService.removeByBookId(id);
+    await annotationsService.deleteByBookId(id);
     this.coverColor.evictBook(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
     this.tabSync.notify('books');
@@ -213,7 +241,12 @@ export class BooksService {
       this.uiState.showToast(this.i18n.t().toast.bookDeleted, {
         actionLabel: this.i18n.t().toast.undoAction,
         onAction: () =>
-          this.restoreDeletedBook(bookSnapshot, logsSnapshot, coverSnapshot?.blob ?? null),
+          this.restoreDeletedBook(
+            bookSnapshot,
+            logsSnapshot,
+            annotationsSnapshot,
+            coverSnapshot?.blob ?? null
+          ),
         durationMs: 5000,
       });
     }
@@ -222,6 +255,7 @@ export class BooksService {
   private async restoreDeletedBook(
     book: Book,
     logs: readonly ReadingLog[],
+    annotations: readonly ReadingAnnotation[],
     coverBlob: Blob | null
   ): Promise<void> {
     await this.ensureInitialized();
@@ -237,6 +271,9 @@ export class BooksService {
     this.tabSync.notify('books');
     if (logs.length > 0) {
       await this.injector.get(ReadingLogService).restoreMany(logs);
+    }
+    if (annotations.length > 0) {
+      await this.injector.get(ReadingAnnotationsService).restoreMany(annotations);
     }
   }
 
@@ -255,6 +292,7 @@ export class BooksService {
     await this.coverBlob.deleteManyCovers(ids);
     await this.injector.get(EbookStorageService).deleteManyFiles(ids);
     await this.injector.get(ReadingLogService).removeByBookIds(ids);
+    await this.injector.get(ReadingAnnotationsService).deleteByBookIds(ids);
     for (const id of ids) {
       this.coverColor.evictBook(id);
     }

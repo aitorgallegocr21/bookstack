@@ -174,4 +174,43 @@ describe('BookDetailModalComponent', () => {
     expect(syncIndicator?.textContent).toContain('50%');
     expect(syncIndicator?.textContent).toContain('~160 / 320');
   });
+
+  it('should render collapsible synopsis section above personal notes when both are present', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+    };
+    const longSynopsis = 'A'.repeat(260);
+    booksService.books.set([
+      {
+        ...sampleBook,
+        synopsis: longSynopsis,
+        notes: 'Personal reflection note',
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const synopsisSection = root.querySelector('[data-testid="detail-synopsis-section"]');
+    const notesSection = root.querySelector('[data-testid="detail-notes-section"]');
+    const toggleBtn = root.querySelector<HTMLButtonElement>(
+      '[data-testid="detail-synopsis-toggle"]'
+    );
+    const synopsisText = synopsisSection?.querySelector('.detail-synopsis-text');
+
+    expect(synopsisSection).not.toBeNull();
+    expect(notesSection).not.toBeNull();
+    expect(synopsisText?.textContent?.trim()).toBe(longSynopsis);
+    expect(synopsisText?.classList.contains('line-clamp-4')).toBe(true);
+    expect(notesSection?.textContent).toContain('Personal reflection note');
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+
+    toggleBtn?.click();
+    fixture.detectChanges();
+
+    expect(synopsisText?.classList.contains('line-clamp-4')).toBe(false);
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+  });
 });

@@ -1,5 +1,6 @@
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { normalizeIsbn } from '../../books/utils/isbn.utils';
 import {
   extractYearFromIsoPrefix,
@@ -517,6 +518,39 @@ export function collectOrphanAssetIssues(
     affectedBookIds,
     suggestedValueLabel: interpolateHealthTemplate(t.issues.orphanAssetsSuggestedAction, {
       size: formattedSize,
+    }),
+    reclaimedBytes,
+    canAutoFix: true,
+  });
+}
+
+export function collectOrphanAnnotationIssues(
+  annotations: readonly ReadingAnnotation[],
+  validBookIds: ReadonlySet<string>,
+  t: DataHealthTranslations,
+  orphanIssues: DataHealthIssue[]
+): void {
+  const orphans = annotations.filter((item) => !validBookIds.has(item.bookId));
+  if (orphans.length === 0) {
+    return;
+  }
+
+  const reclaimedBytes = new TextEncoder().encode(JSON.stringify(orphans)).byteLength;
+  const formattedSize = formatHealthBytesLabel(reclaimedBytes);
+  const affectedBookIds = Array.from(new Set(orphans.map((item) => item.bookId)));
+
+  orphanIssues.push({
+    id: 'orphan-annotations-cleanup',
+    category: 'orphan-asset',
+    severity: 'low',
+    title: interpolateHealthTemplate(t.issues.orphanAnnotationsTitle, { count: orphans.length }),
+    description: interpolateHealthTemplate(t.issues.orphanAnnotationsDescription, {
+      count: orphans.length,
+      size: formattedSize,
+    }),
+    affectedBookIds,
+    suggestedValueLabel: interpolateHealthTemplate(t.issues.orphanAnnotationsSuggestedAction, {
+      count: orphans.length,
     }),
     reclaimedBytes,
     canAutoFix: true,

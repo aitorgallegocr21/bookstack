@@ -67,6 +67,7 @@ export interface AppPreferences {
   defaultBookStatus: DefaultBookStatus;
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
+  showDashboardQuoteRecall: boolean;
   trackReadingTime: boolean;
   offlineMode: boolean;
   metadataProviders: MetadataProviderPreference[];
@@ -95,6 +96,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   defaultBookStatus: 'pending',
   showCardQuickActions: true,
   showCardProgressBar: true,
+  showDashboardQuoteRecall: true,
   trackReadingTime: true,
   offlineMode: false,
   metadataProviders: DEFAULT_METADATA_PROVIDERS.map((provider) => ({ ...provider })),

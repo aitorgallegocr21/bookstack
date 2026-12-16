@@ -31,7 +31,7 @@
         data-testid="reader-bookmarks-count"
         class="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-secondary"
       >
-        {{ bookmarks().length }}
+        {{ counts().total }}
       </span>
     </div>
 
@@ -77,14 +77,120 @@
     </div>
   </div>
 
+  <!-- Tabs: Bookmarks / Quotes / Notes -->
+  <div class="grid grid-cols-3 gap-1 border-b border-subtle bg-surface-subtle/40 px-3 py-2">
+    <button
+      type="button"
+      data-testid="reader-tab-bookmark"
+      (click)="setTab('bookmark')"
+      [attr.aria-pressed]="activeTab() === 'bookmark'"
+      class="min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.bg-surface]="activeTab() === 'bookmark'"
+      [class.text-ink]="activeTab() === 'bookmark'"
+      [class.shadow-sm]="activeTab() === 'bookmark'"
+      [class.text-ink-secondary]="activeTab() !== 'bookmark'"
+    >
+      {{ i18n.t().reader.annotationsTabBookmarks }} ({{ counts().bookmark }})
+    </button>
+    <button
+      type="button"
+      data-testid="reader-tab-quote"
+      (click)="setTab('quote')"
+      [attr.aria-pressed]="activeTab() === 'quote'"
+      class="min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.bg-surface]="activeTab() === 'quote'"
+      [class.text-ink]="activeTab() === 'quote'"
+      [class.shadow-sm]="activeTab() === 'quote'"
+      [class.text-ink-secondary]="activeTab() !== 'quote'"
+    >
+      {{ i18n.t().reader.annotationsTabQuotes }} ({{ counts().quote }})
+    </button>
+    <button
+      type="button"
+      data-testid="reader-tab-note"
+      (click)="setTab('note')"
+      [attr.aria-pressed]="activeTab() === 'note'"
+      class="min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.bg-surface]="activeTab() === 'note'"
+      [class.text-ink]="activeTab() === 'note'"
+      [class.shadow-sm]="activeTab() === 'note'"
+      [class.text-ink-secondary]="activeTab() !== 'note'"
+    >
+      {{ i18n.t().reader.annotationsTabNotes }} ({{ counts().note }})
+    </button>
+  </div>
+
+  <!-- Quick Quote / Note Composer -->
+  <div class="space-y-2 border-b border-subtle bg-surface-subtle/20 px-3 py-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11px] font-bold tracking-wider text-ink-secondary uppercase">
+        {{ i18n.t().reader.annotationsQuickAddTitle }}
+      </span>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          data-testid="reader-quick-type-quote"
+          (click)="quickType.set('quote')"
+          [attr.aria-pressed]="quickType() === 'quote'"
+          class="min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          [class.border-accent]="quickType() === 'quote'"
+          [class.bg-accent-soft]="quickType() === 'quote'"
+          [class.text-accent-soft-text]="quickType() === 'quote'"
+          [class.border-subtle]="quickType() !== 'quote'"
+          [class.text-ink-secondary]="quickType() !== 'quote'"
+        >
+          {{ i18n.t().reader.annotationsQuickTypeQuote }}
+        </button>
+        <button
+          type="button"
+          data-testid="reader-quick-type-note"
+          (click)="quickType.set('note')"
+          [attr.aria-pressed]="quickType() === 'note'"
+          class="min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          [class.border-accent]="quickType() === 'note'"
+          [class.bg-accent-soft]="quickType() === 'note'"
+          [class.text-accent-soft-text]="quickType() === 'note'"
+          [class.border-subtle]="quickType() !== 'note'"
+          [class.text-ink-secondary]="quickType() !== 'note'"
+        >
+          {{ i18n.t().reader.annotationsQuickTypeNote }}
+        </button>
+      </div>
+    </div>
+
+    <div class="flex items-end gap-2">
+      <textarea
+        id="reader-quick-annotation-input"
+        name="readerQuickAnnotation"
+        rows="2"
+        maxlength="4000"
+        [value]="quickContent()"
+        (input)="quickContent.set($any($event.target).value)"
+        [placeholder]="i18n.t().reader.annotationsQuickPlaceholder"
+        class="min-w-0 flex-1 rounded-xl border border-subtle bg-surface px-2.5 py-2 text-xs text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      ></textarea>
+      <button
+        type="button"
+        data-testid="reader-quick-save-btn"
+        [disabled]="!quickContent().trim()"
+        (click)="submitQuickAnnotation()"
+        class="min-h-[44px] shrink-0 rounded-xl bg-accent px-3 text-xs font-bold text-white transition-colors hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+      >
+        {{ i18n.t().reader.annotationsQuickSave }}
+      </button>
+    </div>
+  </div>
+
   <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-    @if (sortedBookmarks().length === 0) {
+    @if (sortedActiveAnnotations().length === 0) {
       <div
         data-testid="reader-bookmarks-empty"
         class="flex flex-col items-center justify-center px-4 py-12 text-center"
       >
         <svg
-          [lucideIcon]="Bookmark"
+          [lucideIcon]="
+            activeTab() === 'quote' ? QuoteIcon : activeTab() === 'note' ? NoteIcon : Bookmark
+          "
           size="28"
           stroke-width="1.6"
           class="mb-3 text-ink-muted"
@@ -95,7 +201,7 @@
       </div>
     } @else {
       <ul class="space-y-2">
-        @for (item of sortedBookmarks(); track item.id) {
+        @for (item of sortedActiveAnnotations(); track item.id) {
           <li
             [attr.data-testid]="'reader-bookmark-item-' + item.id"
             class="flex items-stretch gap-1 rounded-xl border border-subtle bg-surface-subtle/40 p-1.5 transition-colors hover:bg-surface-subtle/80"
@@ -103,12 +209,13 @@
             <button
               type="button"
               [attr.data-testid]="'reader-bookmark-jump-' + item.id"
-              (click)="bookmarkSelected.emit(item.cfi)"
-              [attr.aria-label]="i18n.t().reader.bookmarksJumpAria + ': ' + item.label"
-              class="flex min-h-[44px] min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-2.5 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [disabled]="!item.cfi"
+              (click)="item.cfi && bookmarkSelected.emit(item.cfi)"
+              [attr.aria-label]="i18n.t().reader.bookmarksJumpAria + ': ' + item.content"
+              class="flex min-h-[44px] min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-2.5 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-70"
             >
-              <span class="w-full truncate text-sm font-semibold text-ink">
-                {{ item.label }}
+              <span class="line-clamp-2 w-full text-sm font-semibold text-ink">
+                {{ item.content }}
               </span>
               <span class="mt-0.5 flex items-center gap-2 text-xs text-ink-secondary">
                 <span class="font-bold text-accent">{{
@@ -123,7 +230,7 @@
               type="button"
               [attr.data-testid]="'reader-bookmark-delete-' + item.id"
               (click)="bookmarkDeleted.emit(item.id)"
-              [attr.aria-label]="i18n.t().reader.bookmarksDeleteAria + ': ' + item.label"
+              [attr.aria-label]="i18n.t().reader.bookmarksDeleteAria + ': ' + item.content"
               class="hover:bg-danger/10 hover:text-danger inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             >
               <svg [lucideIcon]="Trash2" size="16" stroke-width="2" aria-hidden="true"></svg>

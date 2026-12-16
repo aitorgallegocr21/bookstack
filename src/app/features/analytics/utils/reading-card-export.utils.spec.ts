@@ -66,7 +66,7 @@ describe('reading-card-export.utils', () => {
     expect(result).toBe(true);
     expect(canvas.width).toBe(READING_CARD_WIDTH);
     expect(canvas.height).toBe(READING_CARD_HEIGHT);
-    expect(mockCtx.fillText).toHaveBeenCalledWith('BOOKSTACK', 84, 118);
+    expect(mockCtx.fillText).toHaveBeenCalledWith('PAWLUM', 84, 118);
     expect(mockCtx.fillText).toHaveBeenCalledWith('Fantasy', 120, 1020);
   });
 

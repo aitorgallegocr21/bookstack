@@ -107,6 +107,31 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'dashboard-quote-recall',
+    tab: 'general',
+    settingId: 'pref-dashboard-quote-recall',
+    titleEs: 'Recuerdo de citas y notas en Inicio',
+    titleEn: 'Quote & note recall on Home',
+    descriptionEs:
+      'Muestra o oculta el widget aleatorio de citas, notas y marcadores en el panel principal.',
+    descriptionEn:
+      'Show or hide the random quote, note, and bookmark recall widget on the dashboard.',
+    keywords: [
+      'citas',
+      'quotes',
+      'notas',
+      'notes',
+      'marcadores',
+      'bookmarks',
+      'inicio',
+      'home',
+      'dashboard',
+      'recuerdo',
+      'recall',
+      'widget',
+    ],
+  },
+  {
     id: 'catalog-reading',
     tab: 'catalog',
     settingId: 'catalog-reading',

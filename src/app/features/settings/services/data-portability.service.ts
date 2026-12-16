@@ -22,6 +22,7 @@ import {
   ReadingGoals,
   ReadingLog,
 } from '@domain/books/models/book.model';
+import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import {
   DEFAULT_CATALOG_SORT,
   DEFAULT_CATALOG_VIEW_MODE,
@@ -30,6 +31,7 @@ import { BookMetadataService } from '../../books/services/book-metadata.service'
 import { BooksService } from '@domain/books/services/books.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import { SeriesMetadata } from '@domain/series/models/series.model';
@@ -51,6 +53,7 @@ import {
   buildMergedCollections,
   computePostImportCoverageStats,
   decryptEncryptedBackupContent,
+  mergeReadingAnnotations,
   mergeSeriesMetadata,
 } from '../utils/backup-merge.utils';
 import { parseCsvCatalog, serializeBooksToCsv } from '../utils/csv-catalog.utils';
@@ -71,6 +74,7 @@ import { PortabilityWorkerService } from './portability-worker.service';
 interface DataSnapshot {
   books: Book[];
   readingLogs: ReadingLog[];
+  annotations: ReadingAnnotation[];
   seriesMetadata: SeriesMetadata[];
   readingGoals: ReadingGoals;
   preferences: BackupPreferences;
@@ -86,6 +90,7 @@ export class DataPortabilityService {
   private readonly document = inject(DOCUMENT);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly readingStatsService = inject(ReadingStatsService);
   private readonly seriesService = inject(SeriesService);
@@ -106,7 +111,10 @@ export class DataPortabilityService {
   async buildJsonBackupEnvelope(
     options: { includeCovers?: boolean } = {}
   ): Promise<BookstackBackupEnvelope> {
-    await this.seriesService.ensureInitialized();
+    await Promise.all([
+      this.seriesService.ensureInitialized(),
+      this.readingAnnotationsService.ensureInitialized(),
+    ]);
     const includeCovers = options.includeCovers ?? true;
     const rawBooks = this.booksService.books();
     const books = includeCovers ? await this.hydrateIdbCoversForJson(rawBooks) : rawBooks;
@@ -114,6 +122,7 @@ export class DataPortabilityService {
     return buildBookstackBackupEnvelope({
       books,
       readingLogs: this.readingLogService.readingLogs(),
+      annotations: this.readingAnnotationsService.annotations(),
       seriesMetadata: this.seriesService.metadata(),
       readingGoals: this.readingStatsService.goals(),
       includeCovers,
@@ -146,10 +155,14 @@ export class DataPortabilityService {
   }
 
   async exportZipBundle(options: ExportZipOptions = {}): Promise<Uint8Array> {
-    await this.seriesService.ensureInitialized();
+    await Promise.all([
+      this.seriesService.ensureInitialized(),
+      this.readingAnnotationsService.ensureInitialized(),
+    ]);
     const envelope = buildBookstackBackupEnvelope({
       books: this.booksService.books(),
       readingLogs: this.readingLogService.readingLogs(),
+      annotations: this.readingAnnotationsService.annotations(),
       seriesMetadata: this.seriesService.metadata(),
       readingGoals: this.readingStatsService.goals(),
       includeCovers: true,
@@ -332,6 +345,7 @@ export class DataPortabilityService {
       let idRemap = new Map<string, string>();
       let nextBooks: Book[];
       let nextLogs: ReadingLog[];
+      let nextAnnotations: ReadingAnnotation[];
       let nextSeriesMetadata: SeriesMetadata[];
 
       if (mode === 'overwrite') {
@@ -343,7 +357,11 @@ export class DataPortabilityService {
           const { ebook: _dangling, ...withoutEbook } = book;
           return withoutEbook;
         });
+        const validBookIdSet = new Set(nextBooks.map((book) => book.id));
         nextLogs = preview.validReadingLogs;
+        nextAnnotations = (preview.validAnnotations ?? []).filter((ann) =>
+          validBookIdSet.has(ann.bookId)
+        );
         nextSeriesMetadata = preview.validSeriesMetadata;
       } else {
         const merged = buildMergedCollections(
@@ -355,6 +373,13 @@ export class DataPortabilityService {
         idRemap = merged.idRemap;
         nextBooks = merged.mergedBooks;
         nextLogs = merged.mergedLogs;
+        const validBookIdSet = new Set(nextBooks.map((book) => book.id));
+        nextAnnotations = mergeReadingAnnotations(
+          snapshot.annotations,
+          preview.validAnnotations ?? [],
+          validBookIdSet,
+          idRemap
+        );
         nextSeriesMetadata = mergeSeriesMetadata(
           snapshot.seriesMetadata,
           preview.validSeriesMetadata
@@ -392,6 +417,7 @@ export class DataPortabilityService {
           books: nextBooks,
           readingLogs: nextLogs,
           seriesMetadata: nextSeriesMetadata,
+          annotations: nextAnnotations,
         });
         if (!storesPersisted) {
           throw new Error('Failed to persist imported library collections.');
@@ -400,11 +426,13 @@ export class DataPortabilityService {
         await Promise.all([
           this.booksService.replaceAll(nextBooks, { skipStorageWrite: true }),
           this.readingLogService.replaceAll(nextLogs, { skipStorageWrite: true }),
+          this.readingAnnotationsService.replaceAll(nextAnnotations, { skipStorageWrite: true }),
           this.seriesService.replaceAllMetadata(nextSeriesMetadata, { skipStorageWrite: true }),
         ]);
       } else {
         await this.booksService.replaceAll(nextBooks);
         await this.readingLogService.replaceAll(nextLogs);
+        await this.readingAnnotationsService.replaceAll(nextAnnotations);
         await this.seriesService.replaceAllMetadata(nextSeriesMetadata);
       }
 
@@ -425,6 +453,7 @@ export class DataPortabilityService {
       const coverageStats = computePostImportCoverageStats(this.booksService.books());
       this.tabSync.notify('books');
       this.tabSync.notify('readingLogs');
+      this.tabSync.notify('annotations');
       this.tabSync.notify('seriesMetadata');
       if (preferencesRestored) {
         this.tabSync.notify('preferences');
@@ -435,9 +464,13 @@ export class DataPortabilityService {
         format: preview.format,
         booksImported: preview.validBooks.length,
         logsImported: preview.validReadingLogs.length,
+        annotationsImported: (preview.validAnnotations ?? []).length,
         seriesMetadataImported: preview.validSeriesMetadata.length,
         skippedRecords:
-          preview.invalidBooksCount + preview.invalidLogsCount + preview.invalidSeriesMetadataCount,
+          preview.invalidBooksCount +
+          preview.invalidLogsCount +
+          (preview.invalidAnnotationsCount ?? 0) +
+          preview.invalidSeriesMetadataCount,
         goalsRestored,
         preferencesRestored,
         ...coverageStats,
@@ -456,6 +489,7 @@ export class DataPortabilityService {
   async factoryResetAllData(): Promise<void> {
     await this.booksService.clearAll();
     await this.readingLogService.clearAll();
+    await this.readingAnnotationsService.clearAll();
     await this.seriesService.clearAllMetadata();
     this.readingStatsService.saveGoals({
       ...DEFAULT_READING_GOALS,
@@ -487,6 +521,7 @@ export class DataPortabilityService {
     await Promise.all([
       this.seriesService.ensureInitialized(),
       this.ebookStorage.ensureInitialized(),
+      this.readingAnnotationsService.ensureInitialized(),
     ]);
     const [usingIndexedDb, quotaEstimate, persistenceStatus, coverStats] = await Promise.all([
       this.storageAdapter.isUsingIndexedDb(),
@@ -508,6 +543,7 @@ export class DataPortabilityService {
     return computeStorageBreakdownSummary({
       books: this.booksService.books(),
       readingLogs: this.readingLogService.readingLogs(),
+      annotations: this.readingAnnotationsService.annotations(),
       seriesMetadata: this.seriesService.metadata(),
       readingGoals: this.readingStatsService.goals(),
       preferences: this.captureCurrentPreferences(),
@@ -538,13 +574,17 @@ export class DataPortabilityService {
   }
 
   private async captureSnapshot(includeCoverBlobs = false): Promise<DataSnapshot> {
-    await this.seriesService.ensureInitialized();
+    await Promise.all([
+      this.seriesService.ensureInitialized(),
+      this.readingAnnotationsService.ensureInitialized(),
+    ]);
     const coverBlobs = includeCoverBlobs
       ? await this.coverBlobService.getAllCoverRecords()
       : undefined;
     return {
       books: [...this.booksService.books()],
       readingLogs: [...this.readingLogService.readingLogs()],
+      annotations: [...this.readingAnnotationsService.annotations()],
       seriesMetadata: [...this.seriesService.metadata()],
       readingGoals: { ...this.readingStatsService.goals() },
       preferences: this.captureCurrentPreferences(),
@@ -562,10 +602,14 @@ export class DataPortabilityService {
           books: snapshot.books,
           readingLogs: snapshot.readingLogs,
           seriesMetadata: snapshot.seriesMetadata,
+          annotations: snapshot.annotations,
         });
         await Promise.all([
           this.booksService.replaceAll(snapshot.books, { skipStorageWrite: true }),
           this.readingLogService.replaceAll(snapshot.readingLogs, { skipStorageWrite: true }),
+          this.readingAnnotationsService.replaceAll(snapshot.annotations, {
+            skipStorageWrite: true,
+          }),
           this.seriesService.replaceAllMetadata(snapshot.seriesMetadata, {
             skipStorageWrite: true,
           }),
@@ -573,6 +617,7 @@ export class DataPortabilityService {
       } else {
         await this.booksService.replaceAll(snapshot.books);
         await this.readingLogService.replaceAll(snapshot.readingLogs);
+        await this.readingAnnotationsService.replaceAll(snapshot.annotations);
         await this.seriesService.replaceAllMetadata(snapshot.seriesMetadata);
       }
       this.readingStatsService.saveGoals(snapshot.readingGoals);

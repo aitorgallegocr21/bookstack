@@ -8,7 +8,8 @@ export function openBookstackDatabase(
   ebookFilesStoreName: string,
   ebookMetadataStoreName: string,
   onReset: () => void,
-  bookCoversStoreName = 'bookCovers'
+  bookCoversStoreName = 'bookCovers',
+  readingAnnotationsStoreName = 'readingAnnotations'
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName, dbVersion);
@@ -69,6 +70,17 @@ export function openBookstackDatabase(
       }
       if (!db.objectStoreNames.contains(bookCoversStoreName)) {
         db.createObjectStore(bookCoversStoreName, { keyPath: 'bookId' });
+      }
+      const annotationsStore = !db.objectStoreNames.contains(readingAnnotationsStoreName)
+        ? db.createObjectStore(readingAnnotationsStoreName, { keyPath: 'id' })
+        : upgradeTx?.objectStore(readingAnnotationsStoreName);
+      if (annotationsStore) {
+        if (!annotationsStore.indexNames.contains('by_bookId')) {
+          annotationsStore.createIndex('by_bookId', 'bookId', { unique: false });
+        }
+        if (!annotationsStore.indexNames.contains('by_type')) {
+          annotationsStore.createIndex('by_type', 'type', { unique: false });
+        }
       }
 
       if (

@@ -44,6 +44,7 @@ export interface BookFormControls {
   startDate: FormControl<string | null>;
   endDate: FormControl<string | null>;
   rating: FormControl<number | null>;
+  synopsis: FormControl<string | null>;
   notes: FormControl<string | null>;
   seriesEnabled: FormControl<boolean | null>;
   seriesName: FormControl<string | null>;
@@ -106,6 +107,7 @@ export function createBookFormGroup(
     startDate: [''],
     endDate: [''],
     rating: [0, [Validators.min(BOOK_RATING_MIN), Validators.max(BOOK_RATING_MAX)]],
+    synopsis: [''],
     notes: [''],
     seriesEnabled: [false],
     seriesName: [''],
@@ -198,6 +200,7 @@ export function applyMetadataCandidateToForm(params: {
       seriesName: raw.seriesName,
       seriesOrder: raw.seriesVolumeNumber,
       genre: params.currentGenres,
+      synopsis: raw.synopsis,
     },
     params.candidate,
     params.applyMode
@@ -368,6 +371,7 @@ export interface MetadataFormValuesSnapshot {
   seriesName?: string | null;
   seriesOrder?: number | null;
   genre?: string[] | null;
+  synopsis?: string | null;
 }
 
 export interface MetadataFormPatch {
@@ -381,6 +385,7 @@ export interface MetadataFormPatch {
   seriesName?: string;
   seriesOrder?: number | null;
   genre?: string[];
+  synopsis?: string;
 }
 
 /**
@@ -461,6 +466,9 @@ export function buildMetadataFormPatch(
   ) {
     patch.genre = [...candidate.genre];
   }
+
+  const synopsis = shouldApplyText(currentFormValues.synopsis, candidate.synopsis);
+  if (synopsis !== undefined) patch.synopsis = synopsis;
 
   return patch;
 }

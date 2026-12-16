@@ -41,4 +41,27 @@ describe('csv-catalog.utils multi-format round-trip', () => {
     expect(parsed.validBooks[1].formats).toEqual(['Físico', 'Ebook']);
     expect(parsed.validBooks[1].format).toBe('Físico');
   });
+
+  it('round-trips synopsis separately from notes and neutralizes formula injection', () => {
+    const csv = serializeBooksToCsv([
+      {
+        ...baseBook,
+        synopsis: '=SUM(A1:A2) A desert planet chronicle.',
+        notes: 'Personal note',
+      },
+    ]);
+    expect(csv).toContain("'=SUM(A1:A2) A desert planet chronicle.");
+
+    const parsed = parseCsvCatalog(csv);
+    expect(parsed.invalidBooksCount).toBe(0);
+    expect(parsed.validBooks[0].synopsis).toBe('=SUM(A1:A2) A desert planet chronicle.');
+    expect(parsed.validBooks[0].notes).toBe('Personal note');
+
+    const aliasCsv = [
+      'id,title,author,status,totalPages,currentPage,description',
+      'b-alias,Hyperion,Dan Simmons,pending,482,0,Pilgrims travel to Hyperion.',
+    ].join('\n');
+    const aliasParsed = parseCsvCatalog(aliasCsv);
+    expect(aliasParsed.validBooks[0].synopsis).toBe('Pilgrims travel to Hyperion.');
+  });
 });

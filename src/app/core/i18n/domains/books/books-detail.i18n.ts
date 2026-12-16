@@ -9,6 +9,10 @@ export interface BooksDetailI18n {
     logReadingButton: string;
     editBook: string;
     detailsHeading: string;
+    synopsisHeading: string;
+    notesHeading: string;
+    readMoreSynopsis: string;
+    readLessSynopsis: string;
     isbn: string;
     publisher: string;
     year: string;
@@ -31,6 +35,42 @@ export interface BooksDetailI18n {
     editAction: string;
     deleteAction: string;
     volumePrefix: string;
+  };
+  annotations: {
+    sectionTitle: string;
+    addAction: string;
+    filterAll: string;
+    filterQuotes: string;
+    filterNotes: string;
+    filterBookmarks: string;
+    typeLabel: string;
+    typeQuote: string;
+    typeNote: string;
+    typeBookmark: string;
+    contentLabel: string;
+    contentPlaceholder: string;
+    commentaryLabel: string;
+    commentaryPlaceholder: string;
+    pageNumberLabel: string;
+    pageNumberPlaceholder: string;
+    chapterLabel: string;
+    chapterPlaceholder: string;
+    saveAction: string;
+    updateAction: string;
+    cancelAction: string;
+    emptyAll: string;
+    emptyFiltered: string;
+    favoriteAddAria: string;
+    favoriteRemoveAria: string;
+    editAria: string;
+    deleteAria: string;
+    deleteConfirmTitle: string;
+    deleteConfirmMessage: string;
+    goToReaderAction: string;
+    exportQuoteCardAction: string;
+    pagePrefix: string;
+    errorContentRequired: string;
+    errorInvalidPage: string;
   };
   readingLog: {
     badge: string;
@@ -106,6 +146,32 @@ export interface BooksDetailI18n {
     confirmReplaceAction: string;
     catalogBadgeAria: string;
   };
+  quoteCard: {
+    title: string;
+    subtitle: string;
+    closeLabel: string;
+    styleLabel: string;
+    styles: {
+      'editorial-light': string;
+      'editorial-dark': string;
+      'cover-tint': string;
+      'warm-paper': string;
+    };
+    aspectRatioLabel: string;
+    aspectRatios: {
+      '1:1': string;
+      '4:5': string;
+      '9:16': string;
+    };
+    optionsLabel: string;
+    showCoverLabel: string;
+    showLocationLabel: string;
+    showWatermarkLabel: string;
+    downloadPng: string;
+    copyImage: string;
+    copiedFeedback: string;
+    pagePrefix: string;
+  };
 }
 
 export const ES_BOOKS_DETAIL: BooksDetailI18n = {
@@ -120,6 +186,10 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     logReadingButton: '+ Registrar lectura',
     editBook: 'Editar libro',
     detailsHeading: 'Detalles del libro',
+    synopsisHeading: 'Sinopsis',
+    notesHeading: 'Notas personales',
+    readMoreSynopsis: 'Leer más',
+    readLessSynopsis: 'Leer menos',
     isbn: 'ISBN',
     publisher: 'Editorial',
     year: 'Año',
@@ -142,6 +212,42 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Editar',
     deleteAction: 'Borrar',
     volumePrefix: 'Vol.',
+  },
+  annotations: {
+    sectionTitle: 'Anotaciones y citas',
+    addAction: '+ Añadir anotación',
+    filterAll: 'Todas',
+    filterQuotes: 'Citas',
+    filterNotes: 'Notas',
+    filterBookmarks: 'Marcadores',
+    typeLabel: 'Tipo',
+    typeQuote: 'Cita',
+    typeNote: 'Nota',
+    typeBookmark: 'Marcador',
+    contentLabel: 'Contenido',
+    contentPlaceholder: 'Escribe una cita textual, nota personal o referencia...',
+    commentaryLabel: 'Comentario personal',
+    commentaryPlaceholder: 'Reflexión o contexto opcional...',
+    pageNumberLabel: 'Página',
+    pageNumberPlaceholder: 'Ej. 142',
+    chapterLabel: 'Capítulo',
+    chapterPlaceholder: 'Ej. Cap. 7',
+    saveAction: 'Guardar anotación',
+    updateAction: 'Actualizar anotación',
+    cancelAction: 'Cancelar',
+    emptyAll: 'Aún no hay citas, notas ni marcadores para este libro.',
+    emptyFiltered: 'No hay anotaciones en esta categoría.',
+    favoriteAddAria: 'Marcar como favorita',
+    favoriteRemoveAria: 'Quitar de favoritas',
+    editAria: 'Editar anotación',
+    deleteAria: 'Eliminar anotación',
+    deleteConfirmTitle: '¿Eliminar anotación?',
+    deleteConfirmMessage: 'Esta acción eliminará permanentemente la anotación seleccionada.',
+    goToReaderAction: 'Ir al lector',
+    exportQuoteCardAction: 'Tarjeta',
+    pagePrefix: 'p.',
+    errorContentRequired: 'El contenido no puede estar vacío.',
+    errorInvalidPage: 'Introduce un número de página válido.',
   },
   readingLog: {
     badge: 'Sesión de lectura',
@@ -168,7 +274,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     errorUnsupportedFormat:
       'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, FB2 o CBZ.',
     errorDrmProtected:
-      'Este archivo tiene protección DRM y no puede leerse ni importarse en BookStack.',
+      'Este archivo tiene protección DRM y no puede leerse ni importarse en Pawlum.',
     errorExtractionFailed:
       'No se pudieron extraer los metadatos de este archivo. Comprueba que no esté dañado.',
     attachedSectionTitle: 'Archivo eBook vinculado',
@@ -223,6 +329,32 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     confirmReplaceAction: 'Reemplazar eBook',
     catalogBadgeAria: 'Tiene archivo eBook adjunto:',
   },
+  quoteCard: {
+    title: 'Exportar tarjeta de cita',
+    subtitle: 'Genera una imagen PNG local lista para compartir, sin conexión ni envíos externos.',
+    closeLabel: 'Cerrar vista previa',
+    styleLabel: 'Estilo editorial',
+    styles: {
+      'editorial-light': 'Editorial claro',
+      'editorial-dark': 'Editorial oscuro',
+      'cover-tint': 'Tono de portada',
+      'warm-paper': 'Papel cálido',
+    },
+    aspectRatioLabel: 'Formato',
+    aspectRatios: {
+      '1:1': '1:1 Cuadrado',
+      '4:5': '4:5 Post',
+      '9:16': '9:16 Historia',
+    },
+    optionsLabel: 'Opciones de tarjeta',
+    showCoverLabel: 'Incluir portada',
+    showLocationLabel: 'Mostrar ubicación',
+    showWatermarkLabel: 'Marca Pawlum',
+    downloadPng: 'Descargar PNG',
+    copyImage: 'Copiar imagen',
+    copiedFeedback: 'Imagen copiada',
+    pagePrefix: 'p.',
+  },
 };
 
 export const EN_BOOKS_DETAIL: BooksDetailI18n = {
@@ -236,6 +368,10 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     logReadingButton: '+ Log reading',
     editBook: 'Edit book',
     detailsHeading: 'Book details',
+    synopsisHeading: 'Synopsis',
+    notesHeading: 'Personal notes',
+    readMoreSynopsis: 'Read more',
+    readLessSynopsis: 'Show less',
     isbn: 'ISBN',
     publisher: 'Publisher',
     year: 'Year',
@@ -258,6 +394,42 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Edit',
     deleteAction: 'Delete',
     volumePrefix: 'Vol.',
+  },
+  annotations: {
+    sectionTitle: 'Annotations & quotes',
+    addAction: '+ Add annotation',
+    filterAll: 'All',
+    filterQuotes: 'Quotes',
+    filterNotes: 'Notes',
+    filterBookmarks: 'Bookmarks',
+    typeLabel: 'Type',
+    typeQuote: 'Quote',
+    typeNote: 'Note',
+    typeBookmark: 'Bookmark',
+    contentLabel: 'Content',
+    contentPlaceholder: 'Write a quote, personal note, or bookmark label...',
+    commentaryLabel: 'Personal commentary',
+    commentaryPlaceholder: 'Optional thought or context...',
+    pageNumberLabel: 'Page',
+    pageNumberPlaceholder: 'e.g. 142',
+    chapterLabel: 'Chapter',
+    chapterPlaceholder: 'e.g. Ch. 7',
+    saveAction: 'Save annotation',
+    updateAction: 'Update annotation',
+    cancelAction: 'Cancel',
+    emptyAll: 'No quotes, notes, or bookmarks saved for this book yet.',
+    emptyFiltered: 'No annotations in this category.',
+    favoriteAddAria: 'Mark as favorite',
+    favoriteRemoveAria: 'Remove from favorites',
+    editAria: 'Edit annotation',
+    deleteAria: 'Delete annotation',
+    deleteConfirmTitle: 'Delete annotation?',
+    deleteConfirmMessage: 'This will permanently delete the selected annotation.',
+    goToReaderAction: 'Go to reader',
+    exportQuoteCardAction: 'Quote card',
+    pagePrefix: 'p.',
+    errorContentRequired: 'Content cannot be empty.',
+    errorInvalidPage: 'Enter a valid page number.',
   },
   readingLog: {
     badge: 'Reading session',
@@ -283,7 +455,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     extractingLabel: 'Extracting eBook metadata...',
     errorUnsupportedFormat:
       'Unsupported format. Please use an EPUB, MOBI, AZW3, KF8, FB2, or CBZ file.',
-    errorDrmProtected: 'This file is DRM-protected and cannot be read or imported into BookStack.',
+    errorDrmProtected: 'This file is DRM-protected and cannot be read or imported into Pawlum.',
     errorExtractionFailed:
       'Could not extract metadata from this file. Please verify it is not corrupted.',
     attachedSectionTitle: 'Linked eBook file',
@@ -337,5 +509,31 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     confirmAttachAction: 'Attach eBook',
     confirmReplaceAction: 'Replace eBook',
     catalogBadgeAria: 'Has attached eBook file:',
+  },
+  quoteCard: {
+    title: 'Export quote card',
+    subtitle: 'Generate a local PNG image ready to share, completely offline and private.',
+    closeLabel: 'Close preview',
+    styleLabel: 'Editorial style',
+    styles: {
+      'editorial-light': 'Editorial light',
+      'editorial-dark': 'Editorial dark',
+      'cover-tint': 'Cover tint',
+      'warm-paper': 'Warm paper',
+    },
+    aspectRatioLabel: 'Aspect ratio',
+    aspectRatios: {
+      '1:1': '1:1 Square',
+      '4:5': '4:5 Post',
+      '9:16': '9:16 Story',
+    },
+    optionsLabel: 'Card options',
+    showCoverLabel: 'Include cover',
+    showLocationLabel: 'Show location',
+    showWatermarkLabel: 'Pawlum watermark',
+    downloadPng: 'Download PNG',
+    copyImage: 'Copy image',
+    copiedFeedback: 'Image copied',
+    pagePrefix: 'p.',
   },
 };

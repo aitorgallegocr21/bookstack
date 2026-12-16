@@ -23,6 +23,7 @@ export interface SeriesMetadata {
   name: string;
   expectedVolumes?: number;
   publicationStatus?: SeriesPublicationStatus;
+  description?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;

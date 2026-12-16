@@ -183,5 +183,41 @@ describe('ebook-metadata-merge.utils', () => {
       expect(plan.shouldAutoApply).toBe(false);
       expect(plan.fields.every((field) => !field.selectedByDefault)).toBe(true);
     });
+
+    it('maps extracted description to synopsis without overwriting personal notes', () => {
+      const existing: Book = {
+        ...createExistingBook(),
+        notes: 'My personal reading reflection',
+      };
+      const extracted = {
+        ...createExtractedMetadata(),
+        description: 'Official publisher synopsis from OPF metadata.',
+      };
+
+      const plan = buildEbookMetadataMergePlan(existing, extracted, {
+        ebookMetadataMergePolicy: 'fill-empty',
+        ebookPreservePhysicalPages: true,
+      });
+
+      const synopsisField = plan.fields.find((f) => f.key === 'synopsis');
+      expect(synopsisField).toBeDefined();
+      expect(synopsisField?.selectedByDefault).toBe(true);
+      expect(plan.fields.some((f) => f.key === 'notes')).toBe(false);
+
+      const applied = applyEbookMetadataMergePlan(
+        {
+          title: existing.title,
+          author: existing.author,
+          totalPages: existing.totalPages,
+          notes: existing.notes,
+        },
+        plan,
+        undefined,
+        extracted
+      );
+
+      expect(applied.synopsis).toBe('Official publisher synopsis from OPF metadata.');
+      expect(applied.notes).toBe('My personal reading reflection');
+    });
   });
 });

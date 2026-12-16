@@ -202,7 +202,7 @@ export function renderReadingCardToCanvas(
   // Brand + Period header
   ctx.fillStyle = palette.brandColor;
   ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('BOOKSTACK', 84, 118);
+  ctx.fillText('PAWLUM', 84, 118);
 
   ctx.fillStyle = palette.inkColor;
   ctx.font = '700 58px Georgia, serif';

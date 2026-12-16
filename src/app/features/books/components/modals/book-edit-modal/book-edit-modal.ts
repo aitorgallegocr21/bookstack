@@ -145,6 +145,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           startDate: currentBook.startDate || '',
           endDate: completedValues.endDate ?? (currentBook.endDate || ''),
           rating: currentBook.rating || 0,
+          synopsis: currentBook.synopsis || '',
           notes: currentBook.notes || '',
           seriesEnabled: hasSeries,
           seriesName: currentBook.series?.name || '',
@@ -271,6 +272,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       rating: normalizedRating,
       startDate: val.startDate || undefined,
       endDate: val.endDate || undefined,
+      synopsis: val.synopsis?.trim() || undefined,
       notes: val.notes?.trim() || undefined,
       updatedAt: new Date().toISOString(),
     };
@@ -430,6 +432,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       }
       if (merged.totalPages !== undefined) formPatch['totalPages'] = String(merged.totalPages);
       if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
+      if (merged.synopsis !== undefined) formPatch['synopsis'] = merged.synopsis;
       if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
       if (merged.series) {
         formPatch['seriesEnabled'] = true;

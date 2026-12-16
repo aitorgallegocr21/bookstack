@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Try BookStack Live Demo
-    url: https://aitorgallegocr21.github.io/bookstack/
+    url: https://pawlum.github.io/pawlum-web/
     about: Test the latest production build directly in your browser before reporting an issue.
   - name: GitHub Discussions & Q&A
-    url: https://github.com/aitorgallegocr21/bookstack/discussions
+    url: https://github.com/pawlum/pawlum-web/discussions
     about: Ask questions, share reading workflows, or discuss ideas with the maintainer and community.
   - name: Contributing Guide & Documentation
-    url: https://github.com/aitorgallegocr21/bookstack/blob/develop/CONTRIBUTING.md
+    url: https://github.com/pawlum/pawlum-web/blob/develop/CONTRIBUTING.md
     about: Read the local setup, branching model, and coding standards before opening a Pull Request.

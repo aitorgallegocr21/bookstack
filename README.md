@@ -1,29 +1,29 @@
 <div align="center">
 
-<img src="public/icons/icon-192x192.png" alt="BookStack Logo" width="72" height="72" />
+<img src="public/icons/icon-192x192.png" alt="Pawlum Logo" width="72" height="72" />
 
-# BookStack
+# Pawlum
 
 **Private, Local-First reading tracker, distraction-free eBook reader, and modular habit analytics studio.**
 
 🌐 **English** | [Leer en Español](README.es.md)
 
 <p>
-  <a href="https://aitorgallegocr21.github.io/bookstack/">
-    <img src="https://img.shields.io/badge/Live_Demo-Open_BookStack-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Demo" />
+  <a href="https://pawlum.github.io/pawlum-web/">
+    <img src="https://img.shields.io/badge/Live_Demo-Open_Pawlum-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Demo" />
   </a>
 </p>
 
 <p>
-  <a href="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml">
-    <img src="https://github.com/aitorgallegocr21/bookstack/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status" />
+  <a href="https://github.com/pawlum/pawlum-web/actions/workflows/ci.yml">
+    <img src="https://github.com/pawlum/pawlum-web/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI Status" />
   </a>
   <img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=flat-square&logo=angular" alt="Angular 22+" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS 4" />
   <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript" alt="TypeScript 6.0" />
   <img src="https://img.shields.io/badge/PWA-Local--First_%26_Offline-0F766E?style=flat-square" alt="Local-First Offline PWA" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-AGPL--3.0-16A34A?style=flat-square" alt="AGPL-3.0 License" />
   </a>
 </p>
 
@@ -35,7 +35,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/dashboard-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/dashboard-light.png" />
-    <img alt="BookStack Dashboard Preview" src="docs/assets/screenshots/dashboard-light.png" width="100%" />
+    <img alt="Pawlum Dashboard Preview" src="docs/assets/screenshots/dashboard-light.png" width="100%" />
   </picture>
 </div>
 
@@ -57,24 +57,24 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/catalog-desktop.png" alt="BookStack Catalog View" width="100%" />
+      <img src="docs/assets/screenshots/catalog-desktop.png" alt="Pawlum Catalog View" width="100%" />
       <br />
       <sub><strong>Versatile Catalog</strong> — 3 view modes, progressive windowing &amp; deep filtering</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/analytics-desktop.png" alt="BookStack Analytics Studio" width="100%" />
+      <img src="docs/assets/screenshots/analytics-desktop.png" alt="Pawlum Analytics Studio" width="100%" />
       <br />
       <sub><strong>Analytics Studio</strong> — 16 customizable Bento widgets &amp; 365-day heatmap</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/reader-desktop.png" alt="BookStack Integrated eBook Reader" width="100%" />
+      <img src="docs/assets/screenshots/reader-desktop.png" alt="Pawlum Integrated eBook Reader" width="100%" />
       <br />
       <sub><strong>Distraction-Free Reader</strong> — Local EPUB/CBZ/MOBI reader with auto-session tracking</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/screenshots/mobile-showcase.png" alt="BookStack Mobile Experience" width="100%" />
+      <img src="docs/assets/screenshots/mobile-showcase.png" alt="Pawlum Mobile Experience" width="100%" />
       <br />
       <sub><strong>Mobile-First Parity</strong> — Floating 2-edge dock, zero overflow down to 320px</sub>
     </td>
@@ -86,7 +86,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/aitorgallegocr21/bookstack.git
+git clone https://github.com/pawlum/pawlum-web.git
 cd bookstack && git checkout develop
 npm install
 npm run dev
@@ -138,6 +138,6 @@ npm run dev
 
 Contributions, bug reports, and ideas are welcome! Read the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening a Pull Request, or check [Security Policy](SECURITY.md) for vulnerability reporting.
 
-Have feedback or a feature idea? Open a [GitHub Issue](https://github.com/aitorgallegocr21/bookstack/issues/new/choose) or join [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions).
+Have feedback or a feature idea? Open a [GitHub Issue](https://github.com/pawlum/pawlum-web/issues/new/choose) or join [GitHub Discussions](https://github.com/pawlum/pawlum-web/discussions).
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [AGPL-3.0 License](LICENSE).

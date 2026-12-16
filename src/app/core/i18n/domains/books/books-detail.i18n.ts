@@ -274,7 +274,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     errorUnsupportedFormat:
       'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, FB2 o CBZ.',
     errorDrmProtected:
-      'Este archivo tiene protección DRM y no puede leerse ni importarse en BookStack.',
+      'Este archivo tiene protección DRM y no puede leerse ni importarse en Pawlum.',
     errorExtractionFailed:
       'No se pudieron extraer los metadatos de este archivo. Comprueba que no esté dañado.',
     attachedSectionTitle: 'Archivo eBook vinculado',
@@ -349,7 +349,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     optionsLabel: 'Opciones de tarjeta',
     showCoverLabel: 'Incluir portada',
     showLocationLabel: 'Mostrar ubicación',
-    showWatermarkLabel: 'Marca BookStack',
+    showWatermarkLabel: 'Marca Pawlum',
     downloadPng: 'Descargar PNG',
     copyImage: 'Copiar imagen',
     copiedFeedback: 'Imagen copiada',
@@ -455,7 +455,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     extractingLabel: 'Extracting eBook metadata...',
     errorUnsupportedFormat:
       'Unsupported format. Please use an EPUB, MOBI, AZW3, KF8, FB2, or CBZ file.',
-    errorDrmProtected: 'This file is DRM-protected and cannot be read or imported into BookStack.',
+    errorDrmProtected: 'This file is DRM-protected and cannot be read or imported into Pawlum.',
     errorExtractionFailed:
       'Could not extract metadata from this file. Please verify it is not corrupted.',
     attachedSectionTitle: 'Linked eBook file',
@@ -530,7 +530,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     optionsLabel: 'Card options',
     showCoverLabel: 'Include cover',
     showLocationLabel: 'Show location',
-    showWatermarkLabel: 'BookStack watermark',
+    showWatermarkLabel: 'Pawlum watermark',
     downloadPng: 'Download PNG',
     copyImage: 'Copy image',
     copiedFeedback: 'Image copied',

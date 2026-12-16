@@ -114,7 +114,7 @@ export const ES_DASHBOARD: DashboardI18n = {
     openFullLogAria: 'Abrir registro completo de lectura',
     viewBookDetailAction: 'Ver detalle',
     viewBookDetailAriaPrefix: 'Ver detalles de',
-    welcomeTitle: '¡Te damos la bienvenida a BookStack!',
+    welcomeTitle: '¡Te damos la bienvenida a Pawlum!',
     welcomeSubtitle:
       'Tu espacio privado y local para registrar tus lecturas y hábitos. Empieza añadiendo tu primer libro.',
     addFirstBook: 'Añadir mi primer libro',
@@ -206,7 +206,7 @@ export const EN_DASHBOARD: DashboardI18n = {
     openFullLogAria: 'Open full reading log editor',
     viewBookDetailAction: 'Details',
     viewBookDetailAriaPrefix: 'View details for',
-    welcomeTitle: 'Welcome to BookStack!',
+    welcomeTitle: 'Welcome to Pawlum!',
     welcomeSubtitle:
       'Your private, local sanctuary to log books and build reading habits. Start by adding your first book.',
     addFirstBook: 'Add my first book',

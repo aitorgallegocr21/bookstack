@@ -188,7 +188,7 @@ export const ES_SETTINGS_SYSTEM: SettingsSystemI18n = {
     modalClearLogsTitle: '¿Borrar todas las sesiones de lectura?',
     modalClearLogsMessage:
       'Se eliminarán todas las sesiones registradas y las métricas de actividad. Tu catálogo de libros se mantendrá intacto.',
-    modalFactoryResetTitle: '¿Restablecer BookStack de fábrica?',
+    modalFactoryResetTitle: '¿Restablecer Pawlum de fábrica?',
     modalFactoryResetMessage:
       'Esta acción eliminará permanentemente todos tus libros, portadas, sesiones de lectura, metas y ajustes locales.',
     modalBackupFirstAction: 'Descargar copia JSON primero',
@@ -253,12 +253,12 @@ export const ES_SETTINGS_SYSTEM: SettingsSystemI18n = {
     diagnosticsAction: 'Exportar informe de diagnóstico (.json)',
     diagnosticsExporting: 'Generando informe...',
     diagnosticsSuccess: 'Informe técnico de diagnóstico descargado correctamente.',
-    installTitle: 'Instalar BookStack como aplicación',
+    installTitle: 'Instalar Pawlum como aplicación',
     installDescription:
-      'Instala BookStack en tu dispositivo para acceso directo sin barras del navegador y apertura nativa de archivos .epub y .cbz.',
-    installAction: 'Instalar BookStack',
+      'Instala Pawlum en tu dispositivo para acceso directo sin barras del navegador y apertura nativa de archivos .epub y .cbz.',
+    installAction: 'Instalar Pawlum',
     installingAction: 'Instalando...',
-    installAccepted: 'BookStack se ha instalado correctamente en tu dispositivo.',
+    installAccepted: 'Pawlum se ha instalado correctamente en tu dispositivo.',
     installDismissed: 'Instalación cancelada. Puedes volver a intentarlo cuando quieras.',
   },
 };
@@ -341,7 +341,7 @@ export const EN_SETTINGS_SYSTEM: SettingsSystemI18n = {
     modalClearLogsTitle: 'Clear all reading sessions?',
     modalClearLogsMessage:
       'All recorded reading sessions and activity metrics will be deleted. Your book catalog will remain intact.',
-    modalFactoryResetTitle: 'Factory reset BookStack?',
+    modalFactoryResetTitle: 'Factory reset Pawlum?',
     modalFactoryResetMessage:
       'This action will permanently delete all your books, covers, reading sessions, goals, and local settings.',
     modalBackupFirstAction: 'Download JSON backup first',
@@ -406,12 +406,12 @@ export const EN_SETTINGS_SYSTEM: SettingsSystemI18n = {
     diagnosticsAction: 'Export Diagnostic Report (.json)',
     diagnosticsExporting: 'Generating report...',
     diagnosticsSuccess: 'Technical diagnostic report downloaded successfully.',
-    installTitle: 'Install BookStack as an app',
+    installTitle: 'Install Pawlum as an app',
     installDescription:
-      'Install BookStack on your device for standalone launch without browser chrome and native .epub / .cbz file opening.',
-    installAction: 'Install BookStack',
+      'Install Pawlum on your device for standalone launch without browser chrome and native .epub / .cbz file opening.',
+    installAction: 'Install Pawlum',
     installingAction: 'Installing...',
-    installAccepted: 'BookStack has been installed on your device.',
+    installAccepted: 'Pawlum has been installed on your device.',
     installDismissed: 'Installation dismissed. You can try again anytime.',
   },
 };

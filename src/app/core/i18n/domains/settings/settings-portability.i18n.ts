@@ -236,7 +236,7 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     encryptionMinLengthHint: 'Introduce al menos 8 caracteres para cifrar la copia.',
     encryptionMismatchError: 'Las contraseñas no coinciden.',
     encryptionUnrecoverableWarning:
-      '100% Local-First: BookStack no guarda esta contraseña. Si la olvidas, la copia no podrá recuperarse.',
+      '100% Local-First: Pawlum no guarda esta contraseña. Si la olvidas, la copia no podrá recuperarse.',
     encryptionUnavailableError: 'Web Crypto API no está disponible en este navegador o contexto.',
     exportSuccessEncryptedJson: 'Copia JSON cifrada (.enc.json) exportada correctamente.',
     exportSuccessEncryptedZip: 'Paquete .ZIP cifrado (.enc.json) exportado correctamente.',
@@ -380,7 +380,7 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     encryptionMinLengthHint: 'Enter at least 8 characters to encrypt your backup.',
     encryptionMismatchError: 'Passwords do not match.',
     encryptionUnrecoverableWarning:
-      '100% Local-First: BookStack never stores this password. If forgotten, the backup cannot be recovered.',
+      '100% Local-First: Pawlum never stores this password. If forgotten, the backup cannot be recovered.',
     encryptionUnavailableError: 'Web Crypto API is unavailable in this browser or context.',
     exportSuccessEncryptedJson: 'Encrypted JSON backup (.enc.json) exported successfully.',
     exportSuccessEncryptedZip: 'Encrypted .ZIP bundle (.enc.json) exported successfully.',

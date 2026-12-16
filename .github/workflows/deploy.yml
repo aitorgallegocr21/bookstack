@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Build production Angular app for GitHub Pages
-        run: npx ng build --configuration production --base-href /bookstack/
+        run: npx ng build --configuration production --base-href /pawlum-web/
 
       - name: Add SPA 404 fallback for client-side routing
         run: cp ./dist/bookstack/browser/index.html ./dist/bookstack/browser/404.html

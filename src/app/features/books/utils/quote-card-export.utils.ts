@@ -452,7 +452,7 @@ export function renderQuoteCardToCanvas(
   if (payload.showWatermark) {
     ctx.fillStyle = palette.mutedColor;
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    const watermark = 'BOOKSTACK';
+    const watermark = 'PAWLUM';
     const watermarkWidth =
       typeof ctx.measureText === 'function' ? ctx.measureText(watermark).width : 120;
     ctx.fillText(watermark, dimensions.width - marginX - watermarkWidth, dimensions.height - 54);

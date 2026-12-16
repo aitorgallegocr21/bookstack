@@ -1,6 +1,6 @@
-# Contributing to BookStack
+# Contributing to Pawlum
 
-Thank you for your interest in contributing to **BookStack**! Whether you are fixing a typo, reporting a bug, improving accessibility, adding a translation, or building a new Local-First feature, your help is welcome.
+Thank you for your interest in contributing to **Pawlum**! Whether you are fixing a typo, reporting a bug, improving accessibility, adding a translation, or building a new Local-First feature, your help is welcome.
 
 ---
 
@@ -37,7 +37,7 @@ npm run dev
 
 ## Branching & Pull Request Workflow
 
-BookStack uses a **Dual-Branch Strategy** (`main` & `develop`):
+Pawlum uses a **Dual-Branch Strategy** (`main` & `develop`):
 
 - **`develop`**: Primary integration branch for all community Pull Requests (`feat/*`, `fix/*`, `docs/*`, `refactor/*`).
 - **`main`**: Production release branch deployed to GitHub Pages via verified Pull Requests from `develop`.

@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-BookStack is a static, client-side Local-First Progressive Web App deployed from the `main` branch. Security fixes are shipped continuously to the latest release on `main`:
+Pawlum is a static, client-side Local-First Progressive Web App deployed from the `main` branch. Security fixes are shipped continuously to the latest release on `main`:
 
 | Version                 | Supported              |
 | ----------------------- | ---------------------- |
@@ -21,7 +21,7 @@ Instead, report vulnerabilities privately using **GitHub Private Vulnerability R
 2. Click **"Report a vulnerability"** and include:
    - Affected component, route, or file path.
    - Reproduction steps or a minimal proof-of-concept (e.g., crafted EPUB/HTML/ZIP/CSV/JSON payload).
-   - Impact assessment under BookStack's client-side threat model.
+   - Impact assessment under Pawlum's client-side threat model.
 
 We aim to acknowledge reports within **72 hours** and keep you informed as a fix is verified and released.
 
@@ -29,7 +29,7 @@ We aim to acknowledge reports within **72 hours** and keep you informed as a fix
 
 ## Security Scope & Local-First Threat Model
 
-BookStack has **no backend server, no user accounts, and no telemetry**. All library data, reading logs, and eBooks stay inside the user's browser (`IndexedDB` / `LocalStorage`). Security therefore focuses on protecting the user's browser origin against untrusted local files, imported backups, and third-party metadata responses:
+Pawlum has **no backend server, no user accounts, and no telemetry**. All library data, reading logs, and eBooks stay inside the user's browser (`IndexedDB` / `LocalStorage`). Security therefore focuses on protecting the user's browser origin against untrusted local files, imported backups, and third-party metadata responses:
 
 - **Strict Content Security Policy (CSP):** Production enforces `script-src 'self' 'wasm-unsafe-eval'` (no `'unsafe-eval'`, no inline `<script>` tags, and JIT-less Zod v4 configuration).
 - **eBook XHTML / HTML Sanitization:** Untrusted eBook content rendered in `blob:` iframes MUST pass through `foliate-sanitizer.utils.ts` and a `<meta>` CSP (`script-src 'none'`).

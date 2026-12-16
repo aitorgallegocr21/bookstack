@@ -58,7 +58,7 @@ describe('BookstackTitleStrategy', () => {
     const buildTitleSpy = vi.spyOn(strategy, 'buildTitle').mockReturnValue('books');
 
     strategy.updateTitle(createRouterStateSnapshot('books'));
-    expect(titleService.getTitle()).toBe('Biblioteca · BookStack');
+    expect(titleService.getTitle()).toBe('Biblioteca · Pawlum');
 
     translationsSignal.set({
       ...ES_TRANSLATIONS,
@@ -70,7 +70,7 @@ describe('BookstackTitleStrategy', () => {
     localeSignal.set('en');
     TestBed.flushEffects();
 
-    expect(titleService.getTitle()).toBe('Library · BookStack');
+    expect(titleService.getTitle()).toBe('Library · Pawlum');
     buildTitleSpy.mockRestore();
   });
 
@@ -79,23 +79,23 @@ describe('BookstackTitleStrategy', () => {
     buildTitleSpy.mockReturnValue('reader');
 
     strategy.updateTitle(createRouterStateSnapshot('reader'));
-    expect(titleService.getTitle()).toBe('Lector · BookStack');
+    expect(titleService.getTitle()).toBe('Lector · Pawlum');
 
     strategy.setDynamicTitlePrefix('El nombre del viento');
-    expect(titleService.getTitle()).toBe('El nombre del viento · BookStack');
+    expect(titleService.getTitle()).toBe('El nombre del viento · Pawlum');
 
     buildTitleSpy.mockReturnValue('stats');
     strategy.updateTitle(createRouterStateSnapshot('stats'));
-    expect(titleService.getTitle()).toBe('Estadísticas · BookStack');
+    expect(titleService.getTitle()).toBe('Estadísticas · Pawlum');
 
     buildTitleSpy.mockRestore();
   });
 
-  it('falls back to BookStack when route has no title key', () => {
+  it('falls back to Pawlum when route has no title key', () => {
     const buildTitleSpy = vi.spyOn(strategy, 'buildTitle').mockReturnValue(undefined);
 
     strategy.updateTitle(createRouterStateSnapshot(undefined));
-    expect(titleService.getTitle()).toBe('BookStack');
+    expect(titleService.getTitle()).toBe('Pawlum');
 
     buildTitleSpy.mockRestore();
   });

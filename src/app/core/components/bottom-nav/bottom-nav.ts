@@ -119,11 +119,7 @@ export class BottomNavComponent implements OnDestroy {
 
   protected openGitHub(): void {
     this.isMenuOpen.set(false);
-    window.open(
-      'https://github.com/aitorgallegocr21/bookstack.git',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    window.open('https://github.com/pawlum/pawlum-web', '_blank', 'noopener,noreferrer');
   }
 
   protected onDocumentClick(event: Event): void {

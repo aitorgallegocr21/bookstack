@@ -164,7 +164,7 @@ export const ES_SHELL: ShellI18n = {
   },
   pwaUpdate: {
     title: 'Nueva versión disponible',
-    message: 'Hay una actualización de BookStack lista para cargar.',
+    message: 'Hay una actualización de Pawlum lista para cargar.',
     reloadAction: 'Actualizar ahora',
     reloadingAction: 'Actualizando...',
     dismissAria: 'Descartar aviso de actualización',
@@ -265,7 +265,7 @@ export const EN_SHELL: ShellI18n = {
   },
   pwaUpdate: {
     title: 'New version available',
-    message: 'A BookStack update is ready to load.',
+    message: 'A Pawlum update is ready to load.',
     reloadAction: 'Update now',
     reloadingAction: 'Updating...',
     dismissAria: 'Dismiss update notice',

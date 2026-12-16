@@ -222,11 +222,7 @@ export class SidebarComponent implements OnDestroy {
 
   protected openGitHub(): void {
     this.closeDockMenu();
-    window.open(
-      'https://github.com/aitorgallegocr21/bookstack.git',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    window.open('https://github.com/pawlum/pawlum-web', '_blank', 'noopener,noreferrer');
   }
 
   private cleanupDragListeners(): void {

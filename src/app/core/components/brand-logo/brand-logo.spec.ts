@@ -19,9 +19,9 @@ describe('BrandLogoComponent', () => {
     expect(svg.getAttribute('width')).toBe('32');
     expect(svg.getAttribute('height')).toBe('32');
     expect(svg.getAttribute('role')).toBe('img');
-    expect(svg.getAttribute('aria-label')).toBe('BookStack');
+    expect(svg.getAttribute('aria-label')).toBe('Pawlum');
     expect(svg.getAttribute('aria-hidden')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('BookStack');
+    expect(fixture.nativeElement.textContent).not.toContain('Pawlum');
   });
 
   it('should support custom size and optional wordmark with aria-hidden SVG', () => {
@@ -34,6 +34,6 @@ describe('BrandLogoComponent', () => {
     expect(svg.getAttribute('height')).toBe('48');
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.getAttribute('role')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('BookStack');
+    expect(fixture.nativeElement.textContent).toContain('Pawlum');
   });
 });

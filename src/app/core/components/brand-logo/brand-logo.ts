@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { APP_BRAND_NAME } from '../../config/brand.config';
 
 @Component({
   selector: 'app-brand-logo',
@@ -16,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       [attr.height]="size()"
       [attr.aria-hidden]="showWordmark() ? 'true' : null"
       [attr.role]="showWordmark() ? null : 'img'"
-      [attr.aria-label]="showWordmark() ? null : 'BookStack'"
+      [attr.aria-label]="showWordmark() ? null : brandName"
       class="shrink-0 rounded-[25%] shadow-xs ring-1 ring-white/15"
     >
       <rect width="64" height="64" rx="16" fill="#0f172a" />
@@ -58,11 +59,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       />
     </svg>
     @if (showWordmark()) {
-      <span class="font-editorial text-lg font-bold tracking-tight text-ink">BookStack</span>
+      <span class="font-editorial text-lg font-bold tracking-tight text-ink">{{ brandName }}</span>
     }
   `,
 })
 export class BrandLogoComponent {
+  readonly brandName = APP_BRAND_NAME;
   readonly size = input<number>(32);
   readonly showWordmark = input<boolean>(false);
 }

@@ -56,7 +56,7 @@ describe('CurrentlyReadingHeroComponent', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('¡Te damos la bienvenida a BookStack!');
+    expect(root.textContent).toContain('¡Te damos la bienvenida a Pawlum!');
     expect(root.textContent).toContain('Añadir mi primer libro');
 
     const createSpy = vi.fn();

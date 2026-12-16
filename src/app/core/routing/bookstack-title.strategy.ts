@@ -1,6 +1,7 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
+import { APP_BRAND_NAME } from '../config/brand.config';
 import { ShellI18n } from '../i18n/domains/shell.i18n';
 import { I18nService } from '../i18n/i18n.service';
 
@@ -69,16 +70,16 @@ export class BookstackTitleStrategy extends TitleStrategy {
     const customPrefix = this.dynamicPrefix();
 
     if (customPrefix && key === 'reader') {
-      this.title.setTitle(`${customPrefix} · BookStack`);
+      this.title.setTitle(`${customPrefix} · ${APP_BRAND_NAME}`);
       return;
     }
 
     if (!key) {
-      this.title.setTitle('BookStack');
+      this.title.setTitle(APP_BRAND_NAME);
       return;
     }
 
     const localized = this.i18n.t().routeTitles[key];
-    this.title.setTitle(localized ? `${localized} · BookStack` : 'BookStack');
+    this.title.setTitle(localized ? `${localized} · ${APP_BRAND_NAME}` : APP_BRAND_NAME);
   }
 }

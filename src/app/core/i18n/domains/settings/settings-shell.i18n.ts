@@ -62,7 +62,7 @@ export interface SettingsShellI18n {
 
 export const ES_SETTINGS_SHELL: SettingsShellI18n = {
   title: 'Ajustes',
-  subtitle: 'Configura tus preferencias locales de BookStack.',
+  subtitle: 'Configura tus preferencias locales de Pawlum.',
   languageLabel: 'Idioma activo',
   spanishOption: 'Español (es)',
   englishOption: 'Inglés (en)',
@@ -130,7 +130,7 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
 
 export const EN_SETTINGS_SHELL: SettingsShellI18n = {
   title: 'Settings',
-  subtitle: 'Configure your local BookStack preferences.',
+  subtitle: 'Configure your local Pawlum preferences.',
   languageLabel: 'Active language',
   spanishOption: 'Spanish (es)',
   englishOption: 'English (en)',

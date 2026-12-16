@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None — Ready to define Phase 26 (`Reading Companion — Character, Place & Entity Relationship Graph`)._
+_None — Ready to finalize final brand name, GitHub Organization transfer & release, then define Phase 26 (`Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance`)._
 
 ---
 
@@ -16,10 +16,12 @@ _None — Ready to define Phase 26 (`Reading Companion — Character, Place & En
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 26: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-26-reading-companion-entity-graph/index.md)** — _Planned (Draft Concept)_ (Interactive relationship graph for characters, places, and proper nouns inspired by Liseur's _Compañero_, enhanced with spoiler-safe progress filtering and Local-First `.ZIP` portability).
+- [ ] **[Phase 26: Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance](tasks/phase-26-web-polish-ebook-metadata-perf/index.md)** — _Planned (Draft Concept)_ (Mobile eBook card layout in `BookDetailModal`, in-reader text selection for Quotes/Notes/Bookmarks, `synopsis` & `genre` batch enrichment + Open Library description fallback + missing-fields Settings audit & legacy notes helper, periodic auto-sync preference in `/settings`, and Book Detail GPU/CPU performance fix).
 - [ ] **[Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)** — _Planned_ (Auto-detected Goodreads/StoryGraph/Calibre CSV import presets, multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode, custom user-defined shelves, and physical book lending tracker with 1-click return).
-- [ ] **[Phase 28: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-28-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
-- [ ] **[Phase 29: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-29-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
+- [ ] **[Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
+- [ ] **[Phase 29: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-29-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
+- [ ] **[Phase 30: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-30-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering and `.ZIP` portability).
+- [ ] **[Phase 31: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-31-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
 
 ---
 

@@ -165,7 +165,7 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
       'https://github.com/aitorgallegocr21',
       'https://aitorgallegocr21.github.io/personal-website/',
       'https://www.instagram.com/aitorgallegoo_cr/',
-      'https://github.com/aitorgallegocr21/bookstack',
+      'https://github.com/pawlum/pawlum-web',
     ];
 
     for (const url of expectedLinks) {

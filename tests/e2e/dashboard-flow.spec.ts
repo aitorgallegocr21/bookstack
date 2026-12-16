@@ -8,7 +8,7 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.goto('/');
 
     // 1. Initial Empty State: Welcome Card
-    await expect(page.getByText('¡Te damos la bienvenida a BookStack!')).toBeVisible();
+    await expect(page.getByText('¡Te damos la bienvenida a Pawlum!')).toBeVisible();
     const addFirstBookBtn = page.getByRole('button', { name: 'Añadir mi primer libro' });
     await expect(addFirstBookBtn).toBeVisible();
 
@@ -88,7 +88,7 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.waitForSelector('main');
 
     // Welcome card displays cleanly
-    await expect(page.getByText('¡Te damos la bienvenida a BookStack!')).toBeVisible();
+    await expect(page.getByText('¡Te damos la bienvenida a Pawlum!')).toBeVisible();
 
     // Verify zero horizontal overflow at 375px
     const metrics = await page.evaluate(() => ({

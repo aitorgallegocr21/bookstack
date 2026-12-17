@@ -71,10 +71,11 @@ test.describe('Navigation and Theme persistence', () => {
     );
     expect(overflowEs).toBe(false);
 
-    // Switch language to English via /settings and verify /about in EN
+    // Switch language to English via /settings and wait for lazy EN bundle + persistence before reloading /about
     await page.goto('/settings');
     await page.locator('#settings-language').click();
     await page.locator('#settings-language-listbox [role="option"][data-value="en"]').click();
+    await expect(page.locator('#settings-language')).toHaveAttribute('data-value', 'en');
     await page.goto('/about');
 
     await expect(page.getByRole('heading', { name: 'Privacy & Device Permissions' })).toBeVisible();

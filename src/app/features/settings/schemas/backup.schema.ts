@@ -6,6 +6,7 @@ import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema'
 import { ReadingAnnotationSchema } from '@domain/books/schemas/reading-annotation.schema';
 import {
   normalizeGenreList,
+  normalizeShelfList,
   parseRawGenreInput,
 } from '@domain/books/utils/tag-normalization.utils';
 import {
@@ -208,6 +209,15 @@ function cleanOptionalFields(normalized: Record<string, unknown>): void {
   if (normalized['formats'] === null) {
     delete normalized['formats'];
   }
+  if (normalized['shelves'] === null) {
+    delete normalized['shelves'];
+  }
+  if (normalized['loan'] === null) {
+    delete normalized['loan'];
+  }
+  if (normalized['readHistory'] === null) {
+    delete normalized['readHistory'];
+  }
 }
 
 /**
@@ -317,6 +327,45 @@ export function normalizeImportedBookCandidate(raw: unknown): unknown {
     }
   } else if (rawGenreSource === null) {
     delete normalized['genre'];
+  }
+
+  const rawShelvesSource = record['shelves'];
+  if (typeof rawShelvesSource === 'string') {
+    const shelves = normalizeShelfList(rawShelvesSource.split(/[,;|]/));
+    if (shelves.length > 0) {
+      normalized['shelves'] = shelves;
+    } else {
+      delete normalized['shelves'];
+    }
+  } else if (Array.isArray(rawShelvesSource)) {
+    const shelves = normalizeShelfList(
+      rawShelvesSource.filter((item): item is string => typeof item === 'string')
+    );
+    if (shelves.length > 0) {
+      normalized['shelves'] = shelves;
+    } else {
+      delete normalized['shelves'];
+    }
+  }
+
+  if (
+    normalized['loan'] &&
+    typeof normalized['loan'] === 'object' &&
+    !Array.isArray(normalized['loan'])
+  ) {
+    const rawLoan = normalized['loan'] as Record<string, unknown>;
+    const borrower = typeof rawLoan['borrower'] === 'string' ? rawLoan['borrower'].trim() : '';
+    const lentDate = typeof rawLoan['lentDate'] === 'string' ? rawLoan['lentDate'].trim() : '';
+    const notes = typeof rawLoan['notes'] === 'string' ? rawLoan['notes'].trim() : '';
+    if (borrower && lentDate) {
+      normalized['loan'] = {
+        borrower,
+        lentDate,
+        ...(notes ? { notes } : {}),
+      };
+    } else {
+      delete normalized['loan'];
+    }
   }
 
   return normalized;

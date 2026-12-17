@@ -195,5 +195,38 @@ describe('csv-external-presets.utils', () => {
       expect(preview.detectedSourcePreset).toBe('goodreads');
       expect(preview.validBooks).toHaveLength(1);
     });
+
+    it('exports custom shelves into Goodreads Bookshelves, reflects readHistory in Read Count, and restores shelves on reimport', () => {
+      const books: Book[] = [
+        {
+          id: 'book-shelves-reread',
+          title: 'The Hobbit',
+          author: 'J.R.R. Tolkien',
+          status: 'completed',
+          totalPages: 310,
+          currentPage: 310,
+          genre: ['Fantasy'],
+          shelves: ['Favorites', 'Winter-2026'],
+          readHistory: [
+            {
+              id: 'read-1',
+              startDate: '2020-01-01',
+              finishDate: '2020-01-15',
+              rating: 9,
+            },
+          ],
+          createdAt: '2020-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-10T00:00:00.000Z',
+        },
+      ];
+
+      const csv = exportBooksToGoodreadsCsv(books);
+      expect(csv).toContain('Favorites, Winter-2026, Fantasy');
+      expect(csv.endsWith(',2')).toBe(true);
+
+      const reimported = parseCsvCatalog(csv);
+      expect(reimported.invalidBooksCount).toBe(0);
+      expect(reimported.validBooks[0].shelves).toEqual(['Favorites', 'Winter-2026', 'Fantasy']);
+    });
   });
 });

@@ -1158,29 +1158,124 @@ describe('BookMetadataService', () => {
           ],
         })
       );
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          description: 'Epic fantasy on Roshar.',
+          subjects: ['Epic fantasy', 'High fantasy'],
+        })
+      );
 
       const enriched = await service.enrichCandidateOnApply(incompleteCandidate);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(enriched.totalPages).toBe(1007);
       expect(enriched.coverUrl).toContain('888123');
       expect(enriched.isbn).toBe('9780765326355');
+      expect(enriched.synopsis).toBe('Epic fantasy on Roshar.');
+      expect(enriched.genre).toEqual(['Epic fantasy', 'High fantasy']);
 
       // Skips when already complete
       const alreadyComplete = await service.enrichCandidateOnApply(enriched);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(alreadyComplete).toEqual(enriched);
 
       // Skips when offline
       preferences.updatePreferences({ offlineMode: true });
       const offlineResult = await service.enrichCandidateOnApply(incompleteCandidate);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(offlineResult).toEqual(incompleteCandidate);
 
       // Falls back gracefully on error
       preferences.updatePreferences({ offlineMode: false });
       fetchSpy.mockRejectedValueOnce(new Error('Network error'));
+      fetchSpy.mockRejectedValueOnce(new Error('Network error'));
       const fallbackResult = await service.enrichCandidateOnApply(incompleteCandidate);
       expect(fallbackResult).toEqual(incompleteCandidate);
+    });
+
+    it('enrichCandidateOnApply extracts string and { value } descriptions from Open Library /works/{key}.json and strips markdown links', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [{ id: 'openlibrary', enabled: true }],
+      });
+
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          description:
+            'A classic tale from [Middle-earth](https://openlibrary.org/subjects/middle_earth) with rich lore.\n\n[1]: https://openlibrary.org/works/OL1W',
+          subjects: ['Fantasy', 'Adventure', 'fantasy'],
+        })
+      );
+
+      const stringDescCandidate = {
+        id: 'ol:/works/OL1W',
+        title: 'The Hobbit',
+        author: 'J.R.R. Tolkien',
+        workKey: '/works/OL1W',
+        totalPages: 310,
+        coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
+        source: 'openlibrary' as const,
+      };
+
+      const stringEnriched = await service.enrichCandidateOnApply(stringDescCandidate);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://openlibrary.org/works/OL1W.json',
+        expect.any(Object)
+      );
+      expect(stringEnriched.synopsis).toBe('A classic tale from Middle-earth with rich lore.');
+      expect(stringEnriched.genre).toEqual(['Fantasy', 'Adventure']);
+
+      fetchSpy.mockResolvedValueOnce(
+        jsonResponse({
+          description: {
+            type: '/type/text',
+            value: 'Object-shaped **description** from [Open Library](https://openlibrary.org).',
+          },
+        })
+      );
+
+      const objDescCandidate = {
+        id: 'ol:/works/OL2W',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        workKey: '/works/OL2W',
+        totalPages: 412,
+        coverUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg',
+        genre: ['Sci-Fi'],
+        source: 'openlibrary' as const,
+      };
+
+      const objEnriched = await service.enrichCandidateOnApply(objDescCandidate);
+      expect(objEnriched.synopsis).toBe('Object-shaped **description** from Open Library.');
+      expect(objEnriched.genre).toEqual(['Sci-Fi']);
+    });
+
+    it('enrichCandidateOnApply honors AbortSignal and falls back gracefully on 404/timeout', async () => {
+      const preferences = TestBed.inject(AppPreferencesService);
+      preferences.updatePreferences({
+        offlineMode: false,
+        metadataProviders: [{ id: 'openlibrary', enabled: true }],
+      });
+
+      const candidate = {
+        id: 'ol:/works/OL404W',
+        title: 'Unknown Work',
+        author: 'Author',
+        workKey: '/works/OL404W',
+        totalPages: 200,
+        coverUrl: 'https://covers.openlibrary.org/b/id/3-L.jpg',
+        source: 'openlibrary' as const,
+      };
+
+      const controller = new AbortController();
+      controller.abort();
+      const abortedResult = await service.enrichCandidateOnApply(candidate, controller.signal);
+      expect(abortedResult).toEqual(candidate);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      fetchSpy.mockResolvedValueOnce(new Response(null, { status: 404 }));
+      const notFoundResult = await service.enrichCandidateOnApply(candidate);
+      expect(notFoundResult).toEqual(candidate);
     });
   });
 });

@@ -8,6 +8,7 @@ import {
   parseOpenLibraryBibkeyResponse,
   parseOpenLibrarySearchResponse,
   parseOpenLibraryWorkEditionsResponse,
+  parseOpenLibraryWorkResponse,
   parseWikidataSparqlResponse,
 } from '../schemas/book-metadata.schema';
 import { areIsbnsEquivalent } from './isbn.utils';
@@ -161,6 +162,20 @@ export async function fetchOpenLibraryWorkEditions(
   const url = `https://openlibrary.org${normalizedWorkKey}/editions.json?limit=10`;
   const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   return parseOpenLibraryWorkEditionsResponse(payload, fallbackWorkInfo);
+}
+
+/**
+ * Fetches an Open Library work document (`/works/{key}.json`) for fallback description/subjects.
+ */
+export async function fetchOpenLibraryWorkDetails(
+  workKey: string,
+  signal?: AbortSignal
+): Promise<{ synopsis?: string; genre?: string[] } | null> {
+  const normalizedWorkKey = workKey.startsWith('/') ? workKey : `/works/${workKey}`;
+  const cleanWorkKey = normalizedWorkKey.replace(/\.json$/i, '');
+  const url = `https://openlibrary.org${cleanWorkKey}.json`;
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
+  return parseOpenLibraryWorkResponse(payload);
 }
 
 export async function fetchOpenLibrarySearchCandidates(

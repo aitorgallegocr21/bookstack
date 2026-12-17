@@ -46,6 +46,8 @@ export interface SettingsMaintenanceI18n {
     updatedFieldPublisher: string;
     updatedFieldIsbn: string;
     updatedFieldSeries: string;
+    updatedFieldSynopsis: string;
+    updatedFieldGenre: string;
     reasonMissingIsbn: string;
     reasonNoMetadata: string;
     reasonNoCover: string;
@@ -175,6 +177,8 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     updatedFieldPublisher: 'Editorial',
     updatedFieldIsbn: 'ISBN',
     updatedFieldSeries: 'Saga',
+    updatedFieldSynopsis: 'Sinopsis',
+    updatedFieldGenre: 'Género',
     reasonMissingIsbn: 'Sin ISBN válido',
     reasonNoMetadata: 'Sin resultados en proveedores',
     reasonNoCover: 'Sin portada disponible',
@@ -320,6 +324,8 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     updatedFieldPublisher: 'Publisher',
     updatedFieldIsbn: 'ISBN',
     updatedFieldSeries: 'Series',
+    updatedFieldSynopsis: 'Synopsis',
+    updatedFieldGenre: 'Genre',
     reasonMissingIsbn: 'Missing valid ISBN',
     reasonNoMetadata: 'No metadata found',
     reasonNoCover: 'No cover available',

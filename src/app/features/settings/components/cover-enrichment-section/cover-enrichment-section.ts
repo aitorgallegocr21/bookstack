@@ -146,6 +146,10 @@ export class CoverEnrichmentSectionComponent {
         return texts.updatedFieldIsbn;
       case 'series':
         return texts.updatedFieldSeries;
+      case 'synopsis':
+        return texts.updatedFieldSynopsis;
+      case 'genre':
+        return texts.updatedFieldGenre;
     }
   }
 

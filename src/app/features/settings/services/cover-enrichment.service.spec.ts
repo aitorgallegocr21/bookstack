@@ -443,7 +443,7 @@ describe('CoverEnrichmentService', () => {
     expect(service.assistantNotFoundBooks().map((b) => b.id)).toEqual(['z1', 'z2']);
   });
 
-  it('computes integral incomplete counts across cover, pages, year, publisher, and isbn', () => {
+  it('computes integral incomplete counts across cover, pages, year, publisher, isbn, synopsis, and genre', () => {
     booksSignal.set([
       makeBook({
         id: 'complete',
@@ -454,6 +454,8 @@ describe('CoverEnrichmentService', () => {
         totalPages: 412,
         publicationYear: 1965,
         publisher: 'Chilton',
+        synopsis: 'Existing synopsis',
+        genre: ['Sci-Fi'],
       }),
       makeBook({
         id: 'missing-pages-year',
@@ -463,6 +465,8 @@ describe('CoverEnrichmentService', () => {
         coverUrl: 'data:image/webp;base64,def',
         totalPages: 1,
         publisher: 'Minotauro',
+        synopsis: 'Has synopsis',
+        genre: ['Fantasy'],
       }),
       makeBook({
         id: 'missing-cover-pub-isbn',
@@ -480,6 +484,8 @@ describe('CoverEnrichmentService', () => {
     expect(summary.missingYearCount).toBe(1);
     expect(summary.missingPublisherCount).toBe(1);
     expect(summary.missingIsbnCount).toBe(1);
+    expect(summary.missingSynopsisCount).toBe(1);
+    expect(summary.missingGenreCount).toBe(1);
     expect(summary.incompleteBooks.map((b) => b.id)).toEqual([
       'missing-pages-year',
       'missing-cover-pub-isbn',
@@ -750,5 +756,56 @@ describe('CoverEnrichmentService', () => {
         }),
       })
     );
+  });
+
+  it('filters targeted synopsis-only enrichment runs and records synopsis/genre field counts', async () => {
+    const withSynopsis = makeBook({
+      id: 'b-has-syn',
+      title: 'Already Described',
+      author: 'Author A',
+      coverUrl: 'data:image/webp;base64,aaa',
+      totalPages: 300,
+      publicationYear: 2020,
+      publisher: 'Pub',
+      isbn: '9780441172719',
+      synopsis: 'Existing synopsis',
+      genre: ['Sci-Fi'],
+    });
+    const missingSynopsis = makeBook({
+      id: 'b-no-syn',
+      title: 'Needs Synopsis',
+      author: 'Author B',
+      coverUrl: 'data:image/webp;base64,bbb',
+      totalPages: 320,
+      publicationYear: 2021,
+      publisher: 'Pub',
+      isbn: '9780765326355',
+    });
+    booksSignal.set([withSynopsis, missingSynopsis]);
+
+    mockMetadataService.lookupBatchByIsbns.mockResolvedValue(
+      new Map([
+        [
+          '9780765326355',
+          makeCandidate({
+            isbn: '9780765326355',
+            synopsis: 'Backfilled synopsis from provider.',
+            genre: ['Epic Fantasy'],
+          }),
+        ],
+      ])
+    );
+
+    await service.runIntegralEnrichment({ targetFields: ['synopsis'] });
+
+    expect(service.state().totalCount).toBe(1);
+    expect(service.state().fieldCounts).toEqual({ synopsis: 1, genre: 1 });
+    expect(mockBooksService.updateMany).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: 'b-no-syn',
+        synopsis: 'Backfilled synopsis from provider.',
+        genre: ['Epic Fantasy'],
+      }),
+    ]);
   });
 });

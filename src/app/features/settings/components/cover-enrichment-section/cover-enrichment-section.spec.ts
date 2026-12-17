@@ -88,6 +88,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 2,
       missingPublisherCount: 2,
       missingIsbnCount: 1,
+      missingSynopsisCount: 2,
+      missingGenreCount: 2,
       incompleteBooks: [isbnBook, noIsbnBook],
     });
 
@@ -157,6 +159,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 0,
       missingPublisherCount: 0,
       missingIsbnCount: 0,
+      missingSynopsisCount: 0,
+      missingGenreCount: 0,
       incompleteBooks: [],
     });
     fixture.detectChanges();
@@ -211,6 +215,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 1,
       missingPublisherCount: 1,
       missingIsbnCount: 1,
+      missingSynopsisCount: 1,
+      missingGenreCount: 1,
       incompleteBooks: [noIsbnBook],
     });
     fixture.detectChanges();

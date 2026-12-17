@@ -161,10 +161,14 @@ describe('CatalogToolbarComponent', () => {
   });
 
   it('should emit sortChange when selecting an option from dropdown', () => {
-    const select = fixture.debugElement.query(By.css('#catalog-sort-select')).nativeElement;
+    const trigger = fixture.debugElement.query(By.css('#catalog-sort-select')).nativeElement;
+    trigger.click();
+    fixture.detectChanges();
 
-    select.value = 'title-asc';
-    select.dispatchEvent(new Event('change'));
+    const opt = fixture.debugElement.query(
+      By.css('#catalog-sort-select-listbox [role="option"][data-value="title-asc"]')
+    ).nativeElement;
+    opt.click();
     fixture.detectChanges();
 
     expect(host.lastSortChange).toBe('title-asc');
@@ -254,11 +258,15 @@ describe('CatalogToolbarComponent', () => {
 
     // Activate status filter via mobile select
     const mobileSelect = fixture.debugElement.query(By.css('#catalog-mobile-status-select'))
-      .nativeElement as HTMLSelectElement;
+      .nativeElement as HTMLButtonElement;
     expect(mobileSelect).toBeTruthy();
 
-    mobileSelect.value = 'completed';
-    mobileSelect.dispatchEvent(new Event('change'));
+    mobileSelect.click();
+    fixture.detectChanges();
+    const completedOpt = fixture.debugElement.query(
+      By.css('#catalog-mobile-status-select-listbox [role="option"][data-value="completed"]')
+    ).nativeElement as HTMLButtonElement;
+    completedOpt.click();
     fixture.detectChanges();
     expect(host.lastCriteriaChange).toEqual({ status: 'completed' });
 
@@ -278,8 +286,9 @@ describe('CatalogToolbarComponent', () => {
 
   it('should use @container-aware status controls without overflow-x-auto clipping', () => {
     const section = fixture.debugElement.query(By.css('section')).nativeElement as HTMLElement;
-    const mobileWrapper = fixture.debugElement.query(By.css('#catalog-mobile-status-select'))
-      .nativeElement.parentElement as HTMLElement;
+    const mobileWrapper = fixture.debugElement
+      .query(By.css('#catalog-mobile-status-select'))
+      .nativeElement.closest('.\\@\\[760px\\]\\:hidden') as HTMLElement;
     const tablist = fixture.debugElement.query(By.css('[role="tablist"]'))
       .nativeElement as HTMLElement;
 

@@ -90,9 +90,14 @@ describe('BookFormFieldsComponent', () => {
 
   it('should autofill currentPage and endDate when status changes to completed', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const statusSelect = el.querySelector<HTMLSelectElement>('#create-book-status')!;
-    statusSelect.value = 'completed';
-    statusSelect.dispatchEvent(new Event('change'));
+    const statusTrigger = el.querySelector<HTMLButtonElement>('#create-book-status')!;
+    statusTrigger.click();
+    fixture.detectChanges();
+
+    const completedOpt = el.querySelector<HTMLButtonElement>(
+      '#create-book-status-listbox [role="option"][data-value="completed"]'
+    )!;
+    completedOpt.click();
     fixture.detectChanges();
 
     expect(host.form.controls.currentPage.value).toBe(250);

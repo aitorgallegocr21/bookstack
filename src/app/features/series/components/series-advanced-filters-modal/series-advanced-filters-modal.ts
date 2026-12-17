@@ -42,13 +42,14 @@ import {
   matchesSagaStatusFilter,
   normalizeSeriesKey,
 } from '@domain/series/utils/series.utils';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 const TOP_GENRE_LIMIT = 8;
 
 @Component({
   selector: 'app-series-advanced-filters-modal',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './series-advanced-filters-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -234,13 +235,27 @@ export class SeriesAdvancedFiltersModalComponent implements OnInit, OnDestroy {
     this.draft.update((prev) => ({ ...prev, coverFilter }));
   }
 
-  protected onAuthorChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected readonly authorSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().series.advancedFilters.authorAll },
+    ...this.availableAuthors().map((author) => ({
+      value: author.name,
+      label: `${author.name} (${author.count})`,
+    })),
+  ]);
+
+  protected readonly readingYearSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().series.advancedFilters.readingYearAll },
+    ...this.availableReadingYears().map((year) => ({
+      value: String(year),
+      label: String(year),
+    })),
+  ]);
+
+  protected onAuthorChange(value: string): void {
     this.draft.update((prev) => ({ ...prev, author: value || undefined }));
   }
 
-  protected onReadingYearChange(event: Event): void {
-    const raw = (event.target as HTMLSelectElement).value;
+  protected onReadingYearChange(raw: string): void {
     const parsed = raw ? Number(raw) : undefined;
     this.draft.update((prev) => ({
       ...prev,

@@ -73,7 +73,8 @@ test.describe('Navigation and Theme persistence', () => {
 
     // Switch language to English via /settings and verify /about in EN
     await page.goto('/settings');
-    await page.locator('#settings-language').selectOption('en');
+    await page.locator('#settings-language').click();
+    await page.locator('#settings-language-listbox [role="option"][data-value="en"]').click();
     await page.goto('/about');
 
     await expect(page.getByRole('heading', { name: 'Privacy & Device Permissions' })).toBeVisible();

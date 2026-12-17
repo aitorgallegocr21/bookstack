@@ -225,9 +225,14 @@ describe('SagaDetailModalComponent', () => {
 
     const statusSelect = fixture.nativeElement.querySelector(
       '#saga-edit-status'
-    ) as HTMLSelectElement;
-    statusSelect.value = 'ongoing';
-    statusSelect.dispatchEvent(new Event('change'));
+    ) as HTMLButtonElement;
+    statusSelect.click();
+    fixture.detectChanges();
+    const ongoingOpt = fixture.nativeElement.querySelector(
+      '#saga-edit-status-listbox [role="option"][data-value="ongoing"]'
+    ) as HTMLButtonElement;
+    ongoingOpt.click();
+    fixture.detectChanges();
 
     const notesInput = fixture.nativeElement.querySelector(
       '#saga-edit-notes'

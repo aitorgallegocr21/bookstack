@@ -36,6 +36,7 @@ import {
 import { BookMetadataLookupComponent } from '../book-metadata-lookup/book-metadata-lookup';
 import { CoverPickerComponent } from '../cover-picker/cover-picker';
 import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-book-form-fields',
@@ -45,6 +46,7 @@ import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
     CoverPickerComponent,
     BookMetadataLookupComponent,
     TagChipsInputComponent,
+    UiSelectComponent,
   ],
   templateUrl: './book-form-fields.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +126,19 @@ export class BookFormFieldsComponent {
 
   onIsbnScanned(isbn: string): Promise<void> {
     return this.metadataLookup()?.onIsbnScanned(isbn) ?? Promise.resolve();
+  }
+
+  protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.statusValues.map((statusValue) => ({
+      value: statusValue,
+      label: this.i18n.t().status[statusValue],
+    }))
+  );
+
+  protected onStatusSelectChange(value: string): void {
+    const status = value as BookStatus;
+    this.form().controls.status.setValue(status);
+    this.onStatusChange(status);
   }
 
   protected onStatusChange(status: BookStatus): void {

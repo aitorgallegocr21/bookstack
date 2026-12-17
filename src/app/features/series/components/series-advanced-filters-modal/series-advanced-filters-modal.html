@@ -236,43 +236,37 @@
       <!-- Author & Reading Year -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label
-            for="series-filter-author"
+          <span
+            id="series-filter-author-label"
             class="text-xs font-semibold tracking-wide text-ink-secondary uppercase"
           >
             {{ i18n.t().series.advancedFilters.authorLabel }}
-          </label>
-          <select
+          </span>
+          <app-ui-select
             id="series-filter-author"
+            class="block w-full"
+            [ariaLabelledBy]="'series-filter-author-label'"
+            [options]="authorSelectOptions()"
             [value]="draft().author ?? ''"
-            (change)="onAuthorChange($event)"
-            class="field-select h-11 py-0 text-sm"
-          >
-            <option value="">{{ i18n.t().series.advancedFilters.authorAll }}</option>
-            @for (author of availableAuthors(); track author.name) {
-              <option [value]="author.name">{{ author.name }} ({{ author.count }})</option>
-            }
-          </select>
+            (valueChange)="onAuthorChange($event)"
+          />
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label
-            for="series-filter-reading-year"
+          <span
+            id="series-filter-reading-year-label"
             class="text-xs font-semibold tracking-wide text-ink-secondary uppercase"
           >
             {{ i18n.t().series.advancedFilters.readingYearLabel }}
-          </label>
-          <select
+          </span>
+          <app-ui-select
             id="series-filter-reading-year"
+            class="block w-full"
+            [ariaLabelledBy]="'series-filter-reading-year-label'"
+            [options]="readingYearSelectOptions()"
             [value]="draft().readingYear !== undefined ? '' + draft().readingYear : ''"
-            (change)="onReadingYearChange($event)"
-            class="field-select h-11 py-0 text-sm"
-          >
-            <option value="">{{ i18n.t().series.advancedFilters.readingYearAll }}</option>
-            @for (year of availableReadingYears(); track year) {
-              <option [value]="year">{{ year }}</option>
-            }
-          </select>
+            (valueChange)="onReadingYearChange($event)"
+          />
         </div>
       </div>
 

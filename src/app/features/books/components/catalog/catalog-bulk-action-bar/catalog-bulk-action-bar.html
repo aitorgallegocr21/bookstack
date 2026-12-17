@@ -161,21 +161,18 @@
 
       @if (availableSeriesOptions().length > 0) {
         <div class="mb-2">
-          <label for="bulk-saga-select" class="sr-only">
+          <span id="bulk-saga-select-label" class="sr-only">
             {{ i18n.t().catalog.bulk.sagaSelectLabel }}
-          </label>
-          <select
+          </span>
+          <app-ui-select
             id="bulk-saga-select"
             name="bulkSagaSelect"
+            class="block w-full"
+            [ariaLabelledBy]="'bulk-saga-select-label'"
+            [options]="sagaSelectOptions()"
             [value]="sagaDraft()"
-            (change)="onSagaSelectChange($event)"
-            class="field-select h-11 w-full text-xs sm:text-sm"
-          >
-            <option value="">{{ i18n.t().catalog.bulk.sagaSelectLabel }}</option>
-            @for (series of availableSeriesOptions(); track series.id) {
-              <option [value]="series.name">{{ series.name }}</option>
-            }
-          </select>
+            (valueChange)="onSagaSelectChange($event)"
+          />
         </div>
       }
 

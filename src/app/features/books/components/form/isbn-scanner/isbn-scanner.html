@@ -175,20 +175,17 @@
             </button>
           }
           @case ('select') {
-            <select
+            <app-ui-select
               id="isbn-scanner-camera-select"
               name="cameraDevice"
-              data-testid="camera-device-select"
-              [attr.aria-label]="i18n.t().bookForm.lookup.switchCamera"
+              testId="camera-device-select"
+              class="col-span-2 block w-full sm:w-auto sm:max-w-[220px]"
+              [ariaLabel]="i18n.t().bookForm.lookup.switchCamera"
+              [placeholder]="i18n.t().bookForm.lookup.switchCamera"
+              [options]="cameraSelectOptions()"
               [value]="selectedCameraId()"
-              (change)="onCameraSelectChange($event)"
-              class="col-span-2 min-h-[44px] w-full min-w-0 truncate rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-medium text-white transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto sm:max-w-[220px]"
-            >
-              <option value="" disabled>{{ i18n.t().bookForm.lookup.switchCamera }}</option>
-              @for (camera of cameraSwitchPlan().cameras; track camera.id) {
-                <option [value]="camera.id">{{ camera.label }}</option>
-              }
-            </select>
+              (valueChange)="onCameraSelectChange($event)"
+            />
           }
         }
 

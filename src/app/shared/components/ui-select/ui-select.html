@@ -1,0 +1,94 @@
+@if (name()) {
+  <input type="hidden" [id]="hiddenInputId()" [name]="name()" [value]="value()" />
+}
+
+<button
+  #triggerBtn
+  type="button"
+  role="combobox"
+  [id]="triggerId()"
+  [attr.data-testid]="testId() || null"
+  [attr.data-value]="value()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-labelledby]="ariaLabelledBy() || null"
+  [attr.aria-expanded]="isOpen()"
+  aria-haspopup="listbox"
+  [attr.aria-controls]="listboxId()"
+  [attr.aria-activedescendant]="isOpen() ? activeOptionId() : null"
+  [disabled]="disabled()"
+  [class]="triggerClasses()"
+  (click)="toggle()"
+  (keydown)="onKeyDown($event)"
+>
+  <span
+    class="truncate"
+    [class.text-ink-muted]="isPlaceholderShown()"
+    [class.text-ink]="!isPlaceholderShown()"
+  >
+    {{ displayLabel() }}
+  </span>
+  <svg
+    [lucideIcon]="ChevronDownIcon"
+    [size]="size() === 'sm' ? 14 : 16"
+    class="shrink-0 text-ink-muted transition-transform duration-150 motion-reduce:transition-none"
+    [class.rotate-180]="isOpen()"
+    aria-hidden="true"
+  ></svg>
+</button>
+
+@if (isOpen()) {
+  <div
+    #listboxEl
+    role="listbox"
+    tabindex="-1"
+    [id]="listboxId()"
+    [attr.aria-labelledby]="ariaLabelledBy() || triggerId()"
+    [class]="
+      'absolute left-0 z-[70] max-h-60 w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-full overflow-y-auto rounded-xl border border-subtle bg-surface-elevated p-1 shadow-xl focus:outline-none ' +
+      dropdownPositionClass()
+    "
+    (keydown)="onKeyDown($event)"
+  >
+    @for (item of indexedOptions(); track item.option.value + '-' + item.index) {
+      @if (item.showGroupHeader && item.option.group) {
+        <div
+          role="presentation"
+          class="px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-wider text-ink-muted uppercase select-none"
+        >
+          {{ item.option.group }}
+        </div>
+      }
+      <button
+        type="button"
+        role="option"
+        tabindex="-1"
+        [id]="triggerId() + '-opt-' + item.index"
+        [attr.data-value]="item.option.value"
+        [attr.aria-selected]="item.option.value === value()"
+        [attr.aria-disabled]="item.option.disabled ? 'true' : null"
+        [disabled]="item.option.disabled"
+        class="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-100 motion-reduce:transition-none"
+        [class.bg-accent-soft]="item.option.value === value() || activeIndex() === item.index"
+        [class.text-accent-soft-text]="item.option.value === value()"
+        [class.font-semibold]="item.option.value === value()"
+        [class.text-ink]="item.option.value !== value() && !item.option.disabled"
+        [class.hover:bg-surface-subtle]="!item.option.disabled && item.option.value !== value()"
+        [class.opacity-45]="item.option.disabled"
+        [class.cursor-not-allowed]="item.option.disabled"
+        [class.cursor-pointer]="!item.option.disabled"
+        (mouseenter)="!item.option.disabled && activeIndex.set(item.index)"
+        (click)="selectOption(item.option)"
+      >
+        <span class="truncate">{{ item.option.label }}</span>
+        @if (item.option.value === value()) {
+          <svg
+            [lucideIcon]="CheckIcon"
+            [size]="15"
+            class="shrink-0 text-accent"
+            aria-hidden="true"
+          ></svg>
+        }
+      </button>
+    }
+  </div>
+}

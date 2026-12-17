@@ -172,29 +172,18 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label [for]="idPrefix() + '-book-status'" class="field-label">{{
+        <span [id]="idPrefix() + '-book-status-label'" class="field-label">{{
           i18n.t().bookForm.statusLabel
-        }}</label>
-        <div class="select-wrap">
-          <select
-            [id]="idPrefix() + '-book-status'"
-            name="status"
-            [title]="
-              mode() === 'create'
-                ? i18n.t().bookForm.createStatusTitle
-                : i18n.t().bookForm.editStatusTitle
-            "
-            formControlName="status"
-            class="field-select"
-            (change)="onStatusChange($any($event.target).value)"
-          >
-            @for (statusValue of statusValues; track statusValue) {
-              <option [value]="statusValue">
-                {{ i18n.t().status[statusValue] }}
-              </option>
-            }
-          </select>
-        </div>
+        }}</span>
+        <app-ui-select
+          [id]="idPrefix() + '-book-status'"
+          name="status"
+          class="block w-full"
+          [ariaLabelledBy]="idPrefix() + '-book-status-label'"
+          [options]="statusSelectOptions()"
+          [value]="form().controls.status.value ?? ''"
+          (valueChange)="onStatusSelectChange($event)"
+        />
       </div>
       <div>
         <label [for]="idPrefix() + '-book-rating'" class="field-label">{{

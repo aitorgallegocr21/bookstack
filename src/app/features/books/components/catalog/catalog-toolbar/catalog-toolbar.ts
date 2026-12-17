@@ -35,6 +35,7 @@ import {
   countActiveSecondaryFilters,
 } from '../../../services/catalog-filter.service';
 import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 import { SeriesFilterOption } from '../../modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
 export const SEARCH_DEBOUNCE_MS = 120;
@@ -48,7 +49,7 @@ export interface ActiveFilterChip {
 @Component({
   selector: 'app-catalog-toolbar',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './catalog-toolbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -287,18 +288,27 @@ export class CatalogToolbarComponent {
     this.criteriaChange.emit({ searchQuery: '' });
   }
 
+  protected readonly sortSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.sortOptions.map((opt) => ({ value: opt, label: this.getSortLabel(opt) }))
+  );
+
+  protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.statusKeys.map((status) => ({
+      value: status,
+      label: `${this.getStatusLabel(status)} (${this.statusCounts()[status]})`,
+    }))
+  );
+
   protected onStatusSelect(status: BookStatus | 'all'): void {
     this.criteriaChange.emit({ status });
   }
 
-  protected onStatusSelectChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.onStatusSelect(selectElement.value as BookStatus | 'all');
+  protected onStatusSelectChange(value: string): void {
+    this.onStatusSelect(value as BookStatus | 'all');
   }
 
-  protected onSortChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.sortChange.emit(selectElement.value as CatalogSortOption);
+  protected onSortChange(value: string): void {
+    this.sortChange.emit(value as CatalogSortOption);
   }
 
   protected onOpenAdvancedFilters(): void {

@@ -14,11 +14,12 @@ import {
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { AnalyticsPeriodMode } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-analytics-header',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './analytics-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -60,16 +61,19 @@ export class AnalyticsHeaderComponent {
     return ANALYTICS_BUILTIN_PRESETS.map((id) => ({ id, label: map[id] }));
   });
 
+  protected readonly yearSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.availableYears().map((year) => ({
+      value: String(year),
+      label: String(year),
+    }))
+  );
+
   protected setPeriodMode(mode: AnalyticsPeriodMode): void {
     this.analyticsService.setPeriodMode(mode);
   }
 
-  protected onYearSelectChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (!select) {
-      return;
-    }
-    const year = Number(select.value);
+  protected onYearSelectChange(value: string): void {
+    const year = Number(value);
     if (Number.isFinite(year)) {
       this.analyticsService.selectYear(year);
     }

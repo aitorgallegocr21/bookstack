@@ -99,17 +99,14 @@
 
       <!-- Sort Selector Dropdown -->
       <div class="relative shrink-0">
-        <label for="catalog-sort-select" class="sr-only">{{ i18n.t().catalog.sortLabel }}</label>
-        <select
+        <span id="catalog-sort-select-label" class="sr-only">{{ i18n.t().catalog.sortLabel }}</span>
+        <app-ui-select
           id="catalog-sort-select"
+          [ariaLabelledBy]="'catalog-sort-select-label'"
+          [options]="sortSelectOptions()"
           [value]="sortOption()"
-          (change)="onSortChange($event)"
-          class="field-select h-11 py-0 text-xs font-medium sm:text-sm"
-        >
-          @for (opt of sortOptions; track opt) {
-            <option [value]="opt">{{ getSortLabel(opt) }}</option>
-          }
-        </select>
+          (valueChange)="onSortChange($event)"
+        />
       </div>
     </div>
   </div>
@@ -118,22 +115,14 @@
   <div class="mt-3 flex items-center justify-between gap-2 border-t border-subtle pt-2.5">
     <!-- Mobile & Tablet Accessible Status Selector (< 760px, zero horizontal scrollbar) -->
     <div class="relative min-w-0 flex-1 @[760px]:hidden">
-      <label for="catalog-mobile-status-select" class="sr-only">
-        {{ i18n.t().catalog.statusFilterAria }}
-      </label>
-      <select
+      <app-ui-select
         id="catalog-mobile-status-select"
+        class="block w-full"
+        [ariaLabel]="i18n.t().catalog.statusFilterAria"
+        [options]="statusSelectOptions()"
         [value]="criteria().status"
-        (change)="onStatusSelectChange($event)"
-        [attr.aria-label]="i18n.t().catalog.statusFilterAria"
-        class="field-select h-11 py-0 text-xs font-medium"
-      >
-        @for (status of statusKeys; track status) {
-          <option [value]="status">
-            {{ getStatusLabel(status) }} ({{ statusCounts()[status] }})
-          </option>
-        }
-      </select>
+        (valueChange)="onStatusSelectChange($event)"
+      />
     </div>
 
     <!-- Desktop Status Filter Chips (>= 760px, single symmetric non-clipping row) -->

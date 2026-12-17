@@ -26,13 +26,14 @@ import {
   ReadingAnnotationType,
 } from '@domain/books/models/reading-annotation.model';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 export type AnnotationFilter = 'all' | ReadingAnnotationType;
 
 @Component({
   selector: 'app-book-annotations-section',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './book-annotations-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
@@ -56,6 +57,12 @@ export class BookAnnotationsSectionComponent {
   readonly bookId = input.required<string>();
   readonly totalPages = input<number>(0);
   readonly hasEbook = input<boolean>(false);
+
+  protected readonly annotationTypeOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: 'quote', label: this.i18n.t().annotations.typeQuote },
+    { value: 'note', label: this.i18n.t().annotations.typeNote },
+    { value: 'bookmark', label: this.i18n.t().annotations.typeBookmark },
+  ]);
 
   readonly navigateToCfi = output<string>();
   readonly exportQuoteCard = output<ReadingAnnotation>();

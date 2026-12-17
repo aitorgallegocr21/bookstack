@@ -286,23 +286,20 @@
 
           @if (showSeriesDropdown()) {
             <div class="flex min-w-0 flex-col gap-1">
-              <label
-                for="advanced-filters-series-select"
+              <span
+                id="advanced-filters-series-select-label"
                 class="text-xs font-medium text-ink-secondary"
               >
                 {{ i18n.t().catalog.advancedModal.seriesSelectLabel }}
-              </label>
-              <select
+              </span>
+              <app-ui-select
                 id="advanced-filters-series-select"
+                class="block w-full"
+                [ariaLabelledBy]="'advanced-filters-series-select-label'"
+                [options]="seriesSelectOptions()"
                 [value]="criteria().seriesId ?? ''"
-                (change)="onSeriesChange($event)"
-                class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-              >
-                <option value="">{{ i18n.t().catalog.advancedModal.seriesSelectAll }}</option>
-                @for (series of availableSeriesOptions(); track series.id) {
-                  <option [value]="series.id">{{ series.name }} ({{ series.count }})</option>
-                }
-              </select>
+                (valueChange)="onSeriesChange($event)"
+              />
             </div>
           }
         </div>
@@ -355,38 +352,20 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-metadata-select"
+            <span
+              id="advanced-filters-metadata-select-label"
               class="text-xs font-medium text-ink-secondary"
             >
               {{ i18n.t().catalog.advancedModal.metadataLabel }}
-            </label>
-            <select
+            </span>
+            <app-ui-select
               id="advanced-filters-metadata-select"
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-metadata-select-label'"
+              [options]="metadataSelectOptions()"
               [value]="criteria().metadataFilter"
-              (change)="onMetadataFilterChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            >
-              <option value="all">{{ i18n.t().catalog.advancedModal.metadataAll }}</option>
-              <option value="missing-isbn">
-                {{ i18n.t().catalog.advancedModal.metadataMissingIsbn }}
-              </option>
-              <option value="missing-publisher">
-                {{ i18n.t().catalog.advancedModal.metadataMissingPublisher }}
-              </option>
-              <option value="missing-year">
-                {{ i18n.t().catalog.advancedModal.metadataMissingYear }}
-              </option>
-              <option value="missing-pages">
-                {{ i18n.t().catalog.advancedModal.metadataMissingPages }}
-              </option>
-              <option value="unrated">
-                {{ i18n.t().catalog.advancedModal.metadataUnrated }}
-              </option>
-              <option value="has-notes">
-                {{ i18n.t().catalog.advancedModal.metadataHasNotes }}
-              </option>
-            </select>
+              (valueChange)="onMetadataFilterChange($event)"
+            />
           </div>
         </div>
       </section>
@@ -500,23 +479,20 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-reading-year"
+            <span
+              id="advanced-filters-reading-year-label"
               class="text-xs font-medium text-ink-secondary"
             >
               {{ i18n.t().catalog.advancedModal.readingYearLabel }}
-            </label>
-            <select
+            </span>
+            <app-ui-select
               id="advanced-filters-reading-year"
-              [value]="criteria().readingYear ?? ''"
-              (change)="onReadingYearChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            >
-              <option value="">{{ i18n.t().catalog.advancedModal.readingYearAll }}</option>
-              @for (year of availableReadingYears(); track year) {
-                <option [value]="year">{{ year }}</option>
-              }
-            </select>
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-reading-year-label'"
+              [options]="readingYearSelectOptions()"
+              [value]="criteria().readingYear !== undefined ? '' + criteria().readingYear : ''"
+              (valueChange)="onReadingYearChange($event)"
+            />
           </div>
         </div>
       </section>
@@ -579,20 +555,20 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label for="advanced-filters-publisher" class="text-xs font-medium text-ink-secondary">
-              {{ i18n.t().catalog.advancedModal.publisherLabel }}
-            </label>
-            <select
-              id="advanced-filters-publisher"
-              [value]="criteria().publisher ?? ''"
-              (change)="onPublisherChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            <span
+              id="advanced-filters-publisher-label"
+              class="text-xs font-medium text-ink-secondary"
             >
-              <option value="">{{ i18n.t().catalog.advancedModal.publisherAll }}</option>
-              @for (pub of availablePublishers(); track pub.name) {
-                <option [value]="pub.name">{{ pub.name }} ({{ pub.count }})</option>
-              }
-            </select>
+              {{ i18n.t().catalog.advancedModal.publisherLabel }}
+            </span>
+            <app-ui-select
+              id="advanced-filters-publisher"
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-publisher-label'"
+              [options]="publisherSelectOptions()"
+              [value]="criteria().publisher ?? ''"
+              (valueChange)="onPublisherChange($event)"
+            />
           </div>
         </div>
       </section>

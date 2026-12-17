@@ -109,7 +109,8 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.locator('#create-book-title').fill('El Nombre del Viento');
     await page.locator('#create-book-author').fill('Patrick Rothfuss');
     await page.locator('#create-book-total-pages').fill('700');
-    await page.locator('#create-book-status').selectOption('reading');
+    await page.locator('#create-book-status').click();
+    await page.locator('#create-book-status-listbox [role="option"][data-value="reading"]').click();
     await page.getByRole('button', { name: 'Añadir libro', exact: true }).click();
     await expect(page.locator('#create-modal-title')).toBeHidden();
 
@@ -159,7 +160,8 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     await page.locator('#create-book-title').fill('El Imperio Final');
     await page.locator('#create-book-author').fill('Brandon Sanderson');
     await page.locator('#create-book-total-pages').fill('650');
-    await page.locator('#create-book-status').selectOption('reading');
+    await page.locator('#create-book-status').click();
+    await page.locator('#create-book-status-listbox [role="option"][data-value="reading"]').click();
     await page
       .locator('#create-book-synopsis')
       .fill(

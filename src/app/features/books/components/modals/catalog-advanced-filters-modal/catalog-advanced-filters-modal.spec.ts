@@ -183,9 +183,13 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
     expect(host.lastCriteriaChange).toEqual({ coverFilter: 'missing-cover' });
 
     const metadataSelect = fixture.debugElement.query(By.css('#advanced-filters-metadata-select'))
-      .nativeElement as HTMLSelectElement;
-    metadataSelect.value = 'missing-isbn';
-    metadataSelect.dispatchEvent(new Event('change'));
+      .nativeElement as HTMLButtonElement;
+    metadataSelect.click();
+    fixture.detectChanges();
+    const missingIsbnOpt = fixture.debugElement.query(
+      By.css('#advanced-filters-metadata-select-listbox [role="option"][data-value="missing-isbn"]')
+    ).nativeElement as HTMLButtonElement;
+    missingIsbnOpt.click();
     fixture.detectChanges();
     expect(host.lastCriteriaChange).toEqual({ metadataFilter: 'missing-isbn' });
   });
@@ -199,9 +203,13 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
     expect(host.lastCriteriaChange).toEqual({ pagesMin: 200, pagesMax: 400 });
 
     const publisherSelect = fixture.debugElement.query(By.css('#advanced-filters-publisher'))
-      .nativeElement as HTMLSelectElement;
-    publisherSelect.value = 'Minotauro';
-    publisherSelect.dispatchEvent(new Event('change'));
+      .nativeElement as HTMLButtonElement;
+    publisherSelect.click();
+    fixture.detectChanges();
+    const minotauroOpt = fixture.debugElement.query(
+      By.css('#advanced-filters-publisher-listbox [role="option"][data-value="Minotauro"]')
+    ).nativeElement as HTMLButtonElement;
+    minotauroOpt.click();
     fixture.detectChanges();
     expect(host.lastCriteriaChange).toEqual({ publisher: 'Minotauro' });
 

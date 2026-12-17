@@ -38,12 +38,18 @@ describe('SeriesToolbarComponent', () => {
     ) as HTMLInputElement;
     const sortSelect = fixture.nativeElement.querySelector(
       '#series-sort-select'
-    ) as HTMLSelectElement;
+    ) as HTMLButtonElement;
     const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]');
 
     expect(searchInput).toBeTruthy();
     expect(sortSelect).toBeTruthy();
-    expect(sortSelect.options.length).toBe(5);
+    sortSelect.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelectorAll('#series-sort-select-listbox [role="option"]').length
+    ).toBe(5);
+    sortSelect.click();
+    fixture.detectChanges();
     expect(tabs.length).toBe(6);
     expect(tabs[0].textContent).toContain('5');
     expect(tabs[1].textContent).toContain('2');
@@ -123,9 +129,14 @@ describe('SeriesToolbarComponent', () => {
 
     const sortSelect = fixture.nativeElement.querySelector(
       '#series-sort-select'
-    ) as HTMLSelectElement;
-    sortSelect.value = 'progress-desc';
-    sortSelect.dispatchEvent(new Event('change'));
+    ) as HTMLButtonElement;
+    sortSelect.click();
+    fixture.detectChanges();
+    const progressOpt = fixture.nativeElement.querySelector(
+      '#series-sort-select-listbox [role="option"][data-value="progress-desc"]'
+    ) as HTMLButtonElement;
+    progressOpt.click();
+    fixture.detectChanges();
 
     expect(spy).toHaveBeenCalledWith('progress-desc');
   });
@@ -157,17 +168,25 @@ describe('SeriesToolbarComponent', () => {
     const section = fixture.nativeElement.querySelector('section') as HTMLElement;
     const statusSelect = fixture.nativeElement.querySelector(
       '#series-mobile-status-select'
-    ) as HTMLSelectElement;
+    ) as HTMLButtonElement;
     const tablist = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
 
     expect(section.classList.contains('@container')).toBe(true);
     expect(statusSelect).toBeTruthy();
-    expect(statusSelect.options.length).toBe(6);
-    expect(statusSelect.parentElement?.classList.contains('@[680px]:hidden')).toBe(true);
+    expect(statusSelect.closest('.\\@\\[680px\\]\\:hidden')).toBeTruthy();
     expect(tablist.classList.contains('@[680px]:flex')).toBe(true);
 
-    statusSelect.value = 'completed';
-    statusSelect.dispatchEvent(new Event('change'));
+    statusSelect.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelectorAll('#series-mobile-status-select-listbox [role="option"]')
+        .length
+    ).toBe(6);
+    const completedOpt = fixture.nativeElement.querySelector(
+      '#series-mobile-status-select-listbox [role="option"][data-value="completed"]'
+    ) as HTMLButtonElement;
+    completedOpt.click();
+    fixture.detectChanges();
     expect(spy).toHaveBeenCalledWith('completed');
   });
 

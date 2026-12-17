@@ -66,26 +66,18 @@
 
         @if (availableYears().length > 1) {
           <div class="inline-flex items-center gap-2">
-            <label for="analytics-year-select" class="text-xs font-semibold text-ink-secondary">
+            <span id="analytics-year-select-label" class="text-xs font-semibold text-ink-secondary">
               {{ i18n.t().stats.periods.specificYearLabel }}
-            </label>
-            <select
+            </span>
+            <app-ui-select
               id="analytics-year-select"
-              data-testid="period-year-select"
-              [attr.aria-label]="i18n.t().stats.periods.specificYearAria"
-              [value]="selectedYear()"
-              (change)="onYearSelectChange($event)"
-              [class]="
-                periodMode() === 'specific-year'
-                  ? 'border-accent-border bg-accent-soft text-accent-soft-text'
-                  : 'border-strong bg-surface-elevated text-ink'
-              "
-              class="min-h-11 rounded-xl border px-3.5 py-2 text-xs font-semibold tabular-nums transition-colors focus:border-accent focus:ring-2 focus:ring-accent-ring focus:outline-none sm:text-sm"
-            >
-              @for (year of availableYears(); track year) {
-                <option [value]="year">{{ year }}</option>
-              }
-            </select>
+              testId="period-year-select"
+              [variant]="periodMode() === 'specific-year' ? 'segment' : 'default'"
+              [ariaLabel]="i18n.t().stats.periods.specificYearAria"
+              [options]="yearSelectOptions()"
+              [value]="'' + selectedYear()"
+              (valueChange)="onYearSelectChange($event)"
+            />
           </div>
         }
       </div>

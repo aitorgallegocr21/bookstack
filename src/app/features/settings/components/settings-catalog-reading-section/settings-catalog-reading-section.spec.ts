@@ -25,15 +25,25 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const viewSelect = root.querySelector('#settings-default-view') as HTMLSelectElement;
-    viewSelect.value = 'compact';
-    viewSelect.dispatchEvent(new Event('change'));
+    const viewSelect = root.querySelector('#settings-default-view') as HTMLButtonElement;
+    viewSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-default-view-listbox [role="option"][data-value="compact"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(catalogFilter.viewMode()).toBe('compact');
 
-    const sortSelect = root.querySelector('#settings-default-sort') as HTMLSelectElement;
-    sortSelect.value = 'rating-desc';
-    sortSelect.dispatchEvent(new Event('change'));
+    const sortSelect = root.querySelector('#settings-default-sort') as HTMLButtonElement;
+    sortSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-default-sort-listbox [role="option"][data-value="rating-desc"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(catalogFilter.sortOption()).toBe('rating-desc');
   });
@@ -63,15 +73,25 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     fixture.detectChanges();
     expect(appPreferences.showCardProgressBar()).toBe(false);
 
-    const formatSelect = root.querySelector('#settings-default-format') as HTMLSelectElement;
-    formatSelect.value = 'ebook';
-    formatSelect.dispatchEvent(new Event('change'));
+    const formatSelect = root.querySelector('#settings-default-format') as HTMLButtonElement;
+    formatSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-default-format-listbox [role="option"][data-value="ebook"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(appPreferences.defaultBookFormat()).toBe('ebook');
 
-    const statusSelect = root.querySelector('#settings-default-status') as HTMLSelectElement;
-    statusSelect.value = 'reading';
-    statusSelect.dispatchEvent(new Event('change'));
+    const statusSelect = root.querySelector('#settings-default-status') as HTMLButtonElement;
+    statusSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-default-status-listbox [role="option"][data-value="reading"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(appPreferences.defaultBookStatus()).toBe('reading');
 
@@ -125,13 +145,18 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const presetSelect = root.querySelector(
       '[data-testid="analytics-preset-select"]'
-    ) as HTMLSelectElement;
+    ) as HTMLButtonElement;
 
-    expect(presetSelect.value).toBe('editorial');
+    expect(presetSelect.getAttribute('data-value')).toBe('editorial');
     expect(root.querySelector('[data-testid="reset-analytics-layout-btn"]')).toBeNull();
 
-    presetSelect.value = 'minimalist';
-    presetSelect.dispatchEvent(new Event('change'));
+    presetSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-analytics-preset-listbox [role="option"][data-value="minimalist"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(appPreferences.analyticsLayout().preset).toBe('minimalist');
@@ -156,9 +181,14 @@ describe('SettingsCatalogReadingSectionComponent', () => {
 
     const mergeSelect = root.querySelector(
       '[data-testid="ebook-merge-policy-select"]'
-    ) as HTMLSelectElement;
-    mergeSelect.value = 'never';
-    mergeSelect.dispatchEvent(new Event('change'));
+    ) as HTMLButtonElement;
+    mergeSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-ebook-merge-policy-listbox [role="option"][data-value="never"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(appPreferences.ebookMetadataMergePolicy()).toBe('never');
 
@@ -178,9 +208,14 @@ describe('SettingsCatalogReadingSectionComponent', () => {
 
     const themeSelect = root.querySelector(
       '[data-testid="reader-theme-select"]'
-    ) as HTMLSelectElement;
-    themeSelect.value = 'night';
-    themeSelect.dispatchEvent(new Event('change'));
+    ) as HTMLButtonElement;
+    themeSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-reader-theme-listbox [role="option"][data-value="night"]'
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(appPreferences.readerPreferences().theme).toBe('night');
 

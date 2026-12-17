@@ -20,6 +20,7 @@ import {
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { DockPositionService } from '../../../../../core/services/dock-position.service';
 import { BookStatus } from '@domain/books/models/book.model';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 import { SeriesFilterOption } from '../../modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
 export type BulkActionPanel = 'status' | 'genre' | 'saga' | 'shelf' | null;
@@ -27,7 +28,7 @@ export type BulkActionPanel = 'status' | 'genre' | 'saga' | 'shelf' | null;
 @Component({
   selector: 'app-catalog-bulk-action-bar',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './catalog-bulk-action-bar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -133,9 +134,15 @@ export class CatalogBulkActionBarComponent {
     this.activePanel.set(null);
   }
 
-  protected onSagaSelectChange(event: Event): void {
-    const selectEl = event.target as HTMLSelectElement | null;
-    const value = selectEl?.value ?? '';
+  protected readonly sagaSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().catalog.bulk.sagaSelectLabel },
+    ...this.availableSeriesOptions().map((series) => ({
+      value: series.name,
+      label: series.name,
+    })),
+  ]);
+
+  protected onSagaSelectChange(value: string): void {
     if (value) {
       this.sagaDraft.set(value);
     }

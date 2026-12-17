@@ -80,7 +80,10 @@ test.describe('Phase 25B: Unified Annotations, Recall Widget & Quote Cards E2E',
 
     // 1. Add a Quote
     await page.getByTestId('annotations-add-btn').click();
-    await page.locator('#annotation-type-select').selectOption('quote');
+    await page.locator('#annotation-type-select').click();
+    await page
+      .locator('#annotation-type-select-listbox [role="option"][data-value="quote"]')
+      .click();
     await page.locator('#annotation-page-input').fill('42');
     await page.locator('#annotation-chapter-input').fill('Prólogo');
     await page
@@ -91,7 +94,10 @@ test.describe('Phase 25B: Unified Annotations, Recall Widget & Quote Cards E2E',
 
     // 2. Add a Note
     await page.getByTestId('annotations-add-btn').click();
-    await page.locator('#annotation-type-select').selectOption('note');
+    await page.locator('#annotation-type-select').click();
+    await page
+      .locator('#annotation-type-select-listbox [role="option"][data-value="note"]')
+      .click();
     await page.locator('#annotation-page-input').fill('88');
     await page
       .locator('#annotation-content-textarea')
@@ -100,7 +106,10 @@ test.describe('Phase 25B: Unified Annotations, Recall Widget & Quote Cards E2E',
 
     // 3. Add a Bookmark
     await page.getByTestId('annotations-add-btn').click();
-    await page.locator('#annotation-type-select').selectOption('bookmark');
+    await page.locator('#annotation-type-select').click();
+    await page
+      .locator('#annotation-type-select-listbox [role="option"][data-value="bookmark"]')
+      .click();
     await page.locator('#annotation-page-input').fill('120');
     await page.locator('#annotation-content-textarea').fill('Llegada a la Posada');
     await page.getByTestId('annotations-save-btn').click();

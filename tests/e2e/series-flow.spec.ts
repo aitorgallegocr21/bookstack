@@ -246,7 +246,10 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.locator('app-saga-bento-card')).toHaveCount(2);
 
     // Sort by title-asc
-    await page.getByLabel('Ordenar sagas').selectOption('title-asc');
+    await page.getByLabel('Ordenar sagas').click();
+    await page
+      .locator('#series-sort-select-listbox [role="option"][data-value="title-asc"]')
+      .click();
     const firstCardTitle = await page.locator('app-saga-bento-card h2').first().textContent();
     expect(firstCardTitle?.trim()).toBe('Crónica del Asesino de Reyes');
   });

@@ -419,4 +419,28 @@ describe('BookDetailModalComponent', () => {
     await fixture.whenStable();
     expect(booksService.markBookReturned).toHaveBeenCalledWith('lent-book-1');
   });
+
+  it('should render wide 2-column desktop editorial layout and mobile cover-side identity hero', () => {
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const panel = root.querySelector('.modal-panel');
+    expect(panel?.classList.contains('max-w-5xl')).toBe(true);
+    expect(panel?.classList.contains('lg:max-h-[88dvh]')).toBe(true);
+
+    const scrollArea = root.querySelector('.modal-scroll-area');
+    expect(scrollArea?.classList.contains('lg:grid')).toBe(true);
+    expect(scrollArea?.classList.contains('lg:grid-cols-[310px_minmax(0,1fr)]')).toBe(true);
+
+    const rail = root.querySelector('aside.book-tint-hero');
+    expect(rail).not.toBeNull();
+    expect(rail?.classList.contains('lg:border-r')).toBe(true);
+
+    const mobileTitle = root.querySelector('#detail-modal-title-mobile');
+    const desktopTitle = root.querySelector('#detail-modal-title');
+    expect(mobileTitle?.textContent?.trim()).toBe('Solaris');
+    expect(desktopTitle?.textContent?.trim()).toBe('Solaris');
+  });
 });

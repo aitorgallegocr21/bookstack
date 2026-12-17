@@ -57,8 +57,10 @@ async function openBookDetail(page: Page, title: string): Promise<void> {
   const placeholder = page.getByTestId('detail-annotations-placeholder');
   const section = page.getByTestId('book-annotations-section');
   await expect(placeholder.or(section)).toBeVisible();
-  if (await placeholder.isVisible()) {
-    await placeholder.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  if ((await section.count()) === 0 && (await placeholder.isVisible())) {
+    await placeholder
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      .catch(() => undefined);
   }
   await expect(section).toBeVisible();
 }

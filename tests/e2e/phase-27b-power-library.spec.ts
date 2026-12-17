@@ -183,10 +183,7 @@ test.describe('Phase 27B: Power Library (Rereads, Bulk Edit, Shelves, Lending & 
     ).toBeVisible();
 
     // Open Advanced Filters modal and enable "Currently lent"
-    await page
-      .locator('button[aria-label*="Filtr" i], button[aria-label*="Filter" i]')
-      .first()
-      .click();
+    await page.getByRole('button', { name: /filtros avanzados|advanced filters/i }).click();
     await page.locator('#advanced-filters-lent-only').check();
     await page.keyboard.press('Escape');
 

@@ -7,7 +7,7 @@ import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
-import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { Book, BookReadSession, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
@@ -211,6 +211,86 @@ export class BooksService {
       current.map((currentBook) => (currentBook.id === bookId ? updatedBook : currentBook))
     );
     this.tabSync.notify('books');
+  }
+
+  async startReread(bookId: string): Promise<Book | null> {
+    await this.ensureInitialized();
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    if (!book || book.status !== 'completed') {
+      return null;
+    }
+
+    const todayIso = formatLocalIsoDate();
+    const archivedSession: BookReadSession = {
+      id: crypto.randomUUID(),
+      ...(book.startDate ? { startDate: book.startDate } : {}),
+      finishDate: book.endDate || todayIso,
+      ...(book.rating !== undefined ? { rating: book.rating } : {}),
+    };
+
+    const nextHistory = [archivedSession, ...(book.readHistory ?? [])].slice(0, 50);
+    const updatedBook: Book = {
+      ...book,
+      status: 'reading',
+      currentPage: 0,
+      ...(book.currentChapter !== undefined ? { currentChapter: 0 } : {}),
+      ...(book.currentWords !== undefined ? { currentWords: 0 } : {}),
+      startDate: todayIso,
+      endDate: undefined,
+      readHistory: nextHistory,
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.persistSingleBookUpdate(updatedBook);
+  }
+
+  async updateReadHistoryEntry(bookId: string, session: BookReadSession): Promise<Book | null> {
+    await this.ensureInitialized();
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    if (!book || !book.readHistory?.some((entry) => entry.id === session.id)) {
+      return null;
+    }
+
+    const nextHistory = book.readHistory.map((entry) =>
+      entry.id === session.id ? { ...session } : entry
+    );
+    const updatedBook: Book = {
+      ...book,
+      readHistory: nextHistory,
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.persistSingleBookUpdate(updatedBook);
+  }
+
+  async removeReadHistoryEntry(bookId: string, sessionId: string): Promise<Book | null> {
+    await this.ensureInitialized();
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    if (!book || !book.readHistory?.some((entry) => entry.id === sessionId)) {
+      return null;
+    }
+
+    const nextHistory = book.readHistory.filter((entry) => entry.id !== sessionId);
+    const updatedBook: Book = {
+      ...book,
+      readHistory: nextHistory.length > 0 ? nextHistory : undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.persistSingleBookUpdate(updatedBook);
+  }
+
+  private async persistSingleBookUpdate(updatedBook: Book): Promise<Book | null> {
+    const persisted = await this.storage.set(this.storeName, updatedBook);
+    if (persisted === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return null;
+    }
+    this.books.update((current) =>
+      current.map((currentBook) => (currentBook.id === updatedBook.id ? updatedBook : currentBook))
+    );
+    this.tabSync.notify('books');
+    return updatedBook;
   }
 
   async remove(id: string): Promise<void> {

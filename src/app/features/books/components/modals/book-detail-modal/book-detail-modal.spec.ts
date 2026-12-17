@@ -50,6 +50,9 @@ describe('BookDetailModalComponent', () => {
           useValue: {
             books: signal<Book[]>([sampleBook]),
             update: vi.fn(async () => undefined),
+            startReread: vi.fn(async () => null),
+            updateReadHistoryEntry: vi.fn(async () => null),
+            removeReadHistoryEntry: vi.fn(async () => null),
           },
         },
         {
@@ -322,5 +325,57 @@ describe('BookDetailModalComponent', () => {
         discardReason: undefined,
       })
     );
+  });
+
+  it('shows Start Reread button for completed books and renders read-count pill and history section', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      startReread: ReturnType<typeof vi.fn>;
+    };
+    const completedWithHistory: Book = {
+      ...sampleBook,
+      id: 'completed-reread-1',
+      status: 'completed',
+      currentPage: 250,
+      endDate: '2026-02-10',
+      readHistory: [
+        {
+          id: 'rh-prev',
+          startDate: '2024-01-01',
+          finishDate: '2024-01-15',
+          rating: 9,
+          notes: 'Great first read',
+        },
+      ],
+    };
+    booksService.books.set([completedWithHistory]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', completedWithHistory.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const readCountPill = root.querySelector('[data-testid="detail-read-count-pill"]');
+    expect(readCountPill?.textContent).toContain('2×');
+
+    const rereadBtn = root.querySelector(
+      '[data-testid="detail-start-reread-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(rereadBtn).not.toBeNull();
+    rereadBtn?.click();
+    await fixture.whenStable();
+    expect(booksService.startReread).toHaveBeenCalledWith('completed-reread-1');
+
+    const historyToggle = root.querySelector(
+      '[data-testid="detail-read-history-toggle"]'
+    ) as HTMLButtonElement | null;
+    expect(historyToggle).not.toBeNull();
+    historyToggle?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="detail-read-history-list"]')).not.toBeNull();
+    expect(
+      root.querySelector('[data-testid="detail-read-history-item-rh-prev"]')?.textContent
+    ).toContain('Great first read');
   });
 });

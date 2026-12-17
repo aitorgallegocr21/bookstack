@@ -1,0 +1,209 @@
+<section
+  class="space-y-3 border-t border-subtle pt-4"
+  data-testid="detail-read-history-section"
+  aria-labelledby="detail-read-history-heading"
+>
+  <button
+    type="button"
+    data-testid="detail-read-history-toggle"
+    [attr.aria-expanded]="isExpanded()"
+    (click)="toggleExpanded()"
+    class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-1 text-left transition-colors hover:bg-surface-subtle/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+  >
+    <div class="flex items-center gap-2">
+      <h3
+        id="detail-read-history-heading"
+        class="text-xs font-bold tracking-wider text-ink-secondary uppercase"
+      >
+        {{ i18n.t().bookDetail.pastReadsHeading }}
+      </h3>
+      <span
+        data-testid="detail-read-history-count"
+        class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums"
+      >
+        {{ sortedSessions().length }} {{ i18n.t().bookDetail.pastReadsCountSuffix }}
+      </span>
+    </div>
+
+    <svg
+      [lucideIcon]="chevronIcon"
+      [size]="16"
+      aria-hidden="true"
+      class="shrink-0 text-ink-muted transition-transform duration-200 motion-reduce:transition-none"
+      [class.rotate-180]="isExpanded()"
+    ></svg>
+  </button>
+
+  @if (isExpanded()) {
+    <ol class="space-y-2.5" data-testid="detail-read-history-list">
+      @for (session of sortedSessions(); track session.id; let idx = $index) {
+        <li
+          [attr.data-testid]="'detail-read-history-item-' + session.id"
+          class="rounded-xl border border-subtle bg-surface-subtle/45 p-3"
+        >
+          @if (editingSessionId() === session.id) {
+            <div class="space-y-3" data-testid="detail-read-history-edit-form">
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div class="space-y-1">
+                  <label
+                    [for]="'past-read-start-' + session.id"
+                    class="block text-[11px] font-semibold text-ink-secondary"
+                  >
+                    {{ i18n.t().bookDetail.pastReadStartLabel }}
+                  </label>
+                  <input
+                    [id]="'past-read-start-' + session.id"
+                    [name]="'pastReadStart_' + session.id"
+                    type="date"
+                    [value]="editStartDate()"
+                    (input)="onInputField('startDate', $event)"
+                    class="min-h-[40px] w-full rounded-lg border border-subtle bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div class="space-y-1">
+                  <label
+                    [for]="'past-read-finish-' + session.id"
+                    class="block text-[11px] font-semibold text-ink-secondary"
+                  >
+                    {{ i18n.t().bookDetail.pastReadFinishLabel }}
+                  </label>
+                  <input
+                    [id]="'past-read-finish-' + session.id"
+                    [name]="'pastReadFinish_' + session.id"
+                    type="date"
+                    required
+                    [value]="editFinishDate()"
+                    (input)="onInputField('finishDate', $event)"
+                    class="min-h-[40px] w-full rounded-lg border border-subtle bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div class="space-y-1">
+                  <label
+                    [for]="'past-read-rating-' + session.id"
+                    class="block text-[11px] font-semibold text-ink-secondary"
+                  >
+                    {{ i18n.t().bookDetail.pastReadRatingLabel }}
+                  </label>
+                  <input
+                    [id]="'past-read-rating-' + session.id"
+                    [name]="'pastReadRating_' + session.id"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    [value]="editRating()"
+                    (input)="onInputField('rating', $event)"
+                    class="min-h-[40px] w-full rounded-lg border border-subtle bg-surface px-2.5 py-1.5 text-xs text-ink tabular-nums focus:border-accent focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label
+                  [for]="'past-read-notes-' + session.id"
+                  class="block text-[11px] font-semibold text-ink-secondary"
+                >
+                  {{ i18n.t().bookDetail.pastReadNotesLabel }}
+                </label>
+                <textarea
+                  [id]="'past-read-notes-' + session.id"
+                  [name]="'pastReadNotes_' + session.id"
+                  rows="2"
+                  maxlength="2000"
+                  [placeholder]="i18n.t().bookDetail.pastReadNotesPlaceholder"
+                  [value]="editNotes()"
+                  (input)="onInputField('notes', $event)"
+                  class="w-full rounded-lg border border-subtle bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none"
+                ></textarea>
+              </div>
+
+              @if (editError()) {
+                <p class="text-danger text-xs font-medium" role="alert">{{ editError() }}</p>
+              }
+
+              <div class="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  (click)="cancelEdit()"
+                  class="inline-flex min-h-[38px] items-center rounded-lg border border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{ i18n.t().bookDetail.pastReadCancelAction }}
+                </button>
+                <button
+                  type="button"
+                  [disabled]="isSaving()"
+                  data-testid="detail-read-history-save-edit"
+                  (click)="saveEdit(session.id)"
+                  class="inline-flex min-h-[38px] items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
+                >
+                  {{ i18n.t().bookDetail.pastReadSaveAction }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-ink tabular-nums">
+                    {{ i18n.t().bookDetail.pastReadNumberPrefix
+                    }}{{ sortedSessions().length - idx }}
+                  </span>
+                  @if (session.rating !== undefined && session.rating !== null) {
+                    <span
+                      class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 tabular-nums dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                    >
+                      {{ getRatingBadge(session.rating) }}
+                    </span>
+                  }
+                </div>
+
+                <p class="text-xs font-medium text-ink-secondary tabular-nums">
+                  @if (session.startDate) {
+                    <span>
+                      {{ i18n.t().bookDetail.pastReadStartLabel }}:
+                      {{ formatDate(session.startDate) }}
+                    </span>
+                    <span class="mx-1.5 text-ink-muted">•</span>
+                  }
+                  <span>
+                    {{ i18n.t().bookDetail.pastReadFinishLabel }}:
+                    {{ formatDate(session.finishDate) }}
+                  </span>
+                </p>
+
+                @if (session.notes) {
+                  <p class="text-xs leading-relaxed whitespace-pre-line text-ink-muted italic">
+                    "{{ session.notes }}"
+                  </p>
+                }
+              </div>
+
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  [attr.data-testid]="'detail-read-history-edit-' + session.id"
+                  [attr.aria-label]="i18n.t().bookDetail.pastReadEditAria"
+                  (click)="startEdit(session)"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <svg [lucideIcon]="pencilIcon" [size]="15" aria-hidden="true"></svg>
+                </button>
+                <button
+                  type="button"
+                  [attr.data-testid]="'detail-read-history-delete-' + session.id"
+                  [attr.aria-label]="i18n.t().bookDetail.pastReadDeleteAria"
+                  (click)="requestDelete(session.id)"
+                  class="hover:bg-danger/10 hover:text-danger focus-visible:ring-danger inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <svg [lucideIcon]="trashIcon" [size]="15" aria-hidden="true"></svg>
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  }
+</section>

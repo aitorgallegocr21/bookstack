@@ -38,6 +38,25 @@ export interface BooksDetailI18n {
     discardReasonHeading: string;
     discardedBannerText: string;
     reconsiderToPendingAction: string;
+    startRereadAction: string;
+    startRereadAria: string;
+    readCountSuffix: string;
+    rereadStartedToast: string;
+    pastReadsHeading: string;
+    pastReadsCountSuffix: string;
+    pastReadNumberPrefix: string;
+    pastReadStartLabel: string;
+    pastReadFinishLabel: string;
+    pastReadRatingLabel: string;
+    pastReadNotesLabel: string;
+    pastReadNotesPlaceholder: string;
+    pastReadSaveAction: string;
+    pastReadCancelAction: string;
+    pastReadEditAria: string;
+    pastReadDeleteAria: string;
+    pastReadDeleteConfirmTitle: string;
+    pastReadDeleteConfirmMessage: string;
+    pastReadFinishRequiredError: string;
   };
   annotations: {
     sectionTitle: string;
@@ -218,6 +237,25 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     discardReasonHeading: 'Motivo de descarte',
     discardedBannerText: 'Este libro está descartado y oculto de tu biblioteca activa.',
     reconsiderToPendingAction: 'Reconsiderar y mover a Por leer',
+    startRereadAction: 'Iniciar relectura',
+    startRereadAria: 'Iniciar relectura archivando la lectura actual',
+    readCountSuffix: 'lecturas',
+    rereadStartedToast: 'Relectura iniciada. Lectura anterior guardada en el historial.',
+    pastReadsHeading: 'Historial de lecturas',
+    pastReadsCountSuffix: 'anteriores',
+    pastReadNumberPrefix: 'Lectura #',
+    pastReadStartLabel: 'Inicio',
+    pastReadFinishLabel: 'Fin',
+    pastReadRatingLabel: 'Valoración',
+    pastReadNotesLabel: 'Notas de esta lectura',
+    pastReadNotesPlaceholder: 'Impresiones o contexto de esta lectura...',
+    pastReadSaveAction: 'Guardar cambios',
+    pastReadCancelAction: 'Cancelar',
+    pastReadEditAria: 'Editar lectura pasada',
+    pastReadDeleteAria: 'Eliminar lectura pasada',
+    pastReadDeleteConfirmTitle: '¿Eliminar lectura del historial?',
+    pastReadDeleteConfirmMessage: 'Se eliminará esta lectura pasada de las estadísticas anuales.',
+    pastReadFinishRequiredError: 'La fecha de finalización es obligatoria.',
   },
   annotations: {
     sectionTitle: 'Anotaciones y citas',
@@ -403,6 +441,25 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     discardReasonHeading: 'Discard reason',
     discardedBannerText: 'This book is discarded and hidden from your active library.',
     reconsiderToPendingAction: 'Reconsider & move to To read',
+    startRereadAction: 'Start reread',
+    startRereadAria: 'Start reread and archive current completion',
+    readCountSuffix: 'reads',
+    rereadStartedToast: 'Reread started. Previous completion archived in history.',
+    pastReadsHeading: 'Past reads history',
+    pastReadsCountSuffix: 'previous',
+    pastReadNumberPrefix: 'Read #',
+    pastReadStartLabel: 'Started',
+    pastReadFinishLabel: 'Finished',
+    pastReadRatingLabel: 'Rating',
+    pastReadNotesLabel: 'Read notes',
+    pastReadNotesPlaceholder: 'Thoughts or context from this read...',
+    pastReadSaveAction: 'Save changes',
+    pastReadCancelAction: 'Cancel',
+    pastReadEditAria: 'Edit past read',
+    pastReadDeleteAria: 'Delete past read',
+    pastReadDeleteConfirmTitle: 'Remove past read?',
+    pastReadDeleteConfirmMessage: 'This past read will be removed from annual statistics.',
+    pastReadFinishRequiredError: 'Finish date is required.',
   },
   annotations: {
     sectionTitle: 'Annotations & quotes',

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None — Phase 27A shipped as `v3.2.0`. Ready to start Phase 27B._
+- [ ] **[Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker (`v3.2.0`)](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)** — _In Progress_ (Target release: **`v3.2.0`** together with Phase 27A — do NOT bump to `v3.3.0`. Multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode with ACID IndexedDB batching, custom user-defined shelves, physical book lending tracker with 1-click return, and full `.ZIP`/JSON/CSV portability).
 
 ---
 
@@ -16,7 +16,8 @@ _None — Phase 27A shipped as `v3.2.0`. Ready to start Phase 27B._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)** — _Planned (Atomic Tasks Documented)_ (Multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode with ACID IndexedDB batching, custom user-defined shelves, physical book lending tracker with 1-click return, and full `.ZIP`/JSON/CSV portability).
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
+
 - [ ] **[Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 29: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-29-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 30: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-30-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering and `.ZIP` portability).

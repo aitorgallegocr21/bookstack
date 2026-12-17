@@ -41,6 +41,7 @@ import {
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
 import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
+import { BookReadHistorySectionComponent } from '../book-read-history-section/book-read-history-section';
 import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-editor';
 
@@ -49,6 +50,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
   standalone: true,
   imports: [
     BookAnnotationsSectionComponent,
+    BookReadHistorySectionComponent,
     EbookAttachModalComponent,
     QuoteCardPreviewModalComponent,
     ReadingLogEditorComponent,
@@ -104,6 +106,15 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
+  });
+
+  protected readonly totalReadsCount = computed<number>(() => {
+    const currentBook = this.book();
+    if (!currentBook) {
+      return 0;
+    }
+    const pastReads = currentBook.readHistory?.length ?? 0;
+    return pastReads + (currentBook.status === 'completed' ? 1 : 0);
   });
 
   protected readonly synopsisNeedsCollapse = computed<boolean>(() => {
@@ -202,6 +213,18 @@ export class BookDetailModalComponent implements OnDestroy {
       this.uiState.showToast(this.i18n.t().bookDetail.discardedBannerText);
     } catch (error) {
       console.error('[BookDetailModal] Failed to mark pending book as discarded:', error);
+    }
+  }
+
+  protected async startReread(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'completed') {
+      return;
+    }
+
+    const updated = await this.booksService.startReread(currentBook.id);
+    if (updated) {
+      this.uiState.showToast(this.i18n.t().bookDetail.rereadStartedToast);
     }
   }
 

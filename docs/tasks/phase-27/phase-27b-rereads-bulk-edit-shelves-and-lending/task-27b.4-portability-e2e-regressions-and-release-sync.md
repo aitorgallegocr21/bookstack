@@ -30,7 +30,7 @@ Guarantee 100% lossless JSON, native CSV, Goodreads CSV, and `.ZIP` backup round
    - Verify `.ZIP` backup round-trip preserves `readHistory`, `shelves`, and `loan`.
 3. **Full Quality Gate & Tier-2 Sync:**
    - Run `npm run verify:quiet` and `npm run test:e2e`.
-   - Bump semantic version (`npm version minor --no-git-tag-version`), mark Phase 27B `Completed`, prune Phase 27B from `docs/ROADMAP.md`, update `docs/TASKS.md`, `CONTEXT.md`, `README.md`, and `README.es.md`, merge into `develop`, push `origin/develop`, and delete completed branch (`AGENTS.md` Rule 5).
+   - Keep `package.json` / `package-lock.json` at **`3.2.0`** (Phase 27A and Phase 27B ship together as final release `v3.2.0`; do NOT bump to `v3.3.0`), mark Phase 27B `Completed`, prune Phase 27B from `docs/ROADMAP.md`, update `docs/TASKS.md`, `CONTEXT.md`, `README.md`, and `README.es.md`, merge into `develop`, push `origin/develop`, and delete completed branch (`AGENTS.md` Rule 5).
 
 ---
 

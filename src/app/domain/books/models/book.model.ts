@@ -32,6 +32,14 @@ export interface SeriesInfo {
   sequelBookId?: string;
 }
 
+export interface BookReadSession {
+  id: string;
+  startDate?: string;
+  finishDate: string;
+  rating?: number;
+  notes?: string;
+}
+
 export interface Book {
   id: string;
   isbn?: string;
@@ -63,6 +71,7 @@ export interface Book {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  readHistory?: BookReadSession[];
 
   createdAt: string;
   updatedAt: string;
@@ -92,6 +101,7 @@ export interface BookCreateDto {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  readHistory?: BookReadSession[];
 }
 
 export interface BookUpdateDto extends Partial<BookCreateDto> {

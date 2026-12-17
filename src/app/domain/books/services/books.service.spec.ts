@@ -287,4 +287,45 @@ describe('BooksService', () => {
     expect(logService.readingLogs().some((l) => l.id === 'undo-log-1')).toBe(true);
     expect(annotationsService.annotations().some((a) => a.id === 'undo-ann-1')).toBe(true);
   });
+
+  it('archives completed read via startReread and updates/removes readHistory entries', async () => {
+    const service = TestBed.inject(BooksService);
+    const completedBook = makeBook({
+      id: 'reread-book-1',
+      status: 'completed',
+      totalPages: 400,
+      currentPage: 400,
+      rating: 9.5,
+      startDate: '2024-03-01',
+      endDate: '2024-03-18',
+    });
+    await service.add(completedBook);
+
+    const rereadBook = await service.startReread('reread-book-1');
+    expect(rereadBook).not.toBeNull();
+    expect(rereadBook?.status).toBe('reading');
+    expect(rereadBook?.currentPage).toBe(0);
+    expect(rereadBook?.endDate).toBeUndefined();
+    expect(rereadBook?.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rereadBook?.readHistory).toHaveLength(1);
+    expect(rereadBook?.readHistory?.[0]).toMatchObject({
+      startDate: '2024-03-01',
+      finishDate: '2024-03-18',
+      rating: 9.5,
+    });
+
+    const sessionId = rereadBook!.readHistory![0].id;
+    const updated = await service.updateReadHistoryEntry('reread-book-1', {
+      id: sessionId,
+      startDate: '2024-03-01',
+      finishDate: '2024-03-19',
+      rating: 10,
+      notes: 'Masterpiece',
+    });
+    expect(updated?.readHistory?.[0].notes).toBe('Masterpiece');
+    expect(updated?.readHistory?.[0].rating).toBe(10);
+
+    const afterRemove = await service.removeReadHistoryEntry('reread-book-1', sessionId);
+    expect(afterRemove?.readHistory).toBeUndefined();
+  });
 });

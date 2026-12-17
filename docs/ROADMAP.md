@@ -20,9 +20,9 @@ flowchart LR
 
 ## 2. Upcoming Feature Phases (Phases 27B–31)
 
-### [Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)
+### [Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker (`v3.2.0`)](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)
 
-- **Status:** Planned (Atomic Tasks Documented)
+- **Status:** In Progress — Target release: **`v3.2.0`** (ships together with Phase 27A)
 - **Summary:** Multi-read `readHistory` preserving original completion dates with full analytics support, `/books` multi-select bulk edit mode with ACID batching, free-form custom shelves, and a physical book lending tracker with 1-click return and full `.ZIP`/JSON/CSV portability.
 
 ### [Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)

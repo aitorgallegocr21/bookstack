@@ -39,11 +39,14 @@
     [availableSeriesOptions]="
       catalogFilterService.criteria().seriesId ? catalogFilterService.availableSeriesOptions() : []
     "
+    [isSelectionMode]="isSelectionMode()"
+    [selectedCount]="selectedCount()"
     (criteriaChange)="onCriteriaChange($event)"
     (viewModeChange)="catalogFilterService.setViewMode($event)"
     (sortChange)="catalogFilterService.setSortOption($event)"
     (resetFilters)="onResetFilters()"
     (openAdvancedFilters)="isAdvancedFiltersOpen.set(true)"
+    (toggleSelectionMode)="toggleSelectionMode()"
   />
 
   <!-- Main Catalog Content -->
@@ -97,6 +100,9 @@
             @for (book of visibleBooks(); track book.id) {
               <app-book-grid-card
                 [book]="book"
+                [selectionMode]="isSelectionMode()"
+                [isSelected]="selectedBookIds().has(book.id)"
+                (toggleSelect)="toggleBookSelection($event)"
                 (viewDetails)="openDetailModal($event)"
                 (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
@@ -116,6 +122,9 @@
             @for (book of visibleBooks(); track book.id) {
               <app-book-detailed-card
                 [book]="book"
+                [selectionMode]="isSelectionMode()"
+                [isSelected]="selectedBookIds().has(book.id)"
+                (toggleSelect)="toggleBookSelection($event)"
                 (viewDetails)="openDetailModal($event)"
                 (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
@@ -135,6 +144,9 @@
             @for (book of visibleBooks(); track book.id) {
               <app-book-compact-row
                 [book]="book"
+                [selectionMode]="isSelectionMode()"
+                [isSelected]="selectedBookIds().has(book.id)"
+                (toggleSelect)="toggleBookSelection($event)"
                 (viewDetails)="openDetailModal($event)"
                 (readBook)="openReader($event)"
                 (logReading)="openReadingLogEditorForId($event)"
@@ -157,6 +169,27 @@
     </div>
   }
 
+  @defer (when isSelectionMode()) {
+    @if (isSelectionMode()) {
+      <app-catalog-bulk-action-bar
+        [selectedCount]="selectedCount()"
+        [visibleCount]="visibleBooks().length"
+        [areAllVisibleSelected]="areAllVisibleSelected()"
+        [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"
+        [availableGenres]="availableGenres()"
+        [availableShelves]="availableShelves()"
+        (selectAllVisible)="selectAllVisible()"
+        (clearSelection)="clearSelection()"
+        (exitSelectionMode)="exitSelectionMode()"
+        (applyStatus)="applyBulkStatus($event)"
+        (applyGenre)="applyBulkGenre($event)"
+        (applySaga)="applyBulkSaga($event)"
+        (applyShelf)="applyBulkShelf($event)"
+        (deleteSelected)="deleteSelectedBooks()"
+      />
+    }
+  }
+
   <!-- Modals -->
   @defer (when isAdvancedFiltersOpen()) {
     @if (isAdvancedFiltersOpen()) {
@@ -165,6 +198,7 @@
         [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
         [availableFormats]="availableFormats()"
         [genreFrequencyList]="catalogFilterService.genreFrequencyList()"
+        [shelfFrequencyList]="catalogFilterService.shelfFrequencyList()"
         [availablePublishers]="catalogFilterService.availablePublishers()"
         [availableReadingYears]="catalogFilterService.availableReadingYears()"
         [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"

@@ -1,11 +1,25 @@
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookSchema } from '@domain/books/schemas/book.schema';
 import { deduplicateBookFormats, getBookFormats } from '@domain/books/utils/book-format.utils';
-import { parseRawGenreInput } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeShelfList,
+  parseRawGenreInput,
+} from '@domain/books/utils/tag-normalization.utils';
+import { ExternalCsvPresetId } from '../models/data-portability.model';
 import { normalizeImportedBookCandidate } from '../schemas/backup.schema';
+import {
+  detectExternalCsvPreset,
+  mapExternalCsvRowToBookCandidate,
+} from './csv-external-presets.utils';
+import {
+  parseRfc4180Rows,
+  sanitizeCsvFormula,
+  serializeCsvCell,
+  stripCsvFormulaGuard,
+  UTF8_BOM,
+} from './csv-primitives.utils';
 
-export const UTF8_BOM = '\uFEFF';
-const FORMULA_PREFIX_CHARS = new Set(['=', '+', '-', '@', '\t', '\r']);
+export { parseRfc4180Rows, sanitizeCsvFormula, serializeCsvCell, stripCsvFormulaGuard, UTF8_BOM };
 
 export const CSV_COLUMNS = [
   'id',
@@ -24,6 +38,10 @@ export const CSV_COLUMNS = [
   'publisher',
   'publicationYear',
   'genre',
+  'shelves',
+  'lentTo',
+  'lentDate',
+  'lentNotes',
   'synopsis',
   'notes',
   'discardReason',
@@ -84,6 +102,14 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
       return book.publicationYear !== undefined ? String(book.publicationYear) : '';
     case 'genre':
       return book.genre && book.genre.length > 0 ? book.genre.join('; ') : '';
+    case 'shelves':
+      return book.shelves && book.shelves.length > 0 ? book.shelves.join('; ') : '';
+    case 'lentTo':
+      return book.loan?.borrower ?? '';
+    case 'lentDate':
+      return book.loan?.lentDate ?? '';
+    case 'lentNotes':
+      return book.loan?.notes ?? '';
     case 'synopsis':
       return book.synopsis ?? '';
     case 'notes':
@@ -95,93 +121,6 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
     case 'updatedAt':
       return book.updatedAt;
   }
-}
-
-export function sanitizeCsvFormula(value: string): string {
-  if (value.length === 0) return value;
-  const firstChar = value.charAt(0);
-  const trimmedFirstChar = value.trimStart().charAt(0);
-  if (FORMULA_PREFIX_CHARS.has(firstChar) || FORMULA_PREFIX_CHARS.has(trimmedFirstChar)) {
-    return `'${value}`;
-  }
-  return value;
-}
-
-export function stripCsvFormulaGuard(value: string): string {
-  if (value.length >= 2 && value.startsWith("'")) {
-    const nextChar = value.charAt(1);
-    const nextTrimmedChar = value.slice(1).trimStart().charAt(0);
-    if (FORMULA_PREFIX_CHARS.has(nextChar) || FORMULA_PREFIX_CHARS.has(nextTrimmedChar)) {
-      return value.slice(1);
-    }
-  }
-  return value;
-}
-
-function serializeCsvCell(rawValue: string): string {
-  const sanitized = sanitizeCsvFormula(rawValue);
-  if (
-    sanitized.includes(',') ||
-    sanitized.includes('"') ||
-    sanitized.includes('\n') ||
-    sanitized.includes('\r')
-  ) {
-    return `"${sanitized.replace(/"/g, '""')}"`;
-  }
-  return sanitized;
-}
-
-export function parseRfc4180Rows(input: string): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentField = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < input.length; i++) {
-    const char = input[i];
-    const nextChar = input[i + 1];
-
-    if (inQuotes) {
-      if (char === '"') {
-        if (nextChar === '"') {
-          currentField += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        currentField += char;
-      }
-      continue;
-    }
-
-    if (char === '"') {
-      inQuotes = true;
-    } else if (char === ',') {
-      currentRow.push(stripCsvFormulaGuard(currentField));
-      currentField = '';
-    } else if (char === '\r' && nextChar === '\n') {
-      currentRow.push(stripCsvFormulaGuard(currentField));
-      rows.push(currentRow);
-      currentRow = [];
-      currentField = '';
-      i++;
-    } else if (char === '\n' || char === '\r') {
-      currentRow.push(stripCsvFormulaGuard(currentField));
-      rows.push(currentRow);
-      currentRow = [];
-      currentField = '';
-    } else {
-      currentField += char;
-    }
-  }
-
-  if (currentField.length > 0 || currentRow.length > 0) {
-    currentRow.push(stripCsvFormulaGuard(currentField));
-    rows.push(currentRow);
-  }
-
-  return rows;
 }
 
 function mapCsvRowToBookCandidate(
@@ -228,6 +167,11 @@ function mapCsvRowToBookCandidate(
   const publicationYear = publicationYearRaw ? Number.parseInt(publicationYearRaw, 10) : undefined;
   const genreRaw = getCell('genre') || getAliasCell('genres') || getAliasCell('tags');
   const genre = genreRaw ? parseRawGenreInput(genreRaw) : undefined;
+  const shelvesRaw = getCell('shelves');
+  const shelves = shelvesRaw ? normalizeShelfList(shelvesRaw.split(/[,;|]/)) : undefined;
+  const lentTo = getCell('lentTo');
+  const lentDate = getCell('lentDate');
+  const lentNotes = getCell('lentNotes');
   const synopsis = getCell('synopsis') || getAliasCell('description') || undefined;
   const notes = getCell('notes') || undefined;
   const discardReason = getCell('discardReason') || undefined;
@@ -258,6 +202,14 @@ function mapCsvRowToBookCandidate(
     candidate['publicationYear'] = publicationYear;
   }
   if (genre && genre.length > 0) candidate['genre'] = genre;
+  if (shelves && shelves.length > 0) candidate['shelves'] = shelves;
+  if (lentTo) {
+    candidate['loan'] = {
+      borrower: lentTo,
+      lentDate: lentDate || nowIso.slice(0, 10),
+      ...(lentNotes ? { notes: lentNotes } : {}),
+    };
+  }
   if (synopsis) candidate['synopsis'] = synopsis;
   if (notes) candidate['notes'] = notes;
   if (discardReason) candidate['discardReason'] = discardReason;
@@ -282,7 +234,11 @@ export function serializeBooksToCsv(books: readonly Book[]): string {
   return `${UTF8_BOM}${[headerRow, ...dataRows].join('\r\n')}`;
 }
 
-export function parseCsvCatalog(rawCsv: string): { validBooks: Book[]; invalidBooksCount: number } {
+export function parseCsvCatalog(rawCsv: string): {
+  validBooks: Book[];
+  invalidBooksCount: number;
+  detectedSourcePreset?: ExternalCsvPresetId;
+} {
   const cleaned = rawCsv.startsWith(UTF8_BOM) ? rawCsv.slice(1) : rawCsv;
   const rows = parseRfc4180Rows(cleaned);
   if (rows.length < 2) return { validBooks: [], invalidBooksCount: 0 };
@@ -293,7 +249,8 @@ export function parseCsvCatalog(rawCsv: string): { validBooks: Book[]; invalidBo
     if (header.length > 0) headerIndex.set(header, idx);
   });
 
-  if (!headerIndex.has('title') || !headerIndex.has('author')) {
+  const detectedSourcePreset = detectExternalCsvPreset(headerIndex);
+  if (!detectedSourcePreset && (!headerIndex.has('title') || !headerIndex.has('author'))) {
     return { validBooks: [], invalidBooksCount: 0 };
   }
 
@@ -304,13 +261,19 @@ export function parseCsvCatalog(rawCsv: string): { validBooks: Book[]; invalidBo
     const row = rows[i];
     if (row.every((cell) => cell.trim() === '')) continue;
 
-    const candidate = mapCsvRowToBookCandidate(row, headerIndex);
+    const candidate = detectedSourcePreset
+      ? mapExternalCsvRowToBookCandidate(detectedSourcePreset, row, headerIndex)
+      : mapCsvRowToBookCandidate(row, headerIndex);
     const parsed = BookSchema.safeParse(normalizeImportedBookCandidate(candidate));
     if (parsed.success) validBooks.push(parsed.data);
     else invalidBooksCount++;
   }
 
-  return { validBooks, invalidBooksCount };
+  return {
+    validBooks,
+    invalidBooksCount,
+    ...(detectedSourcePreset ? { detectedSourcePreset } : {}),
+  };
 }
 
 export function detectImportFormat(fileName: string, rawContent: string): 'json' | 'csv' {

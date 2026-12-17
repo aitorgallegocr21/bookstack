@@ -96,7 +96,8 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     await expect(page.getByText('Libro Vetado')).toBeVisible();
     await page.getByRole('button', { name: 'Editar Libro Vetado' }).click();
-    await page.locator('#edit-book-status').selectOption('discarded');
+    await page.locator('#edit-book-status').click();
+    await page.locator('#edit-book-status-listbox [role="option"][data-value="discarded"]').click();
     await page.locator('input[name="discardReason"]').fill('No es mi estilo');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
@@ -106,7 +107,10 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     // Switch to mobile 375px and verify "Descartados" selector & Reconsider flow
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.locator('#catalog-mobile-status-select').selectOption('discarded');
+    await page.locator('#catalog-mobile-status-select').click();
+    await page
+      .locator('#catalog-mobile-status-select-listbox [role="option"][data-value="discarded"]')
+      .click();
     await expect(page.getByText('Libro Vetado')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
@@ -115,9 +119,13 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
       page.getByText('Este libro está descartado y oculto de tu biblioteca activa.')
     ).toBeVisible();
     await page.getByRole('button', { name: 'Reconsiderar y mover a Por leer' }).click();
+    await page.getByRole('button', { name: 'Cerrar modal' }).click();
 
     // Returns to "All" as pending
-    await page.locator('#catalog-mobile-status-select').selectOption('all');
+    await page.locator('#catalog-mobile-status-select').click();
+    await page
+      .locator('#catalog-mobile-status-select-listbox [role="option"][data-value="all"]')
+      .click();
     await expect(
       page.getByRole('button', { name: 'Ver detalles: Libro Vetado' }).first()
     ).toBeVisible();
@@ -208,7 +216,10 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
     // Resume saga on 375px mobile with cascade restore
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/series');
-    await page.locator('#series-mobile-status-select').selectOption('dropped');
+    await page.locator('#series-mobile-status-select').click();
+    await page
+      .locator('#series-mobile-status-select-listbox [role="option"][data-value="dropped"]')
+      .click();
     await page.getByText('Crónica Eterna').click();
     await page.getByRole('button', { name: 'Retomar saga' }).first().click();
     await expect(page.locator('#saga-cascade-restore-discarded')).toBeChecked();
@@ -275,6 +286,7 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     // Export JSON backup and verify discarded + discardReason + userStatus: 'dropped' are preserved
     await page.goto('/settings?tab=data');
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-btn').click();
     const download = await downloadPromise;

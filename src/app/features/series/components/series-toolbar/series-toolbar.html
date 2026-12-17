@@ -41,20 +41,16 @@
     </div>
 
     <div class="relative min-w-0 shrink-0">
-      <label for="series-sort-select" class="sr-only">
+      <span id="series-sort-select-label" class="sr-only">
         {{ i18n.t().series.sortAria }}
-      </label>
-      <select
+      </span>
+      <app-ui-select
         id="series-sort-select"
+        [ariaLabel]="i18n.t().series.sortAria"
+        [options]="sortSelectOptions()"
         [value]="sortOption()"
-        (change)="onSortChange($event)"
-        [attr.aria-label]="i18n.t().series.sortAria"
-        class="field-select h-11 py-0 text-xs font-medium sm:w-auto sm:text-sm"
-      >
-        @for (opt of sortOptions; track opt) {
-          <option [value]="opt">{{ getSortLabel(opt) }}</option>
-        }
-      </select>
+        (valueChange)="onSortChange($event)"
+      />
     </div>
   </div>
 
@@ -62,22 +58,14 @@
   <div class="flex items-center justify-between gap-2 border-t border-subtle pt-2.5">
     <!-- Mobile & Tablet Accessible Status Selector (< 680px) -->
     <div class="relative min-w-0 flex-1 @[680px]:hidden">
-      <label for="series-mobile-status-select" class="sr-only">
-        {{ i18n.t().series.galleryAria }}
-      </label>
-      <select
+      <app-ui-select
         id="series-mobile-status-select"
+        class="block w-full"
+        [ariaLabel]="i18n.t().series.galleryAria"
+        [options]="statusSelectOptions()"
         [value]="statusFilter()"
-        (change)="onStatusSelectChange($event)"
-        [attr.aria-label]="i18n.t().series.galleryAria"
-        class="field-select h-11 py-0 text-xs font-medium"
-      >
-        @for (status of filterStatuses; track status) {
-          <option [value]="status">
-            {{ getStatusLabel(status) }} ({{ getStatusCount(status) }})
-          </option>
-        }
-      </select>
+        (valueChange)="onStatusSelectChange($event)"
+      />
     </div>
 
     <!-- Desktop Status Filter Chips (>= 680px, single symmetric non-wrapping row) -->

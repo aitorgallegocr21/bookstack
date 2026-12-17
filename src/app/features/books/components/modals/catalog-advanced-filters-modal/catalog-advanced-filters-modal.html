@@ -286,23 +286,20 @@
 
           @if (showSeriesDropdown()) {
             <div class="flex min-w-0 flex-col gap-1">
-              <label
-                for="advanced-filters-series-select"
+              <span
+                id="advanced-filters-series-select-label"
                 class="text-xs font-medium text-ink-secondary"
               >
                 {{ i18n.t().catalog.advancedModal.seriesSelectLabel }}
-              </label>
-              <select
+              </span>
+              <app-ui-select
                 id="advanced-filters-series-select"
+                class="block w-full"
+                [ariaLabelledBy]="'advanced-filters-series-select-label'"
+                [options]="seriesSelectOptions()"
                 [value]="criteria().seriesId ?? ''"
-                (change)="onSeriesChange($event)"
-                class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-              >
-                <option value="">{{ i18n.t().catalog.advancedModal.seriesSelectAll }}</option>
-                @for (series of availableSeriesOptions(); track series.id) {
-                  <option [value]="series.id">{{ series.name }} ({{ series.count }})</option>
-                }
-              </select>
+                (valueChange)="onSeriesChange($event)"
+              />
             </div>
           }
         </div>
@@ -355,40 +352,85 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-metadata-select"
+            <span
+              id="advanced-filters-metadata-select-label"
               class="text-xs font-medium text-ink-secondary"
             >
               {{ i18n.t().catalog.advancedModal.metadataLabel }}
-            </label>
-            <select
+            </span>
+            <app-ui-select
               id="advanced-filters-metadata-select"
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-metadata-select-label'"
+              [options]="metadataSelectOptions()"
               [value]="criteria().metadataFilter"
-              (change)="onMetadataFilterChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            >
-              <option value="all">{{ i18n.t().catalog.advancedModal.metadataAll }}</option>
-              <option value="missing-isbn">
-                {{ i18n.t().catalog.advancedModal.metadataMissingIsbn }}
-              </option>
-              <option value="missing-publisher">
-                {{ i18n.t().catalog.advancedModal.metadataMissingPublisher }}
-              </option>
-              <option value="missing-year">
-                {{ i18n.t().catalog.advancedModal.metadataMissingYear }}
-              </option>
-              <option value="missing-pages">
-                {{ i18n.t().catalog.advancedModal.metadataMissingPages }}
-              </option>
-              <option value="unrated">
-                {{ i18n.t().catalog.advancedModal.metadataUnrated }}
-              </option>
-              <option value="has-notes">
-                {{ i18n.t().catalog.advancedModal.metadataHasNotes }}
-              </option>
-            </select>
+              (valueChange)="onMetadataFilterChange($event)"
+            />
           </div>
         </div>
+      </section>
+
+      <!-- 4b. Custom Shelves & Physical Lending -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+        <label
+          for="advanced-filters-lent-only"
+          class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/50 px-3.5 py-2 transition-colors hover:border-strong motion-reduce:transition-none"
+        >
+          <div class="min-w-0">
+            <span class="block text-xs font-semibold text-ink">
+              {{ i18n.t().catalog.advancedModal.lentOnlyLabel }}
+            </span>
+            <span class="block text-[11px] text-ink-muted">
+              {{ i18n.t().catalog.advancedModal.lentOnlyHint }}
+            </span>
+          </div>
+          <input
+            id="advanced-filters-lent-only"
+            name="lentOnly"
+            type="checkbox"
+            [checked]="criteria().lentOnly"
+            (change)="onLentOnlyToggle($event)"
+            class="h-4 w-4 shrink-0 rounded border-strong text-accent focus:ring-2 focus:ring-accent"
+          />
+        </label>
+
+        @if (shelfFrequencyList().length > 0 || (criteria().shelves?.length ?? 0) > 0) {
+          <div class="flex flex-col gap-2">
+            <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().catalog.advancedModal.shelvesTitle }}
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                (click)="clearShelvesFilter()"
+                [class]="
+                  (criteria().shelves?.length ?? 0) === 0
+                    ? 'bg-accent text-white shadow-2xs'
+                    : 'border border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
+                "
+                class="inline-flex min-h-[38px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                {{ i18n.t().catalog.advancedModal.shelvesAll }}
+              </button>
+              @for (item of shelfFrequencyList(); track item.tag) {
+                <button
+                  type="button"
+                  (click)="onShelfToggle(item.tag)"
+                  [attr.aria-pressed]="isShelfSelected(item.tag)"
+                  [class]="
+                    isShelfSelected(item.tag)
+                      ? 'bg-accent text-white shadow-2xs'
+                      : 'border border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
+                  "
+                  class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <span>{{ item.tag }}</span>
+                  <span class="text-[10px] tabular-nums opacity-75">({{ item.count }})</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
       </section>
 
       <!-- 5. Publication Year & Reading Year -->
@@ -437,23 +479,20 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-reading-year"
+            <span
+              id="advanced-filters-reading-year-label"
               class="text-xs font-medium text-ink-secondary"
             >
               {{ i18n.t().catalog.advancedModal.readingYearLabel }}
-            </label>
-            <select
+            </span>
+            <app-ui-select
               id="advanced-filters-reading-year"
-              [value]="criteria().readingYear ?? ''"
-              (change)="onReadingYearChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            >
-              <option value="">{{ i18n.t().catalog.advancedModal.readingYearAll }}</option>
-              @for (year of availableReadingYears(); track year) {
-                <option [value]="year">{{ year }}</option>
-              }
-            </select>
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-reading-year-label'"
+              [options]="readingYearSelectOptions()"
+              [value]="criteria().readingYear !== undefined ? '' + criteria().readingYear : ''"
+              (valueChange)="onReadingYearChange($event)"
+            />
           </div>
         </div>
       </section>
@@ -516,20 +555,20 @@
           </div>
 
           <div class="flex min-w-0 flex-col gap-1">
-            <label for="advanced-filters-publisher" class="text-xs font-medium text-ink-secondary">
-              {{ i18n.t().catalog.advancedModal.publisherLabel }}
-            </label>
-            <select
-              id="advanced-filters-publisher"
-              [value]="criteria().publisher ?? ''"
-              (change)="onPublisherChange($event)"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            <span
+              id="advanced-filters-publisher-label"
+              class="text-xs font-medium text-ink-secondary"
             >
-              <option value="">{{ i18n.t().catalog.advancedModal.publisherAll }}</option>
-              @for (pub of availablePublishers(); track pub.name) {
-                <option [value]="pub.name">{{ pub.name }} ({{ pub.count }})</option>
-              }
-            </select>
+              {{ i18n.t().catalog.advancedModal.publisherLabel }}
+            </span>
+            <app-ui-select
+              id="advanced-filters-publisher"
+              class="block w-full"
+              [ariaLabelledBy]="'advanced-filters-publisher-label'"
+              [options]="publisherSelectOptions()"
+              [value]="criteria().publisher ?? ''"
+              (valueChange)="onPublisherChange($event)"
+            />
           </div>
         </div>
       </section>

@@ -119,6 +119,12 @@ describe('DataPortabilitySectionComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.exportSuccessZip);
 
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
+    fixture.detectChanges();
+
     const jsonBtn = fixture.nativeElement.querySelector(
       '[data-testid="export-json-btn"]'
     ) as HTMLButtonElement;
@@ -601,6 +607,10 @@ describe('DataPortabilitySectionComponent', () => {
       '[data-testid="pref-backup-encryption"]'
     ) as HTMLButtonElement;
     toggle.click();
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
     fixture.detectChanges();
 
     const jsonBtn = fixture.nativeElement.querySelector(
@@ -704,14 +714,20 @@ describe('DataPortabilitySectionComponent', () => {
   });
 
   it('disables eBook ZIP options when no eBooks are attached and enables them when eBooks exist', async () => {
-    const checkbox = fixture.nativeElement.querySelector(
-      '[data-testid="include-ebooks-in-zip-checkbox"]'
-    ) as HTMLInputElement;
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
+    fixture.detectChanges();
+
+    const zipWithEbooksBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-zip-with-ebooks-btn"]'
+    ) as HTMLButtonElement;
     const libraryBtn = fixture.nativeElement.querySelector(
       '[data-testid="export-ebook-library-btn"]'
     ) as HTMLButtonElement;
 
-    expect(checkbox.disabled).toBe(true);
+    expect(zipWithEbooksBtn.disabled).toBe(true);
     expect(libraryBtn.disabled).toBe(true);
 
     const ebookStorage = TestBed.inject(EbookStorageService);
@@ -726,12 +742,12 @@ describe('DataPortabilitySectionComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(checkbox.disabled).toBe(false);
+    expect(zipWithEbooksBtn.disabled).toBe(false);
     expect(libraryBtn.disabled).toBe(false);
 
-    checkbox.click();
+    zipWithEbooksBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
-    await exportPanel().onExportZip();
     expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledWith({ includeEbooks: true });
 
     libraryBtn.click();
@@ -792,5 +808,25 @@ describe('DataPortabilitySectionComponent', () => {
 
     await importPanel().confirmImport();
     expect(mockPortabilityService.executeImport).not.toHaveBeenCalled();
+  });
+
+  it('uses a 2-row backup studio layout with symmetric toggle icons and side-by-side ZIP cards', () => {
+    const studioContainer =
+      fixture.nativeElement.querySelector('app-backup-export-panel')?.parentElement;
+    expect(studioContainer?.classList.contains('flex-col')).toBe(true);
+    expect(studioContainer?.classList.contains('lg:grid-cols-2')).toBe(false);
+
+    const includePrefsToggle = fixture.nativeElement.querySelector(
+      '[data-testid="include-preferences-toggle"]'
+    ) as HTMLElement | null;
+    const includePrefsRow = includePrefsToggle?.parentElement;
+    const includePrefsIcon = includePrefsRow?.querySelector('svg[aria-hidden="true"]');
+    expect(includePrefsIcon).not.toBeNull();
+
+    const zipWithEbooksBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-zip-with-ebooks-btn"]'
+    ) as HTMLElement | null;
+    const zipGrid = zipWithEbooksBtn?.parentElement?.parentElement;
+    expect(zipGrid?.classList.contains('md:grid-cols-2')).toBe(true);
   });
 });

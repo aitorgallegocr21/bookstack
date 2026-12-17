@@ -21,21 +21,19 @@
       data-setting-id="pref-default-view"
       class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
-      <label for="settings-default-view" class="field-label mb-0 truncate">
+      <span id="settings-default-view-label" class="field-label mb-0 truncate">
         {{ i18n.t().settings.catalogReading.defaultViewLabel }}
-      </label>
-      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-        <select
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
           id="settings-default-view"
-          data-testid="catalog-default-view-select"
-          class="field-select h-11 w-full py-0"
+          testId="catalog-default-view-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-view-label'"
+          [options]="viewModeOptions()"
           [value]="catalogFilter.viewMode()"
-          (change)="onViewModeChange($event)"
-        >
-          <option value="grid">{{ i18n.t().settings.catalogReading.viewGrid }}</option>
-          <option value="detailed">{{ i18n.t().settings.catalogReading.viewDetailed }}</option>
-          <option value="compact">{{ i18n.t().settings.catalogReading.viewCompact }}</option>
-        </select>
+          (valueChange)="onViewModeChange($event)"
+        />
       </div>
     </div>
 
@@ -44,21 +42,19 @@
       data-setting-id="pref-default-sort"
       class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
-      <label for="settings-default-sort" class="field-label mb-0 truncate">
+      <span id="settings-default-sort-label" class="field-label mb-0 truncate">
         {{ i18n.t().settings.catalogReading.defaultSortLabel }}
-      </label>
-      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-        <select
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
           id="settings-default-sort"
-          data-testid="catalog-default-sort-select"
-          class="field-select h-11 w-full py-0"
+          testId="catalog-default-sort-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-sort-label'"
+          [options]="sortSelectOptions()"
           [value]="catalogFilter.sortOption()"
-          (change)="onSortByChange($event)"
-        >
-          @for (opt of sortOptions; track opt) {
-            <option [value]="opt">{{ getSortLabel(opt) }}</option>
-          }
-        </select>
+          (valueChange)="onSortByChange($event)"
+        />
       </div>
     </div>
 
@@ -159,21 +155,19 @@
       data-setting-id="pref-default-format"
       class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
-      <label for="settings-default-format" class="field-label mb-0 truncate">
+      <span id="settings-default-format-label" class="field-label mb-0 truncate">
         {{ i18n.t().settings.catalogReading.defaultFormatLabel }}
-      </label>
-      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-        <select
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
           id="settings-default-format"
-          data-testid="default-book-format-select"
-          class="field-select h-11 w-full py-0"
+          testId="default-book-format-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-format-label'"
+          [options]="formatSelectOptions()"
           [value]="appPreferences.defaultBookFormat()"
-          (change)="onDefaultFormatChange($event)"
-        >
-          @for (format of formatOptions; track format) {
-            <option [value]="format">{{ getFormatLabel(format) }}</option>
-          }
-        </select>
+          (valueChange)="onDefaultFormatChange($event)"
+        />
       </div>
     </div>
 
@@ -182,21 +176,19 @@
       data-setting-id="pref-default-status"
       class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
-      <label for="settings-default-status" class="field-label mb-0 truncate">
+      <span id="settings-default-status-label" class="field-label mb-0 truncate">
         {{ i18n.t().settings.catalogReading.defaultStatusLabel }}
-      </label>
-      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-        <select
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
           id="settings-default-status"
-          data-testid="default-book-status-select"
-          class="field-select h-11 w-full py-0"
+          testId="default-book-status-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-status-label'"
+          [options]="statusSelectOptions()"
           [value]="appPreferences.defaultBookStatus()"
-          (change)="onDefaultStatusChange($event)"
-        >
-          @for (status of statusOptions; track status) {
-            <option [value]="status">{{ i18n.t().status[status] }}</option>
-          }
-        </select>
+          (valueChange)="onDefaultStatusChange($event)"
+        />
       </div>
     </div>
 
@@ -345,28 +337,21 @@
 
   <div class="divide-y divide-subtle">
     <div class="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-      <label for="settings-analytics-preset" class="field-label mb-0 truncate">
+      <span id="settings-analytics-preset-label" class="field-label mb-0 truncate">
         {{ i18n.t().settings.catalogReading.analyticsPresetLabel }}
-      </label>
+      </span>
 
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-          <select
+        <div class="w-full sm:w-72 sm:shrink-0">
+          <app-ui-select
             id="settings-analytics-preset"
-            data-testid="analytics-preset-select"
-            class="field-select h-11 w-full py-0"
+            testId="analytics-preset-select"
+            class="block w-full"
+            [ariaLabelledBy]="'settings-analytics-preset-label'"
+            [options]="analyticsPresetOptions()"
             [value]="appPreferences.analyticsLayout().preset"
-            (change)="onAnalyticsPresetChange($event)"
-          >
-            @if (appPreferences.analyticsLayout().preset === 'custom') {
-              <option value="custom" disabled>
-                {{ i18n.t().settings.catalogReading.analyticsPresetCustom }}
-              </option>
-            }
-            @for (preset of analyticsPresets; track preset) {
-              <option [value]="preset">{{ getAnalyticsPresetLabel(preset) }}</option>
-            }
-          </select>
+            (valueChange)="onAnalyticsPresetChange($event)"
+          />
         </div>
 
         @if (appPreferences.analyticsLayout().preset !== 'editorial') {
@@ -416,30 +401,23 @@
     <!-- Metadata Merge Policy -->
     <div class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div class="min-w-0 space-y-0.5">
-        <label for="settings-ebook-merge-policy" class="field-label mb-0">
+        <span id="settings-ebook-merge-policy-label" class="field-label mb-0">
           {{ i18n.t().settings.catalogReading.ebookMergePolicyLabel }}
-        </label>
+        </span>
         <p class="text-xs text-ink-secondary">
           {{ i18n.t().settings.catalogReading.ebookMergePolicyDescription }}
         </p>
       </div>
-      <div class="select-wrap w-full sm:w-72 sm:shrink-0">
-        <select
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
           id="settings-ebook-merge-policy"
-          data-testid="ebook-merge-policy-select"
-          class="field-select h-11 w-full py-0"
+          testId="ebook-merge-policy-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-ebook-merge-policy-label'"
+          [options]="ebookMergePolicyOptions()"
           [value]="appPreferences.ebookMetadataMergePolicy()"
-          (change)="onEbookMergePolicyChange($event)"
-        >
-          @for (policy of ebookMergePolicies; track policy) {
-            <option
-              [value]="policy"
-              [selected]="appPreferences.ebookMetadataMergePolicy() === policy"
-            >
-              {{ getEbookMergePolicyLabel(policy) }}
-            </option>
-          }
-        </select>
+          (valueChange)="onEbookMergePolicyChange($event)"
+        />
       </div>
     </div>
 
@@ -528,82 +506,66 @@
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <!-- Theme -->
         <div class="space-y-1.5">
-          <label for="settings-reader-theme" class="field-label mb-0">
+          <span id="settings-reader-theme-label" class="field-label mb-0">
             {{ i18n.t().settings.catalogReading.readerThemeLabel }}
-          </label>
-          <div class="select-wrap w-full">
-            <select
-              id="settings-reader-theme"
-              data-testid="reader-theme-select"
-              class="field-select h-11 w-full py-0"
-              [value]="appPreferences.readerPreferences().theme"
-              (change)="onReaderThemeChange($event)"
-            >
-              @for (theme of readerThemes; track theme) {
-                <option [value]="theme">{{ getReaderThemeLabel(theme) }}</option>
-              }
-            </select>
-          </div>
+          </span>
+          <app-ui-select
+            id="settings-reader-theme"
+            testId="reader-theme-select"
+            class="block w-full"
+            [ariaLabelledBy]="'settings-reader-theme-label'"
+            [options]="readerThemeOptions()"
+            [value]="appPreferences.readerPreferences().theme"
+            (valueChange)="onReaderThemeChange($event)"
+          />
         </div>
 
         <!-- Layout -->
         <div class="space-y-1.5">
-          <label for="settings-reader-layout" class="field-label mb-0">
+          <span id="settings-reader-layout-label" class="field-label mb-0">
             {{ i18n.t().settings.catalogReading.readerLayoutLabel }}
-          </label>
-          <div class="select-wrap w-full">
-            <select
-              id="settings-reader-layout"
-              data-testid="reader-layout-select"
-              class="field-select h-11 w-full py-0"
-              [value]="appPreferences.readerPreferences().layout"
-              (change)="onReaderLayoutChange($event)"
-            >
-              @for (layout of readerLayouts; track layout) {
-                <option [value]="layout">{{ getReaderLayoutLabel(layout) }}</option>
-              }
-            </select>
-          </div>
+          </span>
+          <app-ui-select
+            id="settings-reader-layout"
+            testId="reader-layout-select"
+            class="block w-full"
+            [ariaLabelledBy]="'settings-reader-layout-label'"
+            [options]="readerLayoutOptions()"
+            [value]="appPreferences.readerPreferences().layout"
+            (valueChange)="onReaderLayoutChange($event)"
+          />
         </div>
 
         <!-- Font Family -->
         <div class="space-y-1.5">
-          <label for="settings-reader-font-family" class="field-label mb-0">
+          <span id="settings-reader-font-family-label" class="field-label mb-0">
             {{ i18n.t().settings.catalogReading.readerFontFamilyLabel }}
-          </label>
-          <div class="select-wrap w-full">
-            <select
-              id="settings-reader-font-family"
-              data-testid="reader-font-family-select"
-              class="field-select h-11 w-full py-0"
-              [value]="appPreferences.readerPreferences().fontFamily"
-              (change)="onReaderFontFamilyChange($event)"
-            >
-              @for (fontFamily of readerFontFamilies; track fontFamily) {
-                <option [value]="fontFamily">{{ getReaderFontFamilyLabel(fontFamily) }}</option>
-              }
-            </select>
-          </div>
+          </span>
+          <app-ui-select
+            id="settings-reader-font-family"
+            testId="reader-font-family-select"
+            class="block w-full"
+            [ariaLabelledBy]="'settings-reader-font-family-label'"
+            [options]="readerFontFamilyOptions()"
+            [value]="appPreferences.readerPreferences().fontFamily"
+            (valueChange)="onReaderFontFamilyChange($event)"
+          />
         </div>
 
         <!-- Alignment -->
         <div class="space-y-1.5">
-          <label for="settings-reader-align" class="field-label mb-0">
+          <span id="settings-reader-align-label" class="field-label mb-0">
             {{ i18n.t().settings.catalogReading.readerAlignLabel }}
-          </label>
-          <div class="select-wrap w-full">
-            <select
-              id="settings-reader-align"
-              data-testid="reader-align-select"
-              class="field-select h-11 w-full py-0"
-              [value]="appPreferences.readerPreferences().textAlign"
-              (change)="onReaderAlignChange($event)"
-            >
-              @for (align of readerAlignments; track align) {
-                <option [value]="align">{{ getReaderAlignLabel(align) }}</option>
-              }
-            </select>
-          </div>
+          </span>
+          <app-ui-select
+            id="settings-reader-align"
+            testId="reader-align-select"
+            class="block w-full"
+            [ariaLabelledBy]="'settings-reader-align-label'"
+            [options]="readerAlignOptions()"
+            [value]="appPreferences.readerPreferences().textAlign"
+            (valueChange)="onReaderAlignChange($event)"
+          />
         </div>
       </div>
 

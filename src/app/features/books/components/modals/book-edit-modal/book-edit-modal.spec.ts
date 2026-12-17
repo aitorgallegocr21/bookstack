@@ -277,4 +277,15 @@ describe('BookEditModalComponent', () => {
     window.dispatchEvent(dirtyEvent);
     expect(dirtyEvent.defaultPrevented).toBe(true);
   });
+
+  it('should render wide max-w-4xl desktop modal panel', () => {
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement.querySelector(
+      '[data-testid="edit-modal-panel"]'
+    ) as HTMLElement | null;
+    expect(panel?.className).toContain('max-w-4xl');
+  });
 });

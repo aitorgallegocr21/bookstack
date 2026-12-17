@@ -32,11 +32,12 @@ import {
   CatalogViewMode,
 } from '../../../books/models/catalog-filter.model';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-settings-catalog-reading-section',
   standalone: true,
-  imports: [LucideDynamicIcon, RouterLink],
+  imports: [LucideDynamicIcon, RouterLink, UiSelectComponent],
   templateUrl: './settings-catalog-reading-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -87,18 +88,81 @@ export class SettingsCatalogReadingSectionComponent {
     () => this.confirmDialogService.suppressedKeys().length > 0
   );
 
-  protected onViewModeChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected readonly viewModeOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: 'grid', label: this.i18n.t().settings.catalogReading.viewGrid },
+    { value: 'detailed', label: this.i18n.t().settings.catalogReading.viewDetailed },
+    { value: 'compact', label: this.i18n.t().settings.catalogReading.viewCompact },
+  ]);
+
+  protected readonly sortSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.sortOptions.map((opt) => ({ value: opt, label: this.getSortLabel(opt) }))
+  );
+
+  protected readonly formatSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.formatOptions.map((format) => ({ value: format, label: this.getFormatLabel(format) }))
+  );
+
+  protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.statusOptions.map((status) => ({ value: status, label: this.i18n.t().status[status] }))
+  );
+
+  protected readonly analyticsPresetOptions = computed<readonly UiSelectOption[]>(() => {
+    const opts: UiSelectOption[] = [];
+    if (this.appPreferences.analyticsLayout().preset === 'custom') {
+      opts.push({
+        value: 'custom',
+        label: this.i18n.t().settings.catalogReading.analyticsPresetCustom,
+        disabled: true,
+      });
+    }
+    for (const preset of this.analyticsPresets) {
+      opts.push({ value: preset, label: this.getAnalyticsPresetLabel(preset) });
+    }
+    return opts;
+  });
+
+  protected readonly ebookMergePolicyOptions = computed<readonly UiSelectOption[]>(() =>
+    this.ebookMergePolicies.map((policy) => ({
+      value: policy,
+      label: this.getEbookMergePolicyLabel(policy),
+    }))
+  );
+
+  protected readonly readerThemeOptions = computed<readonly UiSelectOption[]>(() =>
+    this.readerThemes.map((theme) => ({ value: theme, label: this.getReaderThemeLabel(theme) }))
+  );
+
+  protected readonly readerLayoutOptions = computed<readonly UiSelectOption[]>(() =>
+    this.readerLayouts.map((layout) => ({
+      value: layout,
+      label: this.getReaderLayoutLabel(layout),
+    }))
+  );
+
+  protected readonly readerFontFamilyOptions = computed<readonly UiSelectOption[]>(() =>
+    this.readerFontFamilies.map((fontFamily) => ({
+      value: fontFamily,
+      label: this.getReaderFontFamilyLabel(fontFamily),
+    }))
+  );
+
+  protected readonly readerAlignOptions = computed<readonly UiSelectOption[]>(() =>
+    this.readerAlignments.map((align) => ({
+      value: align,
+      label: this.getReaderAlignLabel(align),
+    }))
+  );
+
+  protected onViewModeChange(rawValue: string): void {
     const nextMode: CatalogViewMode =
       rawValue === 'detailed' || rawValue === 'compact' ? rawValue : 'grid';
     this.catalogFilter.setViewMode(nextMode);
   }
 
-  protected onSortByChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value as
-      CatalogSortOption | undefined;
-    if (rawValue && CATALOG_SORT_OPTIONS.includes(rawValue)) {
-      this.catalogFilter.setSortOption(rawValue);
+  protected onSortByChange(rawValue: string): void {
+    const sortVal = rawValue as CatalogSortOption;
+    if (CATALOG_SORT_OPTIONS.includes(sortVal)) {
+      this.catalogFilter.setSortOption(sortVal);
     }
   }
 
@@ -128,8 +192,7 @@ export class SettingsCatalogReadingSectionComponent {
     });
   }
 
-  protected onDefaultFormatChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onDefaultFormatChange(rawValue: string): void {
     const nextFormat: DefaultBookFormat =
       rawValue === 'ebook' || rawValue === 'audiobook' ? rawValue : 'physical';
     this.appPreferences.updatePreferences({ defaultBookFormat: nextFormat });
@@ -139,8 +202,7 @@ export class SettingsCatalogReadingSectionComponent {
     return this.i18n.t().bookForm.formats[format];
   }
 
-  protected onDefaultStatusChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onDefaultStatusChange(rawValue: string): void {
     const nextStatus: DefaultBookStatus = rawValue === 'reading' ? 'reading' : 'pending';
     this.appPreferences.updatePreferences({ defaultBookStatus: nextStatus });
   }
@@ -174,8 +236,7 @@ export class SettingsCatalogReadingSectionComponent {
     this.confirmDialogService.resetSuppressed();
   }
 
-  protected onAnalyticsPresetChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onAnalyticsPresetChange(rawValue: string): void {
     if (rawValue === 'editorial' || rawValue === 'minimalist' || rawValue === 'deep-data') {
       this.appPreferences.applyAnalyticsPreset(rawValue);
     }
@@ -195,8 +256,7 @@ export class SettingsCatalogReadingSectionComponent {
     this.appPreferences.resetAnalyticsLayout();
   }
 
-  protected onEbookMergePolicyChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onEbookMergePolicyChange(rawValue: string): void {
     if (rawValue === 'ask' || rawValue === 'fill-empty' || rawValue === 'never') {
       this.appPreferences.updatePreferences({ ebookMetadataMergePolicy: rawValue });
     }
@@ -224,8 +284,7 @@ export class SettingsCatalogReadingSectionComponent {
     });
   }
 
-  protected onReaderThemeChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onReaderThemeChange(rawValue: string): void {
     if (
       rawValue === 'auto' ||
       rawValue === 'paper' ||
@@ -249,8 +308,7 @@ export class SettingsCatalogReadingSectionComponent {
     return map[theme];
   }
 
-  protected onReaderLayoutChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onReaderLayoutChange(rawValue: string): void {
     if (rawValue === 'paginated' || rawValue === 'scrolled') {
       this.appPreferences.updateReaderPreferences({ layout: rawValue });
     }
@@ -261,8 +319,7 @@ export class SettingsCatalogReadingSectionComponent {
     return layout === 'paginated' ? copy.readerLayoutPaginated : copy.readerLayoutScrolled;
   }
 
-  protected onReaderFontFamilyChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onReaderFontFamilyChange(rawValue: string): void {
     if (
       rawValue === 'serif' ||
       rawValue === 'sans' ||
@@ -305,8 +362,7 @@ export class SettingsCatalogReadingSectionComponent {
     }
   }
 
-  protected onReaderAlignChange(event: Event): void {
-    const rawValue = (event.target as HTMLSelectElement | null)?.value;
+  protected onReaderAlignChange(rawValue: string): void {
     if (rawValue === 'left' || rawValue === 'justify') {
       this.appPreferences.updateReaderPreferences({ textAlign: rawValue });
     }

@@ -40,6 +40,7 @@ import {
   BackupPreferences,
   BookstackBackupEnvelope,
   ExportZipOptions,
+  ExternalCsvPresetId,
   ImportConflictMode,
   ImportExecutionResult,
   ImportPreviewSummary,
@@ -57,6 +58,7 @@ import {
   mergeSeriesMetadata,
 } from '../utils/backup-merge.utils';
 import { parseCsvCatalog, serializeBooksToCsv } from '../utils/csv-catalog.utils';
+import { exportBooksToGoodreadsCsv } from '../utils/csv-external-presets.utils';
 import {
   computeStorageBreakdownSummary,
   queryStoragePersistenceStatus,
@@ -281,7 +283,24 @@ export class DataPortabilityService {
     );
   }
 
-  parseCsvCatalog(rawCsv: string): { validBooks: Book[]; invalidBooksCount: number } {
+  exportGoodreadsCsvCatalog(): string {
+    return exportBooksToGoodreadsCsv(this.booksService.books());
+  }
+
+  downloadGoodreadsCsvCatalog(): void {
+    this.downloadExportFile(
+      this.exportGoodreadsCsvCatalog(),
+      'bookstack-goodreads-export',
+      'csv',
+      'text/csv;charset=utf-8'
+    );
+  }
+
+  parseCsvCatalog(rawCsv: string): {
+    validBooks: Book[];
+    invalidBooksCount: number;
+    detectedSourcePreset?: ExternalCsvPresetId;
+  } {
     return parseCsvCatalog(rawCsv);
   }
 

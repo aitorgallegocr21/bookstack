@@ -12,10 +12,14 @@ import { BooksPage, INITIAL_VISIBLE_BOOKS, VISIBLE_BOOKS_STEP } from './books-pa
 describe('BooksPage', () => {
   const booksSignal = signal<Book[]>([]);
   const logsSignal = signal<ReadingLog[]>([]);
+  const updateManySpy = vi.fn(async () => true);
+  const removeManySpy = vi.fn(async () => undefined);
 
   beforeEach(async () => {
     booksSignal.set([]);
     logsSignal.set([]);
+    updateManySpy.mockClear();
+    removeManySpy.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [BooksPage],
@@ -26,7 +30,9 @@ describe('BooksPage', () => {
           useValue: {
             books: booksSignal,
             remove: vi.fn(async () => undefined),
+            removeMany: removeManySpy,
             update: vi.fn(async () => undefined),
+            updateMany: updateManySpy,
           },
         },
         {
@@ -454,6 +460,73 @@ describe('BooksPage', () => {
       const detailModal = root.querySelector('app-book-detail-modal');
       expect(detailModal).not.toBeNull();
       expect(detailModal?.textContent).toContain('Book Title 45');
+    });
+
+    it('supports selection mode, Escape exit, and ACID bulk status/genre/saga/delete actions', async () => {
+      booksSignal.set(makeBooks(3));
+      const confirmService = TestBed.inject(ConfirmDialogService);
+      const confirmSpy = vi.spyOn(confirmService, 'confirm').mockResolvedValue(true);
+
+      const fixture = TestBed.createComponent(BooksPage);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      // Toggle selection mode via toolbar button
+      const toggleBtn = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="catalog-selection-mode-toggle"]'
+      ) as HTMLButtonElement;
+      expect(toggleBtn).not.toBeNull();
+      toggleBtn.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component['isSelectionMode']()).toBe(true);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '[data-testid="catalog-bulk-action-bar"]'
+        )
+      ).not.toBeNull();
+
+      // Select all visible (3 books)
+      component['selectAllVisible']();
+      fixture.detectChanges();
+      expect(component['selectedCount']()).toBe(3);
+
+      // Apply bulk status
+      await component['applyBulkStatus']('completed');
+      expect(updateManySpy).toHaveBeenCalledTimes(1);
+      const statusBatch = (updateManySpy.mock.calls[0] as unknown as [Book[]])[0];
+      expect(statusBatch).toHaveLength(3);
+      expect(
+        statusBatch.every((b) => b.status === 'completed' && b.currentPage === b.totalPages)
+      ).toBe(true);
+
+      // Apply bulk genre
+      await component['applyBulkGenre']('Ciencia Ficción');
+      expect(updateManySpy).toHaveBeenCalledTimes(2);
+      const genreBatch = (updateManySpy.mock.calls[1] as unknown as [Book[]])[0];
+      expect(genreBatch.every((b) => b.genre?.includes('Ciencia Ficción'))).toBe(true);
+
+      // Apply bulk saga
+      await component['applyBulkSaga']('Archivo de las Tormentas');
+      expect(updateManySpy).toHaveBeenCalledTimes(3);
+      const sagaBatch = (updateManySpy.mock.calls[2] as unknown as [Book[]])[0];
+      expect(sagaBatch.every((b) => b.series?.name === 'Archivo de las Tormentas')).toBe(true);
+
+      // Escape exits selection mode
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(component['isSelectionMode']()).toBe(false);
+      expect(component['selectedCount']()).toBe(0);
+
+      // Re-enter, select 1 book, and bulk delete with confirmation
+      component['toggleSelectionMode']();
+      component['toggleBookSelection']('book-1');
+      await component['deleteSelectedBooks']();
+      expect(confirmSpy).toHaveBeenCalledOnce();
+      expect(removeManySpy).toHaveBeenCalledWith(['book-1'], { enableUndo: true });
+      expect(component['isSelectionMode']()).toBe(false);
     });
   });
 });

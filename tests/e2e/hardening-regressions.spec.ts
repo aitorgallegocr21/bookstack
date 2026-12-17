@@ -193,7 +193,8 @@ test.describe('Phase 23 Hardening Regressions', () => {
 
     // Switch language to English via Settings and verify /about parity in en
     await page.goto('/settings');
-    await page.locator('#settings-language').selectOption('en');
+    await page.locator('#settings-language').click();
+    await page.locator('#settings-language-listbox [role="option"][data-value="en"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible({
       timeout: 10000,
     });
@@ -341,7 +342,9 @@ test.describe('Phase 23 Hardening Regressions', () => {
 
     // Cover enrichment button must be disabled in offlineMode (on Data tab)
     await page.goto('/settings?tab=data');
-    const enrichBtn = page.locator('[data-setting-id="cover-enrichment"] button').first();
+    const enrichBtn = page
+      .locator('[data-setting-id="cover-enrichment"] button:not([role="combobox"])')
+      .first();
     await expect(enrichBtn).toBeDisabled();
     expect(externalRequests).toEqual([]);
   });

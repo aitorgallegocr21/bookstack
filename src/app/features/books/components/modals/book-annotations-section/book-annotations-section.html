@@ -90,23 +90,21 @@
     >
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label
-            for="annotation-type-select"
+          <span
+            id="annotation-type-select-label"
             class="mb-1 block text-[11px] font-bold tracking-wider text-ink-secondary uppercase"
           >
             {{ i18n.t().annotations.typeLabel }}
-          </label>
-          <select
+          </span>
+          <app-ui-select
             id="annotation-type-select"
             name="annotationType"
+            class="block w-full"
+            [ariaLabelledBy]="'annotation-type-select-label'"
+            [options]="annotationTypeOptions()"
             [value]="formType()"
-            (change)="onTypeChange($any($event.target).value)"
-            class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          >
-            <option value="quote">{{ i18n.t().annotations.typeQuote }}</option>
-            <option value="note">{{ i18n.t().annotations.typeNote }}</option>
-            <option value="bookmark">{{ i18n.t().annotations.typeBookmark }}</option>
-          </select>
+            (valueChange)="onTypeChange($event)"
+          />
         </div>
 
         <div>

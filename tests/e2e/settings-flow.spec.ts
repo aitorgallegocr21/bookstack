@@ -146,11 +146,13 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
 
     // Switch language to English and verify reactive heading
-    await page.locator('#settings-language').selectOption('en');
+    await page.locator('#settings-language').click();
+    await page.locator('#settings-language-listbox [role="option"][data-value="en"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
     // Switch back to Spanish
-    await page.locator('#settings-language').selectOption('es');
+    await page.locator('#settings-language').click();
+    await page.locator('#settings-language-listbox [role="option"][data-value="es"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes' })).toBeVisible();
 
     // Toggle dark theme and verify root class
@@ -159,7 +161,10 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     // Switch to Catalog & Reading tab and change default catalog view to compact
     await page.getByTestId('settings-tab-catalog').click();
-    await page.locator('#settings-default-view').selectOption('compact');
+    await page.locator('#settings-default-view').click();
+    await page
+      .locator('#settings-default-view-listbox [role="option"][data-value="compact"]')
+      .click();
 
     // Navigate to /books and verify compact view + dark theme persist
     await page.goto('/books');
@@ -881,6 +886,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await seedLibrary(page, books, logs, 'data');
 
     // 1. Export Lightweight JSON
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const lightDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-light-btn').click();
     const lightDownload = await lightDownloadPromise;
@@ -1089,8 +1095,14 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
 
     await page.getByTestId('settings-tab-catalog').click();
     await expect(page.locator('[data-setting-id="pref-quick-page-step"]')).toHaveCount(0);
-    await page.locator('#settings-default-format').selectOption('Ebook');
-    await page.locator('#settings-default-status').selectOption('reading');
+    await page.locator('#settings-default-format').click();
+    await page
+      .locator('#settings-default-format-listbox [role="option"][data-value="ebook"]')
+      .click();
+    await page.locator('#settings-default-status').click();
+    await page
+      .locator('#settings-default-status-listbox [role="option"][data-value="reading"]')
+      .click();
 
     await page.goto('/books');
     await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
@@ -1100,7 +1112,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await expect(
       page.locator('app-book-create-modal').getByTestId('format-pill-Físico')
     ).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#create-book-status')).toHaveValue('reading');
+    await expect(page.locator('#create-book-status')).toHaveAttribute('data-value', 'reading');
   });
 
   test('enforces 100% Offline Mode by blocking external metadata requests', async ({ page }) => {
@@ -1158,6 +1170,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await page.getByTestId('export-encryption-password').fill('BookStack#2026');
     await page.getByTestId('export-encryption-confirm-password').fill('BookStack#2026');
 
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-btn').click();
     const download = await downloadPromise;

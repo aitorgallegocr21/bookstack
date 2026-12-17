@@ -68,6 +68,16 @@ export interface BooksFormI18n {
     discardedDuplicateTitle: string;
     discardedDuplicateReasonPrefix: string;
     discardedDuplicateReconsiderAction: string;
+    shelvesLabel: string;
+    shelvesPlaceholder: string;
+    shelvesHint: string;
+    lendingSectionTitle: string;
+    lendingActiveLabel: string;
+    loanBorrowerLabel: string;
+    loanBorrowerPlaceholder: string;
+    loanDateLabel: string;
+    loanNotesLabel: string;
+    loanNotesPlaceholder: string;
     formats: {
       physical: string;
       ebook: string;
@@ -227,6 +237,16 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
     discardedDuplicateTitle: 'Este libro ya está en tus Descartados',
     discardedDuplicateReasonPrefix: 'Motivo:',
     discardedDuplicateReconsiderAction: 'Reconsiderar y abrir',
+    shelvesLabel: 'Estanterías personalizadas',
+    shelvesPlaceholder: 'Ej. Favoritos, Firmados, Regalos...',
+    shelvesHint: 'Añade hasta {max} estanterías propias (separadas por coma o Enter).',
+    lendingSectionTitle: 'Préstamo físico',
+    lendingActiveLabel: 'Este libro está prestado actualmente',
+    loanBorrowerLabel: 'Prestado a',
+    loanBorrowerPlaceholder: 'Nombre de la persona...',
+    loanDateLabel: 'Fecha de préstamo',
+    loanNotesLabel: 'Notas del préstamo (opcional)',
+    loanNotesPlaceholder: 'Ej. Devolver después de vacaciones...',
     formats: {
       physical: 'Físico',
       ebook: 'Ebook',
@@ -390,6 +410,16 @@ export const EN_BOOKS_FORM: BooksFormI18n = {
     discardedDuplicateTitle: 'This book is already in your Discarded list',
     discardedDuplicateReasonPrefix: 'Reason:',
     discardedDuplicateReconsiderAction: 'Reconsider & open',
+    shelvesLabel: 'Custom shelves',
+    shelvesPlaceholder: 'e.g. Favorites, Signed, Gift Ideas...',
+    shelvesHint: 'Add up to {max} custom shelves (separated by comma or Enter).',
+    lendingSectionTitle: 'Physical lending',
+    lendingActiveLabel: 'This book is currently lent out',
+    loanBorrowerLabel: 'Lent to',
+    loanBorrowerPlaceholder: 'Borrower name...',
+    loanDateLabel: 'Lent date',
+    loanNotesLabel: 'Loan notes (optional)',
+    loanNotesPlaceholder: 'e.g. Return after holidays...',
     formats: {
       physical: 'Physical',
       ebook: 'Ebook',

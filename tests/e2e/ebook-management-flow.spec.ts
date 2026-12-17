@@ -156,14 +156,20 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
     await page.goto('/settings?tab=catalog');
     const policySelect = page.getByTestId('ebook-merge-policy-select');
     await expect(policySelect).toBeVisible();
-    await policySelect.selectOption('never');
+    await policySelect.click();
+    await page
+      .locator('#settings-ebook-merge-policy-listbox [role="option"][data-value="never"]')
+      .click();
 
     const preservePagesToggle = page.getByTestId('toggle-ebook-preserve-physical-pages');
     await preservePagesToggle.click();
 
     await page.waitForTimeout(300);
     await page.reload();
-    await expect(page.getByTestId('ebook-merge-policy-select')).toHaveValue('never');
+    await expect(page.getByTestId('ebook-merge-policy-select')).toHaveAttribute(
+      'data-value',
+      'never'
+    );
     await expect(page.getByTestId('toggle-ebook-preserve-physical-pages')).toHaveAttribute(
       'aria-checked',
       'false'
@@ -257,6 +263,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
 
     // 1. Export Structured eBook Library .ZIP and verify Author/Saga folder layout
     await page.goto('/settings?tab=data');
+    await page.getByTestId('toggle-more-export-options-btn').click();
     await expect(page.getByTestId('export-ebook-library-card')).toBeVisible();
     await expect(page.getByTestId('export-ebook-library-stats')).toContainText('2');
 
@@ -272,15 +279,9 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
     );
     expect(structuredEntries).toContain('Brandon Sanderson/Elantris Standalone.epub');
 
-    // 2. Export Full .ZIP backup (include eBooks checked) -> Delete all data -> Import .ZIP
-    const includeEbooksCheckbox = page.getByTestId('include-ebooks-in-zip-checkbox');
-    if (!(await includeEbooksCheckbox.isChecked())) {
-      await includeEbooksCheckbox.check();
-    }
-    await expect(includeEbooksCheckbox).toBeChecked();
-
+    // 2. Export Full .ZIP backup (with eBooks) -> Delete all data -> Import .ZIP
     const fullZipDownloadPromise = page.waitForEvent('download');
-    await page.getByTestId('export-zip-btn').click();
+    await page.getByTestId('export-zip-with-ebooks-btn').click();
     const fullZipDownload = await fullZipDownloadPromise;
     const fullZipBuffer = readFileSync((await fullZipDownload.path())!);
 
@@ -350,7 +351,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
     expect(catalogOverflow).toBe(false);
 
     await page.goto('/settings?tab=data');
-    await expect(page.getByTestId('export-ebook-library-card')).toBeVisible();
+    await expect(page.getByTestId('export-zip-with-ebooks-btn')).toBeVisible();
     const dataOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );

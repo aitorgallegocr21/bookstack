@@ -34,6 +34,22 @@ export const SeriesInfoSchema = z.object({
   sequelBookId: z.string().max(128).optional(),
 });
 
+const ISO_DATE_STRING_REGEX = /^\d{4}-\d{2}-\d{2}(?:T.*)?$/;
+
+export const BookReadSessionSchema = z.object({
+  id: z.string().min(1).max(128),
+  startDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX).optional(),
+  finishDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX),
+  rating: z.number().min(0).max(10).optional(),
+  notes: z.string().max(2_000).optional(),
+});
+
+export const BookLoanInfoSchema = z.object({
+  borrower: z.string().trim().min(1).max(120),
+  lentDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX),
+  notes: z.string().max(1_000).optional(),
+});
+
 const SAFE_RASTER_DATA_URL_REGEX =
   /^data:image\/(webp|jpeg|jpg|png|gif|avif);base64,[a-z0-9+/=\s]+$/i;
 
@@ -91,11 +107,14 @@ export const BookSchema = z
       .optional(),
     rating: z.number().min(0).max(10).optional(),
     genre: z.array(z.string().max(100)).max(30).optional(),
+    shelves: z.array(z.string().min(1).max(60)).max(20).optional(),
+    loan: BookLoanInfoSchema.optional(),
     startDate: z.string().max(64).optional(),
     endDate: z.string().max(64).optional(),
     synopsis: z.string().max(10_000).optional(),
     notes: z.string().max(20_000).optional(),
     ebook: EbookSummarySchema.optional(),
+    readHistory: z.array(BookReadSessionSchema).max(50).optional(),
     createdAt: z.string().min(1).max(64),
     updatedAt: z.string().min(1).max(64),
   })

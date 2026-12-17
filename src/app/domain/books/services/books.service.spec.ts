@@ -287,4 +287,111 @@ describe('BooksService', () => {
     expect(logService.readingLogs().some((l) => l.id === 'undo-log-1')).toBe(true);
     expect(annotationsService.annotations().some((a) => a.id === 'undo-ann-1')).toBe(true);
   });
+
+  it('archives completed read via startReread and updates/removes readHistory entries', async () => {
+    const service = TestBed.inject(BooksService);
+    const completedBook = makeBook({
+      id: 'reread-book-1',
+      status: 'completed',
+      totalPages: 400,
+      currentPage: 400,
+      rating: 9.5,
+      startDate: '2024-03-01',
+      endDate: '2024-03-18',
+    });
+    await service.add(completedBook);
+
+    const rereadBook = await service.startReread('reread-book-1');
+    expect(rereadBook).not.toBeNull();
+    expect(rereadBook?.status).toBe('reading');
+    expect(rereadBook?.currentPage).toBe(0);
+    expect(rereadBook?.endDate).toBeUndefined();
+    expect(rereadBook?.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rereadBook?.readHistory).toHaveLength(1);
+    expect(rereadBook?.readHistory?.[0]).toMatchObject({
+      startDate: '2024-03-01',
+      finishDate: '2024-03-18',
+      rating: 9.5,
+    });
+
+    const sessionId = rereadBook!.readHistory![0].id;
+    const updated = await service.updateReadHistoryEntry('reread-book-1', {
+      id: sessionId,
+      startDate: '2024-03-01',
+      finishDate: '2024-03-19',
+      rating: 10,
+      notes: 'Masterpiece',
+    });
+    expect(updated?.readHistory?.[0].notes).toBe('Masterpiece');
+    expect(updated?.readHistory?.[0].rating).toBe(10);
+
+    const afterRemove = await service.removeReadHistoryEntry('reread-book-1', sessionId);
+    expect(afterRemove?.readHistory).toBeUndefined();
+  });
+
+  it('restores deleted books, reading logs, and annotations when undoing removeMany()', async () => {
+    const service = TestBed.inject(BooksService);
+    const { ReadingLogService } = await import('./reading-log.service');
+    const { ReadingAnnotationsService } = await import('./reading-annotations.service');
+    const { UiStateService } = await import('../../../core/services/ui-state.service');
+    const logService = TestBed.inject(ReadingLogService);
+    const annotationsService = TestBed.inject(ReadingAnnotationsService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await service.add(makeBook({ id: 'bulk-undo-1', title: 'Bulk Undo 1' }));
+    await service.add(makeBook({ id: 'bulk-undo-2', title: 'Bulk Undo 2' }));
+    await logService.add(
+      {
+        id: 'bulk-undo-log-1',
+        bookId: 'bulk-undo-1',
+        date: '2026-03-10',
+        pagesRead: 35,
+        createdAt: '2026-03-10T10:00:00.000Z',
+      },
+      { skipBookProgressSync: true }
+    );
+    await annotationsService.addAnnotation({
+      id: 'bulk-undo-ann-1',
+      bookId: 'bulk-undo-2',
+      type: 'note',
+      content: 'Important bulk note',
+    });
+
+    await service.removeMany(['bulk-undo-1', 'bulk-undo-2'], { enableUndo: true });
+
+    expect(service.books().some((b) => b.id === 'bulk-undo-1')).toBe(false);
+    expect(service.books().some((b) => b.id === 'bulk-undo-2')).toBe(false);
+    expect(logService.readingLogs().some((l) => l.id === 'bulk-undo-log-1')).toBe(false);
+    expect(annotationsService.annotations().some((a) => a.id === 'bulk-undo-ann-1')).toBe(false);
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(service.books().some((b) => b.id === 'bulk-undo-1')).toBe(true);
+    expect(service.books().some((b) => b.id === 'bulk-undo-2')).toBe(true);
+    expect(logService.readingLogs().some((l) => l.id === 'bulk-undo-log-1')).toBe(true);
+    expect(annotationsService.annotations().some((a) => a.id === 'bulk-undo-ann-1')).toBe(true);
+  });
+
+  it('persists physical loan and clears it with markBookReturned()', async () => {
+    const service = TestBed.inject(BooksService);
+    const book = makeBook({ id: 'loan-book-1', shelves: ['Favorites'] });
+    await service.add(book);
+
+    const lent = await service.lendBook('loan-book-1', {
+      borrower: 'Alex',
+      lentDate: '2026-11-10',
+      notes: 'Signed copy',
+    });
+    expect(lent?.loan).toEqual({
+      borrower: 'Alex',
+      lentDate: '2026-11-10',
+      notes: 'Signed copy',
+    });
+
+    const returned = await service.markBookReturned('loan-book-1');
+    expect(returned?.loan).toBeUndefined();
+    expect(service.books().find((b) => b.id === 'loan-book-1')?.loan).toBeUndefined();
+  });
 });

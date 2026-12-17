@@ -1,0 +1,325 @@
+<div
+  [class]="'fixed inset-x-0 z-30 mx-auto w-full max-w-2xl px-2.5 sm:px-4 ' + positionClasses()"
+  role="region"
+  [attr.aria-label]="i18n.t().catalog.bulk.barAria"
+  data-testid="catalog-bulk-action-bar"
+>
+  <!-- Contextual Sub-Panel (Status / Genre / Saga) -->
+  @if (activePanel() === 'status') {
+    <div
+      class="mb-2 rounded-2xl border border-strong bg-surface-elevated p-3 shadow-lg backdrop-blur-md"
+      data-testid="bulk-status-panel"
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-ink">{{ i18n.t().catalog.bulk.statusAction }}</span>
+        <button
+          type="button"
+          (click)="closePanel()"
+          [attr.aria-label]="i18n.t().confirmDialog.cancel"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:min-w-[36px]"
+        >
+          <svg [lucideIcon]="X" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        @for (status of statusOptions; track status) {
+          <button
+            type="button"
+            [attr.data-testid]="'bulk-status-option-' + status"
+            (click)="onSelectStatus(status)"
+            class="inline-flex min-h-[44px] items-center rounded-xl border border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            {{ i18n.t().status[status] }}
+          </button>
+        }
+      </div>
+    </div>
+  } @else if (activePanel() === 'genre') {
+    <div
+      class="mb-2 rounded-2xl border border-strong bg-surface-elevated p-3 shadow-lg backdrop-blur-md"
+      data-testid="bulk-genre-panel"
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <label for="bulk-genre-input" class="text-xs font-semibold text-ink">
+          {{ i18n.t().catalog.bulk.genreInputLabel }}
+        </label>
+        <button
+          type="button"
+          (click)="closePanel()"
+          [attr.aria-label]="i18n.t().confirmDialog.cancel"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:min-w-[36px]"
+        >
+          <svg [lucideIcon]="X" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          id="bulk-genre-input"
+          name="bulkGenre"
+          type="text"
+          [value]="genreDraft()"
+          (input)="onGenreInput($event)"
+          (keydown.enter)="submitGenre()"
+          [placeholder]="i18n.t().catalog.bulk.genrePlaceholder"
+          class="field-input h-11 min-w-0 flex-1"
+        />
+        <button
+          type="button"
+          data-testid="bulk-genre-submit"
+          [disabled]="!genreDraft().trim()"
+          (click)="submitGenre()"
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="Plus" size="14" stroke-width="2.4" aria-hidden="true"></svg>
+          <span>{{ i18n.t().catalog.bulk.genreApply }}</span>
+        </button>
+      </div>
+      @if (quickGenreSuggestions().length > 0) {
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          @for (genre of quickGenreSuggestions(); track genre) {
+            <button
+              type="button"
+              (click)="submitGenre(genre)"
+              class="inline-flex min-h-[36px] items-center rounded-full border border-subtle bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              + {{ genre }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  } @else if (activePanel() === 'shelf') {
+    <div
+      class="mb-2 rounded-2xl border border-strong bg-surface-elevated p-3 shadow-lg backdrop-blur-md"
+      data-testid="bulk-shelf-panel"
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <label for="bulk-shelf-input" class="text-xs font-semibold text-ink">
+          {{ i18n.t().catalog.bulk.shelfInputLabel }}
+        </label>
+        <button
+          type="button"
+          (click)="closePanel()"
+          [attr.aria-label]="i18n.t().confirmDialog.cancel"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:min-w-[36px]"
+        >
+          <svg [lucideIcon]="X" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          id="bulk-shelf-input"
+          name="bulkShelf"
+          type="text"
+          [value]="shelfDraft()"
+          (input)="onShelfInput($event)"
+          (keydown.enter)="submitShelf()"
+          [placeholder]="i18n.t().catalog.bulk.shelfPlaceholder"
+          class="field-input h-11 min-w-0 flex-1"
+        />
+        <button
+          type="button"
+          data-testid="bulk-shelf-submit"
+          [disabled]="!shelfDraft().trim()"
+          (click)="submitShelf()"
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="Plus" size="14" stroke-width="2.4" aria-hidden="true"></svg>
+          <span>{{ i18n.t().catalog.bulk.shelfApply }}</span>
+        </button>
+      </div>
+      @if (quickShelfSuggestions().length > 0) {
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          @for (shelf of quickShelfSuggestions(); track shelf) {
+            <button
+              type="button"
+              (click)="submitShelf(shelf)"
+              class="inline-flex min-h-[36px] items-center rounded-full border border-subtle bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              + {{ shelf }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  } @else if (activePanel() === 'saga') {
+    <div
+      class="mb-2 rounded-2xl border border-strong bg-surface-elevated p-3 shadow-lg backdrop-blur-md"
+      data-testid="bulk-saga-panel"
+    >
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-ink">{{ i18n.t().catalog.bulk.sagaAction }}</span>
+        <button
+          type="button"
+          (click)="closePanel()"
+          [attr.aria-label]="i18n.t().confirmDialog.cancel"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:min-w-[36px]"
+        >
+          <svg [lucideIcon]="X" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      @if (availableSeriesOptions().length > 0) {
+        <div class="mb-2">
+          <span id="bulk-saga-select-label" class="sr-only">
+            {{ i18n.t().catalog.bulk.sagaSelectLabel }}
+          </span>
+          <app-ui-select
+            id="bulk-saga-select"
+            name="bulkSagaSelect"
+            class="block w-full"
+            [ariaLabelledBy]="'bulk-saga-select-label'"
+            [options]="sagaSelectOptions()"
+            [value]="sagaDraft()"
+            (valueChange)="onSagaSelectChange($event)"
+          />
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="bulk-saga-input" class="sr-only">
+          {{ i18n.t().catalog.bulk.sagaInputLabel }}
+        </label>
+        <input
+          id="bulk-saga-input"
+          name="bulkSagaName"
+          type="text"
+          [value]="sagaDraft()"
+          (input)="onSagaInput($event)"
+          (keydown.enter)="submitSaga()"
+          [placeholder]="i18n.t().catalog.bulk.sagaPlaceholder"
+          class="field-input h-11 min-w-0 flex-1"
+        />
+        <button
+          type="button"
+          data-testid="bulk-saga-submit"
+          [disabled]="!sagaDraft().trim()"
+          (click)="submitSaga()"
+          class="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+        >
+          {{ i18n.t().catalog.bulk.sagaApply }}
+        </button>
+        <button
+          type="button"
+          data-testid="bulk-saga-clear"
+          (click)="clearSaga()"
+          class="inline-flex min-h-[44px] items-center rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          {{ i18n.t().catalog.bulk.sagaClear }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Main Floating Bulk Action Bar -->
+  <div
+    class="flex flex-col gap-2 rounded-2xl border border-strong bg-surface-elevated/95 p-2.5 shadow-xl backdrop-blur-md sm:p-3"
+  >
+    <!-- Top Row: Selection Count + Select Visible / Clear + Done -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-2">
+        <span
+          class="inline-flex min-h-[28px] items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent-soft-text tabular-nums"
+          data-testid="bulk-selected-count"
+        >
+          {{ selectedCountLabel() }}
+        </span>
+
+        @if (!areAllVisibleSelected() && visibleCount() > 0) {
+          <button
+            type="button"
+            data-testid="bulk-select-all-visible"
+            (click)="selectAllVisible.emit()"
+            class="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px]"
+          >
+            {{ selectAllVisibleLabel() }}
+          </button>
+        }
+
+        @if (selectedCount() > 0) {
+          <button
+            type="button"
+            data-testid="bulk-clear-selection"
+            (click)="clearSelection.emit()"
+            class="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px]"
+          >
+            {{ i18n.t().catalog.bulk.clearSelection }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        data-testid="bulk-done-button"
+        (click)="exitSelectionMode.emit()"
+        [attr.aria-label]="i18n.t().catalog.bulk.doneButtonAria"
+        class="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-subtle bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px]"
+      >
+        <svg [lucideIcon]="Check" size="14" stroke-width="2.4" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.doneButton }}</span>
+      </button>
+    </div>
+
+    <!-- Bottom Row: Batch Action Buttons -->
+    <div class="flex flex-wrap items-center gap-1.5 border-t border-subtle pt-2">
+      <button
+        type="button"
+        data-testid="bulk-action-status"
+        [disabled]="selectedCount() === 0"
+        [attr.aria-expanded]="activePanel() === 'status'"
+        (click)="togglePanel('status')"
+        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="Check" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.statusAction }}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="bulk-action-genre"
+        [disabled]="selectedCount() === 0"
+        [attr.aria-expanded]="activePanel() === 'genre'"
+        (click)="togglePanel('genre')"
+        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="Bookmark" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.genreAction }}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="bulk-action-saga"
+        [disabled]="selectedCount() === 0"
+        [attr.aria-expanded]="activePanel() === 'saga'"
+        (click)="togglePanel('saga')"
+        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="Layers" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.sagaAction }}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="bulk-action-shelf"
+        [disabled]="selectedCount() === 0"
+        [attr.aria-expanded]="activePanel() === 'shelf'"
+        (click)="togglePanel('shelf')"
+        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="Library" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.shelfAction }}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="bulk-action-delete"
+        [disabled]="selectedCount() === 0"
+        (click)="onDeleteClick()"
+        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-2.5 text-xs font-semibold text-rose-700 transition-colors hover:border-rose-300 hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:border-rose-800 dark:hover:bg-rose-900/50"
+      >
+        <svg [lucideIcon]="Trash2" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().catalog.bulk.deleteAction }}</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -237,7 +237,11 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     const sortSelect = page.getByRole('combobox', { name: 'Ordenar libros' });
 
     // 1. Sort by Title (A-Z)
-    await sortSelect.selectOption('title-asc');
+    await sortSelect.click();
+    await page
+      .locator('#catalog-sort-select-listbox [role="option"][data-value="title-asc"]')
+      .click();
+    await expect(page.locator('app-book-detailed-card h2').nth(2)).toHaveText('Dune');
 
     const cardTitles = await page
       .locator('app-book-detailed-card h2')
@@ -252,7 +256,11 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     ]);
 
     // 2. Sort by Title (Z-A)
-    await sortSelect.selectOption('title-desc');
+    await sortSelect.click();
+    await page
+      .locator('#catalog-sort-select-listbox [role="option"][data-value="title-desc"]')
+      .click();
+    await expect(page.locator('app-book-detailed-card h2').first()).toHaveText('La Metamorfosis');
 
     const cardTitlesDesc = await page
       .locator('app-book-detailed-card h2')
@@ -333,7 +341,10 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     // Mobile status select is visible instead of horizontal chip strip
     const mobileStatusSelect = page.locator('#catalog-mobile-status-select');
     await expect(mobileStatusSelect).toBeVisible();
-    await mobileStatusSelect.selectOption('reading');
+    await mobileStatusSelect.click();
+    await page
+      .locator('#catalog-mobile-status-select-listbox [role="option"][data-value="reading"]')
+      .click();
     await expect(page.locator('app-book-detailed-card')).toHaveCount(1);
 
     // Contextual quick reset button appears in toolbar and restores all books
@@ -451,8 +462,14 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await modal.getByRole('button', { name: 'Sin portada', exact: true }).click();
     await modal.locator('#advanced-filters-pub-year-min').fill('1980');
     await modal.locator('#advanced-filters-pub-year-max').fill('1990');
-    await modal.locator('#advanced-filters-reading-year').selectOption('2025');
-    await modal.locator('#advanced-filters-publisher').selectOption('Minotauro');
+    await modal.locator('#advanced-filters-reading-year').click();
+    await modal
+      .locator('#advanced-filters-reading-year-listbox [role="option"][data-value="2025"]')
+      .click();
+    await modal.locator('#advanced-filters-publisher').click();
+    await modal
+      .locator('#advanced-filters-publisher-listbox [role="option"][data-value="Minotauro"]')
+      .click();
 
     await modal.getByRole('button', { name: 'Ver 1 libro' }).click();
     await expect(modal).toBeHidden();

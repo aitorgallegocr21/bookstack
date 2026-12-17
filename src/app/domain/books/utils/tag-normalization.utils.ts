@@ -1,5 +1,7 @@
 export const MAX_GENRE_TAG_LENGTH = 60;
 export const MAX_GENRE_TAGS_COUNT = 30;
+export const MAX_SHELF_NAME_LENGTH = 60;
+export const MAX_BOOK_SHELVES_COUNT = 20;
 
 export const CURATED_GENRE_SUGGESTIONS: Readonly<Record<'es' | 'en', readonly string[]>> = {
   es: [
@@ -63,12 +65,11 @@ export function normalizeGenreKey(raw: string): string {
     .toLowerCase();
 }
 
-/**
- * Normalizes a list of genre tags, removing empty values, deduplicating
- * case-insensitively and diacritic-insensitively (preserving first casing),
- * and enforcing the `BookSchema` maximum of 30 tags.
- */
-export function normalizeGenreList(raw?: readonly string[]): string[] {
+function normalizeBoundedTagList(
+  raw: readonly string[] | undefined,
+  maxItems: number,
+  maxLength: number
+): string[] {
   if (!raw || raw.length === 0) {
     return [];
   }
@@ -81,7 +82,7 @@ export function normalizeGenreList(raw?: readonly string[]): string[] {
       continue;
     }
 
-    const normalized = normalizeGenreTag(entry);
+    const normalized = normalizeGenreTag(entry).slice(0, maxLength).trim();
     if (!normalized) {
       continue;
     }
@@ -94,12 +95,43 @@ export function normalizeGenreList(raw?: readonly string[]): string[] {
     seen.add(key);
     result.push(normalized);
 
-    if (result.length >= MAX_GENRE_TAGS_COUNT) {
+    if (result.length >= maxItems) {
       break;
     }
   }
 
   return result;
+}
+
+/**
+ * Normalizes a list of genre tags, removing empty values, deduplicating
+ * case-insensitively and diacritic-insensitively (preserving first casing),
+ * and enforcing the `BookSchema` maximum of 30 tags.
+ */
+export function normalizeGenreList(raw?: readonly string[]): string[] {
+  return normalizeBoundedTagList(raw, MAX_GENRE_TAGS_COUNT, MAX_GENRE_TAG_LENGTH);
+}
+
+/**
+ * Normalizes a single custom shelf name.
+ */
+export function normalizeShelfTag(raw: string): string {
+  return normalizeGenreTag(raw).slice(0, MAX_SHELF_NAME_LENGTH).trim();
+}
+
+/**
+ * Produces a canonical comparison key for custom shelf matching.
+ */
+export function normalizeShelfKey(raw: string): string {
+  return normalizeGenreKey(raw);
+}
+
+/**
+ * Normalizes a list of custom shelf names, deduplicating case/diacritic-insensitively
+ * and enforcing the `BookSchema` maximum of 20 shelves per book.
+ */
+export function normalizeShelfList(raw?: readonly string[]): string[] {
+  return normalizeBoundedTagList(raw, MAX_BOOK_SHELVES_COUNT, MAX_SHELF_NAME_LENGTH);
 }
 
 /**

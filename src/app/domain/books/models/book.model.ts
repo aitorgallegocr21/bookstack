@@ -32,6 +32,20 @@ export interface SeriesInfo {
   sequelBookId?: string;
 }
 
+export interface BookReadSession {
+  id: string;
+  startDate?: string;
+  finishDate: string;
+  rating?: number;
+  notes?: string;
+}
+
+export interface BookLoanInfo {
+  borrower: string;
+  lentDate: string;
+  notes?: string;
+}
+
 export interface Book {
   id: string;
   isbn?: string;
@@ -57,12 +71,15 @@ export interface Book {
   coverUrl?: string;
   rating?: number;
   genre?: string[];
+  shelves?: string[];
+  loan?: BookLoanInfo;
 
   startDate?: string;
   endDate?: string;
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  readHistory?: BookReadSession[];
 
   createdAt: string;
   updatedAt: string;
@@ -87,11 +104,14 @@ export interface BookCreateDto {
   coverUrl?: string;
   rating?: number;
   genre?: string[];
+  shelves?: string[];
+  loan?: BookLoanInfo;
   startDate?: string;
   endDate?: string;
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  readHistory?: BookReadSession[];
 }
 
 export interface BookUpdateDto extends Partial<BookCreateDto> {

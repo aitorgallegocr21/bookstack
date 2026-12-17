@@ -90,9 +90,14 @@ describe('BookFormFieldsComponent', () => {
 
   it('should autofill currentPage and endDate when status changes to completed', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const statusSelect = el.querySelector<HTMLSelectElement>('#create-book-status')!;
-    statusSelect.value = 'completed';
-    statusSelect.dispatchEvent(new Event('change'));
+    const statusTrigger = el.querySelector<HTMLButtonElement>('#create-book-status')!;
+    statusTrigger.click();
+    fixture.detectChanges();
+
+    const completedOpt = el.querySelector<HTMLButtonElement>(
+      '#create-book-status-listbox [role="option"][data-value="completed"]'
+    )!;
+    completedOpt.click();
     fixture.detectChanges();
 
     expect(host.form.controls.currentPage.value).toBe(250);
@@ -113,5 +118,18 @@ describe('BookFormFieldsComponent', () => {
 
     expect(host.form.controls.seriesName.value).toBe('Cosmere');
     expect(host.form.controls.seriesVolumeNumber.value).toBe(3);
+  });
+
+  it('should render balanced 2-column desktop bands for identity, organization, and editorial text', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const identityBand = el.querySelector('[data-testid="form-identity-band"]');
+    const organizationBand = el.querySelector('[data-testid="form-organization-band"]');
+    const editorialBand = el.querySelector('[data-testid="form-editorial-band"]');
+
+    expect(identityBand?.className).toContain('lg:grid-cols-[240px_minmax(0,1fr)]');
+    expect(organizationBand?.className).toContain('lg:grid-cols-2');
+    expect(editorialBand?.className).toContain('lg:grid-cols-2');
+    expect(identityBand?.querySelector('app-cover-picker')).not.toBeNull();
+    expect(identityBand?.querySelector('#create-book-title')).not.toBeNull();
   });
 });

@@ -7,6 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
+import {
+  LucideChevronDown,
+  LucideDownload,
+  LucideDynamicIcon,
+  LucideEye,
+  LucideEyeOff,
+  LucideFileArchive,
+  LucideLock,
+  LucideSlidersHorizontal,
+} from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
@@ -17,6 +27,7 @@ import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.util
 @Component({
   selector: 'app-backup-export-panel',
   standalone: true,
+  imports: [LucideDynamicIcon],
   templateUrl: './backup-export-panel.html',
   styles: [
     `
@@ -26,12 +37,18 @@ import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.util
           background-color 200ms ease-out;
       }
 
-      :host-context(html[data-reduced-motion='reduce']) .passphrase-meter-fill {
+      .disclosure-chevron {
+        transition: transform 200ms ease-out;
+      }
+
+      :host-context(html[data-reduced-motion='reduce']) .passphrase-meter-fill,
+      :host-context(html[data-reduced-motion='reduce']) .disclosure-chevron {
         transition: none;
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .passphrase-meter-fill {
+        .passphrase-meter-fill,
+        .disclosure-chevron {
           transition: none;
         }
       }
@@ -39,7 +56,7 @@ import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.util
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block',
+    class: 'block h-full',
   },
 })
 export class BackupExportPanelComponent {
@@ -47,6 +64,14 @@ export class BackupExportPanelComponent {
   private readonly ebookStorage = inject(EbookStorageService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
+
+  protected readonly downloadIcon = LucideDownload;
+  protected readonly fileArchiveIcon = LucideFileArchive;
+  protected readonly chevronDownIcon = LucideChevronDown;
+  protected readonly eyeIcon = LucideEye;
+  protected readonly eyeOffIcon = LucideEyeOff;
+  protected readonly lockIcon = LucideLock;
+  protected readonly slidersHorizontalIcon = LucideSlidersHorizontal;
 
   readonly statusFeedback = output<string>();
   readonly errorFeedback = output<string>();
@@ -59,10 +84,21 @@ export class BackupExportPanelComponent {
   readonly showExportConfirmPassword = signal<boolean>(false);
   readonly isExporting = signal<boolean>(false);
   readonly includeEbooksInZip = signal<boolean>(false);
+  readonly showMoreExportOptions = signal<boolean>(false);
 
   readonly ebookCount = this.ebookStorage.fileCount;
   readonly ebookTotalBytes = this.ebookStorage.totalBytes;
   readonly formattedEbookSize = computed(() => formatBytesLabel(this.ebookTotalBytes()));
+  readonly zipWithEbooksDescription = computed(() => {
+    const portability = this.i18n.t().settings.portability;
+    const count = this.ebookCount();
+    if (count === 0) {
+      return portability.exportZipWithEbooksEmptyDescription;
+    }
+    return portability.exportZipWithEbooksDescription
+      .replace('{count}', String(count))
+      .replace('{size}', this.formattedEbookSize());
+  });
   readonly includeEbooksLabel = computed(() =>
     this.i18n
       .t()
@@ -143,8 +179,27 @@ export class BackupExportPanelComponent {
     this.includeEbooksInZip.update((v) => !v);
   }
 
+  toggleMoreExportOptions(): void {
+    this.showMoreExportOptions.update((v) => !v);
+  }
+
+  async onExportZipWithEbooks(): Promise<void> {
+    if (this.ebookCount() === 0 || this.isExporting()) {
+      return;
+    }
+    await this.runZipExport(true);
+  }
+
+  async onExportZipWithoutEbooks(): Promise<void> {
+    await this.runZipExport(false);
+  }
+
   async onExportZip(): Promise<void> {
     const includeEbooks = this.includeEbooksInZip() && this.ebookCount() > 0;
+    await this.runZipExport(includeEbooks);
+  }
+
+  private async runZipExport(includeEbooks: boolean): Promise<void> {
     await this.runExport({
       encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedZip,
       plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessZip,

@@ -16,6 +16,9 @@ describe('KeyboardShortcutsService', () => {
   let openCreateModalMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    // Isolate from any unremoved modal elements left in document by prior specs in the same worker
+    document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach((el) => el.remove());
+
     keyboardShortcutsEnabled = signal(true);
     isCreateModalOpen = signal(false);
     isConfirmOpen = signal(false);

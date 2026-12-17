@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
   LucideCheck,
   LucideDynamicIcon,
@@ -17,6 +17,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { DockPositionService } from '../../../../core/services/dock-position.service';
 import { AccentPalette, ThemeMode, ThemeService } from '../../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../../core/utils/dock-snap.utils';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 interface AccentSwatchOption {
   readonly id: AccentPalette;
@@ -60,7 +61,7 @@ const DOCK_POSITION_ICONS: Record<DockPosition, DockPositionIcon> = {
 @Component({
   selector: 'app-settings-preferences-section',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './settings-preferences-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -89,9 +90,13 @@ export class SettingsPreferencesSectionComponent {
     'reduce',
   ];
 
-  protected onLocaleChange(event: Event): void {
-    const target = event.target as HTMLSelectElement | null;
-    const nextLocale: SupportedLocale = target?.value === 'en' ? 'en' : 'es';
+  protected readonly localeOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: 'es', label: this.i18n.t().settings.spanishOption },
+    { value: 'en', label: this.i18n.t().settings.englishOption },
+  ]);
+
+  protected onLocaleChange(value: string): void {
+    const nextLocale: SupportedLocale = value === 'en' ? 'en' : 'es';
     this.i18n.setLocale(nextLocale);
   }
 

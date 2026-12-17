@@ -25,6 +25,7 @@ import { EbookStorageService } from '@domain/books/services/ebook-storage.servic
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
+  buildBookLoanFromForm,
   buildBookSeriesPayload,
   checkAntiqueYearForForm,
   createBookFormGroup,
@@ -38,7 +39,11 @@ import {
   buildEbookAttachment,
   formatEbookFileSize,
 } from '../../../utils/ebook-metadata-merge.utils';
-import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeGenreList,
+  normalizeShelfList,
+} from '@domain/books/utils/tag-normalization.utils';
+import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
 import {
@@ -92,6 +97,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly selectedGenres = signal<string[]>([]);
+  protected readonly selectedShelves = signal<string[]>([]);
 
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
@@ -151,8 +157,13 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           seriesEnabled: hasSeries,
           seriesName: currentBook.series?.name || '',
           seriesVolumeNumber: currentBook.series?.volumeNumber || null,
+          loanEnabled: Boolean(currentBook.loan),
+          loanBorrower: currentBook.loan?.borrower || '',
+          loanLentDate: currentBook.loan?.lentDate || '',
+          loanNotes: currentBook.loan?.notes || '',
         });
         this.selectedGenres.set(normalizeGenreList(currentBook.genre));
+        this.selectedShelves.set(normalizeShelfList(currentBook.shelves));
         this.editForm.markAsPristine();
       }
     });
@@ -247,6 +258,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     });
     const normalizedRating = normalizeBookRating(val.rating);
     const normalizedGenres = normalizeGenreList(this.selectedGenres());
+    const normalizedShelves = normalizeShelfList(this.selectedShelves());
+    const loan = buildBookLoanFromForm(this.editForm, formatLocalIsoDate());
     const { format: primaryFormat, formats: normalizedFormats } = extractFormFormats(
       val.formats,
       val.format
@@ -271,6 +284,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       formats: normalizedFormats,
       series,
       genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
+      shelves: normalizedShelves.length > 0 ? normalizedShelves : undefined,
+      loan,
       coverUrl: val.coverUrl?.trim() || undefined,
       rating: normalizedRating,
       startDate: val.startDate || undefined,

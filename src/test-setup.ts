@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import * as z from 'zod';
 
 z.config({ jitless: true });
@@ -42,6 +42,7 @@ if (typeof window !== 'undefined' && typeof window.IntersectionObserver !== 'fun
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   if (typeof localStorage !== 'undefined') {
     localStorage.clear();
   }

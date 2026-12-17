@@ -1,0 +1,131 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '@core/i18n/i18n.service';
+import { ExternalCsvPresetId } from '../../models/data-portability.model';
+import { DataPortabilityService } from '../../services/data-portability.service';
+import { ExternalMigrationPanelComponent } from './external-migration-panel';
+
+describe('ExternalMigrationPanelComponent', () => {
+  let component: ExternalMigrationPanelComponent;
+  let fixture: ComponentFixture<ExternalMigrationPanelComponent>;
+
+  const downloadGoodreadsCsvCatalogSpy = vi.fn();
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+
+    await TestBed.configureTestingModule({
+      imports: [ExternalMigrationPanelComponent],
+      providers: [
+        {
+          provide: DataPortabilityService,
+          useValue: {
+            downloadGoodreadsCsvCatalog: downloadGoodreadsCsvCatalogSpy,
+          },
+        },
+        {
+          provide: I18nService,
+          useValue: {
+            locale: signal('en'),
+            t: signal({
+              settings: {
+                portability: {
+                  externalMigrationTitle: 'External platforms & migration',
+                  externalMigrationSubtitle:
+                    'Migrate your library from other platforms or export your catalog as universal CSV.',
+                  externalImportGoodreadsDescription:
+                    'Import ratings, bookshelves, read dates, and ISBNs from Goodreads.',
+                  externalImportGoodreadsAction: 'Import Goodreads CSV',
+                  externalImportStorygraphDescription:
+                    'Import read status, half-star ratings, tags, moods, and ISBNs.',
+                  externalImportStorygraphAction: 'Import StoryGraph CSV',
+                  externalImportCalibreDescription:
+                    'Import series indices, publishers, tags, ratings, and ISBNs.',
+                  externalImportCalibreAction: 'Import Calibre CSV',
+                  exportGoodreadsCsvTitle: 'Export Goodreads-compatible CSV',
+                  exportGoodreadsCsvDescription:
+                    'Standard Goodreads CSV for importing into StoryGraph or Goodreads.',
+                  exportGoodreadsCsvAction: 'Export Goodreads CSV',
+                  exportSuccessGoodreadsCsv: 'Goodreads-compatible CSV exported successfully.',
+                  exportErrorGeneric: 'Export failed.',
+                },
+              },
+            }),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ExternalMigrationPanelComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should render all three external import buttons and the Goodreads CSV export button', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="import-source-goodreads-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="import-source-storygraph-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="import-source-calibre-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="export-goodreads-csv-btn"]')).toBeTruthy();
+  });
+
+  it('should emit requestCsvImport with the selected source preset', () => {
+    const presets: ExternalCsvPresetId[] = [];
+    const clearSpy = vi.fn();
+    component.requestCsvImport.subscribe((preset) => presets.push(preset));
+    component.clearFeedback.subscribe(clearSpy);
+
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('[data-testid="import-source-goodreads-btn"]') as HTMLButtonElement).click();
+    (el.querySelector('[data-testid="import-source-storygraph-btn"]') as HTMLButtonElement).click();
+    (el.querySelector('[data-testid="import-source-calibre-btn"]') as HTMLButtonElement).click();
+
+    expect(clearSpy).toHaveBeenCalledTimes(3);
+    expect(presets).toEqual(['goodreads', 'storygraph', 'calibre']);
+  });
+
+  it('should call downloadGoodreadsCsvCatalog and emit statusChange on success', () => {
+    const statuses: string[] = [];
+    component.statusChange.subscribe((msg) => statuses.push(msg));
+
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('[data-testid="export-goodreads-csv-btn"]') as HTMLButtonElement).click();
+
+    expect(downloadGoodreadsCsvCatalogSpy).toHaveBeenCalledTimes(1);
+    expect(statuses).toEqual(['Goodreads-compatible CSV exported successfully.']);
+    expect(component.isExportingGoodreadsCsv()).toBe(false);
+  });
+
+  it('should emit errorChange when downloadGoodreadsCsvCatalog throws', () => {
+    downloadGoodreadsCsvCatalogSpy.mockImplementationOnce(() => {
+      throw new Error('CSV error');
+    });
+
+    const errors: string[] = [];
+    component.errorChange.subscribe((msg) => errors.push(msg));
+
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('[data-testid="export-goodreads-csv-btn"]') as HTMLButtonElement).click();
+
+    expect(errors).toEqual(['Export failed.']);
+    expect(component.isExportingGoodreadsCsv()).toBe(false);
+  });
+
+  it('applies tonal external-action-btn styling and reduced-motion guards to all action buttons', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const buttonIds = [
+      'import-source-goodreads-btn',
+      'import-source-storygraph-btn',
+      'import-source-calibre-btn',
+      'export-goodreads-csv-btn',
+    ];
+
+    for (const id of buttonIds) {
+      const btn = el.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      expect(btn?.classList.contains('external-action-btn')).toBe(true);
+      expect(btn?.classList.contains('motion-reduce:transform-none')).toBe(true);
+    }
+  });
+});

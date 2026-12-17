@@ -119,7 +119,7 @@ npm run dev
 | `npm test`                   | Run Vitest unit & component tests                                                     |
 | `npm run test:e2e`           | Run Playwright End-to-End browser tests                                               |
 | `npm run screenshots:readme` | Opt-in Playwright generator for curated `docs/assets/screenshots/` assets             |
-| `npm run build`              | Production build to `dist/bookstack/browser`                                          |
+| `npm run build`              | Production build to `dist/pawlum/browser`                                             |
 
 </details>
 

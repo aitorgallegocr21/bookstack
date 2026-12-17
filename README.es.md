@@ -119,7 +119,7 @@ npm run dev
 | `npm test`                   | Ejecutar suite unitaria y de componentes con Vitest                                       |
 | `npm run test:e2e`           | Ejecutar pruebas End-to-End en navegador con Playwright                                   |
 | `npm run screenshots:readme` | Generador Playwright bajo demanda para las capturas en `docs/assets/screenshots/`         |
-| `npm run build`              | Compilación de producción en `dist/bookstack/browser`                                     |
+| `npm run build`              | Compilación de producción en `dist/pawlum/browser`                                        |
 
 </details>
 

@@ -10,7 +10,8 @@
 
 ```mermaid
 flowchart LR
-  P27B["Phase 27B: Rereads, Bulk Edit, Shelves & Lending"] --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P27B["Phase 27B: Rereads, Bulk Edit, Shelves & Lending"] --> P27C["Phase 27C: Editorial Spatial UI & Custom Select"]
+  P27C --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
   P28 --> P29["Phase 29: Local Folder Sync (File System Access)"]
   P29 --> P30["Phase 30: Reading Companion (Local Entity Graph)"]
   P30 --> P31["Phase 31: Reading Gamification (Opt-in Local XP)"]
@@ -22,8 +23,13 @@ flowchart LR
 
 ### [Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker (`v3.2.0`)](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)
 
-- **Status:** In Progress — Target release: **`v3.2.0`** (ships together with Phase 27A)
+- **Status:** Completed on feature branch — Target release: **`v3.2.0`** (ships together with Phase 27A & Phase 27C)
 - **Summary:** Multi-read `readHistory` preserving original completion dates with full analytics support, `/books` multi-select bulk edit mode with ACID batching, free-form custom shelves, and a physical book lending tracker with 1-click return and full `.ZIP`/JSON/CSV portability.
+
+### [Phase 27C: Editorial Spatial UI Overhaul, Settings & Analytics Polish & Custom Styled Select (`v3.2.0`)](tasks/phase-27/phase-27c-editorial-spatial-ui-and-custom-select/index.md)
+
+- **Status:** Planned — Target release: **`v3.2.0`** (ships together with Phase 27A & Phase 27B)
+- **Summary:** App-wide theme-aware `<app-ui-select>` replacing OS-native `<select>` dropdowns; `BookDetailModal` mobile horizontal cover+identity hero and wide `max-w-5xl` 2-column desktop layout; `BookCreateModal`/`BookEditModal` wide `max-w-4xl` 2-column desktop forms; `/settings` `max-w-7xl` container with 2-row Portability layout, symmetric toggle iconography, and modern tonal external-platform buttons; and `/stats` unified 4-option segmented period bar + rebalanced header actions.
 
 ### [Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)
 

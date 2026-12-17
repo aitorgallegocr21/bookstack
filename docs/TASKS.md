@@ -8,7 +8,8 @@
 
 ## Active Phase
 
-- [ ] **[Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker (`v3.2.0`)](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)** — _In Progress_ (Target release: **`v3.2.0`** together with Phase 27A — do NOT bump to `v3.3.0`. Multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode with ACID IndexedDB batching, custom user-defined shelves, physical book lending tracker with 1-click return, and full `.ZIP`/JSON/CSV portability).
+- [ ] **[Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker (`v3.2.0`)](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)** — _Completed on feature branch (held for `v3.2.0` integration alongside Phase 27C)_ (Target release: **`v3.2.0`** together with Phase 27A & 27C — do NOT bump to `v3.3.0`. Multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode with ACID IndexedDB batching, custom user-defined shelves, physical book lending tracker with 1-click return, and full `.ZIP`/JSON/CSV portability).
+- [ ] **[Phase 27C: Editorial Spatial UI Overhaul, Settings & Analytics Polish & Custom Styled Select (`v3.2.0`)](tasks/phase-27/phase-27c-editorial-spatial-ui-and-custom-select/index.md)** — _Planned_ (Target release: **`v3.2.0`** together with Phase 27A & 27B. Theme-aware custom `<app-ui-select>` replacing native OS `<select>` popups app-wide; `BookDetailModal` mobile horizontal hero + wide 2-column desktop redesign; `BookCreateModal`/`BookEditModal` wide 2-column desktop layout; `/settings` `max-w-7xl` shell + 2-row Portability layout + symmetric preferences toggle icon + modern tonal external-platform buttons; and `/stats` unified 4-option segmented period bar + rebalanced header actions).
 
 ---
 

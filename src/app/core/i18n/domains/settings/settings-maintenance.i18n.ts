@@ -80,6 +80,17 @@ export interface SettingsMaintenanceI18n {
     legacyNotesApplyAction: string;
     legacyNotesCancelAction: string;
     legacyNotesSuccessToast: string;
+    autoSyncTitle: string;
+    autoSyncDescription: string;
+    autoSyncLabel: string;
+    autoSyncOptions: {
+      off: string;
+      daily: string;
+      weekly: string;
+      monthly: string;
+    };
+    autoSyncLastRunLabel: string;
+    autoSyncNeverRun: string;
   };
   dataHealth: {
     sectionTitle: string;
@@ -240,6 +251,18 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     legacyNotesApplyAction: 'Aplicar a {count} libros',
     legacyNotesCancelAction: 'Cancelar',
     legacyNotesSuccessToast: 'Sinopsis actualizada en {count} libros.',
+    autoSyncTitle: 'Sincronización automática en segundo plano',
+    autoSyncDescription:
+      'Completa metadatos y portadas faltantes de forma discreta durante ratos inactivos del navegador (máximo 10 libros por ciclo). Nunca se ejecuta en Modo Offline.',
+    autoSyncLabel: 'Frecuencia de sincronización automática',
+    autoSyncOptions: {
+      off: 'Desactivada (manual)',
+      daily: 'Diaria',
+      weekly: 'Semanal',
+      monthly: 'Mensual',
+    },
+    autoSyncLastRunLabel: 'Última ejecución automática:',
+    autoSyncNeverRun: 'Aún no se ha ejecutado',
   },
   dataHealth: {
     sectionTitle: 'Auditor de salud de datos',
@@ -414,6 +437,18 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     legacyNotesApplyAction: 'Apply to {count} books',
     legacyNotesCancelAction: 'Cancel',
     legacyNotesSuccessToast: 'Updated synopsis for {count} books.',
+    autoSyncTitle: 'Background auto-sync',
+    autoSyncDescription:
+      'Quietly backfills missing metadata and covers during browser idle time (up to 10 books per cycle). Never runs in Offline Mode.',
+    autoSyncLabel: 'Auto-sync frequency',
+    autoSyncOptions: {
+      off: 'Off (manual only)',
+      daily: 'Daily',
+      weekly: 'Weekly',
+      monthly: 'Monthly',
+    },
+    autoSyncLastRunLabel: 'Last automatic run:',
+    autoSyncNeverRun: 'Never run yet',
   },
   dataHealth: {
     sectionTitle: 'Library data health auditor',

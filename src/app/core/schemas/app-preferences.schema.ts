@@ -28,6 +28,7 @@ const MetadataProviderPreferenceSchema = z.object({
 });
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
+const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
 const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
@@ -173,6 +174,14 @@ export const AppPreferencesSchema = z.object({
     .optional()
     .transform((val) => clampCoverQuality(val)),
   metadataSearchQuota: MetadataSearchQuotaSchema.catch(DEFAULT_APP_PREFERENCES.metadataSearchQuota),
+  metadataAutoSyncFrequency: MetadataAutoSyncFrequencySchema.catch(
+    DEFAULT_APP_PREFERENCES.metadataAutoSyncFrequency
+  ),
+  lastMetadataAutoSyncAt: z
+    .string()
+    .max(64)
+    .nullable()
+    .catch(DEFAULT_APP_PREFERENCES.lastMetadataAutoSyncAt),
   includePreferencesInBackup: z.boolean().catch(DEFAULT_APP_PREFERENCES.includePreferencesInBackup),
   lastBackupExportedAt: z
     .string()

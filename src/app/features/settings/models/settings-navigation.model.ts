@@ -477,6 +477,30 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'metadata-auto-sync-frequency',
+    tab: 'data',
+    settingId: 'metadata-auto-sync-frequency',
+    titleEs: 'Sincronización automática periódica de metadatos',
+    titleEn: 'Periodic metadata background auto-sync',
+    descriptionEs:
+      'Programa un relleno automático discreto (diario, semanal o mensual) en ratos inactivos del navegador.',
+    descriptionEn:
+      'Schedule quiet automatic metadata backfill (daily, weekly, or monthly) during browser idle time.',
+    keywords: [
+      'auto-sync',
+      'sincronizacion automatica',
+      'frecuencia',
+      'frequency',
+      'periodica',
+      'periodic',
+      'metadatos',
+      'metadata',
+      'segundo plano',
+      'background',
+      'idle',
+    ],
+  },
+  {
     id: 'privacy-offline',
     tab: 'privacy',
     settingId: 'privacy-offline',

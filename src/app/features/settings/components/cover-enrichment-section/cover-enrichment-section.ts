@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { BooksService } from '@domain/books/services/books.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { MetadataAutoSyncFrequency } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { NetworkStatusService } from '../../../../core/services/network-status.service';
+import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
 import {
   BookMetadataCandidate,
   MetadataProviderSource,
@@ -39,6 +41,14 @@ export class CoverEnrichmentSectionComponent {
 
   readonly offlineMode = this.appPreferences.offlineMode;
   readonly isBrowserOffline = this.networkStatus.isOffline;
+  readonly metadataAutoSyncFrequency = this.appPreferences.metadataAutoSyncFrequency;
+  readonly lastMetadataAutoSyncAtLabel = computed(() => {
+    const iso = this.appPreferences.lastMetadataAutoSyncAt();
+    if (!iso) {
+      return this.i18n.t().settings.coverEnrichment.autoSyncNeverRun;
+    }
+    return formatLocalizedDate(iso, true, this.i18n.intlLocale());
+  });
 
   readonly showStrictTitleWarning = signal<boolean>(false);
   readonly reportExpanded = signal<boolean>(false);
@@ -133,6 +143,14 @@ export class CoverEnrichmentSectionComponent {
       .t()
       .settings.coverEnrichment.auditFieldAction.replace('{count}', String(count))
       .replace('{field}', this.getUpdatedFieldLabel(field).toLowerCase());
+  }
+
+  onMetadataAutoSyncFrequencyChange(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    const value = select?.value;
+    if (value === 'off' || value === 'daily' || value === 'weekly' || value === 'monthly') {
+      this.appPreferences.setMetadataAutoSyncFrequency(value as MetadataAutoSyncFrequency);
+    }
   }
 
   togglePauseResume(): void {

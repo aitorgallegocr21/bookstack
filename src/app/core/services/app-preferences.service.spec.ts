@@ -240,4 +240,24 @@ describe('AppPreferencesService', () => {
       parseAppPreferences({ showDashboardQuoteRecall: 'invalid' }).showDashboardQuoteRecall
     ).toBe(true);
   });
+
+  it('defaults metadataAutoSyncFrequency to off and persists frequency + last run timestamp', () => {
+    expect(service.metadataAutoSyncFrequency()).toBe('off');
+    expect(service.lastMetadataAutoSyncAt()).toBeNull();
+
+    service.setMetadataAutoSyncFrequency('daily');
+    service.setLastMetadataAutoSyncAt('2026-12-10T08:30:00.000Z');
+    expect(service.metadataAutoSyncFrequency()).toBe('daily');
+    expect(service.lastMetadataAutoSyncAt()).toBe('2026-12-10T08:30:00.000Z');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.metadataAutoSyncFrequency()).toBe('daily');
+    expect(freshService.lastMetadataAutoSyncAt()).toBe('2026-12-10T08:30:00.000Z');
+
+    freshService.resetToDefaults();
+    expect(freshService.metadataAutoSyncFrequency()).toBe('off');
+    expect(freshService.lastMetadataAutoSyncAt()).toBeNull();
+  });
 });

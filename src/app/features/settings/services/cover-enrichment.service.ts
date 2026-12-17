@@ -56,6 +56,9 @@ export class CoverEnrichmentService {
   );
 
   readonly state = signal<CoverEnrichmentState>(createInitialEnrichmentState());
+  readonly isBusy = computed(
+    () => this.state().status === 'running' || this.state().status === 'paused'
+  );
 
   readonly assistantActive = signal<boolean>(false);
   readonly assistantQueue = signal<Book[]>([]);

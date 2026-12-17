@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { BookMetadataCandidate } from '../../../books/models/book-metadata.model';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -577,5 +578,24 @@ describe('CoverEnrichmentSectionComponent', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('[data-testid="legacy-notes-migration-modal"]')).not.toBeNull();
+  });
+
+  it('renders metadata auto-sync selector and updates AppPreferencesService on change', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector(
+      '[data-testid="metadata-auto-sync-frequency-select"]'
+    ) as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect(select.value).toBe('off');
+
+    const lastRunEl = el.querySelector('[data-testid="metadata-auto-sync-last-run"]');
+    expect(lastRunEl?.textContent).toContain('Aún no se ha ejecutado');
+
+    select.value = 'weekly';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const prefs = TestBed.inject(AppPreferencesService);
+    expect(prefs.metadataAutoSyncFrequency()).toBe('weekly');
   });
 });

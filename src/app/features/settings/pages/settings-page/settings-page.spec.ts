@@ -124,6 +124,10 @@ describe('SettingsPage', () => {
             coverMaxDimension: signal<300 | 360 | 400 | 600>(360).asReadonly(),
             coverQuality: signal<number>(0.7).asReadonly(),
             metadataSearchQuota: signal<4 | 8 | 12>(8).asReadonly(),
+            metadataAutoSyncFrequency: signal<'off' | 'daily' | 'weekly' | 'monthly'>(
+              'off'
+            ).asReadonly(),
+            lastMetadataAutoSyncAt: signal<string | null>(null).asReadonly(),
             enabledMetadataProviders: signal(
               DEFAULT_METADATA_PROVIDERS.map((p) => p.id)
             ).asReadonly(),
@@ -142,6 +146,8 @@ describe('SettingsPage', () => {
             moveMetadataProvider: vi.fn(),
             updatePreferences: vi.fn(),
             setPreference: vi.fn(),
+            setMetadataAutoSyncFrequency: vi.fn(),
+            setLastMetadataAutoSyncAt: vi.fn(),
             resetToDefaults: vi.fn(),
           },
         },

@@ -55,6 +55,8 @@ export type CoverMaxDimension = 300 | 360 | 400 | 600;
 
 export type MetadataSearchQuota = 4 | 8 | 12;
 
+export type MetadataAutoSyncFrequency = 'off' | 'daily' | 'weekly' | 'monthly';
+
 export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
 export type DefaultBookStatus = 'pending' | 'reading';
@@ -76,6 +78,8 @@ export interface AppPreferences {
   coverMaxDimension: CoverMaxDimension;
   coverQuality: number;
   metadataSearchQuota: MetadataSearchQuota;
+  metadataAutoSyncFrequency: MetadataAutoSyncFrequency;
+  lastMetadataAutoSyncAt: string | null;
   includePreferencesInBackup: boolean;
   lastBackupExportedAt: string | null;
   analyticsLayout: AnalyticsLayoutPreferences;
@@ -105,6 +109,8 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   coverMaxDimension: 360,
   coverQuality: 0.7,
   metadataSearchQuota: 8,
+  metadataAutoSyncFrequency: 'off',
+  lastMetadataAutoSyncAt: null,
   includePreferencesInBackup: true,
   lastBackupExportedAt: null,
   analyticsLayout: getAnalyticsLayoutPreset('editorial'),

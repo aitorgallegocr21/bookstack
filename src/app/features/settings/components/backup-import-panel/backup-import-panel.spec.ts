@@ -144,4 +144,46 @@ describe('BackupImportPanelComponent', () => {
     expect(component.previewSummary()).toBeNull();
     expect(component.conflictMode()).toBe('merge');
   });
+
+  it('supports drag-and-drop file analysis on the dropzone', async () => {
+    dataPortabilitySpy.detectEncryptedBackup.mockReturnValue(false);
+    const csvPreview: ImportPreviewSummary = {
+      ...buildPreview(),
+      format: 'csv',
+      fileName: 'goodreads_library_export.csv',
+      detectedSourcePreset: 'goodreads',
+    };
+    dataPortabilitySpy.analyzeImportFile.mockReturnValue(csvPreview);
+
+    const dropEvent = {
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+      dataTransfer: {
+        files: [
+          {
+            name: 'goodreads_library_export.csv',
+            type: 'text/csv',
+            size: 64,
+            text: vi.fn().mockResolvedValue('Title,Author\nDune,Frank Herbert'),
+          },
+        ],
+      },
+    } as unknown as DragEvent;
+
+    component.onDragOver(dropEvent);
+    expect(component.isDragOver()).toBe(true);
+
+    component.onDragLeave(dropEvent);
+    expect(component.isDragOver()).toBe(false);
+
+    await component.onDrop(dropEvent);
+    fixture.detectChanges();
+
+    expect(component.previewSummary()?.detectedSourcePreset).toBe('goodreads');
+    const sourceBadge = fixture.nativeElement.querySelector(
+      '[data-testid="import-preview-source-preset"]'
+    ) as HTMLElement | null;
+    expect(sourceBadge).not.toBeNull();
+    expect(sourceBadge?.textContent).toContain('Goodreads CSV');
+  });
 });

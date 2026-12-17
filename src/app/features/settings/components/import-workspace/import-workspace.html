@@ -1,0 +1,369 @@
+<!-- Step 1.5: Inline Encrypted Backup Password Prompt -->
+@if (pendingEncryptedBackup(); as encryptedFile) {
+  <div
+    data-testid="encrypted-backup-prompt"
+    class="mt-5 space-y-4 rounded-2xl border border-accent-border bg-accent-soft/40 p-4 sm:p-5"
+  >
+    <div class="flex items-start gap-3">
+      <div
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text"
+      >
+        <svg [lucideIcon]="lockIcon" [size]="18" aria-hidden="true"></svg>
+      </div>
+      <div class="min-w-0">
+        <h4 class="text-sm font-bold text-ink">
+          {{ i18n.t().settings.portability.decryptCardTitle }}
+        </h4>
+        <p class="mt-1 text-xs text-ink-secondary">
+          {{
+            i18n
+              .t()
+              .settings.portability.decryptCardDescription.replace('{file}', encryptedFile.fileName)
+          }}
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <label for="decrypt-backup-password" class="block text-xs font-semibold text-ink">
+        {{ i18n.t().settings.portability.decryptPasswordLabel }}
+      </label>
+      <div class="relative mt-1.5 flex items-center">
+        <input
+          id="decrypt-backup-password"
+          name="decryptBackupPassword"
+          data-testid="decrypt-backup-password"
+          [type]="showDecryptPassword() ? 'text' : 'password'"
+          [value]="decryptPassword()"
+          (input)="decryptPasswordInput.emit($event)"
+          (keydown.enter)="unlockEncryptedBackup.emit()"
+          autocomplete="current-password"
+          class="min-h-[44px] w-full rounded-xl border border-strong bg-surface px-3 pr-12 text-sm text-ink focus:border-accent focus:outline-none"
+        />
+        <button
+          type="button"
+          data-testid="toggle-decrypt-password-visibility"
+          (click)="toggleShowDecryptPassword.emit()"
+          [attr.aria-label]="
+            showDecryptPassword()
+              ? i18n.t().settings.portability.encryptionHidePasswordLabel
+              : i18n.t().settings.portability.encryptionShowPasswordLabel
+          "
+          class="absolute right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink-secondary hover:text-ink"
+        >
+          <svg
+            [lucideIcon]="showDecryptPassword() ? eyeOffIcon : eyeIcon"
+            [size]="16"
+            aria-hidden="true"
+          ></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        data-testid="decrypt-cancel-btn"
+        [disabled]="isDecrypting()"
+        (click)="cancelEncryptedPrompt.emit()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50"
+      >
+        {{ i18n.t().settings.portability.cancelImportAction }}
+      </button>
+      <button
+        type="button"
+        data-testid="decrypt-unlock-btn"
+        [disabled]="isDecrypting() || decryptPassword().length === 0"
+        (click)="unlockEncryptedBackup.emit()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{
+          isDecrypting()
+            ? i18n.t().settings.portability.decryptingAction
+            : i18n.t().settings.portability.decryptAction
+        }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- Step 2: Validation Preview & Mode Selector -->
+@if (previewSummary(); as preview) {
+  <div
+    data-testid="import-preview-panel"
+    class="mt-5 space-y-5 rounded-2xl border border-accent-border bg-accent-soft/40 p-4 sm:p-5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h4 class="text-sm font-bold text-ink">
+          {{ i18n.t().settings.portability.previewTitle }}
+        </h4>
+        <p class="mt-0.5 truncate text-xs text-ink-secondary">
+          {{ i18n.t().settings.portability.importSelectedFileLabel }}:
+          <span class="font-semibold text-ink">
+            {{ preview.fileName }}
+          </span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (detectedSourcePresetLabel(); as sourcePresetLabel) {
+          <span
+            data-testid="import-preview-source-preset"
+            class="inline-flex items-center rounded-full border border-accent-border bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink"
+          >
+            {{ i18n.t().settings.portability.previewDetectedSourceLabel }}: {{ sourcePresetLabel }}
+          </span>
+        }
+        <span
+          data-testid="import-preview-format"
+          class="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-soft-text uppercase"
+        >
+          {{ preview.format }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Validation Counters -->
+    <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+        <dt class="text-xs font-medium text-ink-secondary">
+          {{ i18n.t().settings.portability.previewValidBooks }}
+        </dt>
+        <dd class="mt-1 text-lg font-bold text-ink tabular-nums">
+          {{ preview.validBooks.length }}
+        </dd>
+        <dd class="mt-0.5 text-xs text-ink-secondary tabular-nums">
+          {{ preview.newBooksCount }} {{ i18n.t().settings.portability.previewNewBooks }} ·
+          {{ preview.duplicateBooksCount }}
+          {{ i18n.t().settings.portability.previewDuplicateBooks }}
+        </dd>
+      </div>
+
+      <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+        <dt class="text-xs font-medium text-ink-secondary">
+          {{ i18n.t().settings.portability.previewValidLogs }}
+        </dt>
+        <dd class="mt-1 text-lg font-bold text-ink tabular-nums">
+          {{ preview.validReadingLogs.length }}
+        </dd>
+        <dd class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().settings.portability.previewGoalsIncluded }}:
+          {{
+            preview.readingGoals
+              ? i18n.t().settings.portability.previewYes
+              : i18n.t().settings.portability.previewNo
+          }}
+        </dd>
+      </div>
+
+      <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+        <dt class="text-xs font-medium text-ink-secondary">
+          {{ i18n.t().settings.portability.previewValidSeriesMetadata }}
+        </dt>
+        <dd
+          data-testid="import-preview-series-count"
+          class="mt-1 text-lg font-bold text-ink tabular-nums"
+        >
+          {{ preview.validSeriesMetadata.length }}
+        </dd>
+        @if (preview.rehydratedCoversCount !== undefined) {
+          <dd
+            data-testid="import-preview-covers-count"
+            class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+          >
+            {{ i18n.t().settings.portability.previewRehydratedCovers }}:
+            {{ preview.rehydratedCoversCount }}
+          </dd>
+        }
+        @if (preview.ebookFilesCount !== undefined && preview.ebookFilesCount > 0) {
+          <dd
+            data-testid="import-preview-ebooks-count"
+            class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+          >
+            {{ i18n.t().settings.portability.previewEbooksIncluded }}:
+            {{ preview.ebookFilesCount }} ({{ formatBytesLabel(preview.ebookTotalBytes ?? 0) }})
+          </dd>
+        }
+      </div>
+
+      <div class="rounded-lg border border-subtle bg-surface-elevated p-3">
+        <dt class="text-xs font-medium text-ink-secondary">
+          {{ i18n.t().settings.portability.previewInvalidBooks }}
+        </dt>
+        <dd class="mt-1 text-lg font-bold text-ink tabular-nums">
+          {{ skippedRecordsCount() }}
+        </dd>
+        <dd class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().settings.portability.previewPreferencesIncluded }}:
+          {{
+            preview.preferences
+              ? i18n.t().settings.portability.previewYes
+              : i18n.t().settings.portability.previewNo
+          }}
+        </dd>
+      </div>
+    </dl>
+
+    <!-- Conflict Mode Radiogroup -->
+    <div class="space-y-2.5">
+      <p class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+        {{ i18n.t().settings.portability.conflictModeLabel }}
+      </p>
+
+      <div
+        role="radiogroup"
+        [attr.aria-label]="i18n.t().settings.portability.conflictModeLabel"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        <button
+          type="button"
+          role="radio"
+          data-testid="import-mode-merge"
+          [attr.aria-checked]="conflictMode() === 'merge'"
+          (click)="conflictModeChange.emit('merge')"
+          [class]="
+            conflictMode() === 'merge'
+              ? 'flex min-h-[44px] flex-col items-start rounded-xl border-2 border-accent bg-surface-elevated p-3.5 text-left'
+              : 'flex min-h-[44px] flex-col items-start rounded-xl border border-subtle bg-surface-elevated p-3.5 text-left hover:border-strong'
+          "
+        >
+          <span class="text-sm font-bold text-ink">
+            {{ i18n.t().settings.portability.modeMergeLabel }}
+          </span>
+          <span class="mt-1 text-xs text-ink-secondary">
+            {{ i18n.t().settings.portability.modeMergeDescription }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="radio"
+          data-testid="import-mode-overwrite"
+          [attr.aria-checked]="conflictMode() === 'overwrite'"
+          (click)="conflictModeChange.emit('overwrite')"
+          [class]="
+            conflictMode() === 'overwrite'
+              ? 'flex min-h-[44px] flex-col items-start rounded-xl border-2 border-rose-600 bg-surface-elevated p-3.5 text-left dark:border-rose-500'
+              : 'flex min-h-[44px] flex-col items-start rounded-xl border border-subtle bg-surface-elevated p-3.5 text-left hover:border-strong'
+          "
+        >
+          <span class="text-sm font-bold text-ink">
+            {{ i18n.t().settings.portability.modeOverwriteLabel }}
+          </span>
+          <span class="mt-1 text-xs text-ink-secondary">
+            {{ i18n.t().settings.portability.modeOverwriteDescription }}
+          </span>
+        </button>
+      </div>
+
+      @if (conflictMode() === 'overwrite') {
+        <div
+          role="alert"
+          data-testid="import-overwrite-warning"
+          class="rounded-xl border border-amber-500/30 bg-amber-500/12 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200"
+        >
+          {{ i18n.t().settings.portability.modeOverwriteWarning }}
+        </div>
+      }
+    </div>
+
+    <!-- Restore Preferences Checkbox -->
+    @if (preview.hasPreferences) {
+      <label
+        class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-subtle bg-surface-elevated p-3.5"
+      >
+        <input
+          id="import-restore-preferences-checkbox"
+          name="restorePreferences"
+          type="checkbox"
+          data-testid="import-restore-preferences-checkbox"
+          [checked]="restorePreferences()"
+          (change)="restorePreferencesChange.emit($event)"
+          class="mt-0.5 h-5 w-5 shrink-0 rounded border-strong accent-accent focus:ring-accent"
+        />
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-ink">
+            {{ i18n.t().settings.portability.restorePreferencesLabel }}
+          </span>
+          <span class="mt-0.5 block text-xs text-ink-secondary">
+            {{ i18n.t().settings.portability.restorePreferencesDescription }}
+          </span>
+        </span>
+      </label>
+    }
+
+    <!-- Post-Import Auto-Enrichment Toggle -->
+    @if (previewHasIncompleteOrMissing()) {
+      <label
+        class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-accent-border bg-surface-elevated p-3.5"
+      >
+        <input
+          id="import-auto-enrich-checkbox"
+          name="autoEnrichOnImport"
+          type="checkbox"
+          data-testid="import-auto-enrich-checkbox"
+          [checked]="autoEnrichOnImport()"
+          (change)="autoEnrichChange.emit($event)"
+          class="mt-0.5 h-5 w-5 shrink-0 rounded border-strong accent-accent focus:ring-accent"
+        />
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-ink">
+            {{ i18n.t().settings.portability.autoEnrichAfterImportLabel }}
+          </span>
+          <span class="mt-0.5 block text-xs text-ink-secondary">
+            {{ i18n.t().settings.portability.autoEnrichAfterImportDescription }}
+          </span>
+        </span>
+      </label>
+    }
+
+    @if (preview.integrityStatus === 'verified') {
+      <div
+        data-testid="zip-integrity-verified"
+        class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-200"
+      >
+        {{ i18n.t().settings.portability.zipIntegrityVerifiedLabel }}
+      </div>
+    } @else if (preview.integrityStatus === 'legacy') {
+      <div
+        data-testid="zip-integrity-legacy"
+        class="rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-xs text-ink-secondary"
+      >
+        {{ i18n.t().settings.portability.zipIntegrityLegacyLabel }}
+      </div>
+    } @else if (preview.integrityStatus === 'corrupted') {
+      <div
+        role="alert"
+        data-testid="zip-integrity-corrupted"
+        class="space-y-1 rounded-xl border border-rose-500/40 bg-rose-500/12 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200"
+      >
+        <p class="font-bold">{{ i18n.t().settings.portability.zipIntegrityCorruptedTitle }}</p>
+        <p>{{ formatCorruptedIntegrityDescription(preview.integrityMismatchPaths) }}</p>
+        <p class="font-medium">{{ i18n.t().settings.portability.zipIntegrityBlockedHint }}</p>
+      </div>
+    }
+
+    <!-- Preview Action Buttons -->
+    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        data-testid="cancel-import-btn"
+        [disabled]="isImporting()"
+        (click)="cancelImport.emit()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:opacity-50"
+      >
+        {{ i18n.t().settings.portability.cancelImportAction }}
+      </button>
+
+      <button
+        type="button"
+        data-testid="confirm-import-btn"
+        [disabled]="isImporting() || preview.integrityStatus === 'corrupted'"
+        (click)="confirmImport.emit()"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{ i18n.t().settings.portability.confirmImportAction }}
+      </button>
+    </div>
+  </div>
+}

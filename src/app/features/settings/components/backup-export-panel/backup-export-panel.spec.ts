@@ -109,4 +109,44 @@ describe('BackupExportPanelComponent', () => {
     expect(statusSpy).toHaveBeenCalledTimes(1);
     expect(component.exportPassword()).toBe('');
   });
+
+  it('keeps secondary export formats collapsed by default and toggles disclosure', () => {
+    expect(component.showMoreExportOptions()).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="more-export-options-panel"]')
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="export-zip-with-ebooks-btn"]')
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="export-zip-btn"]')).not.toBeNull();
+
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    expect(component.showMoreExportOptions()).toBe(true);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="more-export-options-panel"]')
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="export-json-btn"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="export-csv-btn"]')).not.toBeNull();
+  });
+
+  it('exports ZIP without eBooks via primary button and skips eBook ZIP when empty', async () => {
+    const zipWithoutBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-zip-btn"]'
+    ) as HTMLButtonElement;
+    zipWithoutBtn.click();
+    await fixture.whenStable();
+
+    expect(dataPortabilitySpy.downloadZipBundle).toHaveBeenCalledWith();
+
+    await component.onExportZipWithEbooks();
+    expect(dataPortabilitySpy.downloadZipBundle).toHaveBeenCalledTimes(1);
+  });
 });

@@ -341,6 +341,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
 
     // Export JSON backup from /settings?tab=data
     await page.goto('/settings?tab=data');
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('export-json-btn').click(),

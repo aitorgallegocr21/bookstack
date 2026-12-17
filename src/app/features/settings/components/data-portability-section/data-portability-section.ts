@@ -12,11 +12,12 @@ import { getDateTimeFormatter } from '@core/utils/date-formatter';
 import { ImportExecutionResult } from '../../models/data-portability.model';
 import { BackupExportPanelComponent } from '../backup-export-panel/backup-export-panel';
 import { BackupImportPanelComponent } from '../backup-import-panel/backup-import-panel';
+import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
 
 @Component({
   selector: 'app-data-portability-section',
   standalone: true,
-  imports: [BackupExportPanelComponent, BackupImportPanelComponent],
+  imports: [BackupExportPanelComponent, BackupImportPanelComponent, ImportWorkspaceComponent],
   templateUrl: './data-portability-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

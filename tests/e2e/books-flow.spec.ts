@@ -230,6 +230,7 @@ test.describe('End-to-end Book & Reading Log lifecycle', () => {
 
     // Verify JSON & CSV exports preserve both synopsis and notes separately
     await page.goto('/settings?tab=data');
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const jsonDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-btn').click();
     const jsonDownload = await jsonDownloadPromise;

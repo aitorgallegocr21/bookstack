@@ -2,13 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
+import { LucideDynamicIcon, LucideFileArchive, LucideUpload } from '@core/icons/lucide-icons';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -20,9 +21,11 @@ import {
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { BackupCryptoError } from '../../utils/backup-crypto.utils';
-import { formatBytesLabel } from '../../utils/data-portability-format.utils';
+import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
 
 const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
+const DEFAULT_IMPORT_ACCEPT =
+  '.zip,.json,.enc.json,.csv,application/zip,application/x-zip-compressed,application/json,text/csv';
 
 export interface PendingEncryptedBackup {
   fileName: string;
@@ -32,10 +35,30 @@ export interface PendingEncryptedBackup {
 @Component({
   selector: 'app-backup-import-panel',
   standalone: true,
+  imports: [LucideDynamicIcon, ImportWorkspaceComponent],
   templateUrl: './backup-import-panel.html',
+  styles: [
+    `
+      .import-dropzone {
+        transition:
+          border-color 180ms ease-out,
+          background-color 180ms ease-out;
+      }
+
+      :host-context(html[data-reduced-motion='reduce']) .import-dropzone {
+        transition: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .import-dropzone {
+          transition: none;
+        }
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block',
+    class: 'block h-full',
   },
 })
 export class BackupImportPanelComponent {
@@ -46,6 +69,12 @@ export class BackupImportPanelComponent {
   private readonly readingLogService = inject(ReadingLogService);
   protected readonly i18n = inject(I18nService);
 
+  protected readonly uploadIcon = LucideUpload;
+  protected readonly fileArchiveIcon = LucideFileArchive;
+  protected readonly defaultImportAccept = DEFAULT_IMPORT_ACCEPT;
+
+  readonly externalWorkspace = input<boolean>(false);
+
   readonly statusFeedback = output<string>();
   readonly errorFeedback = output<string>();
   readonly clearFeedback = output<void>();
@@ -55,6 +84,7 @@ export class BackupImportPanelComponent {
 
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
+  readonly isDragOver = signal<boolean>(false);
   readonly previewSummary = signal<ImportPreviewSummary | null>(null);
   readonly pendingEncryptedBackup = signal<PendingEncryptedBackup | null>(null);
   readonly decryptPassword = signal<string>('');
@@ -64,33 +94,6 @@ export class BackupImportPanelComponent {
   readonly autoEnrichOnImport = signal<boolean>(true);
   readonly restorePreferences = signal<boolean>(true);
   readonly isImporting = signal<boolean>(false);
-
-  protected readonly formatBytesLabel = formatBytesLabel;
-
-  readonly skippedRecordsCount = computed(() => {
-    const preview = this.previewSummary();
-    if (!preview) {
-      return 0;
-    }
-    return (
-      preview.invalidBooksCount + preview.invalidLogsCount + preview.invalidSeriesMetadataCount
-    );
-  });
-
-  readonly previewHasIncompleteOrMissing = computed(() => {
-    const preview = this.previewSummary();
-    if (!preview) {
-      return false;
-    }
-    return preview.validBooks.some(
-      (book) =>
-        !book.coverUrl ||
-        book.totalPages <= 1 ||
-        !book.publicationYear ||
-        !book.publisher ||
-        !book.isbn
-    );
-  });
 
   onDecryptPasswordInput(event: Event): void {
     const input = event.target as HTMLInputElement | null;
@@ -102,7 +105,42 @@ export class BackupImportPanelComponent {
   }
 
   triggerFilePicker(): void {
-    this.fileInput()?.nativeElement.click();
+    this.openFilePicker();
+  }
+
+  openFilePicker(accept = DEFAULT_IMPORT_ACCEPT): void {
+    const input = this.fileInput()?.nativeElement;
+    if (!input) {
+      return;
+    }
+    input.accept = accept;
+    input.click();
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.isDragOver()) {
+      this.isDragOver.set(true);
+    }
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+  }
+
+  async onDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) {
+      return;
+    }
+    await this.processFile(file);
   }
 
   async onFileSelected(event: Event): Promise<void> {
@@ -111,7 +149,10 @@ export class BackupImportPanelComponent {
     if (!file) {
       return;
     }
+    await this.processFile(file);
+  }
 
+  private async processFile(file: File): Promise<void> {
     this.clearFeedback.emit();
     this.pendingEncryptedBackup.set(null);
     this.decryptPassword.set('');

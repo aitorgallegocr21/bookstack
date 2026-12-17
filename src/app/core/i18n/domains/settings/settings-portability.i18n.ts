@@ -12,6 +12,17 @@ export interface SettingsPortabilityI18n {
     dangerZoneShortcutDescription: string;
     dangerZoneShortcutAction: string;
     exportTitle: string;
+    exportSubtitle: string;
+    exportZipWithEbooksTitle: string;
+    exportZipWithEbooksDescription: string;
+    exportZipWithEbooksEmptyDescription: string;
+    exportZipWithEbooksAction: string;
+    exportZipWithoutEbooksTitle: string;
+    exportZipWithoutEbooksDescription: string;
+    exportZipWithoutEbooksAction: string;
+    exportMoreOptionsShow: string;
+    exportMoreOptionsHide: string;
+    exportMoreOptionsHint: string;
     exportJsonTitle: string;
     exportJsonDescription: string;
     exportJsonAction: string;
@@ -36,6 +47,8 @@ export interface SettingsPortabilityI18n {
     importTitle: string;
     importDescription: string;
     importDropzoneLabel: string;
+    importDropzoneActiveLabel: string;
+    importDropzoneDragHint: string;
     importFileHint: string;
     importSelectFileAction: string;
     importSelectedFileLabel: string;
@@ -148,6 +161,19 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
       'Accede directamente a la Zona de peligro en Avanzado y sistema.',
     dangerZoneShortcutAction: 'Ir a Zona de peligro',
     exportTitle: 'Exportar datos',
+    exportSubtitle: 'Copias completas en .ZIP con o sin tus eBooks adjuntos.',
+    exportZipWithEbooksTitle: 'ZIP completo con eBooks',
+    exportZipWithEbooksDescription: 'Biblioteca, portadas, sesiones y tus {count} eBooks ({size}).',
+    exportZipWithEbooksEmptyDescription:
+      'Adjunta un eBook a cualquier libro para incluir archivos EPUB/PDF.',
+    exportZipWithEbooksAction: 'Exportar ZIP con eBooks',
+    exportZipWithoutEbooksTitle: 'ZIP portátil sin eBooks',
+    exportZipWithoutEbooksDescription:
+      'Respaldo rápido con libros, portadas, sesiones, sagas, metas y ajustes.',
+    exportZipWithoutEbooksAction: 'Exportar ZIP sin eBooks',
+    exportMoreOptionsShow: 'Más formatos de exportación',
+    exportMoreOptionsHide: 'Ocultar otros formatos',
+    exportMoreOptionsHint: 'JSON, CSV, eBooks',
     exportJsonTitle: 'Copia completa (.json)',
     exportJsonDescription:
       'Incluye libros, portadas en Base64, sesiones de lectura, metas anuales y preferencias.',
@@ -177,7 +203,9 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     importTitle: 'Importar datos',
     importDescription:
       'Selecciona un archivo .json, .csv o .zip para previsualizar y validar los registros antes de aplicar cambios.',
-    importDropzoneLabel: 'Selecciona un archivo de respaldo (.json, .csv o .zip)',
+    importDropzoneLabel: 'Selecciona o arrastra un respaldo (.zip, .json, .csv)',
+    importDropzoneActiveLabel: 'Suelta el archivo aquí para analizarlo',
+    importDropzoneDragHint: 'Arrastra y suelta aquí tu archivo o pulsa para seleccionarlo.',
     importFileHint: 'Tus datos actuales no se modificarán hasta confirmar la importación.',
     importSelectFileAction: 'Elegir archivo',
     importSelectedFileLabel: 'Archivo seleccionado',
@@ -302,6 +330,18 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     dangerZoneShortcutDescription: 'Jump directly to the Danger Zone in Advanced & System.',
     dangerZoneShortcutAction: 'Go to Danger Zone',
     exportTitle: 'Export data',
+    exportSubtitle: 'Full .ZIP backups with or without your attached eBooks.',
+    exportZipWithEbooksTitle: 'Full ZIP with eBooks',
+    exportZipWithEbooksDescription: 'Library, covers, sessions, and your {count} eBooks ({size}).',
+    exportZipWithEbooksEmptyDescription: 'Attach an eBook to any book to include EPUB/PDF files.',
+    exportZipWithEbooksAction: 'Export ZIP with eBooks',
+    exportZipWithoutEbooksTitle: 'Portable ZIP without eBooks',
+    exportZipWithoutEbooksDescription:
+      'Fast backup with books, covers, sessions, sagas, goals, and settings.',
+    exportZipWithoutEbooksAction: 'Export ZIP without eBooks',
+    exportMoreOptionsShow: 'More export formats',
+    exportMoreOptionsHide: 'Hide other formats',
+    exportMoreOptionsHint: 'JSON, CSV, eBooks',
     exportJsonTitle: 'Full backup (.json)',
     exportJsonDescription:
       'Includes books, Base64 covers, reading sessions, annual goals, and preferences.',
@@ -331,7 +371,9 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     importTitle: 'Import data',
     importDescription:
       'Select a .json, .csv, or .zip file to preview and validate records before applying changes.',
-    importDropzoneLabel: 'Select a backup file (.json, .csv, or .zip)',
+    importDropzoneLabel: 'Select or drop a backup file (.zip, .json, .csv)',
+    importDropzoneActiveLabel: 'Drop your file here to analyze',
+    importDropzoneDragHint: 'Drag and drop your file here or click to browse.',
     importFileHint: 'Your current data will not be modified until you confirm the import.',
     importSelectFileAction: 'Choose file',
     importSelectedFileLabel: 'Selected file',

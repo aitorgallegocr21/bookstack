@@ -916,6 +916,26 @@ export const LucideKeyboard: LucideIconData = {
     ['rect', { width: '20', height: '16', x: '2', y: '4', rx: '2' }],
   ],
 };
+export const LucideFileArchive: LucideIconData = {
+  name: 'file-archive',
+  size: 24,
+  node: [
+    ['path', { d: 'M10 12v-1' }],
+    ['path', { d: 'M10 18v-2' }],
+    ['path', { d: 'M10 7V6' }],
+    ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+    ['path', { d: 'M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01' }],
+    ['circle', { cx: '10', cy: '20', r: '2' }],
+  ],
+};
+export const LucideLock: LucideIconData = {
+  name: 'lock',
+  size: 24,
+  node: [
+    ['rect', { width: '18', height: '11', x: '3', y: '11', rx: '2', ry: '2' }],
+    ['path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' }],
+  ],
+};
 export const LucideX: LucideIconData = {
   name: 'x',
   size: 24,

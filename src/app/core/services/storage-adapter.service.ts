@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import {
   CatalogSortOption,
   CatalogViewMode,
@@ -46,7 +46,7 @@ import {
 @Injectable({
   providedIn: 'root',
 })
-export class StorageAdapterService {
+export class StorageAdapterService implements OnDestroy {
   private readonly dbName = 'bookstackDB';
   private readonly dbVersion = 7;
   private dbPromise: Promise<IDBDatabase> | null = null;
@@ -67,6 +67,14 @@ export class StorageAdapterService {
       version: this.dbVersion,
       objectStoresCount: 7,
     };
+  }
+
+  ngOnDestroy(): void {
+    const pendingDb = this.dbPromise;
+    this.dbPromise = null;
+    if (pendingDb) {
+      void pendingDb.then((db) => db.close()).catch(() => undefined);
+    }
   }
 
   private getDB(): Promise<IDBDatabase> {

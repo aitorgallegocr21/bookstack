@@ -185,7 +185,7 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
     );
 
     // 2. Interactive search responsiveness
-    const searchInput = page.locator('input[type="search"]').first();
+    const searchInput = page.locator('#catalog-search-input, input[type="search"]').first();
     await expect(searchInput).toBeVisible();
     const searchStart = Date.now();
     await searchInput.fill('Stress Library Volume 1499');

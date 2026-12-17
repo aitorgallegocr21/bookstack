@@ -91,18 +91,53 @@
     </div>
   }
 
-  <app-backup-export-panel
-    (statusFeedback)="onPanelStatus($event)"
-    (errorFeedback)="onPanelError($event)"
-    (clearFeedback)="onClearFeedback()"
+  <!-- Symmetrical 2-Column Native Backup Studio -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+    <app-backup-export-panel
+      (statusFeedback)="onPanelStatus($event)"
+      (errorFeedback)="onPanelError($event)"
+      (clearFeedback)="onClearFeedback()"
+    />
+
+    <app-backup-import-panel
+      #importPanel
+      [externalWorkspace]="true"
+      (statusFeedback)="onPanelStatus($event)"
+      (errorFeedback)="onPanelError($event)"
+      (clearFeedback)="onClearFeedback()"
+      (importCompleted)="onImportCompleted($event)"
+      (dataChanged)="dataChanged.emit()"
+      (requestCoverEnrichment)="requestCoverEnrichment.emit()"
+    />
+  </div>
+
+  <!-- Full-Width Active Import Workspace (Decrypt Prompt & Validation Preview) -->
+  <app-import-workspace
+    [pendingEncryptedBackup]="importPanel.pendingEncryptedBackup()"
+    [decryptPassword]="importPanel.decryptPassword()"
+    [showDecryptPassword]="importPanel.showDecryptPassword()"
+    [isDecrypting]="importPanel.isDecrypting()"
+    [previewSummary]="importPanel.previewSummary()"
+    [conflictMode]="importPanel.conflictMode()"
+    [autoEnrichOnImport]="importPanel.autoEnrichOnImport()"
+    [restorePreferences]="importPanel.restorePreferences()"
+    [isImporting]="importPanel.isImporting()"
+    (decryptPasswordInput)="importPanel.onDecryptPasswordInput($event)"
+    (toggleShowDecryptPassword)="importPanel.toggleShowDecryptPassword()"
+    (unlockEncryptedBackup)="importPanel.unlockEncryptedBackup()"
+    (cancelEncryptedPrompt)="importPanel.cancelEncryptedPrompt()"
+    (conflictModeChange)="importPanel.setConflictMode($event)"
+    (autoEnrichChange)="importPanel.onAutoEnrichChange($event)"
+    (restorePreferencesChange)="importPanel.onRestorePreferencesChange($event)"
+    (confirmImport)="importPanel.confirmImport()"
+    (cancelImport)="importPanel.cancelImport()"
   />
 
-  <app-backup-import-panel
-    (statusFeedback)="onPanelStatus($event)"
-    (errorFeedback)="onPanelError($event)"
+  <!-- External Platforms & Migration (Goodreads / StoryGraph / Calibre) -->
+  <app-external-migration-panel
+    (requestCsvImport)="importPanel.openFilePicker('.csv,text/csv')"
+    (statusChange)="onPanelStatus($event)"
+    (errorChange)="onPanelError($event)"
     (clearFeedback)="onClearFeedback()"
-    (importCompleted)="onImportCompleted($event)"
-    (dataChanged)="dataChanged.emit()"
-    (requestCoverEnrichment)="requestCoverEnrichment.emit()"
   />
 </section>

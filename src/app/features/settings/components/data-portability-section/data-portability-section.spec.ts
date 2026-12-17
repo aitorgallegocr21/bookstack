@@ -119,6 +119,12 @@ describe('DataPortabilitySectionComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="portability-status-banner"]')?.textContent
     ).toContain(i18n.t().settings.portability.exportSuccessZip);
 
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
+    fixture.detectChanges();
+
     const jsonBtn = fixture.nativeElement.querySelector(
       '[data-testid="export-json-btn"]'
     ) as HTMLButtonElement;
@@ -601,6 +607,10 @@ describe('DataPortabilitySectionComponent', () => {
       '[data-testid="pref-backup-encryption"]'
     ) as HTMLButtonElement;
     toggle.click();
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
     fixture.detectChanges();
 
     const jsonBtn = fixture.nativeElement.querySelector(
@@ -704,14 +714,20 @@ describe('DataPortabilitySectionComponent', () => {
   });
 
   it('disables eBook ZIP options when no eBooks are attached and enables them when eBooks exist', async () => {
-    const checkbox = fixture.nativeElement.querySelector(
-      '[data-testid="include-ebooks-in-zip-checkbox"]'
-    ) as HTMLInputElement;
+    const moreOptionsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="toggle-more-export-options-btn"]'
+    ) as HTMLButtonElement;
+    moreOptionsBtn.click();
+    fixture.detectChanges();
+
+    const zipWithEbooksBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-zip-with-ebooks-btn"]'
+    ) as HTMLButtonElement;
     const libraryBtn = fixture.nativeElement.querySelector(
       '[data-testid="export-ebook-library-btn"]'
     ) as HTMLButtonElement;
 
-    expect(checkbox.disabled).toBe(true);
+    expect(zipWithEbooksBtn.disabled).toBe(true);
     expect(libraryBtn.disabled).toBe(true);
 
     const ebookStorage = TestBed.inject(EbookStorageService);
@@ -726,12 +742,12 @@ describe('DataPortabilitySectionComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(checkbox.disabled).toBe(false);
+    expect(zipWithEbooksBtn.disabled).toBe(false);
     expect(libraryBtn.disabled).toBe(false);
 
-    checkbox.click();
+    zipWithEbooksBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
-    await exportPanel().onExportZip();
     expect(mockPortabilityService.downloadZipBundle).toHaveBeenCalledWith({ includeEbooks: true });
 
     libraryBtn.click();

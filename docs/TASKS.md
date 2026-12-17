@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None — Phase 26A & Phase 26B shipped together as `v3.1.0`. Ready to start Phase 27._
+_None — Phase 27A shipped as `v3.2.0`. Ready to start Phase 27B._
 
 ---
 
@@ -16,7 +16,7 @@ _None — Phase 26A & Phase 26B shipped together as `v3.1.0`. Ready to start Pha
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)** — _Planned_ (Auto-detected Goodreads/StoryGraph/Calibre CSV import presets, multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode, custom user-defined shelves, and physical book lending tracker with 1-click return).
+- [ ] **[Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)** — _Planned (Atomic Tasks Documented)_ (Multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode with ACID IndexedDB batching, custom user-defined shelves, physical book lending tracker with 1-click return, and full `.ZIP`/JSON/CSV portability).
 - [ ] **[Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 29: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-29-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 30: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-30-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering and `.ZIP` portability).
@@ -25,6 +25,8 @@ _None — Phase 26A & Phase 26B shipped together as `v3.1.0`. Ready to start Pha
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 27A: Data Portability Studio Redesign & External Platform Migration (`v3.2.0`)](tasks/phase-27/phase-27a-portability-studio-and-external-migration/index.md)** — _Completed 2026-12_ (Redesigned `/settings?tab=data` into a symmetrical Export/Import studio with equal-height cards, primary `.ZIP` with/without eBooks actions visible by default, collapsible secondary export formats disclosure, drag-and-drop import zone, and full-width `<app-import-workspace>` with detected source preset badges; implemented Goodreads, The StoryGraph, and Calibre CSV auto-detection & lossless mapping in `csv-external-presets.utils.ts` + Goodreads-compatible CSV export with formula-injection protection; added `<app-external-migration-panel>` with 1-click platform import triggers and Goodreads export strip; registered external migration keywords in `SETTINGS_SEARCH_ENTRIES`; and passed `verify:quiet` + 177/177 Playwright E2E including `phase-27a-portability-studio.spec.ts`).
 
 - [x] **[Phase 26B: Discarded / Vetoed Books & Discontinued Sagas (`v3.1.0`)](tasks/phase-26/phase-26b-discarded-books-and-discontinued-sagas/index.md)** — _Completed 2026-12_ (Added 5th `BookStatus` `'discarded'` with optional `discardReason` & presets, `SeriesMetadata.userStatus` `'dropped'`, Zod schemas, and CSV/JSON/`.ZIP` portability; isolated `discarded` books from `/books` `"All"` behind `"Discarded"`/`"Descartados"` chip with 1-click **Reconsider** and duplicate-veto warning + **Reconsider & open**; added `"Discontinued"`/`"No continuadas"` filter in `/series` and **Discontinue saga** / **Resume saga** in `SagaDetailModal` with default-checked ACID `BooksService.updateMany()` cascade for unstarted `pending` books while preserving `completed`, `reading`, and `abandoned` books; excluded `discarded` books & `dropped` sagas from `/stats` TBR/ETA, DNF, rankings, and `/` active counts; and passed `verify:quiet` + Playwright E2E).
 

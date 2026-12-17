@@ -551,6 +551,27 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     descriptionEn: 'Clear reading sessions or factory-reset all local application data.',
     keywords: ['peligro', 'danger', 'reset', 'restablecer', 'borrar', 'delete', 'clear'],
   },
+  {
+    id: 'external-migration',
+    tab: 'data',
+    settingId: 'external-migration',
+    titleEs: 'Plataformas externas y migración (Goodreads, StoryGraph, Calibre)',
+    titleEn: 'External platforms & migration (Goodreads, StoryGraph, Calibre)',
+    descriptionEs:
+      'Importa catálogos CSV desde Goodreads, The StoryGraph o Calibre y exporta en CSV compatible con Goodreads.',
+    descriptionEn:
+      'Import CSV catalogs from Goodreads, The StoryGraph, or Calibre and export Goodreads-compatible CSV.',
+    keywords: [
+      'goodreads',
+      'storygraph',
+      'calibre',
+      'migrate',
+      'migrar',
+      'csv',
+      'external',
+      'externas',
+    ],
+  },
 ] as const;
 
 export function isSettingsTabId(value: string | null): value is SettingsTabId {

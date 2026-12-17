@@ -275,6 +275,7 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     // Export JSON backup and verify discarded + discardReason + userStatus: 'dropped' are preserved
     await page.goto('/settings?tab=data');
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-btn').click();
     const download = await downloadPromise;

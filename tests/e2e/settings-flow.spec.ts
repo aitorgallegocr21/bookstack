@@ -881,6 +881,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await seedLibrary(page, books, logs, 'data');
 
     // 1. Export Lightweight JSON
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const lightDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-light-btn').click();
     const lightDownload = await lightDownloadPromise;
@@ -1158,6 +1159,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await page.getByTestId('export-encryption-password').fill('BookStack#2026');
     await page.getByTestId('export-encryption-confirm-password').fill('BookStack#2026');
 
+    await page.getByTestId('toggle-more-export-options-btn').click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-json-btn').click();
     const download = await downloadPromise;

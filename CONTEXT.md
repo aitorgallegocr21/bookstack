@@ -156,7 +156,9 @@ src/
         │   │   ├── backup-merge.utils.ts              # L1-274: Pure backup import merge/overwrite reconciliation & rollback helpers
         │   │   ├── cover-enrichment-merge.utils.ts    # L1-417: Pure enrichment candidate scoring & field merge helpers
         │   │   ├── cover-visual-assistant.utils.ts    # L1-125: Pure visual cover picker queue & state helpers
-        │   │   ├── csv-catalog.utils.ts               # L1-309: Pure RFC 4180 CSV export/import parser & normalizer
+        │   │   ├── csv-catalog.utils.ts               # Pure RFC 4180 CSV export/import parser & normalizer
+        │   │   ├── csv-external-presets.utils.ts      # Goodreads, StoryGraph & Calibre CSV preset detection/mapping + Goodreads CSV export
+        │   │   ├── csv-primitives.utils.ts            # Shared RFC 4180 CSV tokenizer, cell serializer & formula-injection guard
         │   │   ├── data-health-analyzers.utils.ts     # L1-411: Pure 4-category library data health analyzers
         │   │   ├── data-portability-format.utils.ts   # Shared formatBytesLabel helper for portability panels
         │   │   ├── ebook-export-tree.utils.ts         # L1-91: Pure structured <Author>/<Saga>/01 - <Title>.<ext> ZIP path builder
@@ -164,7 +166,7 @@ src/
         │   │   ├── storage-breakdown.utils.ts         # L1-165: Pure IndexedDB/LocalStorage byte breakdown calculators
         │   │   ├── zip-archive.utils.ts               # L1-448: Bounded browser-native .ZIP reader/writer (CompressionStream/DecompressionStream)
         │   │   └── zip-backup.utils.ts                # L1-506: Pure .ZIP backup bundle pack/unpack helpers
-        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,cover-enrichment-section,legacy-notes-migration-modal,data-health-section,danger-zone-section}/
+        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,import-workspace,external-migration-panel,cover-enrichment-section,legacy-notes-migration-modal,data-health-section,danger-zone-section}/
         │   └── pages/settings-page/                   # 5-tab Master-Detail /settings coordinator, ?tab= sync, search & 30-day backup reminder
         ├── about/pages/about-page/            # Project info, provider disclosures & Local-First manifesto (/about)
         └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
@@ -185,7 +187,7 @@ src/
             ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel, reader-selection-popover
             └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, annotations-and-quote-cards, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions, phase-24a-regressions, phase-26a-web-polish-ebook-metadata (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, annotations-and-quote-cards, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions, phase-24a-regressions, phase-26a-web-polish-ebook-metadata, phase-26b-discarded-books-and-discontinued-sagas, phase-27a-portability-studio (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in Playwright README screenshot generator (docs/assets/screenshots/)

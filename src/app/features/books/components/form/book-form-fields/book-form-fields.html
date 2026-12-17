@@ -144,6 +144,22 @@
       }}</label>
       <app-tag-chips-input [inputId]="idPrefix() + '-book-genres'" [(tags)]="selectedGenres" />
     </div>
+
+    <div>
+      <label [for]="idPrefix() + '-book-shelves'" class="field-label">{{
+        i18n.t().bookForm.shelvesLabel
+      }}</label>
+      <app-tag-chips-input
+        [inputId]="idPrefix() + '-book-shelves'"
+        [(tags)]="selectedShelves"
+        [suggestions]="existingShelfSuggestions()"
+        [includeGenreSuggestions]="false"
+        [maxTags]="20"
+        [placeholder]="i18n.t().bookForm.shelvesPlaceholder"
+        [hint]="i18n.t().bookForm.shelvesHint"
+        [listAriaLabel]="i18n.t().bookForm.shelvesLabel"
+      />
+    </div>
   </section>
 
   <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
@@ -483,6 +499,77 @@
   </section>
 
   <ng-content select="[bookFormBeforeNotes]" />
+
+  <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.lendingSectionTitle }}
+        </h3>
+      </div>
+
+      <label
+        [for]="idPrefix() + '-book-loan-enabled'"
+        class="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium text-ink"
+      >
+        <input
+          [id]="idPrefix() + '-book-loan-enabled'"
+          name="loanEnabled"
+          type="checkbox"
+          formControlName="loanEnabled"
+          class="h-4 w-4 rounded border-strong text-accent focus:ring-2 focus:ring-accent"
+        />
+        <span>{{ i18n.t().bookForm.lendingActiveLabel }}</span>
+      </label>
+    </div>
+
+    @if (form().controls.loanEnabled.value) {
+      <div class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-loan-borrower'" class="field-label">{{
+            i18n.t().bookForm.loanBorrowerLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-loan-borrower'"
+            name="loanBorrower"
+            type="text"
+            formControlName="loanBorrower"
+            [placeholder]="i18n.t().bookForm.loanBorrowerPlaceholder"
+            class="field-input"
+          />
+        </div>
+
+        <div>
+          <label [for]="idPrefix() + '-book-loan-date'" class="field-label">{{
+            i18n.t().bookForm.loanDateLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-loan-date'"
+            name="loanLentDate"
+            type="date"
+            formControlName="loanLentDate"
+            [max]="maxAllowedIsoDate()"
+            class="field-input"
+          />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label [for]="idPrefix() + '-book-loan-notes'" class="field-label">{{
+            i18n.t().bookForm.loanNotesLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-loan-notes'"
+            name="loanNotes"
+            type="text"
+            formControlName="loanNotes"
+            [placeholder]="i18n.t().bookForm.loanNotesPlaceholder"
+            class="field-input"
+          />
+        </div>
+      </div>
+    }
+  </section>
 
   <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
     <div class="flex items-center gap-2">

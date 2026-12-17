@@ -12,6 +12,8 @@ import {
 import { ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ExistingSeriesOption, SeriesService } from '@domain/series/services/series.service';
+import { BooksService } from '@domain/books/services/books.service';
+import { normalizeShelfList } from '@domain/books/utils/tag-normalization.utils';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { BookStatus } from '@domain/books/models/book.model';
 import {
@@ -53,12 +55,14 @@ import { TagChipsInputComponent } from '../tag-chips-input/tag-chips-input';
 export class BookFormFieldsComponent {
   protected readonly i18n = inject(I18nService);
   private readonly seriesService = inject(SeriesService);
+  private readonly booksService = inject(BooksService);
 
   readonly form = input.required<BookFormGroup>();
   readonly mode = input.required<'create' | 'edit'>();
   readonly idPrefix = input.required<'create' | 'edit'>();
   readonly currentBookId = input<string | undefined>(undefined);
   readonly selectedGenres = model<string[]>([]);
+  readonly selectedShelves = model<string[]>([]);
   readonly maxAllowedYear = input<number>(getMaxAllowedYear());
   readonly maxAllowedIsoDate = input<string>(getMaxAllowedIsoDate());
 
@@ -79,6 +83,15 @@ export class BookFormFieldsComponent {
   protected readonly statusValues = BOOK_STATUS_VALUES;
   protected readonly formatOptions = ['Físico', 'Ebook', 'Audiolibro'] as const;
   protected readonly existingSeriesOptions = this.seriesService.existingSeriesOptions;
+  protected readonly existingShelfSuggestions = computed(() => {
+    const raw: string[] = [];
+    for (const book of this.booksService.books()) {
+      if (book.shelves?.length) {
+        raw.push(...book.shelves);
+      }
+    }
+    return normalizeShelfList(raw);
+  });
   protected readonly quickPickSeriesOptions = computed(() =>
     this.existingSeriesOptions().slice(0, 5)
   );

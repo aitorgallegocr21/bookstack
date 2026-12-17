@@ -12,6 +12,7 @@ import {
   LucideCheck,
   LucideDynamicIcon,
   LucideLayers,
+  LucideLibrary,
   LucidePlus,
   LucideTrash2,
   LucideX,
@@ -21,7 +22,7 @@ import { DockPositionService } from '../../../../../core/services/dock-position.
 import { BookStatus } from '@domain/books/models/book.model';
 import { SeriesFilterOption } from '../../modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
-export type BulkActionPanel = 'status' | 'genre' | 'saga' | null;
+export type BulkActionPanel = 'status' | 'genre' | 'saga' | 'shelf' | null;
 
 @Component({
   selector: 'app-catalog-bulk-action-bar',
@@ -42,6 +43,7 @@ export class CatalogBulkActionBarComponent {
   readonly areAllVisibleSelected = input<boolean>(false);
   readonly availableSeriesOptions = input<SeriesFilterOption[]>([]);
   readonly availableGenres = input<string[]>([]);
+  readonly availableShelves = input<string[]>([]);
 
   readonly selectAllVisible = output<void>();
   readonly clearSelection = output<void>();
@@ -49,11 +51,13 @@ export class CatalogBulkActionBarComponent {
   readonly applyStatus = output<BookStatus>();
   readonly applyGenre = output<string>();
   readonly applySaga = output<string | null>();
+  readonly applyShelf = output<string>();
   readonly deleteSelected = output<void>();
 
   protected readonly Check = LucideCheck;
   protected readonly Bookmark = LucideBookmark;
   protected readonly Layers = LucideLayers;
+  protected readonly Library = LucideLibrary;
   protected readonly Plus = LucidePlus;
   protected readonly Trash2 = LucideTrash2;
   protected readonly X = LucideX;
@@ -69,8 +73,10 @@ export class CatalogBulkActionBarComponent {
   protected readonly activePanel = signal<BulkActionPanel>(null);
   protected readonly genreDraft = signal<string>('');
   protected readonly sagaDraft = signal<string>('');
+  protected readonly shelfDraft = signal<string>('');
 
   protected readonly quickGenreSuggestions = computed(() => this.availableGenres().slice(0, 8));
+  protected readonly quickShelfSuggestions = computed(() => this.availableShelves().slice(0, 8));
 
   protected readonly selectedCountLabel = computed(() => {
     const count = this.selectedCount();
@@ -153,6 +159,21 @@ export class CatalogBulkActionBarComponent {
   protected clearSaga(): void {
     this.applySaga.emit(null);
     this.sagaDraft.set('');
+    this.activePanel.set(null);
+  }
+
+  protected onShelfInput(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    this.shelfDraft.set(inputEl?.value ?? '');
+  }
+
+  protected submitShelf(rawShelf?: string): void {
+    const trimmed = (rawShelf ?? this.shelfDraft()).trim();
+    if (!trimmed) {
+      return;
+    }
+    this.applyShelf.emit(trimmed);
+    this.shelfDraft.set('');
     this.activePanel.set(null);
   }
 

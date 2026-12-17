@@ -34,7 +34,7 @@ import {
   countActiveFilters,
   countActiveSecondaryFilters,
 } from '../../../services/catalog-filter.service';
-import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
+import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
 import { SeriesFilterOption } from '../../modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 
 export const SEARCH_DEBOUNCE_MS = 120;
@@ -238,6 +238,25 @@ export class CatalogToolbarComponent {
         id: 'publisher',
         label: `${t.activeChips.publisherPrefix}: ${c.publisher.trim()}`,
         patch: { publisher: undefined },
+      });
+    }
+
+    for (const shelf of c.shelves ?? []) {
+      const targetKey = normalizeShelfKey(shelf);
+      chips.push({
+        id: `shelf:${targetKey}`,
+        label: `${t.activeChips.shelfPrefix}: ${shelf}`,
+        patch: {
+          shelves: (c.shelves ?? []).filter((s) => normalizeShelfKey(s) !== targetKey),
+        },
+      });
+    }
+
+    if (c.lentOnly) {
+      chips.push({
+        id: 'lentOnly',
+        label: t.activeChips.lentOnlyLabel,
+        patch: { lentOnly: false },
       });
     }
 

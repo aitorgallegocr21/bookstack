@@ -40,6 +40,12 @@ export interface BookReadSession {
   notes?: string;
 }
 
+export interface BookLoanInfo {
+  borrower: string;
+  lentDate: string;
+  notes?: string;
+}
+
 export interface Book {
   id: string;
   isbn?: string;
@@ -65,6 +71,8 @@ export interface Book {
   coverUrl?: string;
   rating?: number;
   genre?: string[];
+  shelves?: string[];
+  loan?: BookLoanInfo;
 
   startDate?: string;
   endDate?: string;
@@ -96,6 +104,8 @@ export interface BookCreateDto {
   coverUrl?: string;
   rating?: number;
   genre?: string[];
+  shelves?: string[];
+  loan?: BookLoanInfo;
   startDate?: string;
   endDate?: string;
   synopsis?: string;

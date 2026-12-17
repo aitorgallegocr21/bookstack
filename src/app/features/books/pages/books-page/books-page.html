@@ -177,12 +177,14 @@
         [areAllVisibleSelected]="areAllVisibleSelected()"
         [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"
         [availableGenres]="availableGenres()"
+        [availableShelves]="availableShelves()"
         (selectAllVisible)="selectAllVisible()"
         (clearSelection)="clearSelection()"
         (exitSelectionMode)="exitSelectionMode()"
         (applyStatus)="applyBulkStatus($event)"
         (applyGenre)="applyBulkGenre($event)"
         (applySaga)="applyBulkSaga($event)"
+        (applyShelf)="applyBulkShelf($event)"
         (deleteSelected)="deleteSelectedBooks()"
       />
     }
@@ -196,6 +198,7 @@
         [filteredBooksCount]="catalogFilterService.filteredBooksCount()"
         [availableFormats]="availableFormats()"
         [genreFrequencyList]="catalogFilterService.genreFrequencyList()"
+        [shelfFrequencyList]="catalogFilterService.shelfFrequencyList()"
         [availablePublishers]="catalogFilterService.availablePublishers()"
         [availableReadingYears]="catalogFilterService.availableReadingYears()"
         [availableSeriesOptions]="catalogFilterService.availableSeriesOptions()"

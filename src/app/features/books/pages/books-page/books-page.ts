@@ -105,6 +105,15 @@ export class BooksPage {
           this.catalogFilterService.setGenre(genreParam);
         }
 
+        const shelfParam = params.get('shelf')?.trim() || undefined;
+        const currentSingleShelf =
+          this.catalogFilterService.criteria().shelves.length === 1
+            ? this.catalogFilterService.criteria().shelves[0]
+            : undefined;
+        if (shelfParam !== currentSingleShelf) {
+          this.catalogFilterService.setShelves(shelfParam ? [shelfParam] : []);
+        }
+
         if (params.has('q')) {
           const queryParam = params.get('q')?.trim() ?? '';
           if (queryParam !== this.catalogFilterService.criteria().searchQuery) {
@@ -209,15 +218,25 @@ export class BooksPage {
         replaceUrl: true,
       });
     }
+    if ('shelves' in partial) {
+      const singleShelf =
+        partial.shelves && partial.shelves.length === 1 ? partial.shelves[0] : null;
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { shelf: singleShelf },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected onResetFilters(): void {
     this.catalogFilterService.resetFilters();
     const params = this.queryParams();
-    if (params.has('genre') || params.has('q') || params.has('status')) {
+    if (params.has('genre') || params.has('shelf') || params.has('q') || params.has('status')) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { genre: null, q: null, status: null },
+        queryParams: { genre: null, shelf: null, q: null, status: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -287,6 +306,9 @@ export class BooksPage {
   });
   protected readonly availableGenres = computed(() =>
     this.catalogFilterService.genreFrequencyList().map((entry) => entry.tag)
+  );
+  protected readonly availableShelves = computed(() =>
+    this.catalogFilterService.shelfFrequencyList().map((entry) => entry.tag)
   );
 
   // Reading log editor modal state
@@ -578,6 +600,46 @@ export class BooksPage {
       updatedBooks.push({
         ...book,
         genre: [...existingGenres, genre],
+        updatedAt: now,
+      });
+    }
+
+    if (updatedBooks.length === 0) {
+      return;
+    }
+
+    const persisted = await this.booksService.updateMany(updatedBooks);
+    if (persisted) {
+      this.uiState.showToast(
+        this.i18n.t().catalog.bulk.updatedToast.replace('{count}', String(updatedBooks.length))
+      );
+    }
+  }
+
+  protected async applyBulkShelf(rawShelf: string): Promise<void> {
+    const shelf = rawShelf.trim();
+    const selectedSet = this.selectedBookIds();
+    if (!shelf || selectedSet.size === 0) {
+      return;
+    }
+
+    const normalized = shelf.toLowerCase();
+    const now = new Date().toISOString();
+    const updatedBooks: Book[] = [];
+    for (const book of this.allBooks()) {
+      if (!selectedSet.has(book.id)) {
+        continue;
+      }
+      const existingShelves = book.shelves ?? [];
+      if (existingShelves.some((s: string) => s.trim().toLowerCase() === normalized)) {
+        continue;
+      }
+      if (existingShelves.length >= 20) {
+        continue;
+      }
+      updatedBooks.push({
+        ...book,
+        shelves: [...existingShelves, shelf],
         updatedAt: now,
       });
     }

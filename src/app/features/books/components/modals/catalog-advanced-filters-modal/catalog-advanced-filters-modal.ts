@@ -31,7 +31,7 @@ import {
   CatalogSagaScope,
 } from '../../../models/catalog-filter.model';
 import { countActiveSecondaryFilters } from '../../../services/catalog-filter.service';
-import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
+import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
 
 export interface GenreFrequencyItem {
   tag: string;
@@ -83,6 +83,7 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   readonly filteredBooksCount = input.required<number>();
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
   readonly genreFrequencyList = input<GenreFrequencyItem[]>([]);
+  readonly shelfFrequencyList = input<GenreFrequencyItem[]>([]);
   readonly availablePublishers = input<NamedCountOption[]>([]);
   readonly availableReadingYears = input<number[]>([]);
   readonly availableSeriesOptions = input<SeriesFilterOption[]>([]);
@@ -240,6 +241,30 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   protected onMetadataFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.criteriaChange.emit({ metadataFilter: target.value as CatalogMetadataFilter });
+  }
+
+  protected onLentOnlyToggle(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.criteriaChange.emit({ lentOnly: target.checked });
+  }
+
+  protected clearShelvesFilter(): void {
+    this.criteriaChange.emit({ shelves: [] });
+  }
+
+  protected onShelfToggle(shelf: string): void {
+    const normalizedTarget = normalizeShelfKey(shelf);
+    const current = this.criteria().shelves ?? [];
+    const exists = current.some((s) => normalizeShelfKey(s) === normalizedTarget);
+    const updated = exists
+      ? current.filter((s) => normalizeShelfKey(s) !== normalizedTarget)
+      : [...current, shelf];
+    this.criteriaChange.emit({ shelves: updated });
+  }
+
+  protected isShelfSelected(shelf: string): boolean {
+    const normalizedTarget = normalizeShelfKey(shelf);
+    return (this.criteria().shelves ?? []).some((s) => normalizeShelfKey(s) === normalizedTarget);
   }
 
   protected onPubYearMinInput(event: Event): void {

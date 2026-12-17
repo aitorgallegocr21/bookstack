@@ -53,6 +53,8 @@ describe('BookDetailModalComponent', () => {
             startReread: vi.fn(async () => null),
             updateReadHistoryEntry: vi.fn(async () => null),
             removeReadHistoryEntry: vi.fn(async () => null),
+            lendBook: vi.fn(async () => null),
+            markBookReturned: vi.fn(async () => null),
           },
         },
         {
@@ -377,5 +379,44 @@ describe('BookDetailModalComponent', () => {
     expect(
       root.querySelector('[data-testid="detail-read-history-item-rh-prev"]')?.textContent
     ).toContain('Great first read');
+  });
+
+  it('should render custom shelves pills, active loan banner, and 1-click mark as returned', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      markBookReturned: ReturnType<typeof vi.fn>;
+    };
+    const lentBook: Book = {
+      ...sampleBook,
+      id: 'lent-book-1',
+      shelves: ['Favoritos', 'Firmados'],
+      loan: {
+        borrower: 'Alex',
+        lentDate: '2026-11-10',
+        notes: 'Hardcover',
+      },
+    };
+    booksService.books.set([lentBook]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', lentBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const shelvesList = root.querySelector('[data-testid="detail-shelves-list"]');
+    expect(shelvesList?.textContent).toContain('Favoritos');
+    expect(shelvesList?.textContent).toContain('Firmados');
+
+    const loanBanner = root.querySelector('[data-testid="detail-loan-banner"]');
+    expect(loanBanner?.textContent).toContain('Alex');
+    expect(loanBanner?.textContent).toContain('Hardcover');
+
+    const returnBtn = root.querySelector(
+      '[data-testid="detail-mark-returned-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(returnBtn).not.toBeNull();
+    returnBtn?.click();
+    await fixture.whenStable();
+    expect(booksService.markBookReturned).toHaveBeenCalledWith('lent-book-1');
   });
 });

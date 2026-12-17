@@ -146,6 +146,16 @@
               {{ ebook.format }}
             </span>
           }
+          @if (book().loan; as loan) {
+            <span
+              data-testid="grid-lent-pill"
+              class="shrink-0 rounded border border-amber-300/80 bg-amber-100/90 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-amber-900 uppercase dark:border-amber-700/80 dark:bg-amber-950/70 dark:text-amber-200"
+              [attr.aria-label]="i18n.t().books.lentBadgeAria + ' ' + loan.borrower"
+              [title]="loan.borrower"
+            >
+              {{ i18n.t().books.lentBadge }}
+            </span>
+          }
         </div>
         <span class="shrink-0 font-medium tabular-nums">
           {{ book().currentPage }}/{{ book().totalPages }} {{ i18n.t().books.pagesUnit }}

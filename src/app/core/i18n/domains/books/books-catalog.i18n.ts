@@ -18,6 +18,8 @@ export interface BooksCatalogI18n {
     confirmDeleteLog: string;
     confirmDeleteLogUnknownBook: string;
     persistenceError: string;
+    lentBadge: string;
+    lentBadgeAria: string;
   };
   catalog: {
     toolbarAria: string;
@@ -111,6 +113,10 @@ export interface BooksCatalogI18n {
       pagesOver600: string;
       publisherLabel: string;
       publisherAll: string;
+      shelvesTitle: string;
+      shelvesAll: string;
+      lentOnlyLabel: string;
+      lentOnlyHint: string;
       clearAll: string;
       showResults: string;
       showResultsSingle: string;
@@ -127,6 +133,8 @@ export interface BooksCatalogI18n {
       pubYearPrefix: string;
       readingYearPrefix: string;
       pagesPrefix: string;
+      shelfPrefix: string;
+      lentOnlyLabel: string;
     };
     bulk: {
       selectButton: string;
@@ -151,6 +159,10 @@ export interface BooksCatalogI18n {
       sagaPlaceholder: string;
       sagaApply: string;
       sagaClear: string;
+      shelfAction: string;
+      shelfInputLabel: string;
+      shelfPlaceholder: string;
+      shelfApply: string;
       deleteAction: string;
       confirmDeleteTitle: string;
       confirmDeleteMessage: string;
@@ -175,6 +187,8 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
     delete: 'Eliminar',
     emptyState: 'No hay libros todavía.',
     persistenceError: 'No se pudo guardar en el almacenamiento local (cuota excedida o bloqueado).',
+    lentBadge: 'Prestado',
+    lentBadgeAria: 'Libro prestado a',
     confirmDeleteBookTitle: 'Eliminar libro',
     confirmDeleteBook:
       '¿Estás seguro de que deseas eliminar este libro? Se conservarán sus lecturas asociadas.',
@@ -275,6 +289,10 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       pagesOver600: '600+',
       publisherLabel: 'Editorial',
       publisherAll: 'Todas las editoriales',
+      shelvesTitle: 'Estanterías personalizadas',
+      shelvesAll: 'Todas',
+      lentOnlyLabel: 'Solo prestados actualmente',
+      lentOnlyHint: 'Muestra libros con un préstamo físico activo.',
       clearAll: 'Limpiar todo',
       showResults: 'Ver {count} libros',
       showResultsSingle: 'Ver 1 libro',
@@ -291,6 +309,8 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       pubYearPrefix: 'Publicación',
       readingYearPrefix: 'Año lectura',
       pagesPrefix: 'Páginas',
+      shelfPrefix: 'Estantería',
+      lentOnlyLabel: 'Prestados',
     },
     bulk: {
       selectButton: 'Seleccionar',
@@ -315,6 +335,10 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       sagaPlaceholder: 'Nombre de la saga...',
       sagaApply: 'Asignar',
       sagaClear: 'Quitar saga',
+      shelfAction: 'Estantería',
+      shelfInputLabel: 'Asignar a estantería',
+      shelfPlaceholder: 'Ej. Favoritos, Firmados...',
+      shelfApply: 'Asignar',
       deleteAction: 'Eliminar',
       confirmDeleteTitle: 'Eliminar libros seleccionados',
       confirmDeleteMessage:
@@ -340,6 +364,8 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
     delete: 'Delete',
     emptyState: 'No books yet.',
     persistenceError: 'Could not save to local storage (quota exceeded or blocked).',
+    lentBadge: 'Lent',
+    lentBadgeAria: 'Book lent to',
     confirmDeleteBookTitle: 'Delete book',
     confirmDeleteBook:
       'Are you sure you want to delete this book? Associated reading logs will be preserved.',
@@ -439,6 +465,10 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
       pagesOver600: '600+',
       publisherLabel: 'Publisher',
       publisherAll: 'All publishers',
+      shelvesTitle: 'Custom shelves',
+      shelvesAll: 'All',
+      lentOnlyLabel: 'Currently lent only',
+      lentOnlyHint: 'Show books with an active physical loan.',
       clearAll: 'Clear all',
       showResults: 'Show {count} books',
       showResultsSingle: 'Show 1 book',
@@ -455,6 +485,8 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
       pubYearPrefix: 'Published',
       readingYearPrefix: 'Read year',
       pagesPrefix: 'Pages',
+      shelfPrefix: 'Shelf',
+      lentOnlyLabel: 'Lent out',
     },
     bulk: {
       selectButton: 'Select',
@@ -479,6 +511,10 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
       sagaPlaceholder: 'Series name...',
       sagaApply: 'Assign',
       sagaClear: 'Remove series',
+      shelfAction: 'Shelf',
+      shelfInputLabel: 'Assign to shelf',
+      shelfPlaceholder: 'e.g. Favorites, Signed...',
+      shelfApply: 'Assign',
       deleteAction: 'Delete',
       confirmDeleteTitle: 'Delete selected books',
       confirmDeleteMessage:

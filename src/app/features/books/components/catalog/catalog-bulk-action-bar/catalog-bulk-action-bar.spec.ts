@@ -49,10 +49,12 @@ describe('CatalogBulkActionBarComponent', () => {
     const statusSpy = vi.fn();
     const genreSpy = vi.fn();
     const sagaSpy = vi.fn();
+    const shelfSpy = vi.fn();
     const deleteSpy = vi.fn();
     fixture.componentInstance.applyStatus.subscribe(statusSpy);
     fixture.componentInstance.applyGenre.subscribe(genreSpy);
     fixture.componentInstance.applySaga.subscribe(sagaSpy);
+    fixture.componentInstance.applyShelf.subscribe(shelfSpy);
     fixture.componentInstance.deleteSelected.subscribe(deleteSpy);
 
     // Status panel
@@ -82,6 +84,16 @@ describe('CatalogBulkActionBarComponent', () => {
     fixture.detectChanges();
     (root.querySelector('[data-testid="bulk-saga-submit"]') as HTMLButtonElement).click();
     expect(sagaSpy).toHaveBeenCalledWith('Cosmere');
+
+    // Shelf panel
+    (root.querySelector('[data-testid="bulk-action-shelf"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const shelfInput = root.querySelector('#bulk-shelf-input') as HTMLInputElement;
+    shelfInput.value = 'Favoritos';
+    shelfInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (root.querySelector('[data-testid="bulk-shelf-submit"]') as HTMLButtonElement).click();
+    expect(shelfSpy).toHaveBeenCalledWith('Favoritos');
 
     // Delete button
     (root.querySelector('[data-testid="bulk-action-delete"]') as HTMLButtonElement).click();

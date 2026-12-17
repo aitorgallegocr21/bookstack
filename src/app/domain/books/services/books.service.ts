@@ -7,7 +7,7 @@ import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
-import { Book, BookReadSession, ReadingLog } from '@domain/books/models/book.model';
+import { Book, BookLoanInfo, BookReadSession, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
@@ -274,6 +274,45 @@ export class BooksService {
     const updatedBook: Book = {
       ...book,
       readHistory: nextHistory.length > 0 ? nextHistory : undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.persistSingleBookUpdate(updatedBook);
+  }
+
+  async lendBook(bookId: string, loan: BookLoanInfo): Promise<Book | null> {
+    await this.ensureInitialized();
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    const borrower = loan.borrower.trim();
+    const lentDate = loan.lentDate.trim();
+    if (!book || !borrower || !lentDate) {
+      return null;
+    }
+
+    const notes = loan.notes?.trim();
+    const updatedBook: Book = {
+      ...book,
+      loan: {
+        borrower: borrower.slice(0, 120),
+        lentDate,
+        ...(notes ? { notes: notes.slice(0, 1_000) } : {}),
+      },
+      updatedAt: new Date().toISOString(),
+    };
+
+    return this.persistSingleBookUpdate(updatedBook);
+  }
+
+  async markBookReturned(bookId: string): Promise<Book | null> {
+    await this.ensureInitialized();
+    const book = this.books().find((currentBook) => currentBook.id === bookId);
+    if (!book || !book.loan) {
+      return null;
+    }
+
+    const updatedBook: Book = {
+      ...book,
+      loan: undefined,
       updatedAt: new Date().toISOString(),
     };
 

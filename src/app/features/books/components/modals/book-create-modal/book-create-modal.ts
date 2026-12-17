@@ -27,6 +27,7 @@ import { EbookStorageService } from '@domain/books/services/ebook-storage.servic
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
+  buildBookLoanFromForm,
   buildBookSeriesPayload,
   checkAntiqueYearForForm,
   createBookFormGroup,
@@ -40,7 +41,11 @@ import {
   buildEbookAttachment,
   formatEbookFileSize,
 } from '../../../utils/ebook-metadata-merge.utils';
-import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeGenreList,
+  normalizeShelfList,
+} from '@domain/books/utils/tag-normalization.utils';
+import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
 import {
@@ -99,6 +104,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     extracted: EbookExtractedMetadata;
   } | null>(null);
   protected readonly selectedGenres = signal<string[]>([]);
+  protected readonly selectedShelves = signal<string[]>([]);
 
   protected readonly createForm = createBookFormGroup(this.fb, {
     defaultFormat: mapDefaultBookFormat(this.appPreferences.defaultBookFormat()),
@@ -343,6 +349,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     });
     const normalizedRating = normalizeBookRating(val.rating);
     const normalizedGenres = normalizeGenreList(this.selectedGenres());
+    const normalizedShelves = normalizeShelfList(this.selectedShelves());
+    const loan = buildBookLoanFromForm(this.createForm, formatLocalIsoDate());
     const bookId = crypto.randomUUID();
     const staged = this.stagedEbook();
     const ebookAttachment = staged
@@ -373,6 +381,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       formats: normalizedFormats,
       series,
       genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
+      shelves: normalizedShelves.length > 0 ? normalizedShelves : undefined,
+      loan,
       coverUrl: val.coverUrl?.trim() || undefined,
       rating: normalizedRating,
       startDate: val.startDate || undefined,

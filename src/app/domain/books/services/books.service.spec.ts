@@ -373,4 +373,25 @@ describe('BooksService', () => {
     expect(logService.readingLogs().some((l) => l.id === 'bulk-undo-log-1')).toBe(true);
     expect(annotationsService.annotations().some((a) => a.id === 'bulk-undo-ann-1')).toBe(true);
   });
+
+  it('persists physical loan and clears it with markBookReturned()', async () => {
+    const service = TestBed.inject(BooksService);
+    const book = makeBook({ id: 'loan-book-1', shelves: ['Favorites'] });
+    await service.add(book);
+
+    const lent = await service.lendBook('loan-book-1', {
+      borrower: 'Alex',
+      lentDate: '2026-11-10',
+      notes: 'Signed copy',
+    });
+    expect(lent?.loan).toEqual({
+      borrower: 'Alex',
+      lentDate: '2026-11-10',
+      notes: 'Signed copy',
+    });
+
+    const returned = await service.markBookReturned('loan-book-1');
+    expect(returned?.loan).toBeUndefined();
+    expect(service.books().find((b) => b.id === 'loan-book-1')?.loan).toBeUndefined();
+  });
 });

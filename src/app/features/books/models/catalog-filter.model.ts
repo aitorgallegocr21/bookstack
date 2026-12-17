@@ -42,6 +42,8 @@ export interface CatalogFilterCriteria {
   sagaScope: CatalogSagaScope;
   coverFilter: CatalogCoverFilter;
   metadataFilter: CatalogMetadataFilter;
+  shelves: string[];
+  lentOnly: boolean;
 }
 
 export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = Object.freeze({
@@ -60,4 +62,6 @@ export const DEFAULT_CATALOG_FILTER_CRITERIA: Readonly<CatalogFilterCriteria> = 
   sagaScope: 'all',
   coverFilter: 'all',
   metadataFilter: 'all',
+  shelves: Object.freeze([]) as unknown as string[],
+  lentOnly: false,
 });

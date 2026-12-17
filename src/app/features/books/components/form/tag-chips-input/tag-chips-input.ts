@@ -47,8 +47,12 @@ export class TagChipsInputComponent {
 
   readonly tags = model<string[]>([]);
   readonly suggestions = input<readonly string[]>([]);
+  readonly includeGenreSuggestions = input<boolean>(true);
   readonly maxTags = input<number>(MAX_GENRE_TAGS_COUNT);
   readonly inputId = input<string>('tag-chips-input');
+  readonly placeholder = input<string | undefined>(undefined);
+  readonly hint = input<string | undefined>(undefined);
+  readonly listAriaLabel = input<string | undefined>(undefined);
 
   protected readonly draftInput = signal('');
   protected readonly isDropdownOpen = signal(false);
@@ -59,6 +63,10 @@ export class TagChipsInputComponent {
   protected readonly isAtLimit = computed(() => this.tags().length >= this.maxTags());
 
   protected readonly mergedSuggestions = computed(() => {
+    if (!this.includeGenreSuggestions()) {
+      return normalizeGenreList([...this.suggestions()]);
+    }
+
     const libraryGenres: string[] = [];
     for (const book of this.booksService.books()) {
       if (book.genre) {

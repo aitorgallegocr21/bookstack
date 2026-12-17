@@ -17,7 +17,7 @@ import {
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 export { matchesFormat, normalizeSearchText };
 import { isValidIsbn } from './isbn.utils';
-import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
+import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
 
 export function matchesNormalizedSearch(book: Book, normalizedQuery: string): boolean {
   if (!normalizedQuery) return true;
@@ -59,6 +59,22 @@ export function matchesGenres(book: Book, genres: readonly string[] = []): boole
 
 export function matchesGenre(book: Book, genre?: string): boolean {
   return genre ? matchesGenres(book, [genre]) : true;
+}
+
+export function matchesShelves(book: Book, shelves: readonly string[] = []): boolean {
+  const targetKeys = new Set<string>();
+  for (const rawShelf of shelves) {
+    const key = normalizeShelfKey(rawShelf);
+    if (key) targetKeys.add(key);
+  }
+  if (targetKeys.size === 0) return true;
+  if (!book.shelves || book.shelves.length === 0) return false;
+  return book.shelves.some((shelf) => targetKeys.has(normalizeShelfKey(shelf)));
+}
+
+export function matchesLentOnly(book: Book, lentOnly = false): boolean {
+  if (!lentOnly) return true;
+  return Boolean(book.loan?.borrower?.trim());
 }
 
 export function matchesPublisher(book: Book, publisher?: string): boolean {
@@ -174,7 +190,9 @@ function matchesSecondaryCriteria(
     matchesReadingYear(book, criteria.readingYear, readingYearsByBook?.get(book.id)) &&
     matchesPageRange(book, criteria.pagesMin, criteria.pagesMax) &&
     matchesCoverFilter(book, criteria.coverFilter) &&
-    matchesMetadataFilter(book, criteria.metadataFilter)
+    matchesMetadataFilter(book, criteria.metadataFilter) &&
+    matchesShelves(book, criteria.shelves) &&
+    matchesLentOnly(book, criteria.lentOnly)
   );
 }
 
@@ -186,6 +204,7 @@ export interface IndexedBookEntry {
   publisherNorm: string;
   formatsNorm: ReadonlySet<string>;
   genreKeys: ReadonlySet<string>;
+  shelfKeys: ReadonlySet<string>;
 }
 
 export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[] {
@@ -200,6 +219,16 @@ export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[]
       }
     }
 
+    const shelfKeys = new Set<string>();
+    if (book.shelves && book.shelves.length > 0) {
+      for (const shelf of book.shelves) {
+        const key = normalizeShelfKey(shelf);
+        if (key) {
+          shelfKeys.add(key);
+        }
+      }
+    }
+
     return {
       book,
       titleNorm: normalizeSearchText(book.title),
@@ -208,6 +237,7 @@ export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[]
       publisherNorm: normalizeSearchText(book.publisher),
       formatsNorm: new Set(getBookFormats(book).map((fmt) => fmt.toLowerCase())),
       genreKeys,
+      shelfKeys,
     };
   });
 }
@@ -228,6 +258,13 @@ export function filterSecondaryIndexedBooks(
     const key = normalizeGenreKey(rawGenre);
     if (key) {
       targetGenreKeys.add(key);
+    }
+  }
+  const targetShelfKeys = new Set<string>();
+  for (const rawShelf of criteria.shelves ?? []) {
+    const key = normalizeShelfKey(rawShelf);
+    if (key) {
+      targetShelfKeys.add(key);
     }
   }
 
@@ -281,6 +318,21 @@ export function filterSecondaryIndexedBooks(
       continue;
     }
     if (!matchesMetadataFilter(book, criteria.metadataFilter)) {
+      continue;
+    }
+    if (targetShelfKeys.size > 0) {
+      let hasShelf = false;
+      for (const targetKey of targetShelfKeys) {
+        if (entry.shelfKeys.has(targetKey)) {
+          hasShelf = true;
+          break;
+        }
+      }
+      if (!hasShelf) {
+        continue;
+      }
+    }
+    if (!matchesLentOnly(book, criteria.lentOnly)) {
       continue;
     }
     result.push(book);
@@ -434,6 +486,15 @@ export function countActiveSecondaryFilters(criteria: CatalogFilterCriteria): nu
   }
   if (criteria.coverFilter && criteria.coverFilter !== 'all') count++;
   if (criteria.metadataFilter && criteria.metadataFilter !== 'all') count++;
+  if (criteria.shelves && criteria.shelves.length > 0) {
+    const uniqueShelfKeys = new Set<string>();
+    for (const rawShelf of criteria.shelves) {
+      const key = normalizeShelfKey(rawShelf);
+      if (key) uniqueShelfKeys.add(key);
+    }
+    count += uniqueShelfKeys.size;
+  }
+  if (criteria.lentOnly) count++;
   return count;
 }
 

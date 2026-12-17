@@ -57,6 +57,22 @@ export interface BooksDetailI18n {
     pastReadDeleteConfirmTitle: string;
     pastReadDeleteConfirmMessage: string;
     pastReadFinishRequiredError: string;
+    shelves: string;
+    filterByShelfAria: string;
+    lentBannerTitle: string;
+    lentSincePrefix: string;
+    markAsReturned: string;
+    lendBookAction: string;
+    lendFormTitle: string;
+    borrowerLabel: string;
+    borrowerPlaceholder: string;
+    lentDateLabel: string;
+    loanNotesLabel: string;
+    loanNotesPlaceholder: string;
+    saveLoanAction: string;
+    cancelLoanAction: string;
+    lentToast: string;
+    returnedToast: string;
   };
   annotations: {
     sectionTitle: string;
@@ -256,6 +272,22 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     pastReadDeleteConfirmTitle: '¿Eliminar lectura del historial?',
     pastReadDeleteConfirmMessage: 'Se eliminará esta lectura pasada de las estadísticas anuales.',
     pastReadFinishRequiredError: 'La fecha de finalización es obligatoria.',
+    shelves: 'Estanterías',
+    filterByShelfAria: 'Filtrar por estantería',
+    lentBannerTitle: 'Prestado a',
+    lentSincePrefix: 'desde',
+    markAsReturned: 'Marcar como devuelto',
+    lendBookAction: 'Prestar libro',
+    lendFormTitle: 'Registrar préstamo físico',
+    borrowerLabel: 'Prestado a',
+    borrowerPlaceholder: 'Nombre de la persona...',
+    lentDateLabel: 'Fecha de préstamo',
+    loanNotesLabel: 'Notas (opcional)',
+    loanNotesPlaceholder: 'Ej. Edición de tapa dura...',
+    saveLoanAction: 'Guardar préstamo',
+    cancelLoanAction: 'Cancelar',
+    lentToast: 'Préstamo registrado.',
+    returnedToast: 'Libro marcado como devuelto.',
   },
   annotations: {
     sectionTitle: 'Anotaciones y citas',
@@ -460,6 +492,22 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     pastReadDeleteConfirmTitle: 'Remove past read?',
     pastReadDeleteConfirmMessage: 'This past read will be removed from annual statistics.',
     pastReadFinishRequiredError: 'Finish date is required.',
+    shelves: 'Shelves',
+    filterByShelfAria: 'Filter by shelf',
+    lentBannerTitle: 'Lent to',
+    lentSincePrefix: 'since',
+    markAsReturned: 'Mark as returned',
+    lendBookAction: 'Lend book',
+    lendFormTitle: 'Log physical loan',
+    borrowerLabel: 'Lent to',
+    borrowerPlaceholder: 'Borrower name...',
+    lentDateLabel: 'Lent date',
+    loanNotesLabel: 'Notes (optional)',
+    loanNotesPlaceholder: 'e.g. Hardcover edition...',
+    saveLoanAction: 'Save loan',
+    cancelLoanAction: 'Cancel',
+    lentToast: 'Loan saved.',
+    returnedToast: 'Book marked as returned.',
   },
   annotations: {
     sectionTitle: 'Annotations & quotes',

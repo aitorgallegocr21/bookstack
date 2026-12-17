@@ -341,6 +341,7 @@ export function findDuplicateBookInLibrary(
         author: isbnMatch.author,
         isbn: isbnMatch.isbn,
         status: isbnMatch.status,
+        discardReason: isbnMatch.discardReason,
         matchReason: 'isbn',
       };
     }
@@ -365,6 +366,7 @@ export function findDuplicateBookInLibrary(
     author: titleAuthorMatch.author,
     isbn: titleAuthorMatch.isbn,
     status: titleAuthorMatch.status,
+    discardReason: titleAuthorMatch.discardReason,
     matchReason: 'title-author',
   };
 }

@@ -40,6 +40,7 @@ export interface BookFormControls {
   format: FormControl<string | null>;
   formats: FormControl<string[] | null>;
   status: FormControl<BookStatus | null>;
+  discardReason: FormControl<string | null>;
   coverUrl: FormControl<string | null>;
   startDate: FormControl<string | null>;
   endDate: FormControl<string | null>;
@@ -103,6 +104,7 @@ export function createBookFormGroup(
     format: [options.defaultFormat ?? 'Físico'],
     formats: [[options.defaultFormat ?? 'Físico']],
     status: [options.defaultStatus ?? ('pending' as BookStatus), [Validators.required]],
+    discardReason: ['', [Validators.maxLength(300)]],
     coverUrl: [''],
     startDate: [''],
     endDate: [''],
@@ -153,7 +155,13 @@ export function applyStatusAutofillToForm(
     endDate: form.get('endDate')?.value || '',
   });
 
-  form.patchValue(includeStatusControl && status ? { ...nextValues, status } : nextValues);
+  const clearDiscardReasonPatch = status !== 'discarded' ? { discardReason: '' } : {};
+
+  form.patchValue(
+    includeStatusControl && status
+      ? { ...nextValues, ...clearDiscardReasonPatch, status }
+      : { ...nextValues, ...clearDiscardReasonPatch }
+  );
 }
 
 export function applySeriesInputToForm(
@@ -249,6 +257,7 @@ export const BOOK_STATUS_VALUES: readonly BookStatus[] = [
   'reading',
   'completed',
   'abandoned',
+  'discarded',
 ];
 
 export interface CompletedAutofillInput {

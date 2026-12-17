@@ -111,6 +111,7 @@ export class CatalogToolbarComponent {
     'pending',
     'completed',
     'abandoned',
+    'discarded',
   ];
 
   protected readonly activeSecondaryCount = computed(() =>

@@ -106,7 +106,7 @@ describe('CatalogToolbarComponent', () => {
     expect(sortSelect).toBeTruthy();
 
     const statusChips = fixture.debugElement.queryAll(By.css('[role="tablist"] button'));
-    expect(statusChips.length).toBe(5);
+    expect(statusChips.length).toBe(6);
 
     const countBadges = fixture.debugElement.queryAll(
       By.css('[role="tablist"] button span.tabular-nums')
@@ -117,6 +117,7 @@ describe('CatalogToolbarComponent', () => {
       '4',
       '2',
       '1',
+      '0',
     ]);
   });
 

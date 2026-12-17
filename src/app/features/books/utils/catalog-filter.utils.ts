@@ -295,7 +295,11 @@ export function filterBooks(
 ): Book[] {
   const normalizedQuery = normalizeSearchText(criteria.searchQuery);
   return books.filter((book) => {
-    if (criteria.status !== 'all' && book.status !== criteria.status) return false;
+    if (criteria.status === 'all') {
+      if (book.status === 'discarded') return false;
+    } else if (book.status !== criteria.status) {
+      return false;
+    }
     return matchesSecondaryCriteria(book, criteria, normalizedQuery, readingYearsByBook);
   });
 }
@@ -388,7 +392,9 @@ export function computeStatusCounts(
     ) {
       continue;
     }
-    counts.all++;
+    if (book.status !== 'discarded') {
+      counts.all++;
+    }
     if (book.status in counts) {
       counts[book.status]++;
     }

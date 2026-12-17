@@ -168,6 +168,43 @@ export class BookDetailModalComponent implements OnDestroy {
     this.editRequested.emit(this.bookId());
   }
 
+  protected async reconsiderBook(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'discarded') {
+      return;
+    }
+
+    try {
+      await this.booksService.update(currentBook.id, {
+        ...currentBook,
+        status: 'pending',
+        discardReason: undefined,
+        updatedAt: new Date().toISOString(),
+      });
+      this.uiState.showToast(this.i18n.t().bookDetail.reconsiderToPendingAction);
+    } catch (error) {
+      console.error('[BookDetailModal] Failed to reconsider discarded book:', error);
+    }
+  }
+
+  protected async markAsDiscarded(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'pending') {
+      return;
+    }
+
+    try {
+      await this.booksService.update(currentBook.id, {
+        ...currentBook,
+        status: 'discarded',
+        updatedAt: new Date().toISOString(),
+      });
+      this.uiState.showToast(this.i18n.t().bookDetail.discardedBannerText);
+    } catch (error) {
+      console.error('[BookDetailModal] Failed to mark pending book as discarded:', error);
+    }
+  }
+
   protected navigateToGenre(genre: string): void {
     this.closed.emit();
     void this.router.navigate(['/books'], { queryParams: { genre } });

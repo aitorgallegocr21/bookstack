@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
@@ -40,6 +41,7 @@ describe('BookCreateModalComponent', () => {
             books: signal<Book[]>([]),
             createModalPrefill: createModalPrefillSignal,
             add: addMock,
+            update: vi.fn(async () => undefined),
           },
         },
         {
@@ -342,5 +344,83 @@ describe('BookCreateModalComponent', () => {
     const dirtyEvent = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(dirtyEvent);
     expect(dirtyEvent.defaultPrevented).toBe(true);
+  });
+
+  it('should render discarded duplicate warning with reason and reconsider & open on click', async () => {
+    const metadataService = TestBed.inject(BookMetadataService) as unknown as {
+      findDuplicateInLibrary: ReturnType<typeof vi.fn>;
+    };
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+      update: ReturnType<typeof vi.fn>;
+    };
+    booksService.books.set([
+      {
+        id: 'discarded-dup-1',
+        title: 'Dune Messiah',
+        author: 'Frank Herbert',
+        isbn: '9780593098233',
+        totalPages: 256,
+        currentPage: 0,
+        status: 'discarded',
+        discardReason: 'No sigo la saga',
+        format: 'Físico',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-01T10:00:00.000Z',
+      },
+    ]);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    metadataService.findDuplicateInLibrary.mockReturnValue({
+      bookId: 'discarded-dup-1',
+      title: 'Dune Messiah',
+      author: 'Frank Herbert',
+      isbn: '9780593098233',
+      status: 'discarded',
+      discardReason: 'No sigo la saga',
+      matchReason: 'isbn',
+    });
+
+    const fixture = TestBed.createComponent(BookCreateModalComponent);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+    fixture.detectChanges();
+
+    const isbnInput = fixture.nativeElement.querySelector(
+      '#create-book-isbn'
+    ) as HTMLInputElement | null;
+    expect(isbnInput).not.toBeNull();
+    if (isbnInput) {
+      isbnInput.value = '9780593098233';
+      isbnInput.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+
+    const warning = fixture.nativeElement.querySelector(
+      '[data-testid="discarded-duplicate-warning"]'
+    ) as HTMLElement | null;
+    expect(warning).not.toBeNull();
+    expect(warning?.textContent).toContain('Dune Messiah');
+    expect(warning?.textContent).toContain('No sigo la saga');
+
+    const reconsiderBtn = fixture.nativeElement.querySelector(
+      '[data-testid="discarded-duplicate-reconsider-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(reconsiderBtn).not.toBeNull();
+    reconsiderBtn?.click();
+    await fixture.whenStable();
+
+    expect(booksService.update).toHaveBeenCalledWith(
+      'discarded-dup-1',
+      expect.objectContaining({
+        status: 'pending',
+        discardReason: undefined,
+      })
+    );
+    expect(closedSpy).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/books'], {
+      queryParams: { bookId: 'discarded-dup-1' },
+    });
   });
 });

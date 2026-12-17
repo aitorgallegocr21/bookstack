@@ -67,6 +67,7 @@ export class BookFormFieldsComponent {
     candidate: BookMetadataCandidate;
     applyMode: BookMetadataApplyMode;
   }>();
+  readonly reconsiderDuplicateRequested = output<string>();
 
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
   private readonly publicationYearInput =
@@ -114,6 +115,21 @@ export class BookFormFieldsComponent {
 
   protected onStatusChange(status: BookStatus): void {
     applyStatusAutofillToForm(this.form(), status, this.mode() === 'edit');
+  }
+
+  protected get discardReasonPresets(): readonly string[] {
+    const presets = this.i18n.t().bookForm.discardReasonPresets;
+    return [presets.discontinuedSaga, presets.noLongerInterested, presets.notForMe];
+  }
+
+  protected applyDiscardReasonPreset(preset: string): void {
+    const control = this.form().controls.discardReason;
+    const current = (control.value ?? '').trim();
+    if (!current || this.discardReasonPresets.includes(current)) {
+      control.setValue(preset);
+      control.markAsDirty();
+      control.markAsTouched();
+    }
   }
 
   protected onSeriesNameInput(rawName: string): void {

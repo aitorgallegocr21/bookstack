@@ -49,6 +49,7 @@ describe('BookDetailModalComponent', () => {
           provide: BooksService,
           useValue: {
             books: signal<Book[]>([sampleBook]),
+            update: vi.fn(async () => undefined),
           },
         },
         {
@@ -283,5 +284,43 @@ describe('BookDetailModalComponent', () => {
     expect(sessionItems.length).toBe(2);
     expect(sessionItems[0]?.textContent).toContain('25');
     expect(sessionItems[1]?.textContent).toContain('15');
+  });
+
+  it('should render discarded banner with reason and reconsider book to pending on click', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+      update: ReturnType<typeof vi.fn>;
+    };
+    const discardedBook: Book = {
+      ...sampleBook,
+      id: 'discarded-1',
+      status: 'discarded',
+      discardReason: 'No me interesa continuar la saga',
+    };
+    booksService.books.set([discardedBook]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', discardedBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('[data-testid="detail-discarded-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('No me interesa continuar la saga');
+
+    const reconsiderBtn = root.querySelector(
+      '[data-testid="detail-reconsider-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(reconsiderBtn).not.toBeNull();
+    reconsiderBtn?.click();
+    await fixture.whenStable();
+
+    expect(booksService.update).toHaveBeenCalledWith(
+      'discarded-1',
+      expect.objectContaining({
+        status: 'pending',
+        discardReason: undefined,
+      })
+    );
   });
 });

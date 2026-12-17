@@ -71,6 +71,7 @@ export class BookMetadataLookupComponent {
     candidate: BookMetadataCandidate;
     applyMode: BookMetadataApplyMode;
   }>();
+  readonly reconsiderDuplicateRequested = output<string>();
 
   readonly t = this.i18n.t;
 

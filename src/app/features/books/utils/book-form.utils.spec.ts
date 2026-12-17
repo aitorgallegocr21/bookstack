@@ -13,8 +13,14 @@ import {
 } from './book-form.utils';
 
 describe('book-form.utils', () => {
-  it('should expose all four book status values in order', () => {
-    expect(BOOK_STATUS_VALUES).toEqual(['pending', 'reading', 'completed', 'abandoned']);
+  it('should expose all five book status values in order', () => {
+    expect(BOOK_STATUS_VALUES).toEqual([
+      'pending',
+      'reading',
+      'completed',
+      'abandoned',
+      'discarded',
+    ]);
   });
 
   it('should compute completion autofill defaults only when status is completed', () => {

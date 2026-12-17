@@ -24,9 +24,16 @@ Build and maintain **BookStack**, a minimalist, visual, private, high-performanc
    - Every new feature, service method, pipe, or component MUST include unit/component tests (Vitest + Angular TestBed).
    - Every bug fixed MUST include a dedicated **regression test** reproducing the exact defect scenario.
    - UI, navigation, responsive layout, and multi-step user flow changes MUST include or update Playwright E2E tests (`tests/e2e/`).
-5. **Dual-Branch Strategy (`main` & `develop`) & Autonomous Branch Hygiene:**
+5. **Dual-Branch Strategy (`main` & `develop`), Autonomous PR/Release Lifecycle & Branch Hygiene:**
    - `main`: Production release branch deployed to GitHub Pages via verified Pull Requests from `develop`.
    - `develop`: Primary integration branch for daily feature (`feat/*`), fix (`fix/*`), refactor (`refactor/*`), and docs (`docs/*`) work.
+   - **Autonomous End-to-End PR & Release Management:** The AI agent—never the developer—owns and executes the entire release and Pull Request lifecycle end-to-end. When releasing a version or merging `develop` into `main`, the agent MUST autonomously:
+     1. Ensure `package.json` / `package-lock.json` carry the target semantic version and push `develop` to `origin/develop`.
+     2. Open the Pull Request (`develop` -> `main`) with a clear English title and structured summary of changes.
+     3. Monitor all CI/PR checks, autonomously diagnose and resolve any build, lint, test, workflow, or merge conflicts that arise, and re-verify until all checks pass.
+     4. Merge the verified PR into `main`, monitor post-merge `main` CI / GitHub Pages deployment (`deploy.yml`) and resolve any deployment errors if they occur.
+     5. Create and push the matching semantic git tag (`vX.Y.Z`) on `main` and publish the GitHub Release (`gh release create`) with curated release notes highlighting key features, fixes, and improvements.
+     6. Keep `develop` synchronized with `main` after the merge if needed.
    - **Autonomous Completed-Branch Cleanup:** Whenever a phase finishes development OR before starting/defining a new phase, run `git fetch --all --prune`. For every auxiliary branch (`feature/*`, `fix/*`, `refactor/*`), strictly verify that: (a) its phase tasks in `docs/tasks/phase-XX-*/index.md` are 100% `[x]` (`Status: Completed`), and (b) its commits are fully merged/fast-forwarded into `develop` AND pushed to `origin/develop`. Once verified, **autonomously delete** the completed branch both locally (`git branch -d <branch>`) and on GitHub (`git push origin --delete <branch>`) **without asking the user for confirmation**.
    - **Deletion Safety Guard:** NEVER force-delete (`git branch -D`) or delete any branch that has unmerged commits or incomplete tasks without explicit user confirmation, and NEVER delete `main` or `develop`.
 6. **Token-Optimized Pre-Delivery Verification Gate:**

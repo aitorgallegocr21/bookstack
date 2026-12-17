@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P27A["Phase 27A: Portability Studio & External CSV Migration"] --> P27B["Phase 27B: Rereads, Bulk Edit, Shelves & Lending"]
-  P27B --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P27B["Phase 27B: Rereads, Bulk Edit, Shelves & Lending"] --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
   P28 --> P29["Phase 29: Local Folder Sync (File System Access)"]
   P29 --> P30["Phase 30: Reading Companion (Local Entity Graph)"]
   P30 --> P31["Phase 31: Reading Gamification (Opt-in Local XP)"]
@@ -19,12 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 27–31)
-
-### [Phase 27A: Data Portability Studio Redesign & External Platform Migration (Goodreads, StoryGraph & Calibre)](tasks/phase-27/phase-27a-portability-studio-and-external-migration/index.md)
-
-- **Status:** Planned (Atomic Tasks Documented)
-- **Summary:** Symmetrical minimalist Export/Import studio in `/settings?tab=data` elevating Import alongside Export, highlighting Full `.ZIP` (with eBooks) and `.ZIP` (without eBooks) while tucking secondary export formats behind a clean expandable disclosure, plus a clearly separated External Platforms & Migration zone with 1-click Goodreads, StoryGraph, and Calibre CSV import presets and Goodreads-compatible CSV export.
+## 2. Upcoming Feature Phases (Phases 27B–31)
 
 ### [Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)
 

@@ -132,4 +132,12 @@
     (confirmImport)="importPanel.confirmImport()"
     (cancelImport)="importPanel.cancelImport()"
   />
+
+  <!-- External Platforms & Migration (Goodreads / StoryGraph / Calibre) -->
+  <app-external-migration-panel
+    (requestCsvImport)="importPanel.openFilePicker('.csv,text/csv')"
+    (statusChange)="onPanelStatus($event)"
+    (errorChange)="onPanelError($event)"
+    (clearFeedback)="onClearFeedback()"
+  />
 </section>

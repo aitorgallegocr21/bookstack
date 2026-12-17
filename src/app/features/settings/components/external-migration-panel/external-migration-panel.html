@@ -1,0 +1,129 @@
+<div class="mt-6 border-t border-subtle pt-6" data-testid="external-migration-section">
+  <div class="flex items-start gap-3">
+    <div
+      class="text-text-secondary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface-subtle"
+      aria-hidden="true"
+    >
+      <svg [lucideIcon]="arrowLeftRightIcon" class="h-4 w-4"></svg>
+    </div>
+    <div class="min-w-0">
+      <h4 class="text-text-primary text-sm font-semibold">
+        {{ i18n.t().settings.portability.externalMigrationTitle }}
+      </h4>
+      <p class="text-text-secondary mt-0.5 text-xs">
+        {{ i18n.t().settings.portability.externalMigrationSubtitle }}
+      </p>
+    </div>
+  </div>
+
+  <!-- 3-Column External CSV Import Grid -->
+  <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <!-- Goodreads -->
+    <article
+      class="bg-surface-base flex h-full flex-col rounded-xl border border-subtle p-4"
+      data-testid="external-source-goodreads"
+    >
+      <div class="flex items-center gap-2.5">
+        <span
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-xs font-bold tracking-tight text-amber-600 dark:text-amber-400"
+          aria-hidden="true"
+        >
+          GR
+        </span>
+        <h5 class="text-text-primary text-sm font-semibold">Goodreads</h5>
+      </div>
+      <p class="text-text-secondary mt-2.5 mb-4 text-xs leading-relaxed">
+        {{ i18n.t().settings.portability.externalImportGoodreadsDescription }}
+      </p>
+      <button
+        type="button"
+        (click)="triggerExternalImport('goodreads')"
+        data-testid="import-source-goodreads-btn"
+        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+      >
+        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <span>{{ i18n.t().settings.portability.externalImportGoodreadsAction }}</span>
+      </button>
+    </article>
+
+    <!-- The StoryGraph -->
+    <article
+      class="bg-surface-base flex h-full flex-col rounded-xl border border-subtle p-4"
+      data-testid="external-source-storygraph"
+    >
+      <div class="flex items-center gap-2.5">
+        <span
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-xs font-bold tracking-tight text-sky-600 dark:text-sky-400"
+          aria-hidden="true"
+        >
+          SG
+        </span>
+        <h5 class="text-text-primary text-sm font-semibold">The StoryGraph</h5>
+      </div>
+      <p class="text-text-secondary mt-2.5 mb-4 text-xs leading-relaxed">
+        {{ i18n.t().settings.portability.externalImportStorygraphDescription }}
+      </p>
+      <button
+        type="button"
+        (click)="triggerExternalImport('storygraph')"
+        data-testid="import-source-storygraph-btn"
+        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+      >
+        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <span>{{ i18n.t().settings.portability.externalImportStorygraphAction }}</span>
+      </button>
+    </article>
+
+    <!-- Calibre -->
+    <article
+      class="bg-surface-base flex h-full flex-col rounded-xl border border-subtle p-4"
+      data-testid="external-source-calibre"
+    >
+      <div class="flex items-center gap-2.5">
+        <span
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-xs font-bold tracking-tight text-emerald-600 dark:text-emerald-400"
+          aria-hidden="true"
+        >
+          CA
+        </span>
+        <h5 class="text-text-primary text-sm font-semibold">Calibre</h5>
+      </div>
+      <p class="text-text-secondary mt-2.5 mb-4 text-xs leading-relaxed">
+        {{ i18n.t().settings.portability.externalImportCalibreDescription }}
+      </p>
+      <button
+        type="button"
+        (click)="triggerExternalImport('calibre')"
+        data-testid="import-source-calibre-btn"
+        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+      >
+        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <span>{{ i18n.t().settings.portability.externalImportCalibreAction }}</span>
+      </button>
+    </article>
+  </div>
+
+  <!-- Universal Goodreads-compatible CSV Export Strip -->
+  <div
+    class="mt-4 flex flex-col gap-3 rounded-xl border border-subtle bg-surface-subtle/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="min-w-0">
+      <p class="text-text-primary text-sm font-medium">
+        {{ i18n.t().settings.portability.exportGoodreadsCsvTitle }}
+      </p>
+      <p class="text-text-secondary mt-0.5 text-xs">
+        {{ i18n.t().settings.portability.exportGoodreadsCsvDescription }}
+      </p>
+    </div>
+    <button
+      type="button"
+      [disabled]="isExportingGoodreadsCsv()"
+      (click)="exportGoodreadsCsv()"
+      data-testid="export-goodreads-csv-btn"
+      class="btn-secondary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 text-xs whitespace-nowrap"
+    >
+      <svg [lucideIcon]="downloadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+      <span>{{ i18n.t().settings.portability.exportGoodreadsCsvAction }}</span>
+    </button>
+  </div>
+</div>

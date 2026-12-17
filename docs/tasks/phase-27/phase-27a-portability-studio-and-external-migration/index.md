@@ -1,6 +1,6 @@
 # Phase 27A: Data Portability Studio Redesign & External Platform Migration (Goodreads, StoryGraph & Calibre)
 
-- **Status:** Planned (Atomic Tasks Documented — Ready for Implementation)
+- **Status:** Completed (`v3.2.0`)
 - **Planned Branch:** `feat/phase-27a-portability-studio-external-migration`
 - **Primary Objective:** Redesign `/settings?tab=data` into a minimalist, modern, symmetrical **Data Portability Studio** where **Import** sits at equal visual prominence alongside **Export**, streamline Export to highlight the two primary `.ZIP` workflows (**Full `.ZIP` with eBooks** and **`.ZIP` without eBooks**) while tucking secondary formats behind a clean expandable disclosure, and add a clearly separated **External Platforms & Migration** zone supporting 1-click **Goodreads / The StoryGraph / Calibre** CSV imports plus **Goodreads-compatible CSV** export.
 
@@ -64,7 +64,7 @@
 
 - [x] **[Task 27A.1: External CSV Import Presets (Goodreads, StoryGraph, Calibre) & Goodreads-Compatible CSV Export](task-27a.1-external-csv-presets-and-goodreads-export.md)** — Implement pure auto-detection and lossless row mapping for Goodreads, The StoryGraph, and Calibre CSV exports (`csv-external-presets.utils.ts`), add Goodreads-compatible CSV export with CSV Formula Injection protection, extend `ImportPreviewSummary` with `detectedSourcePreset`, and add full Vitest fixture coverage.
 - [x] **[Task 27A.2: Minimalist Symmetrical Data Portability Studio Redesign (`/settings?tab=data`)](task-27a.2-data-portability-studio-redesign.md)** — Redesign `DataPortabilitySectionComponent`, `BackupExportPanelComponent`, and `BackupImportPanelComponent` into a balanced 2-column Export/Import studio featuring two primary `.ZIP` export buttons (with/without eBooks), an expandable disclosure for secondary export formats, drag-and-drop file import, and a full-width Import Preview workspace displaying detected source preset badges.
-- [ ] **[Task 27A.3: External Platforms & Migration Panel, E2E Updates & Phase 27A Release Sync](task-27a.3-external-migration-section-e2e-and-sync.md)** — Create `<app-external-migration-panel>` separating Goodreads/StoryGraph/Calibre CSV import cards and Goodreads-compatible CSV export from native backups; update existing portability E2E specs for the new disclosure flow; add `tests/e2e/phase-27a-portability-studio.spec.ts` (`375px` & `1280px`); bump semantic version; and execute Tier-2 documentation sync.
+- [x] **[Task 27A.3: External Platforms & Migration Panel, E2E Updates & Phase 27A Release Sync](task-27a.3-external-migration-section-e2e-and-sync.md)** — Create `<app-external-migration-panel>` separating Goodreads/StoryGraph/Calibre CSV import cards and Goodreads-compatible CSV export from native backups; update existing portability E2E specs for the new disclosure flow; add `tests/e2e/phase-27a-portability-studio.spec.ts` (`375px` & `1280px`); bump semantic version; and execute Tier-2 documentation sync.
 
 ---
 

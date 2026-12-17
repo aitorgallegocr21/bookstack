@@ -54,6 +54,16 @@ export const LucideArrowLeft: LucideIconData = {
     ['path', { d: 'M19 12H5' }],
   ],
 };
+export const LucideArrowLeftRight: LucideIconData = {
+  name: 'arrow-left-right',
+  size: 24,
+  node: [
+    ['path', { d: 'M8 3 4 7l4 4' }],
+    ['path', { d: 'M4 7h16' }],
+    ['path', { d: 'm16 21 4-4-4-4' }],
+    ['path', { d: 'M20 17H4' }],
+  ],
+};
 export const LucideArrowUp: LucideIconData = {
   name: 'arrow-up',
   size: 24,

@@ -139,6 +139,14 @@ export interface SettingsPortabilityI18n {
     presetSourceBookstackCsv: string;
     unknownAuthorFallback: string;
     untitledBookFallback: string;
+    externalMigrationTitle: string;
+    externalMigrationSubtitle: string;
+    externalImportGoodreadsDescription: string;
+    externalImportGoodreadsAction: string;
+    externalImportStorygraphDescription: string;
+    externalImportStorygraphAction: string;
+    externalImportCalibreDescription: string;
+    externalImportCalibreAction: string;
   };
 }
 
@@ -310,6 +318,18 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceBookstackCsv: 'BookStack CSV',
     unknownAuthorFallback: 'Sin autor',
     untitledBookFallback: 'Sin título',
+    externalMigrationTitle: 'Plataformas externas y migración',
+    externalMigrationSubtitle:
+      'Migra tu biblioteca desde otras plataformas o exporta tu catálogo en CSV universal.',
+    externalImportGoodreadsDescription:
+      'Importa valoraciones, estanterías, fechas de lectura e ISBNs desde Goodreads.',
+    externalImportGoodreadsAction: 'Importar CSV de Goodreads',
+    externalImportStorygraphDescription:
+      'Importa estados, medias estrellas, etiquetas, estados de ánimo e ISBNs.',
+    externalImportStorygraphAction: 'Importar CSV de StoryGraph',
+    externalImportCalibreDescription:
+      'Importa sagas con índice, editoriales, etiquetas, valoraciones e ISBNs.',
+    externalImportCalibreAction: 'Importar CSV de Calibre',
   },
 };
 
@@ -476,5 +496,17 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceBookstackCsv: 'BookStack CSV',
     unknownAuthorFallback: 'Unknown Author',
     untitledBookFallback: 'Untitled',
+    externalMigrationTitle: 'External platforms & migration',
+    externalMigrationSubtitle:
+      'Migrate your library from other platforms or export your catalog as universal CSV.',
+    externalImportGoodreadsDescription:
+      'Import ratings, bookshelves, read dates, and ISBNs from Goodreads.',
+    externalImportGoodreadsAction: 'Import Goodreads CSV',
+    externalImportStorygraphDescription:
+      'Import read status, half-star ratings, tags, moods, and ISBNs.',
+    externalImportStorygraphAction: 'Import StoryGraph CSV',
+    externalImportCalibreDescription:
+      'Import series indices, publishers, tags, ratings, and ISBNs.',
+    externalImportCalibreAction: 'Import Calibre CSV',
   },
 };

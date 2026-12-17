@@ -347,10 +347,14 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
 
     const yearSelect = page.getByTestId('period-year-select');
     await expect(yearSelect).toBeVisible();
-    const optionsText = await yearSelect.locator('option').allTextContents();
-    expect(optionsText).toContain(String(currentYear));
-    expect(optionsText).toContain(String(prevYear));
-    expect(optionsText).not.toContain('2925');
+    await yearSelect.click();
+    const optionsText = await page
+      .locator('#analytics-year-select-listbox [role="option"]')
+      .allTextContents();
+    expect(optionsText.map((t) => t.trim())).toContain(String(currentYear));
+    expect(optionsText.map((t) => t.trim())).toContain(String(prevYear));
+    expect(optionsText.map((t) => t.trim())).not.toContain('2925');
+    await yearSelect.press('Escape');
 
     await page.getByTestId('period-btn-all-time').click();
     await expect(page.getByTestId('kpi-card-completed-books')).toContainText('4');

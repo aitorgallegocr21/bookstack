@@ -57,6 +57,7 @@ export class UiSelectComponent {
   readonly disabled = input<boolean>(false);
   readonly size = input<'sm' | 'md'>('md');
   readonly variant = input<'default' | 'subtle' | 'segment'>('default');
+  readonly active = input<boolean>(false);
   readonly testId = input<string | undefined>(undefined);
 
   readonly valueChange = output<string>();
@@ -109,25 +110,32 @@ export class UiSelectComponent {
   });
 
   readonly triggerClasses = computed(() => {
-    const sizeClass =
-      this.size() === 'sm'
+    const isSegment = this.variant() === 'segment';
+    const sizeClass = isSegment
+      ? 'min-h-11 px-3.5 py-2 text-xs gap-1.5 sm:min-h-9 sm:text-sm'
+      : this.size() === 'sm'
         ? 'min-h-[38px] px-2.5 py-1.5 text-xs gap-1.5'
         : 'min-h-[44px] px-3 py-2 text-sm gap-2';
+
+    const segmentClass = this.active()
+      ? 'bg-accent text-white shadow-sm rounded-xl font-semibold border border-transparent'
+      : 'bg-transparent text-ink-secondary hover:bg-surface/80 hover:text-ink rounded-xl font-semibold border border-transparent';
 
     const variantMap: Record<'default' | 'subtle' | 'segment', string> = {
       default:
         'bg-surface-elevated border border-subtle hover:border-ink-muted/40 text-ink rounded-xl shadow-xs',
       subtle:
         'bg-surface-subtle/75 border border-subtle hover:bg-surface-subtle hover:border-ink-muted/40 text-ink rounded-xl',
-      segment:
-        'bg-surface-subtle border border-subtle hover:border-ink-muted/40 text-ink rounded-full font-medium',
+      segment: segmentClass,
     };
+
+    const alignClass = isSegment ? 'justify-center' : 'justify-between text-left';
 
     const disabledClass = this.disabled()
       ? 'opacity-50 cursor-not-allowed pointer-events-none'
       : 'cursor-pointer';
 
-    return `w-full inline-flex items-center justify-between text-left transition-colors duration-150 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent ${sizeClass} ${variantMap[this.variant()]} ${disabledClass}`;
+    return `w-full inline-flex items-center ${alignClass} transition-colors duration-150 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent ${sizeClass} ${variantMap[this.variant()]} ${disabledClass}`;
   });
 
   readonly dropdownPositionClass = computed(() =>

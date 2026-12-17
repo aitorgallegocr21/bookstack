@@ -23,14 +23,19 @@
   <span
     class="truncate"
     [class.text-ink-muted]="isPlaceholderShown()"
-    [class.text-ink]="!isPlaceholderShown()"
+    [class.text-white]="!isPlaceholderShown() && variant() === 'segment' && active()"
+    [class.text-current]="!isPlaceholderShown() && variant() === 'segment' && !active()"
+    [class.text-ink]="!isPlaceholderShown() && variant() !== 'segment'"
   >
     {{ displayLabel() }}
   </span>
   <svg
     [lucideIcon]="ChevronDownIcon"
     [size]="size() === 'sm' ? 14 : 16"
-    class="shrink-0 text-ink-muted transition-transform duration-150 motion-reduce:transition-none"
+    [class]="
+      'shrink-0 transition-transform duration-150 motion-reduce:transition-none ' +
+      (variant() === 'segment' ? 'text-current opacity-80' : 'text-ink-muted')
+    "
     [class.rotate-180]="isOpen()"
     aria-hidden="true"
   ></svg>

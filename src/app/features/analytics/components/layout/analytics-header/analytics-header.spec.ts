@@ -134,6 +134,11 @@ describe('AnalyticsHeaderComponent', () => {
 
     expect(analyticsService.selectedYear()).toBe(2024);
     expect(analyticsService.periodMode()).toBe('specific-year');
+
+    const periodBar = el.querySelector('[data-testid="analytics-period-bar"]') as HTMLElement;
+    expect(periodBar.contains(yearSelect!)).toBe(true);
+    expect(yearSelect!.classList.contains('bg-accent')).toBe(true);
+    expect(yearSelect!.classList.contains('text-white')).toBe(true);
   });
 });
 

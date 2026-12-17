@@ -77,6 +77,7 @@ src/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
     ├── shared/
+    │   ├── components/ui-select/              # Theme-aware accessible custom <app-ui-select> replacing native <select>
     │   ├── pipes/resolve-cover.pipe.ts        # Reactive pipe resolving idb-cover://<bookId> references via CoverBlobService
     │   └── utils/book-display.utils.ts        # Shared getStatusBadgeClass & formatRatingBadge helpers
     ├── domain/                                # Shared library domain (@domain/* — zero feature imports)

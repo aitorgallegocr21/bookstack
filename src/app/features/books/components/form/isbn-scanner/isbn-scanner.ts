@@ -37,6 +37,7 @@ import {
   type CameraSwitchPlan,
   type ScannerCameraDevice,
 } from '../../../utils/camera-selection.utils';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 export type { ScannerCameraDevice };
 
@@ -57,7 +58,7 @@ function isPermissionDeniedError(error: unknown): boolean {
 @Component({
   selector: 'app-isbn-scanner',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './isbn-scanner.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -282,11 +283,17 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
     void this.startCamera({ deviceId: cameraId });
   }
 
-  /** Handles `<select>` change events for switching cameras. */
-  protected onCameraSelectChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (select?.value) {
-      this.onCameraChange(select.value);
+  protected readonly cameraSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.cameraSwitchPlan().cameras.map((camera) => ({
+      value: camera.id,
+      label: camera.label,
+    }))
+  );
+
+  /** Handles camera selection changes for switching cameras. */
+  protected onCameraSelectChange(cameraId: string): void {
+    if (cameraId) {
+      this.onCameraChange(cameraId);
     }
   }
 

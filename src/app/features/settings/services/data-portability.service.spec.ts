@@ -1347,4 +1347,88 @@ describe('DataPortabilityService', () => {
       expect(annotationsSignal()).toEqual([]);
     });
   });
+
+  describe('Phase 27B portability parity (readHistory, shelves, loan)', () => {
+    it('round-trips readHistory, shelves, and loan losslessly via JSON and ZIP across overwrite and merge', async () => {
+      const richBook = makeBook({
+        id: 'book-27b-rich',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        status: 'reading',
+        currentPage: 120,
+        totalPages: 688,
+        shelves: ['Sci-Fi', 'Favorites'],
+        loan: {
+          borrower: 'Elena',
+          lentDate: '2026-04-01',
+          notes: 'Hardcover copy',
+        },
+        readHistory: [
+          {
+            id: 'reread-1',
+            startDate: '2024-02-01',
+            finishDate: '2024-02-20',
+            rating: 10,
+            notes: 'First read',
+          },
+        ],
+      });
+
+      booksSignal.set([richBook]);
+
+      const jsonRaw = await service.exportJsonBackup();
+      const zipBytes = await service.exportZipBundle({ includeEbooks: false });
+
+      await service.factoryResetAllData();
+      expect(booksSignal()).toEqual([]);
+
+      const jsonPreview = service.analyzeImportFile('backup.json', jsonRaw);
+      expect(jsonPreview.invalidBooksCount).toBe(0);
+      await service.executeImport(jsonPreview, 'overwrite');
+      expect(booksSignal()[0]).toMatchObject({
+        id: 'book-27b-rich',
+        shelves: ['Sci-Fi', 'Favorites'],
+        loan: { borrower: 'Elena', lentDate: '2026-04-01', notes: 'Hardcover copy' },
+        readHistory: richBook.readHistory,
+      });
+
+      booksSignal.set([]);
+      const zipPreview = await service.analyzeImportZipFile('backup.zip', zipBytes);
+      expect(zipPreview.invalidBooksCount).toBe(0);
+      await service.executeImport(zipPreview, 'merge');
+      expect(booksSignal()[0]).toMatchObject({
+        id: 'book-27b-rich',
+        shelves: ['Sci-Fi', 'Favorites'],
+        loan: { borrower: 'Elena', lentDate: '2026-04-01', notes: 'Hardcover copy' },
+        readHistory: richBook.readHistory,
+      });
+    });
+
+    it('round-trips shelves and loan fields losslessly in native CSV export/import', () => {
+      const lentBook = makeBook({
+        id: 'book-27b-csv',
+        title: 'Foundation',
+        author: 'Isaac Asimov',
+        shelves: ['Classics', 'TBR'],
+        loan: {
+          borrower: 'Marcos',
+          lentDate: '2026-04-10',
+          notes: 'Signed edition',
+        },
+      });
+
+      booksSignal.set([lentBook]);
+      const csv = service.exportCsvCatalog();
+      expect(csv).toContain('shelves,lentTo,lentDate,lentNotes');
+
+      const preview = service.analyzeImportFile('catalog.csv', csv);
+      expect(preview.invalidBooksCount).toBe(0);
+      expect(preview.validBooks[0].shelves).toEqual(['Classics', 'TBR']);
+      expect(preview.validBooks[0].loan).toEqual({
+        borrower: 'Marcos',
+        lentDate: '2026-04-10',
+        notes: 'Signed edition',
+      });
+    });
+  });
 });

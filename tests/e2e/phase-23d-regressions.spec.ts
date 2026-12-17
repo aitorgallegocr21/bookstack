@@ -47,7 +47,8 @@ test.describe('Phase 23D Regressions: PWA Manifest, Dynamic Titles, Skip Link, S
 
     // Switch locale on /settings and verify <title> updates immediately without reload
     await page.goto('/settings');
-    await page.locator('#settings-language').selectOption('en');
+    await page.locator('#settings-language').click();
+    await page.locator('#settings-language-listbox [role="option"][data-value="en"]').click();
     await expect(page).toHaveTitle('Settings · Pawlum');
 
     await page.goto('/books');

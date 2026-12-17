@@ -1,6 +1,9 @@
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { deduplicateBookFormats, getBookFormats } from '@domain/books/utils/book-format.utils';
-import { parseRawGenreInput } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeShelfList,
+  parseRawGenreInput,
+} from '@domain/books/utils/tag-normalization.utils';
 import { ExternalCsvPresetId } from '../models/data-portability.model';
 import { serializeCsvCell, UTF8_BOM } from './csv-primitives.utils';
 
@@ -285,7 +288,11 @@ function mapGoodreadsRow(
   if (publisher) candidate['publisher'] = publisher;
   if (publicationYear !== undefined) candidate['publicationYear'] = publicationYear;
   if (endDate) candidate['endDate'] = endDate;
-  if (genre.length > 0) candidate['genre'] = genre;
+  if (genre.length > 0) {
+    candidate['genre'] = genre;
+    const shelves = normalizeShelfList(genre);
+    if (shelves.length > 0) candidate['shelves'] = shelves;
+  }
   if (notes) candidate['notes'] = notes;
 
   return candidate;
@@ -338,7 +345,11 @@ function mapStoryGraphRow(
   if (rating !== undefined) candidate['rating'] = rating;
   if (isbn) candidate['isbn'] = isbn;
   if (endDate) candidate['endDate'] = endDate;
-  if (genre.length > 0) candidate['genre'] = genre;
+  if (genre.length > 0) {
+    candidate['genre'] = genre;
+    const shelves = normalizeShelfList(genre);
+    if (shelves.length > 0) candidate['shelves'] = shelves;
+  }
   if (notes) candidate['notes'] = notes;
 
   return candidate;
@@ -400,7 +411,11 @@ function mapCalibreRow(
   if (isbn) candidate['isbn'] = isbn;
   if (publisher) candidate['publisher'] = publisher;
   if (publicationYear !== undefined) candidate['publicationYear'] = publicationYear;
-  if (genre.length > 0) candidate['genre'] = genre;
+  if (genre.length > 0) {
+    candidate['genre'] = genre;
+    const shelves = normalizeShelfList(genre);
+    if (shelves.length > 0) candidate['shelves'] = shelves;
+  }
   if (synopsis) candidate['synopsis'] = synopsis;
   if (seriesName) {
     candidate['series'] = {
@@ -488,11 +503,22 @@ function extractGoodreadsField(book: Book, column: GoodreadsColumnName): string 
     case 'Date Added':
       return book.createdAt.slice(0, 10).replace(/-/g, '/');
     case 'Bookshelves': {
-      const shelves = [...(book.genre ?? [])];
-      if (book.status === 'abandoned' || book.status === 'discarded') {
-        shelves.push('did-not-finish');
+      const merged: string[] = [];
+      const seen = new Set<string>();
+      for (const tag of [...(book.shelves ?? []), ...(book.genre ?? [])]) {
+        const key = tag.trim().toLowerCase();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          merged.push(tag);
+        }
       }
-      return shelves.join(', ');
+      if (
+        (book.status === 'abandoned' || book.status === 'discarded') &&
+        !seen.has('did-not-finish')
+      ) {
+        merged.push('did-not-finish');
+      }
+      return merged.join(', ');
     }
     case 'Exclusive Shelf':
       return mapStatusToGoodreadsShelf(book.status);
@@ -501,7 +527,7 @@ function extractGoodreadsField(book: Book, column: GoodreadsColumnName): string 
     case 'Private Notes':
       return book.discardReason ?? '';
     case 'Read Count':
-      return book.status === 'completed' ? '1' : '0';
+      return String((book.readHistory?.length ?? 0) + (book.status === 'completed' ? 1 : 0));
   }
 }
 

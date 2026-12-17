@@ -119,6 +119,17 @@ export function collectAvailableYears(
         if (isValidReadingActivityYear(year, refDate)) years.add(year);
       }
     }
+    if (book.readHistory?.length) {
+      for (const session of book.readHistory) {
+        for (const rawDate of [session.startDate, session.finishDate]) {
+          const isoDate = extractIsoDate(rawDate);
+          if (isoDate) {
+            const year = extractYearFromIso(isoDate);
+            if (isValidReadingActivityYear(year, refDate)) years.add(year);
+          }
+        }
+      }
+    }
   }
   for (const log of logs) {
     const isoDate = extractIsoDate(log.date);
@@ -292,6 +303,21 @@ export function filterBooksForWindow(
   return books.filter((book) => {
     if (book.status === 'discarded') return false;
     if (booksWithEntries.has(book.id)) return true;
+    if (
+      book.readHistory?.some((session) => {
+        const sessionIso = extractIsoDate(session.finishDate);
+        return sessionIso
+          ? isIsoDateInWindow(
+              sessionIso,
+              sessionIso.slice(0, 7),
+              extractYearFromIso(sessionIso),
+              window
+            )
+          : false;
+      })
+    ) {
+      return true;
+    }
     const anchorIso = extractIsoDate(getBookAnchorDate(book));
     if (!anchorIso) return false;
     return isIsoDateInWindow(
@@ -335,15 +361,30 @@ export function buildBaseHybridData(
 
   const allCompletedBooks: CompletedBookEntry[] = [];
   for (const book of books) {
-    if (book.status !== 'completed') continue;
-    const completionIso = extractIsoDate(book.endDate || book.updatedAt || book.createdAt);
-    if (!completionIso) continue;
-    allCompletedBooks.push({
-      book,
-      completionIso,
-      monthKey: completionIso.slice(0, 7),
-      year: extractYearFromIso(completionIso),
-    });
+    if (book.status === 'discarded') continue;
+    if (book.status === 'completed') {
+      const completionIso = extractIsoDate(book.endDate || book.updatedAt || book.createdAt);
+      if (completionIso) {
+        allCompletedBooks.push({
+          book,
+          completionIso,
+          monthKey: completionIso.slice(0, 7),
+          year: extractYearFromIso(completionIso),
+        });
+      }
+    }
+    if (book.readHistory?.length) {
+      for (const session of book.readHistory) {
+        const sessionIso = extractIsoDate(session.finishDate);
+        if (!sessionIso) continue;
+        allCompletedBooks.push({
+          book,
+          completionIso: sessionIso,
+          monthKey: sessionIso.slice(0, 7),
+          year: extractYearFromIso(sessionIso),
+        });
+      }
+    }
   }
 
   return {

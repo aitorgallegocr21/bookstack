@@ -15,6 +15,7 @@ import {
   LucideEyeOff,
   LucideFileArchive,
   LucideLock,
+  LucideSlidersHorizontal,
 } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
@@ -70,6 +71,7 @@ export class BackupExportPanelComponent {
   protected readonly eyeIcon = LucideEye;
   protected readonly eyeOffIcon = LucideEyeOff;
   protected readonly lockIcon = LucideLock;
+  protected readonly slidersHorizontalIcon = LucideSlidersHorizontal;
 
   readonly statusFeedback = output<string>();
   readonly errorFeedback = output<string>();

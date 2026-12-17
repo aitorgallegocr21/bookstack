@@ -21,7 +21,13 @@ import {
   normalizeSearchText,
   sortBooks,
 } from '../utils/catalog-filter.utils';
-import { normalizeGenreKey, normalizeGenreTag } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeGenreKey,
+  normalizeGenreTag,
+  normalizeShelfKey,
+  normalizeShelfList,
+  normalizeShelfTag,
+} from '@domain/books/utils/tag-normalization.utils';
 
 export {
   computeStatusCounts,
@@ -32,6 +38,7 @@ export {
   matchesFormat,
   matchesGenre,
   matchesGenres,
+  matchesLentOnly,
   matchesMetadataFilter,
   matchesNormalizedSearch,
   matchesPageRange,
@@ -42,6 +49,7 @@ export {
   matchesSagaScope,
   matchesSearch,
   matchesSeries,
+  matchesShelves,
   normalizeSearchText,
   sortBooks,
 } from '../utils/catalog-filter.utils';
@@ -58,6 +66,7 @@ export class CatalogFilterService {
   readonly criteria = signal<CatalogFilterCriteria>({
     ...DEFAULT_CATALOG_FILTER_CRITERIA,
     genres: [...DEFAULT_CATALOG_FILTER_CRITERIA.genres],
+    shelves: [...DEFAULT_CATALOG_FILTER_CRITERIA.shelves],
   });
   readonly viewMode = signal<CatalogViewMode>(this.storageAdapter.getCatalogViewMode());
   readonly sortOption = signal<CatalogSortOption>(this.storageAdapter.getCatalogSort());
@@ -233,6 +242,34 @@ export class CatalogFilterService {
     }
   );
 
+  readonly shelfFrequencyList = computed<Array<{ tag: string; count: number }>>(() => {
+    const counts = new Map<string, { tag: string; count: number }>();
+    for (const book of this.booksService.books()) {
+      if (!book.shelves || book.shelves.length === 0) {
+        continue;
+      }
+      const seenInBook = new Set<string>();
+      for (const rawShelf of book.shelves) {
+        const tag = normalizeShelfTag(rawShelf);
+        const key = normalizeShelfKey(tag);
+        if (!key || seenInBook.has(key)) {
+          continue;
+        }
+        seenInBook.add(key);
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count++;
+        } else {
+          counts.set(key, { tag, count: 1 });
+        }
+      }
+    }
+    const collator = getLocaleCollator(this.i18n.intlLocale());
+    return Array.from(counts.values()).sort(
+      (a, b) => b.count - a.count || collator.compare(a.tag, b.tag)
+    );
+  });
+
   setSearchQuery(searchQuery: string): void {
     this.criteria.update((c) => ({ ...c, searchQuery }));
   }
@@ -287,11 +324,35 @@ export class CatalogFilterService {
     });
   }
 
+  setShelves(shelves: readonly string[]): void {
+    this.criteria.update((c) => ({ ...c, shelves: normalizeShelfList(shelves) }));
+  }
+
+  toggleShelf(shelf: string): void {
+    const tag = normalizeShelfTag(shelf);
+    const targetKey = normalizeShelfKey(tag);
+    if (!targetKey) {
+      return;
+    }
+    this.criteria.update((c) => {
+      const exists = c.shelves.some((s) => normalizeShelfKey(s) === targetKey);
+      const nextShelves = exists
+        ? c.shelves.filter((s) => normalizeShelfKey(s) !== targetKey)
+        : [...c.shelves, tag];
+      return { ...c, shelves: nextShelves };
+    });
+  }
+
+  setLentOnly(lentOnly: boolean): void {
+    this.criteria.update((c) => ({ ...c, lentOnly }));
+  }
+
   setCriteria(partial: Partial<CatalogFilterCriteria>): void {
     this.criteria.update((c) => ({
       ...c,
       ...partial,
       genres: partial.genres !== undefined ? [...partial.genres] : c.genres,
+      shelves: partial.shelves !== undefined ? [...partial.shelves] : c.shelves,
     }));
   }
 
@@ -299,6 +360,7 @@ export class CatalogFilterService {
     this.criteria.set({
       ...DEFAULT_CATALOG_FILTER_CRITERIA,
       genres: [...DEFAULT_CATALOG_FILTER_CRITERIA.genres],
+      shelves: [...DEFAULT_CATALOG_FILTER_CRITERIA.shelves],
     });
   }
 

@@ -349,21 +349,18 @@
             </div>
 
             <div>
-              <label for="saga-edit-status" class="field-label">
+              <span id="saga-edit-status-label" class="field-label">
                 {{ i18n.t().series.detail.publicationStatusLabel }}
-              </label>
-              <select
+              </span>
+              <app-ui-select
                 id="saga-edit-status"
                 name="sagaPublicationStatus"
-                class="field-select"
-                [ngModel]="editPublicationStatus()"
-                (ngModelChange)="editPublicationStatus.set($event)"
-              >
-                <option value="">—</option>
-                <option value="ongoing">{{ i18n.t().series.publicationStatus.ongoing }}</option>
-                <option value="completed">{{ i18n.t().series.publicationStatus.completed }}</option>
-                <option value="hiatus">{{ i18n.t().series.publicationStatus.hiatus }}</option>
-              </select>
+                class="block w-full"
+                [ariaLabelledBy]="'saga-edit-status-label'"
+                [options]="publicationStatusOptions()"
+                [value]="editPublicationStatus()"
+                (valueChange)="editPublicationStatus.set($any($event))"
+              />
             </div>
 
             <div class="sm:col-span-2">

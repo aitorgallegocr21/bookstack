@@ -115,18 +115,30 @@ describe('AnalyticsHeaderComponent', () => {
 
     const yearSelect = el.querySelector(
       '[data-testid="period-year-select"]'
-    ) as HTMLSelectElement | null;
+    ) as HTMLButtonElement | null;
     expect(yearSelect).not.toBeNull();
 
-    const optionValues = Array.from(yearSelect!.options).map((opt) => opt.value);
+    yearSelect!.click();
+    fixture.detectChanges();
+
+    const optionValues = Array.from(
+      el.querySelectorAll('#analytics-year-select-listbox [role="option"]')
+    ).map((opt) => opt.getAttribute('data-value'));
     expect(optionValues).toEqual(['2026', '2024']);
 
-    yearSelect!.value = '2024';
-    yearSelect!.dispatchEvent(new Event('change'));
+    const opt2024 = el.querySelector(
+      '#analytics-year-select-listbox [role="option"][data-value="2024"]'
+    ) as HTMLButtonElement;
+    opt2024.click();
     fixture.detectChanges();
 
     expect(analyticsService.selectedYear()).toBe(2024);
     expect(analyticsService.periodMode()).toBe('specific-year');
+
+    const periodBar = el.querySelector('[data-testid="analytics-period-bar"]') as HTMLElement;
+    expect(periodBar.contains(yearSelect!)).toBe(true);
+    expect(yearSelect!.classList.contains('bg-accent')).toBe(true);
+    expect(yearSelect!.classList.contains('text-white')).toBe(true);
   });
 });
 

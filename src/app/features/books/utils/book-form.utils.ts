@@ -9,6 +9,7 @@ import {
   BOOK_RATING_MIN,
   Book,
   BookFormat,
+  BookLoanInfo,
   BookSeries,
   BookStatus,
 } from '@domain/books/models/book.model';
@@ -50,6 +51,10 @@ export interface BookFormControls {
   seriesEnabled: FormControl<boolean | null>;
   seriesName: FormControl<string | null>;
   seriesVolumeNumber: FormControl<number | null>;
+  loanEnabled: FormControl<boolean | null>;
+  loanBorrower: FormControl<string | null>;
+  loanLentDate: FormControl<string | null>;
+  loanNotes: FormControl<string | null>;
 }
 
 export type BookFormGroup = FormGroup<BookFormControls>;
@@ -114,6 +119,10 @@ export function createBookFormGroup(
     seriesEnabled: [false],
     seriesName: [''],
     seriesVolumeNumber: [null as number | null],
+    loanEnabled: [false],
+    loanBorrower: ['', [Validators.maxLength(120)]],
+    loanLentDate: [''],
+    loanNotes: ['', [Validators.maxLength(1000)]],
   });
 
   form.addValidators((control) => {
@@ -480,4 +489,25 @@ export function buildMetadataFormPatch(
   if (synopsis !== undefined) patch.synopsis = synopsis;
 
   return patch;
+}
+
+export function buildBookLoanFromForm(
+  form: BookFormGroup,
+  fallbackLentDate: string
+): BookLoanInfo | undefined {
+  const raw = form.getRawValue();
+  if (!raw.loanEnabled) {
+    return undefined;
+  }
+  const borrower = raw.loanBorrower?.trim();
+  if (!borrower) {
+    return undefined;
+  }
+  const lentDate = raw.loanLentDate?.trim() || fallbackLentDate;
+  const notes = raw.loanNotes?.trim();
+  return {
+    borrower: borrower.slice(0, 120),
+    lentDate,
+    ...(notes ? { notes: notes.slice(0, 1000) } : {}),
+  };
 }

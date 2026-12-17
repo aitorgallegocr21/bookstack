@@ -1,7 +1,10 @@
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookSchema } from '@domain/books/schemas/book.schema';
 import { deduplicateBookFormats, getBookFormats } from '@domain/books/utils/book-format.utils';
-import { parseRawGenreInput } from '@domain/books/utils/tag-normalization.utils';
+import {
+  normalizeShelfList,
+  parseRawGenreInput,
+} from '@domain/books/utils/tag-normalization.utils';
 import { ExternalCsvPresetId } from '../models/data-portability.model';
 import { normalizeImportedBookCandidate } from '../schemas/backup.schema';
 import {
@@ -35,6 +38,10 @@ export const CSV_COLUMNS = [
   'publisher',
   'publicationYear',
   'genre',
+  'shelves',
+  'lentTo',
+  'lentDate',
+  'lentNotes',
   'synopsis',
   'notes',
   'discardReason',
@@ -95,6 +102,14 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
       return book.publicationYear !== undefined ? String(book.publicationYear) : '';
     case 'genre':
       return book.genre && book.genre.length > 0 ? book.genre.join('; ') : '';
+    case 'shelves':
+      return book.shelves && book.shelves.length > 0 ? book.shelves.join('; ') : '';
+    case 'lentTo':
+      return book.loan?.borrower ?? '';
+    case 'lentDate':
+      return book.loan?.lentDate ?? '';
+    case 'lentNotes':
+      return book.loan?.notes ?? '';
     case 'synopsis':
       return book.synopsis ?? '';
     case 'notes':
@@ -152,6 +167,11 @@ function mapCsvRowToBookCandidate(
   const publicationYear = publicationYearRaw ? Number.parseInt(publicationYearRaw, 10) : undefined;
   const genreRaw = getCell('genre') || getAliasCell('genres') || getAliasCell('tags');
   const genre = genreRaw ? parseRawGenreInput(genreRaw) : undefined;
+  const shelvesRaw = getCell('shelves');
+  const shelves = shelvesRaw ? normalizeShelfList(shelvesRaw.split(/[,;|]/)) : undefined;
+  const lentTo = getCell('lentTo');
+  const lentDate = getCell('lentDate');
+  const lentNotes = getCell('lentNotes');
   const synopsis = getCell('synopsis') || getAliasCell('description') || undefined;
   const notes = getCell('notes') || undefined;
   const discardReason = getCell('discardReason') || undefined;
@@ -182,6 +202,14 @@ function mapCsvRowToBookCandidate(
     candidate['publicationYear'] = publicationYear;
   }
   if (genre && genre.length > 0) candidate['genre'] = genre;
+  if (shelves && shelves.length > 0) candidate['shelves'] = shelves;
+  if (lentTo) {
+    candidate['loan'] = {
+      borrower: lentTo,
+      lentDate: lentDate || nowIso.slice(0, 10),
+      ...(lentNotes ? { notes: lentNotes } : {}),
+    };
+  }
   if (synopsis) candidate['synopsis'] = synopsis;
   if (notes) candidate['notes'] = notes;
   if (discardReason) candidate['discardReason'] = discardReason;

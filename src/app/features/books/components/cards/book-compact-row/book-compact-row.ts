@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   LucideBookOpen,
+  LucideCheck,
   LucideDynamicIcon,
   LucideEdit2,
   LucideEye,
@@ -33,17 +34,21 @@ export class BookCompactRowComponent {
   private readonly coverColorService = inject(CoverColorService);
 
   readonly book = input.required<Book>();
+  readonly selectionMode = input<boolean>(false);
+  readonly isSelected = input<boolean>(false);
 
   constructor() {
     bindBookCoverRetention(this.book);
   }
 
   readonly viewDetails = output<string>();
+  readonly toggleSelect = output<string>();
   readonly readBook = output<string>();
   readonly logReading = output<string>();
   readonly editBook = output<string>();
   readonly deleteBook = output<string>();
 
+  protected readonly Check = LucideCheck;
   protected readonly BookOpen = LucideBookOpen;
   protected readonly Plus = LucidePlus;
   protected readonly Eye = LucideEye;
@@ -78,4 +83,13 @@ export class BookCompactRowComponent {
   });
 
   protected readonly getStatusBadgeClass = getStatusBadgeClass;
+
+  protected onPrimaryClick(event?: Event): void {
+    if (this.selectionMode()) {
+      event?.preventDefault();
+      this.toggleSelect.emit(this.book().id);
+      return;
+    }
+    this.viewDetails.emit(this.book().id);
+  }
 }

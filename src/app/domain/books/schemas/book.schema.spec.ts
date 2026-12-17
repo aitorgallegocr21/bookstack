@@ -164,4 +164,39 @@ describe('book.schema', () => {
       }).success
     ).toBe(false);
   });
+
+  it('validates readHistory sessions and enforces array/notes bounds', () => {
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        readHistory: [
+          {
+            id: 'rh-1',
+            startDate: '2024-01-05',
+            finishDate: '2024-01-20',
+            rating: 9,
+            notes: 'First read',
+          },
+        ],
+      }).success
+    ).toBe(true);
+
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        readHistory: [{ id: 'rh-bad', finishDate: 'not-a-date' }],
+      }).success
+    ).toBe(false);
+
+    const tooManySessions = Array.from({ length: 51 }, (_, idx) => ({
+      id: `rh-${idx}`,
+      finishDate: '2024-01-20',
+    }));
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        readHistory: tooManySessions,
+      }).success
+    ).toBe(false);
+  });
 });

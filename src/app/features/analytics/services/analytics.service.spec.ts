@@ -1196,4 +1196,43 @@ describe('AnalyticsService', () => {
     expect(sagas.volumesRemaining).toBe(0);
     expect(sagas.overallCompletionPercent).toBe(100);
   });
+
+  it('includes readHistory completions in both historical and current year KPIs', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-06-15T12:00:00'));
+
+      booksSignal.set([
+        {
+          id: 'reread-analytics-1',
+          title: 'The Hobbit',
+          author: 'J.R.R. Tolkien',
+          totalPages: 310,
+          currentPage: 310,
+          status: 'completed',
+          startDate: '2026-03-01',
+          endDate: '2026-03-10',
+          readHistory: [
+            {
+              id: 'rh-2024-1',
+              startDate: '2024-07-01',
+              finishDate: '2024-07-12',
+              rating: 9,
+            },
+          ],
+          createdAt: '2024-07-01T10:00:00Z',
+          updatedAt: '2026-03-10T10:00:00Z',
+        },
+      ]);
+
+      expect(service.availableYears()).toContain(2024);
+      service.setPeriodMode('current-year');
+      expect(service.kpiSummary().completedBooks).toBe(1);
+
+      service.selectYear(2024);
+      expect(service.kpiSummary().completedBooks).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

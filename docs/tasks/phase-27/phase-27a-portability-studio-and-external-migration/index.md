@@ -1,6 +1,6 @@
 # Phase 27A: Data Portability Studio Redesign & External Platform Migration (Goodreads, StoryGraph & Calibre)
 
-- **Status:** Completed (`v3.2.0`)
+- **Status:** Completed (`v3.2.0` — ships together with Phase 27B in final release `v3.2.0`)
 - **Planned Branch:** `feat/phase-27a-portability-studio-external-migration`
 - **Primary Objective:** Redesign `/settings?tab=data` into a minimalist, modern, symmetrical **Data Portability Studio** where **Import** sits at equal visual prominence alongside **Export**, streamline Export to highlight the two primary `.ZIP` workflows (**Full `.ZIP` with eBooks** and **`.ZIP` without eBooks**) while tucking secondary formats behind a clean expandable disclosure, and add a clearly separated **External Platforms & Migration** zone supporting 1-click **Goodreads / The StoryGraph / Calibre** CSV imports plus **Goodreads-compatible CSV** export.
 

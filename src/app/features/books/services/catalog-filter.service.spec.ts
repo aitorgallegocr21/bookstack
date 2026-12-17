@@ -784,5 +784,35 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       });
       expect(discardedHelperFiltered.map((b) => b.id)).toEqual(['book-discarded']);
     });
+
+    it('filters by custom shelves and active physical loan status', () => {
+      const shelfBook: Book = {
+        ...sampleBooks[0],
+        id: 'book-shelf-lent',
+        title: 'Signed Lent Book',
+        shelves: ['Favorites', 'Signed Editions'],
+        loan: {
+          borrower: 'Alex',
+          lentDate: '2026-11-10',
+          notes: 'Hardcover',
+        },
+      };
+      mockBooksSignal.set([shelfBook, sampleBooks[1], sampleBooks[2]]);
+
+      expect(service.shelfFrequencyList().map((item) => item.tag)).toEqual([
+        'Favorites',
+        'Signed Editions',
+      ]);
+
+      service.toggleShelf('favorites');
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-shelf-lent']);
+
+      service.setShelves([]);
+      service.setLentOnly(true);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-shelf-lent']);
+
+      service.resetFilters();
+      expect(service.filteredBooks().length).toBe(3);
+    });
   });
 });

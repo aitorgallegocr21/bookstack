@@ -23,6 +23,7 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { UiStateService } from '../../../../core/services/ui-state.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
 import {
   formatRatingBadge,
@@ -34,6 +35,7 @@ import { BookDetailedCardComponent } from '../../components/cards/book-detailed-
 import { BookEditModalComponent } from '../../components/modals/book-edit-modal/book-edit-modal';
 import { BookGridCardComponent } from '../../components/cards/book-grid-card/book-grid-card';
 import { CatalogAdvancedFiltersModalComponent } from '../../components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+import { CatalogBulkActionBarComponent } from '../../components/catalog/catalog-bulk-action-bar/catalog-bulk-action-bar';
 import { CatalogToolbarComponent } from '../../components/catalog/catalog-toolbar/catalog-toolbar';
 import { ReadingLogEditorComponent } from '../../components/modals/reading-log-editor/reading-log-editor';
 import {
@@ -63,6 +65,7 @@ export const VISIBLE_BOOKS_STEP = 36;
     BookDetailModalComponent,
     ReadingLogEditorComponent,
     CatalogToolbarComponent,
+    CatalogBulkActionBarComponent,
     CatalogAdvancedFiltersModalComponent,
     BookGridCardComponent,
     BookDetailedCardComponent,
@@ -71,11 +74,15 @@ export const VISIBLE_BOOKS_STEP = 36;
   templateUrl: './books-page.html',
   styleUrl: './books-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onDocumentEscape()',
+  },
 })
 export class BooksPage {
   private readonly booksService = inject(BooksService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly uiState = inject(UiStateService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -96,6 +103,15 @@ export class BooksPage {
         const genreParam = params.get('genre')?.trim() || undefined;
         if (genreParam !== this.catalogFilterService.selectedGenre()) {
           this.catalogFilterService.setGenre(genreParam);
+        }
+
+        const shelfParam = params.get('shelf')?.trim() || undefined;
+        const currentSingleShelf =
+          this.catalogFilterService.criteria().shelves.length === 1
+            ? this.catalogFilterService.criteria().shelves[0]
+            : undefined;
+        if (shelfParam !== currentSingleShelf) {
+          this.catalogFilterService.setShelves(shelfParam ? [shelfParam] : []);
         }
 
         if (params.has('q')) {
@@ -202,15 +218,25 @@ export class BooksPage {
         replaceUrl: true,
       });
     }
+    if ('shelves' in partial) {
+      const singleShelf =
+        partial.shelves && partial.shelves.length === 1 ? partial.shelves[0] : null;
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { shelf: singleShelf },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected onResetFilters(): void {
     this.catalogFilterService.resetFilters();
     const params = this.queryParams();
-    if (params.has('genre') || params.has('q') || params.has('status')) {
+    if (params.has('genre') || params.has('shelf') || params.has('q') || params.has('status')) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { genre: null, q: null, status: null },
+        queryParams: { genre: null, shelf: null, q: null, status: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -268,6 +294,22 @@ export class BooksPage {
   protected readonly isAdvancedFiltersOpen = signal<boolean>(false);
   protected readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
+
+  // Multi-select / Bulk edit state
+  protected readonly isSelectionMode = signal<boolean>(false);
+  protected readonly selectedBookIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly selectedCount = computed(() => this.selectedBookIds().size);
+  protected readonly areAllVisibleSelected = computed(() => {
+    const visible = this.visibleBooks();
+    const selected = this.selectedBookIds();
+    return visible.length > 0 && visible.every((book) => selected.has(book.id));
+  });
+  protected readonly availableGenres = computed(() =>
+    this.catalogFilterService.genreFrequencyList().map((entry) => entry.tag)
+  );
+  protected readonly availableShelves = computed(() =>
+    this.catalogFilterService.shelfFrequencyList().map((entry) => entry.tag)
+  );
 
   // Reading log editor modal state
   protected readonly showReadingLogEditor = signal<boolean>(false);
@@ -451,5 +493,246 @@ export class BooksPage {
 
   protected getStatusBarColor(status: BookStatus): string {
     return BOOK_STATUS_CONFIG[status].dotClass.replace('bg-', '');
+  }
+
+  protected toggleSelectionMode(): void {
+    if (this.isSelectionMode()) {
+      this.exitSelectionMode();
+      return;
+    }
+    this.isSelectionMode.set(true);
+  }
+
+  protected exitSelectionMode(): void {
+    this.isSelectionMode.set(false);
+    this.selectedBookIds.set(new Set());
+  }
+
+  protected onDocumentEscape(): void {
+    if (
+      this.isSelectionMode() &&
+      !this.isAdvancedFiltersOpen() &&
+      !this.selectedBookForDetailId() &&
+      !this.selectedBookForEditId() &&
+      !this.showReadingLogEditor()
+    ) {
+      this.exitSelectionMode();
+    }
+  }
+
+  protected toggleBookSelection(bookId: string): void {
+    this.selectedBookIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(bookId)) {
+        next.delete(bookId);
+      } else {
+        next.add(bookId);
+      }
+      return next;
+    });
+  }
+
+  protected selectAllVisible(): void {
+    this.selectedBookIds.update((current) => {
+      const next = new Set(current);
+      for (const book of this.visibleBooks()) {
+        next.add(book.id);
+      }
+      return next;
+    });
+  }
+
+  protected clearSelection(): void {
+    this.selectedBookIds.set(new Set());
+  }
+
+  protected async applyBulkStatus(status: BookStatus): Promise<void> {
+    const selectedSet = this.selectedBookIds();
+    if (selectedSet.size === 0) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const updatedBooks: Book[] = [];
+    for (const book of this.allBooks()) {
+      if (!selectedSet.has(book.id)) {
+        continue;
+      }
+      updatedBooks.push({
+        ...book,
+        status,
+        currentPage:
+          status === 'completed' && book.totalPages > 0 ? book.totalPages : book.currentPage,
+        updatedAt: now,
+      });
+    }
+
+    if (updatedBooks.length === 0) {
+      return;
+    }
+
+    const persisted = await this.booksService.updateMany(updatedBooks);
+    if (persisted) {
+      this.uiState.showToast(
+        this.i18n.t().catalog.bulk.updatedToast.replace('{count}', String(updatedBooks.length))
+      );
+    }
+  }
+
+  protected async applyBulkGenre(rawGenre: string): Promise<void> {
+    const genre = rawGenre.trim();
+    const selectedSet = this.selectedBookIds();
+    if (!genre || selectedSet.size === 0) {
+      return;
+    }
+
+    const normalized = genre.toLowerCase();
+    const now = new Date().toISOString();
+    const updatedBooks: Book[] = [];
+    for (const book of this.allBooks()) {
+      if (!selectedSet.has(book.id)) {
+        continue;
+      }
+      const existingGenres = book.genre ?? [];
+      if (existingGenres.some((g: string) => g.trim().toLowerCase() === normalized)) {
+        continue;
+      }
+      updatedBooks.push({
+        ...book,
+        genre: [...existingGenres, genre],
+        updatedAt: now,
+      });
+    }
+
+    if (updatedBooks.length === 0) {
+      return;
+    }
+
+    const persisted = await this.booksService.updateMany(updatedBooks);
+    if (persisted) {
+      this.uiState.showToast(
+        this.i18n.t().catalog.bulk.updatedToast.replace('{count}', String(updatedBooks.length))
+      );
+    }
+  }
+
+  protected async applyBulkShelf(rawShelf: string): Promise<void> {
+    const shelf = rawShelf.trim();
+    const selectedSet = this.selectedBookIds();
+    if (!shelf || selectedSet.size === 0) {
+      return;
+    }
+
+    const normalized = shelf.toLowerCase();
+    const now = new Date().toISOString();
+    const updatedBooks: Book[] = [];
+    for (const book of this.allBooks()) {
+      if (!selectedSet.has(book.id)) {
+        continue;
+      }
+      const existingShelves = book.shelves ?? [];
+      if (existingShelves.some((s: string) => s.trim().toLowerCase() === normalized)) {
+        continue;
+      }
+      if (existingShelves.length >= 20) {
+        continue;
+      }
+      updatedBooks.push({
+        ...book,
+        shelves: [...existingShelves, shelf],
+        updatedAt: now,
+      });
+    }
+
+    if (updatedBooks.length === 0) {
+      return;
+    }
+
+    const persisted = await this.booksService.updateMany(updatedBooks);
+    if (persisted) {
+      this.uiState.showToast(
+        this.i18n.t().catalog.bulk.updatedToast.replace('{count}', String(updatedBooks.length))
+      );
+    }
+  }
+
+  protected async applyBulkSaga(rawSeriesName: string | null): Promise<void> {
+    const selectedSet = this.selectedBookIds();
+    if (selectedSet.size === 0) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const trimmedName = rawSeriesName?.trim() || null;
+    const matchedOption = trimmedName
+      ? this.catalogFilterService
+          .availableSeriesOptions()
+          .find((opt) => opt.name.trim().toLowerCase() === trimmedName.toLowerCase())
+      : undefined;
+    const targetSeriesId =
+      matchedOption?.id ?? (trimmedName ? trimmedName.toLowerCase().replace(/\s+/g, '-') : '');
+
+    const updatedBooks: Book[] = [];
+    for (const book of this.allBooks()) {
+      if (!selectedSet.has(book.id)) {
+        continue;
+      }
+      if (trimmedName === null) {
+        updatedBooks.push({
+          ...book,
+          series: undefined,
+          seriesInfo: undefined,
+          updatedAt: now,
+        });
+      } else {
+        updatedBooks.push({
+          ...book,
+          series: {
+            id: targetSeriesId,
+            name: matchedOption?.name ?? trimmedName,
+            volumeNumber: book.series?.volumeNumber,
+          },
+          seriesInfo: undefined,
+          updatedAt: now,
+        });
+      }
+    }
+
+    if (updatedBooks.length === 0) {
+      return;
+    }
+
+    const persisted = await this.booksService.updateMany(updatedBooks);
+    if (persisted) {
+      this.uiState.showToast(
+        this.i18n.t().catalog.bulk.updatedToast.replace('{count}', String(updatedBooks.length))
+      );
+    }
+  }
+
+  protected async deleteSelectedBooks(): Promise<void> {
+    const ids = Array.from(this.selectedBookIds());
+    if (ids.length === 0) {
+      return;
+    }
+
+    const t = this.i18n.t();
+    const confirmed = await this.confirmDialogService.confirm({
+      title: t.catalog.bulk.confirmDeleteTitle,
+      message: t.catalog.bulk.confirmDeleteMessage.replace('{count}', String(ids.length)),
+      confirmLabel: t.confirmDialog.delete,
+      cancelLabel: t.confirmDialog.cancel,
+      severity: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await this.booksService.removeMany(ids, { enableUndo: true });
+      this.exitSelectionMode();
+    } catch (error) {
+      console.error('[BooksPage] Failed to bulk delete books:', error);
+    }
   }
 }

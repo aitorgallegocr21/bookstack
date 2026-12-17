@@ -351,4 +351,55 @@ describe('ReadingStatsService', () => {
     expect(stats.totalPagesRead).toBe(0);
     expect(stats.statusDistribution.reduce((sum, row) => sum + row.count, 0)).toBe(1);
   });
+
+  it('counts completed reread sessions in annualProgress without double-counting unique library titles', () => {
+    const statsService = TestBed.inject(ReadingStatsService);
+    const rereadBook: Book = {
+      id: 'b-reread',
+      title: 'Dune',
+      author: 'Frank Herbert',
+      totalPages: 600,
+      currentPage: 600,
+      status: 'completed',
+      startDate: '2026-02-01',
+      endDate: '2026-02-20',
+      readHistory: [
+        {
+          id: 'rh-2024',
+          startDate: '2024-05-01',
+          finishDate: '2024-05-15',
+          rating: 9,
+        },
+        {
+          id: 'rh-2026-early',
+          startDate: '2026-01-02',
+          finishDate: '2026-01-12',
+          rating: 9.5,
+        },
+      ],
+      createdAt: '2024-05-01T10:00:00Z',
+      updatedAt: '2026-02-20T10:00:00Z',
+    };
+
+    const booksService = TestBed.inject(BooksService);
+    booksService.books.set([rereadBook]);
+
+    const stats = statsService.stats();
+    expect(stats.totalBooks).toBe(1);
+    expect(stats.completedBooks).toBe(1);
+
+    const annual2026 = statsService.calculateAnnualProgress(
+      [rereadBook],
+      [],
+      new Date('2026-06-01T12:00:00')
+    );
+    expect(annual2026.completedBooks).toBe(2);
+
+    const annual2024 = statsService.calculateAnnualProgress(
+      [rereadBook],
+      [],
+      new Date('2024-12-31T12:00:00')
+    );
+    expect(annual2024.completedBooks).toBe(1);
+  });
 });

@@ -111,4 +111,21 @@ describe('ExternalMigrationPanelComponent', () => {
     expect(errors).toEqual(['Export failed.']);
     expect(component.isExportingGoodreadsCsv()).toBe(false);
   });
+
+  it('applies tonal external-action-btn styling and reduced-motion guards to all action buttons', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const buttonIds = [
+      'import-source-goodreads-btn',
+      'import-source-storygraph-btn',
+      'import-source-calibre-btn',
+      'export-goodreads-csv-btn',
+    ];
+
+    for (const id of buttonIds) {
+      const btn = el.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      expect(btn?.classList.contains('external-action-btn')).toBe(true);
+      expect(btn?.classList.contains('motion-reduce:transform-none')).toBe(true);
+    }
+  });
 });

@@ -77,6 +77,7 @@ src/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
     ├── shared/
+    │   ├── components/ui-select/              # Theme-aware accessible custom <app-ui-select> replacing native <select>
     │   ├── pipes/resolve-cover.pipe.ts        # Reactive pipe resolving idb-cover://<bookId> references via CoverBlobService
     │   └── utils/book-display.utils.ts        # Shared getStatusBadgeClass & formatRatingBadge helpers
     ├── domain/                                # Shared library domain (@domain/* — zero feature imports)
@@ -122,7 +123,7 @@ src/
         │   │   ├── metadata-providers.utils.ts # L1-292: Provider URL/query builders & response mappers
         │   │   └── tag-normalization.utils.ts # L1-114: Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/                    # Sub-grouped: cards/{book-grid-card,book-detailed-card,book-compact-row}, modals/{book-create-modal,book-edit-modal,book-detail-modal,catalog-advanced-filters-modal,ebook-attach-modal,reading-log-editor}, form/{book-form-fields,book-metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{catalog-toolbar}
+        │   └── components/                    # Sub-grouped: cards/{book-grid-card,book-detailed-card,book-compact-row}, modals/{book-create-modal,book-edit-modal,book-detail-modal,catalog-advanced-filters-modal,ebook-attach-modal,reading-log-editor}, form/{book-form-fields,book-metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{catalog-toolbar,catalog-bulk-action-bar}
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations

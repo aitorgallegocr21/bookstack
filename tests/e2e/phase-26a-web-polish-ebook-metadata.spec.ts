@@ -285,13 +285,19 @@ test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2
 
     const autoSyncSelect = page.getByTestId('metadata-auto-sync-frequency-select');
     await expect(autoSyncSelect).toBeVisible();
-    await expect(autoSyncSelect).toHaveValue('off');
+    await expect(autoSyncSelect).toHaveAttribute('data-value', 'off');
 
-    await autoSyncSelect.selectOption('weekly');
-    await expect(autoSyncSelect).toHaveValue('weekly');
+    await autoSyncSelect.click();
+    await page
+      .locator('#metadata-auto-sync-frequency-listbox [role="option"][data-value="weekly"]')
+      .click();
+    await expect(autoSyncSelect).toHaveAttribute('data-value', 'weekly');
 
     await page.reload();
     await expect(page).toHaveURL(/tab=data/);
-    await expect(page.getByTestId('metadata-auto-sync-frequency-select')).toHaveValue('weekly');
+    await expect(page.getByTestId('metadata-auto-sync-frequency-select')).toHaveAttribute(
+      'data-value',
+      'weekly'
+    );
   });
 });

@@ -26,6 +26,7 @@ import {
   SagaSortOption,
   SagaStatusCounts,
 } from '@domain/series/models/series.model';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 export interface SeriesActiveFilterChip {
   id: string;
@@ -55,7 +56,7 @@ export const SAGA_SORT_OPTIONS: readonly SagaSortOption[] = [
 @Component({
   selector: 'app-series-toolbar',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, UiSelectComponent],
   templateUrl: './series-toolbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -244,18 +245,27 @@ export class SeriesToolbarComponent {
     }
   }
 
+  protected readonly sortSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.sortOptions.map((opt) => ({ value: opt, label: this.getSortLabel(opt) }))
+  );
+
+  protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
+    this.filterStatuses.map((status) => ({
+      value: status,
+      label: `${this.getStatusLabel(status)} (${this.getStatusCount(status)})`,
+    }))
+  );
+
   protected onStatusSelect(status: SagaFilterStatus): void {
     this.statusChange.emit(status);
   }
 
-  protected onStatusSelectChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.statusChange.emit(selectElement.value as SagaFilterStatus);
+  protected onStatusSelectChange(value: string): void {
+    this.statusChange.emit(value as SagaFilterStatus);
   }
 
-  protected onSortChange(event: Event): void {
-    const selectElement = event.target as HTMLSelectElement;
-    this.sortChange.emit(selectElement.value as SagaSortOption);
+  protected onSortChange(value: string): void {
+    this.sortChange.emit(value as SagaSortOption);
   }
 
   protected onResetFilters(): void {

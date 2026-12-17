@@ -20,11 +20,12 @@ import {
   detectLegacyNotesCandidates,
 } from '../../utils/metadata-audit.utils';
 import { LegacyNotesMigrationModalComponent } from '../legacy-notes-migration-modal/legacy-notes-migration-modal';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-cover-enrichment-section',
   standalone: true,
-  imports: [RouterLink, LegacyNotesMigrationModalComponent],
+  imports: [RouterLink, LegacyNotesMigrationModalComponent, UiSelectComponent],
   templateUrl: './cover-enrichment-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -145,9 +146,17 @@ export class CoverEnrichmentSectionComponent {
       .replace('{field}', this.getUpdatedFieldLabel(field).toLowerCase());
   }
 
-  onMetadataAutoSyncFrequencyChange(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    const value = select?.value;
+  readonly autoSyncFrequencyOptions = computed<readonly UiSelectOption[]>(() => {
+    const opts = this.i18n.t().settings.coverEnrichment.autoSyncOptions;
+    return [
+      { value: 'off', label: opts.off },
+      { value: 'daily', label: opts.daily },
+      { value: 'weekly', label: opts.weekly },
+      { value: 'monthly', label: opts.monthly },
+    ];
+  });
+
+  onMetadataAutoSyncFrequencyChange(value: string): void {
     if (value === 'off' || value === 'daily' || value === 'weekly' || value === 'monthly') {
       this.appPreferences.setMetadataAutoSyncFrequency(value as MetadataAutoSyncFrequency);
     }

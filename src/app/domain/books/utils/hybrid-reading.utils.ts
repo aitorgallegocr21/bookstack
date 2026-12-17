@@ -279,15 +279,30 @@ export function computeAnnualHybridProgress(
 
   let completedBooks = 0;
   for (const book of books) {
-    if (book.status !== 'completed') {
+    if (book.status === 'discarded') {
       continue;
     }
-    const completionIso = extractLocalIsoDate(book.endDate || book.updatedAt || book.createdAt);
-    if (!completionIso) {
-      continue;
+    if (book.status === 'completed') {
+      const completionIso = extractLocalIsoDate(book.endDate || book.updatedAt || book.createdAt);
+      if (
+        completionIso &&
+        extractYearFromIsoDate(completionIso) === currentYear &&
+        completionIso <= refIso
+      ) {
+        completedBooks += 1;
+      }
     }
-    if (extractYearFromIsoDate(completionIso) === currentYear && completionIso <= refIso) {
-      completedBooks += 1;
+    if (book.readHistory?.length) {
+      for (const session of book.readHistory) {
+        const sessionIso = extractLocalIsoDate(session.finishDate);
+        if (
+          sessionIso &&
+          extractYearFromIsoDate(sessionIso) === currentYear &&
+          sessionIso <= refIso
+        ) {
+          completedBooks += 1;
+        }
+      }
     }
   }
 

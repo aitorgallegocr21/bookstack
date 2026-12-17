@@ -50,6 +50,11 @@ describe('BookDetailModalComponent', () => {
           useValue: {
             books: signal<Book[]>([sampleBook]),
             update: vi.fn(async () => undefined),
+            startReread: vi.fn(async () => null),
+            updateReadHistoryEntry: vi.fn(async () => null),
+            removeReadHistoryEntry: vi.fn(async () => null),
+            lendBook: vi.fn(async () => null),
+            markBookReturned: vi.fn(async () => null),
           },
         },
         {
@@ -322,5 +327,120 @@ describe('BookDetailModalComponent', () => {
         discardReason: undefined,
       })
     );
+  });
+
+  it('shows Start Reread button for completed books and renders read-count pill and history section', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      startReread: ReturnType<typeof vi.fn>;
+    };
+    const completedWithHistory: Book = {
+      ...sampleBook,
+      id: 'completed-reread-1',
+      status: 'completed',
+      currentPage: 250,
+      endDate: '2026-02-10',
+      readHistory: [
+        {
+          id: 'rh-prev',
+          startDate: '2024-01-01',
+          finishDate: '2024-01-15',
+          rating: 9,
+          notes: 'Great first read',
+        },
+      ],
+    };
+    booksService.books.set([completedWithHistory]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', completedWithHistory.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const readCountPill = root.querySelector('[data-testid="detail-read-count-pill"]');
+    expect(readCountPill?.textContent).toContain('2×');
+
+    const rereadBtn = root.querySelector(
+      '[data-testid="detail-start-reread-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(rereadBtn).not.toBeNull();
+    rereadBtn?.click();
+    await fixture.whenStable();
+    expect(booksService.startReread).toHaveBeenCalledWith('completed-reread-1');
+
+    const historyToggle = root.querySelector(
+      '[data-testid="detail-read-history-toggle"]'
+    ) as HTMLButtonElement | null;
+    expect(historyToggle).not.toBeNull();
+    historyToggle?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="detail-read-history-list"]')).not.toBeNull();
+    expect(
+      root.querySelector('[data-testid="detail-read-history-item-rh-prev"]')?.textContent
+    ).toContain('Great first read');
+  });
+
+  it('should render custom shelves pills, active loan banner, and 1-click mark as returned', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      markBookReturned: ReturnType<typeof vi.fn>;
+    };
+    const lentBook: Book = {
+      ...sampleBook,
+      id: 'lent-book-1',
+      shelves: ['Favoritos', 'Firmados'],
+      loan: {
+        borrower: 'Alex',
+        lentDate: '2026-11-10',
+        notes: 'Hardcover',
+      },
+    };
+    booksService.books.set([lentBook]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', lentBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const shelvesList = root.querySelector('[data-testid="detail-shelves-list"]');
+    expect(shelvesList?.textContent).toContain('Favoritos');
+    expect(shelvesList?.textContent).toContain('Firmados');
+
+    const loanBanner = root.querySelector('[data-testid="detail-loan-banner"]');
+    expect(loanBanner?.textContent).toContain('Alex');
+    expect(loanBanner?.textContent).toContain('Hardcover');
+
+    const returnBtn = root.querySelector(
+      '[data-testid="detail-mark-returned-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(returnBtn).not.toBeNull();
+    returnBtn?.click();
+    await fixture.whenStable();
+    expect(booksService.markBookReturned).toHaveBeenCalledWith('lent-book-1');
+  });
+
+  it('should render wide 2-column desktop editorial layout and mobile cover-side identity hero', () => {
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const panel = root.querySelector('.modal-panel');
+    expect(panel?.classList.contains('max-w-5xl')).toBe(true);
+    expect(panel?.classList.contains('lg:max-h-[88dvh]')).toBe(true);
+
+    const scrollArea = root.querySelector('.modal-scroll-area');
+    expect(scrollArea?.classList.contains('lg:grid')).toBe(true);
+    expect(scrollArea?.classList.contains('lg:grid-cols-[310px_minmax(0,1fr)]')).toBe(true);
+
+    const rail = root.querySelector('aside.book-tint-hero');
+    expect(rail).not.toBeNull();
+    expect(rail?.classList.contains('lg:border-r')).toBe(true);
+
+    const mobileTitle = root.querySelector('#detail-modal-title-mobile');
+    const desktopTitle = root.querySelector('#detail-modal-title');
+    expect(mobileTitle?.textContent?.trim()).toBe('Solaris');
+    expect(desktopTitle?.textContent?.trim()).toBe('Solaris');
   });
 });

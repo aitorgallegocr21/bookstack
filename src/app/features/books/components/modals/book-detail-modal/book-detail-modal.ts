@@ -14,7 +14,7 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
-import { formatLocalizedDate } from '../../../../../core/utils/date-formatter';
+import { formatLocalIsoDate, formatLocalizedDate } from '../../../../../core/utils/date-formatter';
 import { ResolveCoverPipe } from '../../../../../shared/pipes/resolve-cover.pipe';
 import {
   formatRatingBadge,
@@ -41,6 +41,7 @@ import {
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
 import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
+import { BookReadHistorySectionComponent } from '../book-read-history-section/book-read-history-section';
 import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-editor';
 
@@ -49,6 +50,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
   standalone: true,
   imports: [
     BookAnnotationsSectionComponent,
+    BookReadHistorySectionComponent,
     EbookAttachModalComponent,
     QuoteCardPreviewModalComponent,
     ReadingLogEditorComponent,
@@ -87,6 +89,10 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
+  protected readonly isLendFormOpen = signal<boolean>(false);
+  protected readonly lendBorrowerDraft = signal<string>('');
+  protected readonly lendDateDraft = signal<string>(formatLocalIsoDate());
+  protected readonly lendNotesDraft = signal<string>('');
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -104,6 +110,15 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
+  });
+
+  protected readonly totalReadsCount = computed<number>(() => {
+    const currentBook = this.book();
+    if (!currentBook) {
+      return 0;
+    }
+    const pastReads = currentBook.readHistory?.length ?? 0;
+    return pastReads + (currentBook.status === 'completed' ? 1 : 0);
   });
 
   protected readonly synopsisNeedsCollapse = computed<boolean>(() => {
@@ -205,9 +220,81 @@ export class BookDetailModalComponent implements OnDestroy {
     }
   }
 
+  protected async startReread(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'completed') {
+      return;
+    }
+
+    const updated = await this.booksService.startReread(currentBook.id);
+    if (updated) {
+      this.uiState.showToast(this.i18n.t().bookDetail.rereadStartedToast);
+    }
+  }
+
   protected navigateToGenre(genre: string): void {
     this.closed.emit();
     void this.router.navigate(['/books'], { queryParams: { genre } });
+  }
+
+  protected navigateToShelf(shelf: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/books'], { queryParams: { shelf } });
+  }
+
+  protected openLendForm(): void {
+    this.lendBorrowerDraft.set('');
+    this.lendDateDraft.set(formatLocalIsoDate());
+    this.lendNotesDraft.set('');
+    this.isLendFormOpen.set(true);
+  }
+
+  protected cancelLendForm(): void {
+    this.isLendFormOpen.set(false);
+  }
+
+  protected onLendBorrowerInput(event: Event): void {
+    this.lendBorrowerDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onLendDateInput(event: Event): void {
+    this.lendDateDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onLendNotesInput(event: Event): void {
+    this.lendNotesDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async saveLoan(): Promise<void> {
+    const currentBook = this.book();
+    const borrower = this.lendBorrowerDraft().trim();
+    const lentDate = this.lendDateDraft().trim() || formatLocalIsoDate();
+    if (!currentBook || !borrower) {
+      return;
+    }
+
+    const notes = this.lendNotesDraft().trim();
+    const updated = await this.booksService.lendBook(currentBook.id, {
+      borrower,
+      lentDate,
+      ...(notes ? { notes } : {}),
+    });
+    if (updated) {
+      this.isLendFormOpen.set(false);
+      this.uiState.showToast(this.i18n.t().bookDetail.lentToast);
+    }
+  }
+
+  protected async markAsReturned(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || !currentBook.loan) {
+      return;
+    }
+
+    const updated = await this.booksService.markBookReturned(currentBook.id);
+    if (updated) {
+      this.uiState.showToast(this.i18n.t().bookDetail.returnedToast);
+    }
   }
 
   protected openLogEditor(existingLog?: ReadingLog): void {

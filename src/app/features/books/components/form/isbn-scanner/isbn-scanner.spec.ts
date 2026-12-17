@@ -253,13 +253,17 @@ describe('IsbnScannerComponent', () => {
 
     const select = root.querySelector(
       '[data-testid="camera-device-select"]'
-    ) as HTMLSelectElement | null;
+    ) as HTMLButtonElement | null;
     expect(select).toBeTruthy();
     expect(root.querySelector('[data-testid="toggle-camera-facing-btn"]')).toBeNull();
 
     if (select) {
-      select.value = 'usb-elgato';
-      select.dispatchEvent(new Event('change'));
+      select.click();
+      fixture.detectChanges();
+      const opt = root.querySelector(
+        '#isbn-scanner-camera-select-listbox [role="option"][data-value="usb-elgato"]'
+      ) as HTMLButtonElement | null;
+      opt?.click();
     }
     await flushAsync();
     fixture.detectChanges();

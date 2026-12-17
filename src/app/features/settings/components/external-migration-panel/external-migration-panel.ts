@@ -14,6 +14,41 @@ import { DataPortabilityService } from '../../services/data-portability.service'
   standalone: true,
   imports: [LucideDynamicIcon],
   templateUrl: './external-migration-panel.html',
+  styles: [
+    `
+      .external-action-btn {
+        transition:
+          background-color 180ms ease-out,
+          border-color 180ms ease-out,
+          color 180ms ease-out,
+          transform 180ms ease-out;
+      }
+
+      .external-action-icon {
+        transition: transform 180ms ease-out;
+      }
+
+      :host-context(html[data-reduced-motion='reduce']) .external-action-btn,
+      :host-context(html[data-reduced-motion='reduce']) .external-action-btn:hover,
+      :host-context(html[data-reduced-motion='reduce']) .external-action-icon,
+      :host-context(html[data-reduced-motion='reduce'])
+        .external-action-btn:hover
+        .external-action-icon {
+        transition: none;
+        transform: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .external-action-btn,
+        .external-action-btn:hover,
+        .external-action-icon,
+        .external-action-btn:hover .external-action-icon {
+          transition: none;
+          transform: none;
+        }
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     id: 'external-migration',

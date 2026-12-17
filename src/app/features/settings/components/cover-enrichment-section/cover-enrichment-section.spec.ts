@@ -584,15 +584,19 @@ describe('CoverEnrichmentSectionComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const select = el.querySelector(
       '[data-testid="metadata-auto-sync-frequency-select"]'
-    ) as HTMLSelectElement;
+    ) as HTMLButtonElement;
     expect(select).not.toBeNull();
-    expect(select.value).toBe('off');
+    expect(select.getAttribute('data-value')).toBe('off');
 
     const lastRunEl = el.querySelector('[data-testid="metadata-auto-sync-last-run"]');
     expect(lastRunEl?.textContent).toContain('Aún no se ha ejecutado');
 
-    select.value = 'weekly';
-    select.dispatchEvent(new Event('change'));
+    select.click();
+    fixture.detectChanges();
+    const weeklyOpt = el.querySelector(
+      '#metadata-auto-sync-frequency-listbox [role="option"][data-value="weekly"]'
+    ) as HTMLButtonElement;
+    weeklyOpt.click();
     fixture.detectChanges();
 
     const prefs = TestBed.inject(AppPreferencesService);

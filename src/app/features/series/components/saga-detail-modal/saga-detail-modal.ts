@@ -49,11 +49,12 @@ import {
   SagaMetadataLookupStatus,
 } from '../../models/series-metadata-lookup.model';
 import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-saga-detail-modal',
   standalone: true,
-  imports: [FormsModule, LucideDynamicIcon, ResolveCoverPipe],
+  imports: [FormsModule, LucideDynamicIcon, ResolveCoverPipe, UiSelectComponent],
   templateUrl: './saga-detail-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -63,6 +64,13 @@ import { SeriesMetadataLookupService } from '../../services/series-metadata-look
 export class SagaDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   private readonly seriesService = inject(SeriesService);
+
+  protected readonly publicationStatusOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: '—' },
+    { value: 'ongoing', label: this.i18n.t().series.publicationStatus.ongoing },
+    { value: 'completed', label: this.i18n.t().series.publicationStatus.completed },
+    { value: 'hiatus', label: this.i18n.t().series.publicationStatus.hiatus },
+  ]);
   private readonly booksService = inject(BooksService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly seriesMetadataLookup = inject(SeriesMetadataLookupService);

@@ -3,7 +3,7 @@
     <div
       class="flex flex-wrap gap-1.5"
       role="list"
-      [attr.aria-label]="i18n.t().bookForm.genresLabel"
+      [attr.aria-label]="listAriaLabel() || i18n.t().bookForm.genresLabel"
     >
       @for (tag of tags(); track tag; let idx = $index) {
         <span
@@ -39,7 +39,7 @@
         type="text"
         [value]="draftInput()"
         [disabled]="isAtLimit()"
-        [placeholder]="i18n.t().bookForm.genresPlaceholder"
+        [placeholder]="placeholder() || i18n.t().bookForm.genresPlaceholder"
         autocomplete="off"
         role="combobox"
         aria-autocomplete="list"
@@ -96,7 +96,7 @@
     @if (isAtLimit()) {
       {{ i18n.t().bookForm.genresMaxLimitReached.replace('{max}', maxTags().toString()) }}
     } @else {
-      {{ i18n.t().bookForm.genresHint.replace('{max}', maxTags().toString()) }}
+      {{ (hint() || i18n.t().bookForm.genresHint).replace('{max}', maxTags().toString()) }}
     }
   </p>
 </div>

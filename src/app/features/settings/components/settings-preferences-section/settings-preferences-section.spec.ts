@@ -29,11 +29,15 @@ describe('SettingsPreferencesSectionComponent', () => {
       'Preferencias de interfaz'
     );
 
-    const select = root.querySelector('#settings-language') as HTMLSelectElement;
-    expect(select.value).toBe('es');
+    const select = root.querySelector('#settings-language') as HTMLButtonElement;
+    expect(select.getAttribute('data-value')).toBe('es');
 
-    select.value = 'en';
-    select.dispatchEvent(new Event('change'));
+    select.click();
+    fixture.detectChanges();
+    const enOpt = root.querySelector(
+      '#settings-language-listbox [role="option"][data-value="en"]'
+    ) as HTMLButtonElement;
+    enOpt.click();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(i18n.locale()).toBe('en');
@@ -131,14 +135,16 @@ describe('SettingsPreferencesSectionComponent', () => {
       expect(label.classList.contains('truncate')).toBe(true);
     }
 
-    const languageSelect = host.querySelector('#settings-language') as HTMLSelectElement;
+    const languageSelect = host.querySelector('#settings-language') as HTMLButtonElement;
     const themeGroup = host.querySelector(
       '[role="group"][aria-labelledby="settings-theme-label"]'
     ) as HTMLElement;
 
     for (const control of [languageSelect, themeGroup]) {
       expect(control).toBeTruthy();
-      expect(control.classList.contains('h-11')).toBe(true);
+      expect(control.classList.contains('h-11') || control.classList.contains('min-h-[44px]')).toBe(
+        true
+      );
     }
 
     expect(themeGroup.classList.contains('grid-cols-3')).toBe(true);

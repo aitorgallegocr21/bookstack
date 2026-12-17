@@ -31,7 +31,8 @@ import {
   CatalogSagaScope,
 } from '../../../models/catalog-filter.model';
 import { countActiveSecondaryFilters } from '../../../services/catalog-filter.service';
-import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
+import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
+import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 export interface GenreFrequencyItem {
   tag: string;
@@ -65,7 +66,7 @@ const DEFAULT_GENRE_LIMIT = 8;
 @Component({
   selector: 'app-catalog-advanced-filters-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, UiSelectComponent],
   templateUrl: './catalog-advanced-filters-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -83,6 +84,7 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   readonly filteredBooksCount = input.required<number>();
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
   readonly genreFrequencyList = input<GenreFrequencyItem[]>([]);
+  readonly shelfFrequencyList = input<GenreFrequencyItem[]>([]);
   readonly availablePublishers = input<NamedCountOption[]>([]);
   readonly availableReadingYears = input<number[]>([]);
   readonly availableSeriesOptions = input<SeriesFilterOption[]>([]);
@@ -228,18 +230,77 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     this.criteriaChange.emit({ sagaScope });
   }
 
-  protected onSeriesChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.criteriaChange.emit({ seriesId: target.value || undefined });
+  protected readonly seriesSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().catalog.advancedModal.seriesSelectAll },
+    ...this.availableSeriesOptions().map((series) => ({
+      value: series.id,
+      label: `${series.name} (${series.count})`,
+    })),
+  ]);
+
+  protected readonly metadataSelectOptions = computed<readonly UiSelectOption[]>(() => {
+    const m = this.i18n.t().catalog.advancedModal;
+    return [
+      { value: 'all', label: m.metadataAll },
+      { value: 'missing-isbn', label: m.metadataMissingIsbn },
+      { value: 'missing-publisher', label: m.metadataMissingPublisher },
+      { value: 'missing-year', label: m.metadataMissingYear },
+      { value: 'missing-pages', label: m.metadataMissingPages },
+      { value: 'unrated', label: m.metadataUnrated },
+      { value: 'has-notes', label: m.metadataHasNotes },
+    ];
+  });
+
+  protected readonly readingYearSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().catalog.advancedModal.readingYearAll },
+    ...this.availableReadingYears().map((year) => ({
+      value: String(year),
+      label: String(year),
+    })),
+  ]);
+
+  protected readonly publisherSelectOptions = computed<readonly UiSelectOption[]>(() => [
+    { value: '', label: this.i18n.t().catalog.advancedModal.publisherAll },
+    ...this.availablePublishers().map((pub) => ({
+      value: pub.name,
+      label: `${pub.name} (${pub.count})`,
+    })),
+  ]);
+
+  protected onSeriesChange(value: string): void {
+    this.criteriaChange.emit({ seriesId: value || undefined });
   }
 
   protected onCoverFilterSelect(coverFilter: CatalogCoverFilter): void {
     this.criteriaChange.emit({ coverFilter });
   }
 
-  protected onMetadataFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.criteriaChange.emit({ metadataFilter: target.value as CatalogMetadataFilter });
+  protected onMetadataFilterChange(value: string): void {
+    this.criteriaChange.emit({ metadataFilter: value as CatalogMetadataFilter });
+  }
+
+  protected onLentOnlyToggle(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.criteriaChange.emit({ lentOnly: target.checked });
+  }
+
+  protected clearShelvesFilter(): void {
+    this.criteriaChange.emit({ shelves: [] });
+  }
+
+  protected onShelfToggle(shelf: string): void {
+    const normalizedTarget = normalizeShelfKey(shelf);
+    const current = this.criteria().shelves ?? [];
+    const exists = current.some((s) => normalizeShelfKey(s) === normalizedTarget);
+    const updated = exists
+      ? current.filter((s) => normalizeShelfKey(s) !== normalizedTarget)
+      : [...current, shelf];
+    this.criteriaChange.emit({ shelves: updated });
+  }
+
+  protected isShelfSelected(shelf: string): boolean {
+    const normalizedTarget = normalizeShelfKey(shelf);
+    return (this.criteria().shelves ?? []).some((s) => normalizeShelfKey(s) === normalizedTarget);
   }
 
   protected onPubYearMinInput(event: Event): void {
@@ -252,9 +313,8 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     this.criteriaChange.emit({ publicationYearMax: value });
   }
 
-  protected onReadingYearChange(event: Event): void {
-    const raw = (event.target as HTMLSelectElement).value;
-    const readingYear = this.parseOptionalInt(raw);
+  protected onReadingYearChange(value: string): void {
+    const readingYear = this.parseOptionalInt(value);
     this.criteriaChange.emit({ readingYear });
   }
 
@@ -295,9 +355,8 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     }
   }
 
-  protected onPublisherChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.criteriaChange.emit({ publisher: target.value || undefined });
+  protected onPublisherChange(value: string): void {
+    this.criteriaChange.emit({ publisher: value || undefined });
   }
 
   protected onClearAll(): void {

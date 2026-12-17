@@ -32,6 +32,10 @@ import {
 } from '../../components/reader-bookmarks-drawer/reader-bookmarks-drawer';
 import { ReaderHudComponent } from '../../components/reader-hud/reader-hud';
 import { ReaderSearchDrawerComponent } from '../../components/reader-search-drawer/reader-search-drawer';
+import {
+  ReaderSelectionNoteSubmit,
+  ReaderSelectionPopoverComponent,
+} from '../../components/reader-selection-popover/reader-selection-popover';
 import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
 import {
   ReaderColumnSpread,
@@ -39,6 +43,7 @@ import {
   ReaderLoadError,
   ReaderLocationState,
   ReaderSearchMatch,
+  ReaderTextSelection,
   ReaderTocItem,
 } from '../../models/reader.model';
 import { ReaderPersistenceService } from '../../services/reader-persistence.service';
@@ -61,6 +66,7 @@ import {
     ReaderSearchDrawerComponent,
     ReaderAppearancePanelComponent,
     ReaderBookmarksDrawerComponent,
+    ReaderSelectionPopoverComponent,
     LucideDynamicIcon,
   ],
   templateUrl: './reader-page.html',
@@ -114,6 +120,7 @@ export class ReaderPageComponent {
   protected readonly toc = signal<ReaderTocItem[]>([]);
   protected readonly isAttachModalOpen = signal<boolean>(false);
   protected readonly isAttaching = signal<boolean>(false);
+  protected readonly activeSelection = signal<ReaderTextSelection | null>(null);
 
   protected readonly initialReaderLocation = computed(
     () => this.routeQueryCfi() || this.book()?.ebook?.lastCfi || null
@@ -304,16 +311,19 @@ export class ReaderPageComponent {
   }
 
   protected async onScrubCommitted(fraction: number): Promise<void> {
+    this.activeSelection.set(null);
     await this.viewport()?.goToFraction(fraction);
   }
 
   protected async goPrev(): Promise<void> {
+    this.activeSelection.set(null);
     this.ui.dismissTapHint();
     this.ui.hideHudIfAutoHideEnabled();
     await this.viewport()?.prev();
   }
 
   protected async goNext(): Promise<void> {
+    this.activeSelection.set(null);
     this.ui.dismissTapHint();
     this.ui.hideHudIfAutoHideEnabled();
     await this.viewport()?.next();
@@ -355,6 +365,46 @@ export class ReaderPageComponent {
       event.type,
       event.content
     );
+  }
+
+  protected onViewportTextSelectionChanged(selection: ReaderTextSelection | null): void {
+    this.activeSelection.set(selection);
+  }
+
+  protected dismissTextSelection(): void {
+    this.activeSelection.set(null);
+    this.viewport()?.clearSelection();
+  }
+
+  protected async saveSelectionQuote(selection: ReaderTextSelection): Promise<void> {
+    await this.persistence.saveSelectionAnnotation(
+      this.book(),
+      this.location(),
+      selection,
+      'quote'
+    );
+    this.dismissTextSelection();
+  }
+
+  protected async saveSelectionNote(event: ReaderSelectionNoteSubmit): Promise<void> {
+    await this.persistence.saveSelectionAnnotation(
+      this.book(),
+      this.location(),
+      event.selection,
+      'note',
+      event.note
+    );
+    this.dismissTextSelection();
+  }
+
+  protected async saveSelectionBookmark(selection: ReaderTextSelection): Promise<void> {
+    await this.persistence.saveSelectionAnnotation(
+      this.book(),
+      this.location(),
+      selection,
+      'bookmark'
+    );
+    this.dismissTextSelection();
   }
 
   protected async toggleFullscreen(): Promise<void> {

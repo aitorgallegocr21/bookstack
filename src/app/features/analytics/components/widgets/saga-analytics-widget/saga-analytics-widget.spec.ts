@@ -56,6 +56,8 @@ describe('SagaAnalyticsWidgetComponent', () => {
         readingCount: 0,
         pendingCount: idx === 0 ? 0 : 2,
         abandonedCount: 0,
+        discardedCount: 0,
+        isDropped: false,
         missingVolumes: [],
         totalPages: 900,
         readPages: 900 - idx * 100,

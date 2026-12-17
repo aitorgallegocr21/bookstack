@@ -49,6 +49,7 @@ describe('BookDetailModalComponent', () => {
           provide: BooksService,
           useValue: {
             books: signal<Book[]>([sampleBook]),
+            update: vi.fn(async () => undefined),
           },
         },
         {
@@ -212,5 +213,114 @@ describe('BookDetailModalComponent', () => {
 
     expect(synopsisText?.classList.contains('line-clamp-4')).toBe(false);
     expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('should render GPU-light backdrop scrim, mobile-stacked eBook actions, and deferred annotations placeholder', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        ebook: {
+          format: 'epub',
+          fileName: 'very-long-ebook-filename-for-mobile-truncation-check.epub',
+          sizeBytes: 4096,
+          uploadedAt: '2026-04-01T00:00:00.000Z',
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.modal-backdrop');
+    expect(backdrop?.classList.contains('backdrop-blur-sm')).toBe(false);
+
+    const ebookCard = root.querySelector('[data-testid="detail-ebook-card"]');
+    const ebookActions = root.querySelector('[data-testid="detail-ebook-actions"]');
+    const replaceBtn = root.querySelector('[data-testid="detail-replace-ebook-btn"]');
+    const removeBtn = root.querySelector('[data-testid="detail-remove-ebook-btn"]');
+
+    expect(ebookCard?.classList.contains('flex-col')).toBe(true);
+    expect(ebookActions?.classList.contains('grid-cols-2')).toBe(true);
+    expect(replaceBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(removeBtn?.classList.contains('min-h-[44px]')).toBe(true);
+
+    expect(root.querySelector('[data-testid="detail-annotations-placeholder"]')).not.toBeNull();
+  });
+
+  it('should sort reading logs descending by ISO date and createdAt tie-breaker', () => {
+    const readingLogService = TestBed.inject(ReadingLogService) as unknown as {
+      readingLogs: { set: (val: ReadingLog[]) => void };
+    };
+    readingLogService.readingLogs.set([
+      {
+        id: 'log-older-same-day',
+        bookId: 'detail-1',
+        date: '2026-01-10',
+        pagesRead: 15,
+        timeSpentMinutes: 20,
+        createdAt: '2026-01-10T08:00:00.000Z',
+      },
+      {
+        id: 'log-newer-same-day',
+        bookId: 'detail-1',
+        date: '2026-01-10',
+        pagesRead: 25,
+        timeSpentMinutes: 30,
+        createdAt: '2026-01-10T21:00:00.000Z',
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const sessionItems = Array.from(root.querySelectorAll('#reading-sessions-list > div'));
+    expect(sessionItems.length).toBe(2);
+    expect(sessionItems[0]?.textContent).toContain('25');
+    expect(sessionItems[1]?.textContent).toContain('15');
+  });
+
+  it('should render discarded banner with reason and reconsider book to pending on click', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+      update: ReturnType<typeof vi.fn>;
+    };
+    const discardedBook: Book = {
+      ...sampleBook,
+      id: 'discarded-1',
+      status: 'discarded',
+      discardReason: 'No me interesa continuar la saga',
+    };
+    booksService.books.set([discardedBook]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', discardedBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('[data-testid="detail-discarded-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('No me interesa continuar la saga');
+
+    const reconsiderBtn = root.querySelector(
+      '[data-testid="detail-reconsider-btn"]'
+    ) as HTMLButtonElement | null;
+    expect(reconsiderBtn).not.toBeNull();
+    reconsiderBtn?.click();
+    await fixture.whenStable();
+
+    expect(booksService.update).toHaveBeenCalledWith(
+      'discarded-1',
+      expect.objectContaining({
+        status: 'pending',
+        discardReason: undefined,
+      })
+    );
   });
 });

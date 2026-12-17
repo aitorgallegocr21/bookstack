@@ -123,6 +123,7 @@
           [maxAllowedIsoDate]="maxAllowedIsoDate"
           (scanRequested)="openScanner()"
           (candidateApplied)="onMetadataCandidateApplied($event)"
+          (reconsiderDuplicateRequested)="reconsiderAndOpenDuplicate($event)"
         />
       </div>
 

@@ -318,4 +318,37 @@ describe('ReadingStatsService', () => {
     // 24 books * 250 pages = 6000 total hybrid pages (no double counting of the 400 logged pages)
     expect(annual.pagesRead).toBe(6000);
   });
+
+  it('excludes discarded books from totalBooks, pendingBooks, totalPagesRead, and statusDistribution (regression)', () => {
+    const booksService = TestBed.inject(BooksService);
+    booksService.books.set([
+      {
+        id: 'b-active',
+        title: 'Active Pending',
+        author: 'Author A',
+        totalPages: 300,
+        currentPage: 0,
+        status: 'pending',
+        createdAt: '2026-01-01T10:00:00Z',
+        updatedAt: '2026-01-01T10:00:00Z',
+      },
+      {
+        id: 'b-discarded',
+        title: 'Vetoed Book',
+        author: 'Author B',
+        totalPages: 500,
+        currentPage: 0,
+        status: 'discarded',
+        discardReason: 'Not interested',
+        createdAt: '2026-01-01T10:00:00Z',
+        updatedAt: '2026-01-02T10:00:00Z',
+      },
+    ]);
+
+    const stats = TestBed.inject(ReadingStatsService).stats();
+    expect(stats.totalBooks).toBe(1);
+    expect(stats.pendingBooks).toBe(1);
+    expect(stats.totalPagesRead).toBe(0);
+    expect(stats.statusDistribution.reduce((sum, row) => sum + row.count, 0)).toBe(1);
+  });
 });

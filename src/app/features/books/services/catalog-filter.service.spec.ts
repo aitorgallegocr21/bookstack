@@ -753,5 +753,36 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.setCriteria({ format: 'Físico' });
       expect(service.filteredBooks().map((b) => b.id)).toContain('book-multi');
     });
+
+    it('isolates discarded books from "all" view and counts while exposing them under "discarded"', () => {
+      const discardedBook: Book = {
+        ...sampleBooks[0],
+        id: 'book-discarded',
+        title: 'Saga Drop Volume 4',
+        status: 'discarded',
+        discardReason: 'Saga abandonada por el lector',
+      };
+      mockBooksSignal.set([...sampleBooks, discardedBook]);
+
+      expect(service.filteredBooks().map((b) => b.id)).not.toContain('book-discarded');
+      expect(service.filteredBooks().length).toBe(sampleBooks.length);
+      expect(service.statusCounts().all).toBe(sampleBooks.length);
+      expect(service.statusCounts().discarded).toBe(1);
+
+      const allHelperFiltered = filterBooks([...sampleBooks, discardedBook], {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        status: 'all',
+      });
+      expect(allHelperFiltered.map((b) => b.id)).not.toContain('book-discarded');
+
+      service.setStatus('discarded');
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-discarded']);
+
+      const discardedHelperFiltered = filterBooks([...sampleBooks, discardedBook], {
+        ...DEFAULT_CATALOG_FILTER_CRITERIA,
+        status: 'discarded',
+      });
+      expect(discardedHelperFiltered.map((b) => b.id)).toEqual(['book-discarded']);
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
@@ -75,6 +76,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -365,6 +367,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
       currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
       status: val.status as BookStatus,
+      discardReason:
+        val.status === 'discarded' ? val.discardReason?.trim() || undefined : undefined,
       format: primaryFormat,
       formats: normalizedFormats,
       series,
@@ -392,6 +396,28 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       console.error('[BookCreateModal] Failed to create book:', error);
     } finally {
       this.isSaving.set(false);
+    }
+  }
+
+  protected async reconsiderAndOpenDuplicate(bookId: string): Promise<void> {
+    const existing = this.booksService.books().find((book) => book.id === bookId);
+    if (!existing) {
+      return;
+    }
+
+    try {
+      await this.booksService.update(bookId, {
+        ...existing,
+        status: 'pending',
+        discardReason: undefined,
+        updatedAt: new Date().toISOString(),
+      });
+      this.uiState.showToast(this.i18n.t().bookDetail.reconsiderToPendingAction);
+      this.createForm.markAsPristine();
+      this.closed.emit();
+      void this.router.navigate(['/books'], { queryParams: { bookId } });
+    } catch (error) {
+      console.error('[BookCreateModal] Failed to reconsider discarded duplicate:', error);
     }
   }
 

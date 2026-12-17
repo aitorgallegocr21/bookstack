@@ -112,8 +112,18 @@
         (pageTurned)="onViewportPageTurned()"
         (userScrolled)="onViewportUserScrolled()"
         (iframeKeyDown)="onKeyDown($event)"
+        (textSelectionChanged)="onViewportTextSelectionChanged($event)"
       />
     </div>
+
+    <app-reader-selection-popover
+      [selection]="activeSelection()"
+      [reducedMotion]="reducedMotion()"
+      (saveQuote)="saveSelectionQuote($event)"
+      (saveNote)="saveSelectionNote($event)"
+      (saveBookmark)="saveSelectionBookmark($event)"
+      (dismissed)="dismissTextSelection()"
+    />
 
     @if (showTapHint()) {
       <div

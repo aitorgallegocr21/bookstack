@@ -3,8 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { BookMetadataCandidate } from '../../../books/models/book-metadata.model';
 import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { CoverEnrichmentState, MissingCoverSummary } from '../../models/cover-enrichment.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
 import { CoverEnrichmentSectionComponent } from './cover-enrichment-section';
@@ -40,6 +42,7 @@ describe('CoverEnrichmentSectionComponent', () => {
   let fixture: ComponentFixture<CoverEnrichmentSectionComponent>;
   let i18n: I18nService;
 
+  let booksSignal: ReturnType<typeof signal<Book[]>>;
   let summarySignal: ReturnType<typeof signal<MissingCoverSummary>>;
   let stateSignal: ReturnType<typeof signal<CoverEnrichmentState>>;
   let assistantActiveSignal: ReturnType<typeof signal<boolean>>;
@@ -88,6 +91,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 2,
       missingPublisherCount: 2,
       missingIsbnCount: 1,
+      missingSynopsisCount: 2,
+      missingGenreCount: 2,
       incompleteBooks: [isbnBook, noIsbnBook],
     });
 
@@ -132,9 +137,21 @@ describe('CoverEnrichmentSectionComponent', () => {
       closeVisualAssistant: vi.fn(),
     };
 
+    booksSignal = signal<Book[]>([isbnBook, noIsbnBook]);
+
     await TestBed.configureTestingModule({
       imports: [CoverEnrichmentSectionComponent],
-      providers: [provideRouter([]), { provide: CoverEnrichmentService, useValue: mockService }],
+      providers: [
+        provideRouter([]),
+        { provide: CoverEnrichmentService, useValue: mockService },
+        {
+          provide: BooksService,
+          useValue: {
+            books: booksSignal,
+            updateMany: vi.fn().mockResolvedValue(true),
+          },
+        },
+      ],
     }).compileComponents();
 
     i18n = TestBed.inject(I18nService);
@@ -157,6 +174,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 0,
       missingPublisherCount: 0,
       missingIsbnCount: 0,
+      missingSynopsisCount: 0,
+      missingGenreCount: 0,
       incompleteBooks: [],
     });
     fixture.detectChanges();
@@ -211,6 +230,8 @@ describe('CoverEnrichmentSectionComponent', () => {
       missingYearCount: 1,
       missingPublisherCount: 1,
       missingIsbnCount: 1,
+      missingSynopsisCount: 1,
+      missingGenreCount: 1,
       incompleteBooks: [noIsbnBook],
     });
     fixture.detectChanges();
@@ -509,5 +530,72 @@ describe('CoverEnrichmentSectionComponent', () => {
     expect(bookLink).not.toBeNull();
     expect(bookLink.getAttribute('href')).toBe('/books?bookId=b-updated-1');
     expect(bookLink.getAttribute('aria-label')).toContain('Dune');
+  });
+
+  it('renders missing-fields audit chips and triggers targeted enrichment on click', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const auditPanel = el.querySelector('[data-testid="missing-fields-audit-panel"]');
+    expect(auditPanel).not.toBeNull();
+
+    const synopsisBtn = el.querySelector(
+      '[data-testid="audit-field-btn-synopsis"]'
+    ) as HTMLButtonElement;
+    expect(synopsisBtn).not.toBeNull();
+    expect(synopsisBtn.textContent).toContain('2');
+    expect(el.querySelector('[data-testid="audit-field-btn-totalPages"]')).toBeNull();
+
+    synopsisBtn.click();
+    await fixture.whenStable();
+
+    expect(mockService.closeVisualAssistant).toHaveBeenCalledTimes(1);
+    expect(mockService.runIntegralEnrichment).toHaveBeenCalledWith({
+      targetFields: ['synopsis'],
+    });
+  });
+
+  it('shows legacy notes helper banner only when candidates exist and opens the deferred modal', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="legacy-notes-helper-banner"]')).toBeNull();
+
+    booksSignal.set([
+      {
+        ...makeBook('b-legacy', 'Legacy Book', 'Author'),
+        notes: 'Old synopsis stored in notes.',
+        synopsis: undefined,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const banner = el.querySelector('[data-testid="legacy-notes-helper-banner"]');
+    expect(banner).not.toBeNull();
+
+    const openBtn = el.querySelector(
+      '[data-testid="open-legacy-notes-modal-btn"]'
+    ) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="legacy-notes-migration-modal"]')).not.toBeNull();
+  });
+
+  it('renders metadata auto-sync selector and updates AppPreferencesService on change', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector(
+      '[data-testid="metadata-auto-sync-frequency-select"]'
+    ) as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect(select.value).toBe('off');
+
+    const lastRunEl = el.querySelector('[data-testid="metadata-auto-sync-last-run"]');
+    expect(lastRunEl?.textContent).toContain('Aún no se ha ejecutado');
+
+    select.value = 'weekly';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const prefs = TestBed.inject(AppPreferencesService);
+    expect(prefs.metadataAutoSyncFrequency()).toBe('weekly');
   });
 });

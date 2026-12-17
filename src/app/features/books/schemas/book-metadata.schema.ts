@@ -7,6 +7,7 @@ export {
   parseOpenLibraryBibkeyBatchResponse,
   parseOpenLibrarySearchResponse,
   parseOpenLibraryWorkEditionsResponse,
+  parseOpenLibraryWorkResponse,
 } from './metadata/open-library.schema';
 export { parseGoogleBooksVolumesResponse } from './metadata/google-books.schema';
 export { parseWikidataSparqlResponse } from './metadata/wikidata.schema';

@@ -80,7 +80,9 @@ export function sanitizeSynopsisText(
       return Number.isInteger(code) && code >= 32 && code <= 0x10ffff
         ? String.fromCodePoint(code)
         : '';
-    });
+    })
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/|\/)[^)]+\)/g, '$1')
+    .replace(/^\s*\[[^\]]+\]:\s*(?:https?:\/\/|\/)\S+.*$/gm, '');
 
   const normalized = text
     .replace(/[ \t\r\f\v]+/g, ' ')

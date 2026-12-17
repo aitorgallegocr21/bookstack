@@ -9,7 +9,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
@@ -49,7 +48,6 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
   selector: 'app-book-detail-modal',
   standalone: true,
   imports: [
-    CommonModule,
     BookAnnotationsSectionComponent,
     EbookAttachModalComponent,
     QuoteCardPreviewModalComponent,
@@ -126,7 +124,15 @@ export class BookDetailModalComponent implements OnDestroy {
     return this.readingLogService
       .readingLogs()
       .filter((log) => log.bookId === id)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => {
+        if (a.date !== b.date) {
+          return a.date > b.date ? -1 : 1;
+        }
+        if (a.createdAt !== b.createdAt) {
+          return a.createdAt > b.createdAt ? -1 : 1;
+        }
+        return 0;
+      });
   });
 
   protected readonly visibleBookLogs = computed<ReadingLog[]>(() => {
@@ -160,6 +166,43 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected onRequestEdit(): void {
     this.editRequested.emit(this.bookId());
+  }
+
+  protected async reconsiderBook(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'discarded') {
+      return;
+    }
+
+    try {
+      await this.booksService.update(currentBook.id, {
+        ...currentBook,
+        status: 'pending',
+        discardReason: undefined,
+        updatedAt: new Date().toISOString(),
+      });
+      this.uiState.showToast(this.i18n.t().bookDetail.reconsiderToPendingAction);
+    } catch (error) {
+      console.error('[BookDetailModal] Failed to reconsider discarded book:', error);
+    }
+  }
+
+  protected async markAsDiscarded(): Promise<void> {
+    const currentBook = this.book();
+    if (!currentBook || currentBook.status !== 'pending') {
+      return;
+    }
+
+    try {
+      await this.booksService.update(currentBook.id, {
+        ...currentBook,
+        status: 'discarded',
+        updatedAt: new Date().toISOString(),
+      });
+      this.uiState.showToast(this.i18n.t().bookDetail.discardedBannerText);
+    } catch (error) {
+      console.error('[BookDetailModal] Failed to mark pending book as discarded:', error);
+    }
   }
 
   protected navigateToGenre(genre: string): void {

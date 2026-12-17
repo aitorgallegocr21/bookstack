@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  EnvironmentInjector,
   computed,
   effect,
   inject,
@@ -17,9 +18,11 @@ import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm
 import { SidebarComponent } from './core/components/sidebar/sidebar';
 import { LucideDynamicIcon, LucideRefreshCw, LucideX } from './core/icons/lucide-icons';
 import { I18nService } from './core/i18n/i18n.service';
+import { AppPreferencesService } from './core/services/app-preferences.service';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.service';
+import { NetworkStatusService } from './core/services/network-status.service';
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
@@ -43,7 +46,10 @@ import { BooksService } from '@domain/books/services/books.service';
 })
 export class App {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly router = inject(Router);
+  private readonly appPreferences = inject(AppPreferencesService);
+  private readonly networkStatus = inject(NetworkStatusService);
   protected readonly booksService = inject(BooksService);
   protected readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly uiState = inject(UiStateService);
@@ -56,6 +62,8 @@ export class App {
   protected readonly isFallbackTransitionActive = signal(false);
   protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
   private fallbackRafId: number | null = null;
+  private autoSyncIdleHandle: number | null = null;
+  private autoSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
@@ -80,15 +88,70 @@ export class App {
         this.isReaderRoute.set(this.isReaderUrl(event.urlAfterRedirects));
       });
 
+    this.scheduleMetadataAutoSyncCheck();
+
     this.destroyRef.onDestroy(() => {
       if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(this.fallbackRafId);
+      }
+      if (this.autoSyncIdleHandle !== null && typeof window !== 'undefined') {
+        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
+        idleWin.cancelIdleCallback?.(this.autoSyncIdleHandle);
+      }
+      if (this.autoSyncFallbackTimerId !== null) {
+        clearTimeout(this.autoSyncFallbackTimerId);
       }
     });
   }
 
   private isReaderUrl(url: string): boolean {
     return url === '/reader' || url.startsWith('/reader/');
+  }
+
+  private scheduleMetadataAutoSyncCheck(): void {
+    if (
+      typeof window === 'undefined' ||
+      this.appPreferences.metadataAutoSyncFrequency() === 'off' ||
+      this.appPreferences.offlineMode() ||
+      !this.networkStatus.isOnline()
+    ) {
+      return;
+    }
+
+    const triggerLazySync = (): void => {
+      if (
+        this.appPreferences.metadataAutoSyncFrequency() === 'off' ||
+        this.appPreferences.offlineMode() ||
+        !this.networkStatus.isOnline()
+      ) {
+        return;
+      }
+      void import('@features/settings/services/metadata-auto-sync.service').then(
+        ({ MetadataAutoSyncService }) => {
+          const scheduler = this.environmentInjector.get(MetadataAutoSyncService);
+          void scheduler.runIfDue();
+        }
+      );
+    };
+
+    const idleWin = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+    };
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      this.autoSyncIdleHandle = idleWin.requestIdleCallback(
+        () => {
+          this.autoSyncIdleHandle = null;
+          triggerLazySync();
+        },
+        { timeout: 5000 }
+      );
+      return;
+    }
+
+    this.autoSyncFallbackTimerId = setTimeout(() => {
+      this.autoSyncFallbackTimerId = null;
+      triggerLazySync();
+    }, 2500);
   }
 
   protected onRouteActivate(): void {

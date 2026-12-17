@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "bookstack": {
+    "pawlum": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -71,10 +71,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "bookstack:build:production"
+              "buildTarget": "pawlum:build:production"
             },
             "development": {
-              "buildTarget": "bookstack:build:development"
+              "buildTarget": "pawlum:build:development"
             }
           },
           "defaultConfiguration": "development"

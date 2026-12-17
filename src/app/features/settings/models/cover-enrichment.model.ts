@@ -25,7 +25,24 @@ export type CoverEnrichmentFailureReason =
  * Bibliographic or visual fields that can be populated during automated enrichment.
  */
 export type CoverEnrichmentUpdatedField =
-  'cover' | 'totalPages' | 'publicationYear' | 'publisher' | 'isbn' | 'series';
+  | 'cover'
+  | 'totalPages'
+  | 'publicationYear'
+  | 'publisher'
+  | 'isbn'
+  | 'series'
+  | 'synopsis'
+  | 'genre';
+
+export type EnrichableBookField = CoverEnrichmentUpdatedField;
+
+/**
+ * Optional targeting options for integral bulk enrichment runs.
+ */
+export interface IntegralEnrichmentOptions {
+  targetBooks?: readonly Book[];
+  targetFields?: readonly CoverEnrichmentUpdatedField[];
+}
 
 /**
  * Verification report entry for a book enriched with new cover or metadata fields.
@@ -64,6 +81,8 @@ export interface MissingCoverSummary {
   missingYearCount: number;
   missingPublisherCount: number;
   missingIsbnCount: number;
+  missingSynopsisCount: number;
+  missingGenreCount: number;
   incompleteBooks: Book[];
 }
 
@@ -77,6 +96,7 @@ export interface CoverEnrichmentState {
   totalCount: number;
   downloadedCount: number;
   metadataUpdatedCount: number;
+  fieldCounts?: Partial<Record<CoverEnrichmentUpdatedField, number>>;
   updatedItems: CoverEnrichmentUpdatedItem[];
   skippedItems: CoverEnrichmentSkippedItem[];
 }

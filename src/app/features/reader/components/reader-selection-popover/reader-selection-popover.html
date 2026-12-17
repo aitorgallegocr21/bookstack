@@ -1,0 +1,102 @@
+@if (selection(); as sel) {
+  @if (popoverLayout(); as layout) {
+    <button
+      type="button"
+      data-testid="reader-selection-backdrop"
+      [attr.aria-label]="i18n.t().reader.selectionDismissAria"
+      class="fixed inset-0 z-30 cursor-default border-0 bg-transparent p-0"
+      (click)="onBackdropClick()"
+    ></button>
+
+    <div
+      data-testid="reader-selection-popover"
+      role="dialog"
+      [attr.aria-label]="i18n.t().reader.selectionPopoverAria"
+      [class.motion-reduce:transition-none]="true"
+      [style.left.px]="layout.left"
+      [style.top.px]="layout.top"
+      [style.width.px]="layout.width"
+      class="reader-selection-popover fixed z-35 rounded-2xl border border-subtle bg-surface/95 p-1.5 text-ink shadow-lg backdrop-blur-md"
+    >
+      @if (!isNoteMode()) {
+        <div class="flex items-center justify-between gap-1">
+          <button
+            type="button"
+            data-testid="reader-selection-quote-btn"
+            (click)="onQuoteClick()"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="QuoteIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().reader.selectionSaveQuote }}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="reader-selection-note-btn"
+            (click)="openNoteMode()"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="PencilIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().reader.selectionAddNote }}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="reader-selection-bookmark-btn"
+            (click)="onBookmarkClick()"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="BookmarkIcon" size="15" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().reader.selectionSaveBookmark }}</span>
+          </button>
+        </div>
+      } @else {
+        <div class="space-y-2 p-1.5">
+          <p
+            class="line-clamp-2 rounded-lg bg-surface-subtle px-2.5 py-1.5 text-[11px] text-ink-secondary italic"
+          >
+            “{{ sel.text }}”
+          </p>
+
+          <div>
+            <label for="reader-selection-note" class="sr-only">
+              {{ i18n.t().reader.selectionNoteLabel }}
+            </label>
+            <textarea
+              #noteInput
+              id="reader-selection-note"
+              name="readerSelectionNote"
+              rows="2"
+              [value]="noteDraft()"
+              [placeholder]="i18n.t().reader.selectionNotePlaceholder"
+              (input)="onNoteInput($event)"
+              class="w-full resize-none rounded-xl border border-subtle bg-canvas px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              data-testid="reader-selection-note-cancel-btn"
+              (click)="cancelNoteMode()"
+              class="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="CloseIcon" size="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ i18n.t().reader.selectionNoteCancel }}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="reader-selection-note-save-btn"
+              (click)="submitNote()"
+              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="CheckIcon" size="14" stroke-width="2.2" aria-hidden="true"></svg>
+              <span>{{ i18n.t().reader.selectionNoteSave }}</span>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

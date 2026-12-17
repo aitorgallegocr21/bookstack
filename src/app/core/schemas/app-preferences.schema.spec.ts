@@ -33,4 +33,23 @@ describe('app-preferences.schema', () => {
     const target = parsed.metadataProviders.find((p) => p.id === targetProviderId);
     expect(target?.enabled).toBe(false);
   });
+
+  it('defaults metadataAutoSyncFrequency to off and falls back on invalid values', () => {
+    expect(parseAppPreferences({}).metadataAutoSyncFrequency).toBe('off');
+    expect(parseAppPreferences({}).lastMetadataAutoSyncAt).toBeNull();
+
+    const invalid = parseAppPreferences({
+      metadataAutoSyncFrequency: 'hourly',
+      lastMetadataAutoSyncAt: 'x'.repeat(65),
+    });
+    expect(invalid.metadataAutoSyncFrequency).toBe('off');
+    expect(invalid.lastMetadataAutoSyncAt).toBeNull();
+
+    const valid = parseAppPreferences({
+      metadataAutoSyncFrequency: 'weekly',
+      lastMetadataAutoSyncAt: '2026-12-01T10:00:00.000Z',
+    });
+    expect(valid.metadataAutoSyncFrequency).toBe('weekly');
+    expect(valid.lastMetadataAutoSyncAt).toBe('2026-12-01T10:00:00.000Z');
+  });
 });

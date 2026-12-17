@@ -52,6 +52,8 @@ function makeSaga(overrides: Partial<SagaAggregation> = {}): SagaAggregation {
     readingCount: 1,
     pendingCount: 0,
     abandonedCount: 0,
+    discardedCount: 0,
+    isDropped: false,
     missingVolumes: [],
     totalPages: 1100,
     readPages: 800,

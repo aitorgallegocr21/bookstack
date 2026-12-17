@@ -1,0 +1,225 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-5"
+  role="presentation"
+  (click)="close()"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="legacy-notes-modal-title"
+    data-testid="legacy-notes-migration-modal"
+    class="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-xl"
+    (click)="$event.stopPropagation()"
+    (keydown.enter)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-3 border-b border-subtle px-4 py-4 sm:px-6">
+      <div class="min-w-0">
+        <h2
+          id="legacy-notes-modal-title"
+          class="font-editorial text-lg font-bold text-ink sm:text-xl"
+        >
+          {{ i18n.t().settings.coverEnrichment.legacyNotesModalTitle }}
+        </h2>
+        <p class="mt-1 text-sm text-ink-secondary">
+          {{ i18n.t().settings.coverEnrichment.legacyNotesModalDescription }}
+        </p>
+      </div>
+      <button
+        #closeButton
+        type="button"
+        data-testid="legacy-notes-close-btn"
+        [disabled]="isSaving()"
+        [attr.aria-label]="i18n.t().settings.coverEnrichment.legacyNotesCloseAria"
+        (click)="close()"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface-subtle text-ink-secondary transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        <svg [lucideIcon]="iconClose" class="h-5 w-5" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
+      <!-- Mode Selector -->
+      <fieldset class="space-y-2">
+        <legend class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          {{ i18n.t().settings.coverEnrichment.legacyNotesModeLabel }}
+        </legend>
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          <label
+            for="legacy-notes-mode-copy"
+            class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors"
+            [class]="
+              mode() === 'copy'
+                ? 'border-accent bg-accent-soft/60 text-ink'
+                : 'border-subtle bg-surface-subtle/50 text-ink-secondary hover:bg-surface-subtle'
+            "
+          >
+            <input
+              id="legacy-notes-mode-copy"
+              name="legacy-notes-migration-mode"
+              type="radio"
+              value="copy"
+              data-testid="legacy-notes-mode-copy"
+              [checked]="mode() === 'copy'"
+              (change)="setMode('copy')"
+              class="mt-1 h-4 w-4 shrink-0 accent-accent"
+            />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-ink">
+                {{ i18n.t().settings.coverEnrichment.legacyNotesModeCopyTitle }}
+              </span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-ink-secondary">
+                {{ i18n.t().settings.coverEnrichment.legacyNotesModeCopyDesc }}
+              </span>
+            </span>
+          </label>
+
+          <label
+            for="legacy-notes-mode-move"
+            class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors"
+            [class]="
+              mode() === 'move'
+                ? 'border-accent bg-accent-soft/60 text-ink'
+                : 'border-subtle bg-surface-subtle/50 text-ink-secondary hover:bg-surface-subtle'
+            "
+          >
+            <input
+              id="legacy-notes-mode-move"
+              name="legacy-notes-migration-mode"
+              type="radio"
+              value="move"
+              data-testid="legacy-notes-mode-move"
+              [checked]="mode() === 'move'"
+              (change)="setMode('move')"
+              class="mt-1 h-4 w-4 shrink-0 accent-accent"
+            />
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-ink">
+                {{ i18n.t().settings.coverEnrichment.legacyNotesModeMoveTitle }}
+              </span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-ink-secondary">
+                {{ i18n.t().settings.coverEnrichment.legacyNotesModeMoveDesc }}
+              </span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Selection Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-ink-secondary tabular-nums">
+          {{
+            i18n
+              .t()
+              .settings.coverEnrichment.legacyNotesSelectedCount.replace(
+                '{selected}',
+                '' + selectedCount()
+              )
+              .replace('{total}', '' + candidates().length)
+          }}
+        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="legacy-notes-select-all"
+            [disabled]="allSelected() || isSaving()"
+            (click)="selectAll()"
+            class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-subtle bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ i18n.t().settings.coverEnrichment.legacyNotesSelectAll }}
+          </button>
+          <button
+            type="button"
+            data-testid="legacy-notes-clear-all"
+            [disabled]="selectedCount() === 0 || isSaving()"
+            (click)="clearAll()"
+            class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-subtle bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ i18n.t().settings.coverEnrichment.legacyNotesClearAll }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Candidate Books List -->
+      <ul class="space-y-2.5" role="list">
+        @for (book of candidates(); track book.id) {
+          @let coverSrc = book.coverUrl | resolveCover: book.id;
+          <li
+            class="flex items-start gap-3 rounded-xl border border-subtle bg-surface-subtle/40 p-3"
+          >
+            <input
+              [id]="'legacy-notes-book-' + book.id"
+              [name]="'legacy-notes-book-' + book.id"
+              type="checkbox"
+              [attr.data-testid]="'legacy-notes-checkbox-' + book.id"
+              [checked]="isSelected(book.id)"
+              [disabled]="isSaving()"
+              (change)="toggleBook(book.id)"
+              class="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-accent"
+            />
+            <label
+              [for]="'legacy-notes-book-' + book.id"
+              class="flex min-w-0 flex-1 cursor-pointer items-start gap-3"
+            >
+              @if (coverSrc) {
+                <img
+                  [src]="coverSrc"
+                  [alt]="book.title"
+                  loading="lazy"
+                  decoding="async"
+                  class="h-14 w-10 shrink-0 rounded-md border border-subtle object-cover"
+                />
+              } @else {
+                <div
+                  class="flex h-14 w-10 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-elevated text-xs font-bold text-ink-muted"
+                  aria-hidden="true"
+                >
+                  {{ book.title.slice(0, 1).toUpperCase() }}
+                </div>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-ink">{{ book.title }}</p>
+                <p class="truncate text-xs text-ink-secondary">{{ book.author }}</p>
+                <p class="mt-1.5 line-clamp-3 text-xs leading-relaxed break-words text-ink-muted">
+                  {{ book.notes }}
+                </p>
+              </div>
+            </label>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <!-- Footer -->
+    <div
+      class="flex flex-col-reverse gap-2 border-t border-subtle px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6"
+    >
+      <button
+        type="button"
+        data-testid="legacy-notes-cancel-btn"
+        [disabled]="isSaving()"
+        (click)="close()"
+        class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-subtle bg-surface-subtle px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-elevated disabled:opacity-50 sm:w-auto"
+      >
+        {{ i18n.t().settings.coverEnrichment.legacyNotesCancelAction }}
+      </button>
+      <button
+        type="button"
+        data-testid="legacy-notes-apply-btn"
+        [disabled]="selectedCount() === 0 || isSaving()"
+        (click)="applyMigration()"
+        class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      >
+        {{
+          i18n
+            .t()
+            .settings.coverEnrichment.legacyNotesApplyAction.replace(
+              '{count}',
+              '' + selectedCount()
+            )
+        }}
+      </button>
+    </div>
+  </div>
+</div>

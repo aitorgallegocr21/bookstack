@@ -19,7 +19,7 @@
           [activeBook]="primaryActiveBook()"
           [otherActiveBooks]="otherActiveBooks()"
           [pendingBooks]="pendingBooks()"
-          [totalBooksCount]="allBooks().length"
+          [totalBooksCount]="activeBooksCount()"
           (pageUpdated)="handlePageUpdate($event)"
           (bookSelected)="handleSelectActiveBook($event)"
           (startReading)="handleStartReading($event)"

@@ -13,6 +13,7 @@ import {
   DEFAULT_APP_PREFERENCES,
   DEFAULT_EBOOK_READER_PREFERENCES,
   EbookReaderPreferences,
+  MetadataAutoSyncFrequency,
 } from '../models/app-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { StorageAdapterService } from './storage-adapter.service';
@@ -60,6 +61,10 @@ export class AppPreferencesService {
   readonly coverMaxDimension = computed(() => this._preferences().coverMaxDimension);
   readonly coverQuality = computed(() => this._preferences().coverQuality);
   readonly metadataSearchQuota = computed(() => this._preferences().metadataSearchQuota);
+  readonly metadataAutoSyncFrequency = computed(
+    () => this._preferences().metadataAutoSyncFrequency
+  );
+  readonly lastMetadataAutoSyncAt = computed(() => this._preferences().lastMetadataAutoSyncAt);
   readonly includePreferencesInBackup = computed(
     () => this._preferences().includePreferencesInBackup
   );
@@ -140,6 +145,14 @@ export class AppPreferencesService {
 
   markBackupExported(isoTimestamp: string = new Date().toISOString()): void {
     this.updatePreferences({ lastBackupExportedAt: isoTimestamp });
+  }
+
+  setMetadataAutoSyncFrequency(frequency: MetadataAutoSyncFrequency): void {
+    this.updatePreferences({ metadataAutoSyncFrequency: frequency });
+  }
+
+  setLastMetadataAutoSyncAt(isoTimestamp: string | null = new Date().toISOString()): void {
+    this.updatePreferences({ lastMetadataAutoSyncAt: isoTimestamp });
   }
 
   setAnalyticsWidgetVisible(id: AnalyticsWidgetId, visible: boolean): void {

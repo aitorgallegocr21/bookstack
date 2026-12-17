@@ -82,7 +82,7 @@ export class ReadingStatsService {
     () => {
       const books = this.booksService.books();
 
-      const totalBooks = books.length;
+      let totalBooks = 0;
       let completedBooks = 0;
       let readingBooks = 0;
       let pendingBooks = 0;
@@ -91,6 +91,10 @@ export class ReadingStatsService {
       let earliestStartTimestamp = Number.POSITIVE_INFINITY;
 
       for (const book of books) {
+        if (book.status === 'discarded') {
+          continue;
+        }
+        totalBooks += 1;
         switch (book.status) {
           case 'completed':
             completedBooks += 1;

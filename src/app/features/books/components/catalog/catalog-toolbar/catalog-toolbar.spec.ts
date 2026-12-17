@@ -42,6 +42,7 @@ class TestHostComponent {
     pending: 4,
     completed: 2,
     abandoned: 1,
+    discarded: 0,
   });
   readonly totalBooks = signal<number>(10);
   readonly filteredBooksCount = signal<number>(10);
@@ -105,7 +106,7 @@ describe('CatalogToolbarComponent', () => {
     expect(sortSelect).toBeTruthy();
 
     const statusChips = fixture.debugElement.queryAll(By.css('[role="tablist"] button'));
-    expect(statusChips.length).toBe(5);
+    expect(statusChips.length).toBe(6);
 
     const countBadges = fixture.debugElement.queryAll(
       By.css('[role="tablist"] button span.tabular-nums')
@@ -116,6 +117,7 @@ describe('CatalogToolbarComponent', () => {
       '4',
       '2',
       '1',
+      '0',
     ]);
   });
 

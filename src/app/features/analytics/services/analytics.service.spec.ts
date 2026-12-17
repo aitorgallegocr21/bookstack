@@ -773,6 +773,8 @@ describe('AnalyticsService', () => {
         readingCount: 1,
         pendingCount: 0,
         abandonedCount: 0,
+        discardedCount: 0,
+        isDropped: false,
         missingVolumes: [3],
         totalPages: 1000,
         readPages: 600,
@@ -1094,5 +1096,104 @@ describe('AnalyticsService', () => {
       'b-10-mid',
       'b-9',
     ]);
+  });
+
+  it('excludes discarded books from TBR backlog, DNF rate, rankings, compositions, and all-time records', () => {
+    booksSignal.set([
+      createBook({
+        id: 'b-comp',
+        title: 'Completed Classic',
+        author: 'Author One',
+        totalPages: 300,
+        currentPage: 300,
+        status: 'completed',
+        rating: 8,
+        genre: ['Fantasy'],
+        format: 'physical',
+        endDate: '2026-03-01',
+      }),
+      createBook({
+        id: 'b-pend',
+        title: 'Active TBR',
+        author: 'Author Two',
+        totalPages: 250,
+        currentPage: 0,
+        status: 'pending',
+        genre: ['Fantasy'],
+        format: 'ebook',
+      }),
+      createBook({
+        id: 'b-disc',
+        title: 'Vetoed Giant',
+        author: 'Vetoed Author',
+        totalPages: 1200,
+        currentPage: 0,
+        status: 'discarded',
+        discardReason: 'Saga dropped',
+        rating: 10,
+        publicationYear: 1901,
+        genre: ['Horror'],
+        format: 'audiobook',
+      }),
+    ]);
+    logsSignal.set([
+      {
+        id: 'log-1',
+        bookId: 'b-comp',
+        date: '2026-03-01',
+        pagesRead: 300,
+        createdAt: '2026-03-01T10:00:00Z',
+      },
+    ]);
+
+    service.setPeriodMode('all-time');
+    service.setRecordsScope('all');
+
+    expect(service.kpiSummary().completionRatePercent).toBe(100);
+    expect(service.statusDistribution().abandonmentRatePercent).toBe(0);
+    expect(service.backlogAndPublishers().backlog.pendingBooksCount).toBe(1);
+    expect(service.backlogAndPublishers().backlog.pendingPagesTotal).toBe(250);
+    expect(service.topLongestBooks().map((b) => b.bookId)).not.toContain('b-disc');
+    expect(service.topRatedBooks().map((b) => b.bookId)).not.toContain('b-disc');
+    expect(service.genreDistribution().map((g) => g.genre)).not.toContain('Horror');
+    expect(service.formatDistribution().find((f) => f.formatKey === 'audiobook')?.count).toBe(0);
+    expect(service.allTimeRecords().longestBook?.bookId).toBe('b-comp');
+    expect(service.allTimeRecords().highestRatedBook?.bookId).toBe('b-comp');
+  });
+
+  it('excludes dropped sagas from remaining volume pressure while preserving completed volumes', () => {
+    sagasSignal.set([
+      {
+        id: 'saga-dropped',
+        normalizedKey: 'dropped trilogy',
+        name: 'Dropped Trilogy',
+        authors: ['Author'],
+        books: [],
+        timelineSlots: [],
+        ownedCount: 3,
+        totalTargetVolumes: 3,
+        completedCount: 1,
+        readingCount: 0,
+        pendingCount: 0,
+        abandonedCount: 0,
+        discardedCount: 2,
+        isDropped: true,
+        missingVolumes: [],
+        totalPages: 900,
+        readPages: 300,
+        progressPercent: 100,
+        totalReadingMinutes: 120,
+        nextBookToRead: null,
+        statusCategory: 'dropped',
+        bentoScale: 'compact',
+        lastActivityAt: '2026-03-01T10:00:00Z',
+      },
+    ]);
+
+    const sagas = service.sagaAnalytics();
+    expect(sagas.activeSagas).toBe(0);
+    expect(sagas.volumesRead).toBe(1);
+    expect(sagas.volumesRemaining).toBe(0);
+    expect(sagas.overallCompletionPercent).toBe(100);
   });
 });

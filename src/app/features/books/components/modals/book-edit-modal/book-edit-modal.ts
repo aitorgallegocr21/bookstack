@@ -139,6 +139,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           currentChapter: completedValues.currentChapter ?? currentBook.currentChapter ?? 0,
           totalCharacters: currentBook.totalCharacters ?? 0,
           status: currentBook.status,
+          discardReason: currentBook.discardReason || '',
           format: getBookFormats(currentBook)[0],
           formats: getBookFormats(currentBook),
           coverUrl: currentBook.coverUrl || '',
@@ -264,6 +265,8 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
       currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
       status: val.status as BookStatus,
+      discardReason:
+        val.status === 'discarded' ? val.discardReason?.trim() || undefined : undefined,
       format: primaryFormat,
       formats: normalizedFormats,
       series,

@@ -1,6 +1,6 @@
 import '../../../core/zod-config';
 import * as z from 'zod';
-import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
+import { Book, BookStatus, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema';
 import { ReadingAnnotationSchema } from '@domain/books/schemas/reading-annotation.schema';
@@ -117,7 +117,7 @@ export interface ParsedBackupPayload {
 export type BackupParseResult =
   { success: true; data: ParsedBackupPayload } | { success: false; error: string };
 
-const STATUS_ALIAS_MAP: Record<string, 'pending' | 'reading' | 'completed' | 'abandoned'> = {
+const STATUS_ALIAS_MAP: Record<string, BookStatus> = {
   pending: 'pending',
   pendiente: 'pending',
   'por leer': 'pending',
@@ -140,6 +140,12 @@ const STATUS_ALIAS_MAP: Record<string, 'pending' | 'reading' | 'completed' | 'ab
   abandonado: 'abandoned',
   dropped: 'abandoned',
   dnf: 'abandoned',
+  discarded: 'discarded',
+  descartado: 'discarded',
+  vetoed: 'discarded',
+  vetado: 'discarded',
+  skipped: 'discarded',
+  omitido: 'discarded',
 };
 
 function generateFallbackUuid(): string {
@@ -164,7 +170,7 @@ function parseFiniteNumber(value: unknown): number | undefined {
   return undefined;
 }
 
-function normalizeStatusValue(value: unknown): 'pending' | 'reading' | 'completed' | 'abandoned' {
+function normalizeStatusValue(value: unknown): BookStatus {
   if (typeof value !== 'string') {
     return 'pending';
   }
@@ -180,6 +186,7 @@ function cleanOptionalFields(normalized: Record<string, unknown>): void {
     'startDate',
     'endDate',
     'notes',
+    'discardReason',
   ] as const;
 
   for (const field of nullableStringFields) {

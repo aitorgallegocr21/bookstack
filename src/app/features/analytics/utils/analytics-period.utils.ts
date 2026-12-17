@@ -288,8 +288,9 @@ export function filterBooksForWindow(
   booksWithEntries: ReadonlySet<string>,
   window: PeriodWindow
 ): Book[] {
-  if (window.mode === 'all-time') return [...books];
+  if (window.mode === 'all-time') return books.filter((book) => book.status !== 'discarded');
   return books.filter((book) => {
+    if (book.status === 'discarded') return false;
     if (booksWithEntries.has(book.id)) return true;
     const anchorIso = extractIsoDate(getBookAnchorDate(book));
     if (!anchorIso) return false;
@@ -403,6 +404,7 @@ export function buildPeriodDataset(
       }
     }
     for (const book of allBooks) {
+      if (book.status === 'discarded') continue;
       const anchor = extractIsoDate(book.startDate || book.createdAt || book.updatedAt);
       if (anchor) {
         const anchorYear = extractYearFromIso(anchor);

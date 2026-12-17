@@ -1,9 +1,60 @@
 import type { EbookReaderLayout } from '../../../core/models/app-preferences.model';
+import type { ReaderSelectionAnchorRect } from '../models/reader.model';
 
 /**
  * Semantic action resolved from a tap/click inside the reader viewport.
  */
 export type ReaderTapZone = 'prev' | 'toggle-hud' | 'next';
+
+/**
+ * Bounds used to clamp a selection anchor rectangle inside the visible host viewport.
+ */
+export interface SelectionViewportBounds {
+  width: number;
+  height: number;
+  padding?: number;
+}
+
+/**
+ * Returns true when the reader has a non-empty text selection that must suppress
+ * tap-zone page navigation and HUD toggling.
+ */
+export function hasActiveSelectionText(selectionText: string | null | undefined): boolean {
+  return (selectionText ?? '').trim().length > 0;
+}
+
+/**
+ * Clamps an iframe-translated selection bounding rectangle safely inside the visible
+ * host viewport bounds (`100dvh`), keeping anchor coordinates finite and non-negative.
+ */
+export function clampSelectionAnchorRect(
+  rect: ReaderSelectionAnchorRect,
+  viewport: SelectionViewportBounds
+): ReaderSelectionAnchorRect {
+  const padding = Math.max(0, viewport.padding ?? 8);
+  const maxW = Math.max(padding * 2 + 1, Number.isFinite(viewport.width) ? viewport.width : 320);
+  const maxH = Math.max(padding * 2 + 1, Number.isFinite(viewport.height) ? viewport.height : 480);
+
+  const safeWidth = Number.isFinite(rect.width)
+    ? Math.max(0, Math.min(rect.width, maxW - padding * 2))
+    : 0;
+  const safeHeight = Number.isFinite(rect.height)
+    ? Math.max(0, Math.min(rect.height, maxH - padding * 2))
+    : 0;
+
+  const rawLeft = Number.isFinite(rect.left) ? rect.left : padding;
+  const rawTop = Number.isFinite(rect.top) ? rect.top : padding;
+
+  const left = Math.min(maxW - padding - safeWidth, Math.max(padding, rawLeft));
+  const top = Math.min(maxH - padding - safeHeight, Math.max(padding, rawTop));
+
+  return {
+    top,
+    left,
+    width: safeWidth,
+    height: safeHeight,
+  };
+}
 
 /**
  * Parameters required to project a pointer X coordinate into a reader tap zone.

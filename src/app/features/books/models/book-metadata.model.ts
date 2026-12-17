@@ -44,5 +44,6 @@ export interface DuplicateLibraryMatch {
   author: string;
   isbn?: string;
   status: BookStatus;
+  discardReason?: string;
   matchReason: 'isbn' | 'title-author';
 }

@@ -49,6 +49,7 @@ export interface Book {
   currentChapter?: number;
 
   status: BookStatus;
+  discardReason?: string;
   format?: BookFormat | string;
   formats?: (BookFormat | string)[];
   series?: BookSeries;
@@ -79,6 +80,7 @@ export interface BookCreateDto {
   totalChapters?: number;
   currentChapter?: number;
   status: BookStatus;
+  discardReason?: string;
   format?: BookFormat | string;
   formats?: (BookFormat | string)[];
   series?: BookSeries;
@@ -164,4 +166,5 @@ export const BOOK_STATUS_LABELS: Record<BookStatus, string> = {
   reading: 'Leyendo',
   completed: 'Completado',
   abandoned: 'Abandonado',
+  discarded: 'Descartado',
 };

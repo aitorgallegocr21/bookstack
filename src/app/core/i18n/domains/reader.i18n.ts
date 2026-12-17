@@ -105,6 +105,16 @@ export interface ReaderI18n {
     annotationsQuickPlaceholder: string;
     annotationsQuickSave: string;
     annotationsSavedToast: string;
+    selectionPopoverAria: string;
+    selectionSaveQuote: string;
+    selectionAddNote: string;
+    selectionSaveBookmark: string;
+    selectionNoteLabel: string;
+    selectionNotePlaceholder: string;
+    selectionNoteSave: string;
+    selectionNoteCancel: string;
+    selectionDismissAria: string;
+    selectionBookmarkSavedToast: string;
     sessionSavedToast: string;
     sessionSavedPagesOnly: string;
     sessionSavedMinutesOnly: string;
@@ -222,6 +232,16 @@ export const ES_READER: ReaderI18n = {
     annotationsQuickPlaceholder: 'Escribe una cita o nota rápida de esta página...',
     annotationsQuickSave: 'Guardar',
     annotationsSavedToast: 'Anotación guardada en tu biblioteca',
+    selectionPopoverAria: 'Acciones para el texto seleccionado',
+    selectionSaveQuote: 'Cita',
+    selectionAddNote: 'Nota',
+    selectionSaveBookmark: 'Marcador',
+    selectionNoteLabel: 'Comentario opcional',
+    selectionNotePlaceholder: 'Añade un comentario opcional sobre este pasaje…',
+    selectionNoteSave: 'Guardar',
+    selectionNoteCancel: 'Cancelar',
+    selectionDismissAria: 'Cerrar menú de selección',
+    selectionBookmarkSavedToast: 'Marcador guardado en tu biblioteca',
     sessionSavedToast: 'Sesión guardada: +{pages} págs · {minutes} min',
     sessionSavedPagesOnly: 'Sesión guardada: +{pages} págs',
     sessionSavedMinutesOnly: 'Sesión guardada: {minutes} min',
@@ -338,6 +358,16 @@ export const EN_READER: ReaderI18n = {
     annotationsQuickPlaceholder: 'Write a quick quote or note for this page...',
     annotationsQuickSave: 'Save',
     annotationsSavedToast: 'Annotation saved to your library',
+    selectionPopoverAria: 'Actions for selected text',
+    selectionSaveQuote: 'Quote',
+    selectionAddNote: 'Note',
+    selectionSaveBookmark: 'Bookmark',
+    selectionNoteLabel: 'Optional comment',
+    selectionNotePlaceholder: 'Add an optional comment for this passage…',
+    selectionNoteSave: 'Save',
+    selectionNoteCancel: 'Cancel',
+    selectionDismissAria: 'Close selection menu',
+    selectionBookmarkSavedToast: 'Bookmark saved to your library',
     sessionSavedToast: 'Session saved: +{pages} pages · {minutes} min',
     sessionSavedPagesOnly: 'Session saved: +{pages} pages',
     sessionSavedMinutesOnly: 'Session saved: {minutes} min',

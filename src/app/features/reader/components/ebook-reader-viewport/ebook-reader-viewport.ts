@@ -30,6 +30,7 @@ import {
   ReaderLoadError,
   ReaderLocationState,
   ReaderSearchMatch,
+  ReaderTextSelection,
   ReaderTocItem,
 } from '../../models/reader.model';
 import {
@@ -38,7 +39,7 @@ import {
 } from '../../utils/reader-iframe-gestures.utils';
 import { attachEbookSanitizer } from '../../utils/foliate-sanitizer.utils';
 import { buildReaderDocumentCss } from '../../utils/reader-stylesheet.utils';
-import { resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
+import { clampSelectionAnchorRect, resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
 
 @Component({
   selector: 'app-ebook-reader-viewport',
@@ -74,6 +75,7 @@ export class EbookReaderViewportComponent {
   readonly pageTurned = output<void>();
   readonly userScrolled = output<void>();
   readonly iframeKeyDown = output<KeyboardEvent>();
+  readonly textSelectionChanged = output<ReaderTextSelection | null>();
 
   readonly isReady = signal<boolean>(false);
   readonly isFixedLayout = signal<boolean>(false);
@@ -85,6 +87,8 @@ export class EbookReaderViewportComponent {
   private relocateHandler: ((event: Event) => void) | null = null;
   private loadHandler: ((event: Event) => void) | null = null;
   private readonly docCleanups = new Map<Document, () => void>();
+  private readonly docSectionIndex = new Map<Document, number>();
+  private hasEmittedSelection = false;
   private lastSwipeAt = 0;
   private loadSequence = 0;
 
@@ -252,11 +256,15 @@ export class EbookReaderViewportComponent {
         };
         this.location.set(nextState);
         this.locationChanged.emit(nextState);
+        this.emitSelectionCleared();
       };
 
       const onLoad = (event: Event): void => {
         const detail = (event as CustomEvent<FoliateLoadDetail>).detail;
         if (detail?.doc) {
+          if (typeof detail.index === 'number') {
+            this.docSectionIndex.set(detail.doc, detail.index);
+          }
           this.bindIframeDocumentEvents(detail.doc);
         }
       };
@@ -347,6 +355,8 @@ export class EbookReaderViewportComponent {
       cleanup();
     }
     this.docCleanups.clear();
+    this.docSectionIndex.clear();
+    this.emitSelectionCleared();
 
     const view = this.viewElement;
     if (view) {
@@ -460,11 +470,100 @@ export class EbookReaderViewportComponent {
         void (direction === 'next' ? this.next() : this.prev());
       },
       onCenterTap: () => this.centerTapped.emit(),
-      onUserScroll: () => this.userScrolled.emit(),
+      onUserScroll: () => {
+        this.emitSelectionCleared();
+        this.userScrolled.emit();
+      },
       onTapAtPoint: (clientX, iframeLeft) => this.handleTapAtPoint(clientX, iframeLeft),
+      onSelectionCaptured: (selectedDoc) => this.captureIframeSelection(selectedDoc),
+      onSelectionCleared: () => this.emitSelectionCleared(),
     });
 
     this.docCleanups.set(doc, cleanup);
+  }
+
+  clearSelection(): void {
+    for (const trackedDoc of this.docCleanups.keys()) {
+      try {
+        trackedDoc.getSelection()?.removeAllRanges();
+      } catch {
+        // Ignore detached iframe selection errors
+      }
+    }
+    this.emitSelectionCleared();
+  }
+
+  private emitSelectionCleared(): void {
+    if (!this.hasEmittedSelection) {
+      return;
+    }
+    this.hasEmittedSelection = false;
+    this.textSelectionChanged.emit(null);
+  }
+
+  private captureIframeSelection(doc: Document): void {
+    const selection = doc.getSelection();
+    const text = selection?.toString().trim() ?? '';
+    if (!selection || selection.rangeCount === 0 || !text) {
+      this.emitSelectionCleared();
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+    let rangeRect = range.getBoundingClientRect();
+    if (rangeRect.width === 0 && rangeRect.height === 0) {
+      const firstClientRect = range.getClientRects()[0];
+      if (firstClientRect) {
+        rangeRect = firstClientRect;
+      }
+    }
+
+    const iframeRect = doc.defaultView?.frameElement?.getBoundingClientRect();
+    const offsetLeft = iframeRect ? iframeRect.left : 0;
+    const offsetTop = iframeRect ? iframeRect.top : 0;
+
+    const hostEl = this.viewportHost()?.nativeElement;
+    const viewportWidth =
+      typeof window !== 'undefined' && window.innerWidth > 0
+        ? window.innerWidth
+        : hostEl?.clientWidth || 360;
+    const viewportHeight =
+      typeof window !== 'undefined' && window.innerHeight > 0
+        ? window.innerHeight
+        : hostEl?.clientHeight || 640;
+
+    const anchorRect = clampSelectionAnchorRect(
+      {
+        top: offsetTop + rangeRect.top,
+        left: offsetLeft + rangeRect.left,
+        width: rangeRect.width,
+        height: rangeRect.height,
+      },
+      { width: viewportWidth, height: viewportHeight }
+    );
+
+    const currentLocation = this.location();
+    let resolvedCfi = currentLocation.cfi;
+    const sectionIndex = this.docSectionIndex.get(doc);
+    if (typeof sectionIndex === 'number' && typeof this.viewElement?.getCFI === 'function') {
+      try {
+        const rangeCfi = this.viewElement.getCFI(sectionIndex, range);
+        if (rangeCfi) {
+          resolvedCfi = rangeCfi;
+        }
+      } catch {
+        // Fall back to current reader location CFI
+      }
+    }
+
+    this.hasEmittedSelection = true;
+    this.textSelectionChanged.emit({
+      text,
+      ...(resolvedCfi ? { cfi: resolvedCfi } : {}),
+      ...(currentLocation.chapterLabel ? { chapterLabel: currentLocation.chapterLabel } : {}),
+      progressFraction: currentLocation.fraction,
+      anchorRect,
+    });
   }
 
   private evictDetachedDocCleanups(incomingDoc: Document): void {
@@ -483,6 +582,7 @@ export class EbookReaderViewportComponent {
       if (isDetached) {
         cleanup();
         this.docCleanups.delete(trackedDoc);
+        this.docSectionIndex.delete(trackedDoc);
       }
     }
   }

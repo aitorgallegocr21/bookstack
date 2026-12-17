@@ -46,6 +46,8 @@ export interface SettingsMaintenanceI18n {
     updatedFieldPublisher: string;
     updatedFieldIsbn: string;
     updatedFieldSeries: string;
+    updatedFieldSynopsis: string;
+    updatedFieldGenre: string;
     reasonMissingIsbn: string;
     reasonNoMetadata: string;
     reasonNoCover: string;
@@ -54,6 +56,41 @@ export interface SettingsMaintenanceI18n {
     reasonNetworkError: string;
     offlineBlockedBanner: string;
     offlineBlockedLink: string;
+    auditTitle: string;
+    auditDescription: string;
+    auditFieldAction: string;
+    missingCoverLabel: string;
+    missingIsbnLabel: string;
+    missingSynopsisLabel: string;
+    missingGenreLabel: string;
+    legacyNotesBannerTitle: string;
+    legacyNotesBannerDescription: string;
+    legacyNotesOpenAction: string;
+    legacyNotesModalTitle: string;
+    legacyNotesModalDescription: string;
+    legacyNotesCloseAria: string;
+    legacyNotesModeLabel: string;
+    legacyNotesModeCopyTitle: string;
+    legacyNotesModeCopyDesc: string;
+    legacyNotesModeMoveTitle: string;
+    legacyNotesModeMoveDesc: string;
+    legacyNotesSelectAll: string;
+    legacyNotesClearAll: string;
+    legacyNotesSelectedCount: string;
+    legacyNotesApplyAction: string;
+    legacyNotesCancelAction: string;
+    legacyNotesSuccessToast: string;
+    autoSyncTitle: string;
+    autoSyncDescription: string;
+    autoSyncLabel: string;
+    autoSyncOptions: {
+      off: string;
+      daily: string;
+      weekly: string;
+      monthly: string;
+    };
+    autoSyncLastRunLabel: string;
+    autoSyncNeverRun: string;
   };
   dataHealth: {
     sectionTitle: string;
@@ -175,6 +212,8 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     updatedFieldPublisher: 'Editorial',
     updatedFieldIsbn: 'ISBN',
     updatedFieldSeries: 'Saga',
+    updatedFieldSynopsis: 'Sinopsis',
+    updatedFieldGenre: 'Género',
     reasonMissingIsbn: 'Sin ISBN válido',
     reasonNoMetadata: 'Sin resultados en proveedores',
     reasonNoCover: 'Sin portada disponible',
@@ -184,6 +223,46 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     offlineBlockedBanner:
       'El Modo Offline 100% está activo: el enriquecimiento automático de portadas y metadatos está deshabilitado.',
     offlineBlockedLink: 'Configurar en Privacidad',
+    auditTitle: 'Auditoría de campos faltantes',
+    auditDescription:
+      'Pulsa cualquier campo para enriquecer solo los libros que lo necesitan o ejecuta un barrido completo.',
+    auditFieldAction: 'Enriquecer {count} libros sin {field}',
+    missingCoverLabel: 'Sin portada',
+    missingIsbnLabel: 'Sin ISBN',
+    missingSynopsisLabel: 'Sin sinopsis',
+    missingGenreLabel: 'Sin género',
+    legacyNotesBannerTitle: 'Notas antiguas detectadas sin sinopsis',
+    legacyNotesBannerDescription:
+      '{count} libros tienen texto en Notas pero su Sinopsis está vacía. Puedes copiarlo o moverlo en un solo paso.',
+    legacyNotesOpenAction: 'Revisar y migrar ({count})',
+    legacyNotesModalTitle: 'Migrar notas antiguas a sinopsis',
+    legacyNotesModalDescription:
+      'Selecciona los libros que quieres actualizar y elige si prefieres conservar o limpiar el campo Notas.',
+    legacyNotesCloseAria: 'Cerrar asistente de migración',
+    legacyNotesModeLabel: 'Modo de migración',
+    legacyNotesModeCopyTitle: 'Copiar a sinopsis (conservar notas)',
+    legacyNotesModeCopyDesc:
+      'Opción más segura: rellena la sinopsis y mantiene intactas tus notas.',
+    legacyNotesModeMoveTitle: 'Mover a sinopsis (limpiar notas)',
+    legacyNotesModeMoveDesc: 'Traslada el texto a sinopsis y vacía el campo de notas.',
+    legacyNotesSelectAll: 'Seleccionar todos',
+    legacyNotesClearAll: 'Deseleccionar todos',
+    legacyNotesSelectedCount: '{selected} de {total} seleccionados',
+    legacyNotesApplyAction: 'Aplicar a {count} libros',
+    legacyNotesCancelAction: 'Cancelar',
+    legacyNotesSuccessToast: 'Sinopsis actualizada en {count} libros.',
+    autoSyncTitle: 'Sincronización automática en segundo plano',
+    autoSyncDescription:
+      'Completa metadatos y portadas faltantes de forma discreta durante ratos inactivos del navegador (máximo 10 libros por ciclo). Nunca se ejecuta en Modo Offline.',
+    autoSyncLabel: 'Frecuencia de sincronización automática',
+    autoSyncOptions: {
+      off: 'Desactivada (manual)',
+      daily: 'Diaria',
+      weekly: 'Semanal',
+      monthly: 'Mensual',
+    },
+    autoSyncLastRunLabel: 'Última ejecución automática:',
+    autoSyncNeverRun: 'Aún no se ha ejecutado',
   },
   dataHealth: {
     sectionTitle: 'Auditor de salud de datos',
@@ -320,6 +399,8 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     updatedFieldPublisher: 'Publisher',
     updatedFieldIsbn: 'ISBN',
     updatedFieldSeries: 'Series',
+    updatedFieldSynopsis: 'Synopsis',
+    updatedFieldGenre: 'Genre',
     reasonMissingIsbn: 'Missing valid ISBN',
     reasonNoMetadata: 'No metadata found',
     reasonNoCover: 'No cover available',
@@ -329,6 +410,45 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     offlineBlockedBanner:
       '100% Offline Mode is active: automatic cover and metadata enrichment is disabled.',
     offlineBlockedLink: 'Manage in Privacy',
+    auditTitle: 'Missing-fields audit',
+    auditDescription:
+      'Click any field to enrich only the books missing it, or run a full enrichment sweep.',
+    auditFieldAction: 'Enrich {count} books missing {field}',
+    missingCoverLabel: 'Missing cover',
+    missingIsbnLabel: 'Missing ISBN',
+    missingSynopsisLabel: 'Missing synopsis',
+    missingGenreLabel: 'Missing genre',
+    legacyNotesBannerTitle: 'Legacy notes detected without synopsis',
+    legacyNotesBannerDescription:
+      '{count} books have text in Notes while Synopsis is empty. You can copy or move it in one step.',
+    legacyNotesOpenAction: 'Review & migrate ({count})',
+    legacyNotesModalTitle: 'Migrate legacy notes to synopsis',
+    legacyNotesModalDescription:
+      'Select the books to update and choose whether to keep or clear the Notes field.',
+    legacyNotesCloseAria: 'Close migration helper',
+    legacyNotesModeLabel: 'Migration mode',
+    legacyNotesModeCopyTitle: 'Copy to synopsis (keep notes)',
+    legacyNotesModeCopyDesc: 'Safest option: populates synopsis while keeping your notes intact.',
+    legacyNotesModeMoveTitle: 'Move to synopsis (clear notes)',
+    legacyNotesModeMoveDesc: 'Moves the text to synopsis and clears the notes field.',
+    legacyNotesSelectAll: 'Select all',
+    legacyNotesClearAll: 'Clear all',
+    legacyNotesSelectedCount: '{selected} of {total} selected',
+    legacyNotesApplyAction: 'Apply to {count} books',
+    legacyNotesCancelAction: 'Cancel',
+    legacyNotesSuccessToast: 'Updated synopsis for {count} books.',
+    autoSyncTitle: 'Background auto-sync',
+    autoSyncDescription:
+      'Quietly backfills missing metadata and covers during browser idle time (up to 10 books per cycle). Never runs in Offline Mode.',
+    autoSyncLabel: 'Auto-sync frequency',
+    autoSyncOptions: {
+      off: 'Off (manual only)',
+      daily: 'Daily',
+      weekly: 'Weekly',
+      monthly: 'Monthly',
+    },
+    autoSyncLastRunLabel: 'Last automatic run:',
+    autoSyncNeverRun: 'Never run yet',
   },
   dataHealth: {
     sectionTitle: 'Library data health auditor',

@@ -12,6 +12,7 @@ export interface SeriesI18n {
       completed: string;
       pending: string;
       hasGaps: string;
+      dropped: string;
     };
     sortOptions: {
       recent: string;
@@ -86,6 +87,17 @@ export interface SeriesI18n {
       bulkLinkerEmpty: string;
       linkBookAction: string;
       linkedBooksCount: string;
+      discontinuedBadge: string;
+      discontinueSagaAction: string;
+      discontinueSagaTitle: string;
+      discontinueSagaMessage: string;
+      discontinueSagaCascadeCheckbox: string;
+      discontinueSagaConfirm: string;
+      resumeSagaAction: string;
+      resumeSagaTitle: string;
+      resumeSagaMessage: string;
+      resumeSagaCascadeCheckbox: string;
+      resumeSagaConfirm: string;
     };
     advancedFilters: {
       triggerButton: string;
@@ -153,6 +165,7 @@ export const ES_SERIES: SeriesI18n = {
       completed: 'Completadas',
       pending: 'Por empezar',
       hasGaps: 'Con volúmenes faltantes',
+      dropped: 'No continuadas',
     },
     sortOptions: {
       recent: 'Actividad reciente',
@@ -229,6 +242,20 @@ export const ES_SERIES: SeriesI18n = {
       bulkLinkerEmpty: 'No hay libros disponibles para vincular.',
       linkBookAction: 'Vincular',
       linkedBooksCount: 'libros en esta saga',
+      discontinuedBadge: 'No continuada',
+      discontinueSagaAction: 'No continuar saga',
+      discontinueSagaTitle: '¿Dejar de continuar "{name}"?',
+      discontinueSagaMessage:
+        'La saga se marcará como no continuada. Tus libros completados, en lectura o abandonados no se verán afectados.',
+      discontinueSagaCascadeCheckbox:
+        'Mover los {count} libros sin empezar («Por leer») de esta saga a Descartados',
+      discontinueSagaConfirm: 'Marcar como no continuada',
+      resumeSagaAction: 'Retomar saga',
+      resumeSagaTitle: '¿Retomar la saga "{name}"?',
+      resumeSagaMessage: 'La saga volverá a aparecer como activa en tu biblioteca.',
+      resumeSagaCascadeCheckbox:
+        'Devolver los {count} libros descartados de esta saga a «Por leer»',
+      resumeSagaConfirm: 'Retomar saga',
     },
     advancedFilters: {
       triggerButton: 'Filtros',
@@ -296,6 +323,7 @@ export const EN_SERIES: SeriesI18n = {
       completed: 'Completed',
       pending: 'To start',
       hasGaps: 'With missing volumes',
+      dropped: 'Discontinued',
     },
     sortOptions: {
       recent: 'Recent activity',
@@ -372,6 +400,19 @@ export const EN_SERIES: SeriesI18n = {
       bulkLinkerEmpty: 'No standalone books available to link.',
       linkBookAction: 'Link',
       linkedBooksCount: 'books in this series',
+      discontinuedBadge: 'Discontinued',
+      discontinueSagaAction: 'Discontinue saga',
+      discontinueSagaTitle: 'Discontinue "{name}"?',
+      discontinueSagaMessage:
+        'The saga will be marked as discontinued. Your completed, reading, and abandoned books will remain untouched.',
+      discontinueSagaCascadeCheckbox:
+        'Move the {count} unstarted ("To read") books in this saga to Discarded',
+      discontinueSagaConfirm: 'Mark as discontinued',
+      resumeSagaAction: 'Resume saga',
+      resumeSagaTitle: 'Resume "{name}"?',
+      resumeSagaMessage: 'The saga will appear as active in your library again.',
+      resumeSagaCascadeCheckbox: 'Restore the {count} discarded books in this saga to "To read"',
+      resumeSagaConfirm: 'Resume saga',
     },
     advancedFilters: {
       triggerButton: 'Filters',

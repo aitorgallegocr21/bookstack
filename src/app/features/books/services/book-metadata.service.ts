@@ -28,6 +28,7 @@ import {
   fetchOpenLibraryIsbnBatch,
   fetchOpenLibraryIsbnCandidate,
   fetchOpenLibrarySearchCandidates,
+  fetchOpenLibraryWorkDetails,
   fetchOpenLibraryWorkEditions,
   fetchWikidataIsbnCandidates,
   fetchWikidataSearchCandidates,
@@ -398,18 +399,19 @@ export class BookMetadataService {
   }
 
   /**
-   * Fetches missing edition metadata (pages/cover) for an Open Library work candidate on demand.
+   * Fetches missing edition metadata (pages/cover) and work description/subjects for an Open Library candidate on demand.
    */
   async enrichCandidateOnApply(
     candidate: BookMetadataCandidate,
     signal?: AbortSignal
   ): Promise<BookMetadataCandidate> {
-    if (
-      this.appPreferences.offlineMode() ||
-      signal?.aborted ||
-      !candidate.workKey ||
-      (candidate.totalPages && candidate.coverUrl)
-    ) {
+    if (this.appPreferences.offlineMode() || signal?.aborted || !candidate.workKey) {
+      return candidate;
+    }
+
+    const needsEditions = !candidate.totalPages || !candidate.coverUrl;
+    const needsWorkDetails = !candidate.synopsis?.trim() || !candidate.genre?.length;
+    if (!needsEditions && !needsWorkDetails) {
       return candidate;
     }
 
@@ -417,27 +419,54 @@ export class BookMetadataService {
       return candidate;
     }
 
-    try {
-      const editions = await fetchOpenLibraryWorkEditions(
-        candidate.workKey,
-        {
-          title: candidate.title,
-          author: candidate.author,
-        },
-        signal
-      );
-      if (signal?.aborted || editions.length === 0) return candidate;
+    let enriched = candidate;
+    const preferredLanguage = this.i18n.locale();
 
-      const preferredLanguage = this.i18n.locale();
-      let enriched = candidate;
-      for (const edition of editions) {
-        enriched = mergeCandidates(enriched, edition, preferredLanguage);
-        if (hasAllKeyFields(enriched)) break;
+    if (needsEditions) {
+      try {
+        const editions = await fetchOpenLibraryWorkEditions(
+          candidate.workKey,
+          {
+            title: candidate.title,
+            author: candidate.author,
+          },
+          signal
+        );
+        if (!signal?.aborted) {
+          for (const edition of editions) {
+            enriched = mergeCandidates(enriched, edition, preferredLanguage);
+            if (hasAllKeyFields(enriched)) break;
+          }
+        }
+      } catch {
+        // Optional edition lookup must not fail candidate application
       }
-      return enriched;
-    } catch {
-      return candidate;
     }
+
+    if (signal?.aborted) {
+      return enriched;
+    }
+
+    if (!enriched.synopsis?.trim() || !enriched.genre?.length) {
+      try {
+        const workDetails = await fetchOpenLibraryWorkDetails(candidate.workKey, signal);
+        if (!signal?.aborted && workDetails) {
+          enriched = {
+            ...enriched,
+            ...(!enriched.synopsis?.trim() && workDetails.synopsis
+              ? { synopsis: workDetails.synopsis }
+              : {}),
+            ...(!enriched.genre?.length && workDetails.genre?.length
+              ? { genre: workDetails.genre }
+              : {}),
+          };
+        }
+      } catch {
+        // Optional work description lookup must not fail candidate application
+      }
+    }
+
+    return enriched;
   }
 
   private getFromCache<T>(cache: Map<string, T>, key: string): T | undefined {

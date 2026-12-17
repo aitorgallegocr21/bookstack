@@ -139,4 +139,29 @@ describe('book.schema', () => {
       }).success
     ).toBe(false);
   });
+
+  it('accepts discarded status and optional discardReason up to 300 chars', () => {
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        status: 'discarded',
+      }).success
+    ).toBe(true);
+
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        status: 'discarded',
+        discardReason: 'R'.repeat(300),
+      }).success
+    ).toBe(true);
+
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        status: 'discarded',
+        discardReason: 'R'.repeat(301),
+      }).success
+    ).toBe(false);
+  });
 });

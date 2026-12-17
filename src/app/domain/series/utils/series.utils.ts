@@ -217,7 +217,9 @@ export function matchesSagaStatusFilter(saga: SagaAggregation, status: SagaFilte
     case 'pending':
       return saga.statusCategory === 'pending';
     case 'has-gaps':
-      return saga.missingVolumes.length > 0;
+      return !saga.isDropped && saga.missingVolumes.length > 0;
+    case 'dropped':
+      return saga.isDropped || saga.statusCategory === 'dropped';
   }
 }
 

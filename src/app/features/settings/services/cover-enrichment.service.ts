@@ -11,6 +11,7 @@ import {
   CoverEnrichmentMode,
   CoverEnrichmentState,
   CoverEnrichmentUpdatedField,
+  IntegralEnrichmentOptions,
   MissingCoverSummary,
 } from '../models/cover-enrichment.model';
 import {
@@ -22,6 +23,7 @@ import {
   evaluateIntegralBookEnrichment,
   evaluateIsbnBookEnrichment,
   evaluateStrictTitleAuthorEnrichment,
+  filterBooksMissingFields,
   SingleBookEnrichmentOutcome,
 } from '../utils/cover-enrichment-merge.utils';
 import {
@@ -54,6 +56,9 @@ export class CoverEnrichmentService {
   );
 
   readonly state = signal<CoverEnrichmentState>(createInitialEnrichmentState());
+  readonly isBusy = computed(
+    () => this.state().status === 'running' || this.state().status === 'paused'
+  );
 
   readonly assistantActive = signal<boolean>(false);
   readonly assistantQueue = signal<Book[]>([]);
@@ -72,6 +77,8 @@ export class CoverEnrichmentService {
       verifyStrictTitleAuthorCandidate: (book, candidates) =>
         this.bookMetadataService.verifyStrictTitleAuthorCandidate(book, [...candidates]),
       optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+      enrichCandidateOnApply: (candidate) =>
+        this.bookMetadataService.enrichCandidateOnApply(candidate),
     };
   }
 
@@ -144,10 +151,23 @@ export class CoverEnrichmentService {
     }
   }
 
-  async runIntegralEnrichment(targetBooks?: readonly Book[]): Promise<void> {
+  async runIntegralEnrichment(
+    targetBooksOrOptions?: readonly Book[] | IntegralEnrichmentOptions
+  ): Promise<void> {
     if (this.appPreferences.offlineMode() || this.isQueueActive()) return;
 
-    const targets = targetBooks ? [...targetBooks] : this.missingCoverSummary().incompleteBooks;
+    const options: IntegralEnrichmentOptions = Array.isArray(targetBooksOrOptions)
+      ? { targetBooks: targetBooksOrOptions }
+      : ((targetBooksOrOptions as IntegralEnrichmentOptions | undefined) ?? {});
+
+    const targets = options.targetFields?.length
+      ? filterBooksMissingFields(
+          options.targetBooks ?? this.booksService.books(),
+          options.targetFields
+        )
+      : options.targetBooks
+        ? [...options.targetBooks]
+        : this.missingCoverSummary().incompleteBooks;
     this.beginQueue('integral-auto', targets.length);
     if (targets.length === 0) {
       this.state.update((current) => ({ ...current, status: 'completed' }));
@@ -350,6 +370,19 @@ export class CoverEnrichmentService {
     await Promise.all(workers);
   }
 
+  private incrementFieldCounts(
+    currentCounts: Partial<Record<CoverEnrichmentUpdatedField, number>> | undefined,
+    updatedFields: readonly CoverEnrichmentUpdatedField[]
+  ): Partial<Record<CoverEnrichmentUpdatedField, number>> {
+    const nextCounts: Partial<Record<CoverEnrichmentUpdatedField, number>> = {
+      ...(currentCounts ?? {}),
+    };
+    for (const field of updatedFields) {
+      nextCounts[field] = (nextCounts[field] ?? 0) + 1;
+    }
+    return nextCounts;
+  }
+
   private async stageMetadataOnlyUpdate(
     updatedBook: Book,
     updatedFields: CoverEnrichmentUpdatedField[],
@@ -359,6 +392,7 @@ export class CoverEnrichmentService {
     this.state.update((current) => ({
       ...current,
       metadataUpdatedCount: current.metadataUpdatedCount + 1,
+      fieldCounts: this.incrementFieldCounts(current.fieldCounts, updatedFields),
       updatedItems: appendUpdatedEnrichmentItem(current.updatedItems, updatedBook, updatedFields),
     }));
     if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE)
@@ -378,6 +412,7 @@ export class CoverEnrichmentService {
       processedCount: current.processedCount + 1,
       downloadedCount: current.downloadedCount + (coverChanged ? 1 : 0),
       metadataUpdatedCount: current.metadataUpdatedCount + (metadataChanged ? 1 : 0),
+      fieldCounts: this.incrementFieldCounts(current.fieldCounts, updatedFields),
       updatedItems: appendUpdatedEnrichmentItem(current.updatedItems, updatedBook, updatedFields),
     }));
     if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE)

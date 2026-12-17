@@ -58,6 +58,16 @@ export interface BooksFormI18n {
     antiqueYearCancelAction: string;
     synopsisPlaceholder: string;
     notesPlaceholder: string;
+    discardReasonLabel: string;
+    discardReasonPlaceholder: string;
+    discardReasonPresets: {
+      discontinuedSaga: string;
+      noLongerInterested: string;
+      notForMe: string;
+    };
+    discardedDuplicateTitle: string;
+    discardedDuplicateReasonPrefix: string;
+    discardedDuplicateReconsiderAction: string;
     formats: {
       physical: string;
       ebook: string;
@@ -207,6 +217,16 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
     antiqueYearCancelAction: 'Corregir año',
     synopsisPlaceholder: 'Resumen editorial o descripción de la obra...',
     notesPlaceholder: 'Expectativas, reseña breve o notas personales...',
+    discardReasonLabel: 'Motivo de descarte (opcional)',
+    discardReasonPlaceholder: 'Ej.: Saga no continuada, no es mi estilo...',
+    discardReasonPresets: {
+      discontinuedSaga: 'Saga no continuada',
+      noLongerInterested: 'Ya no me interesa',
+      notForMe: 'No es para mí',
+    },
+    discardedDuplicateTitle: 'Este libro ya está en tus Descartados',
+    discardedDuplicateReasonPrefix: 'Motivo:',
+    discardedDuplicateReconsiderAction: 'Reconsiderar y abrir',
     formats: {
       physical: 'Físico',
       ebook: 'Ebook',
@@ -360,6 +380,16 @@ export const EN_BOOKS_FORM: BooksFormI18n = {
     antiqueYearCancelAction: 'Fix year',
     synopsisPlaceholder: 'Editorial summary or book description...',
     notesPlaceholder: 'Expectations, brief review, or personal notes...',
+    discardReasonLabel: 'Discard reason (optional)',
+    discardReasonPlaceholder: 'E.g.: Discontinued saga, not for me...',
+    discardReasonPresets: {
+      discontinuedSaga: 'Discontinued saga',
+      noLongerInterested: 'No longer interested',
+      notForMe: 'Not for me',
+    },
+    discardedDuplicateTitle: 'This book is already in your Discarded list',
+    discardedDuplicateReasonPrefix: 'Reason:',
+    discardedDuplicateReconsiderAction: 'Reconsider & open',
     formats: {
       physical: 'Physical',
       ebook: 'Ebook',

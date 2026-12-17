@@ -41,6 +41,7 @@ export const SAGA_FILTER_STATUSES: readonly SagaFilterStatus[] = [
   'completed',
   'pending',
   'has-gaps',
+  'dropped',
 ];
 
 export const SAGA_SORT_OPTIONS: readonly SagaSortOption[] = [
@@ -295,6 +296,8 @@ export class SeriesToolbarComponent {
         return labels.pending;
       case 'has-gaps':
         return labels.hasGaps;
+      case 'dropped':
+        return labels.dropped;
     }
   }
 
@@ -311,6 +314,8 @@ export class SeriesToolbarComponent {
         return counts.pending;
       case 'has-gaps':
         return counts.hasGaps;
+      case 'dropped':
+        return counts.dropped;
     }
   }
 

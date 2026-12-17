@@ -71,7 +71,16 @@
               {{ volumePillLabel() }}
             </span>
 
-            @if (saga().missingVolumes.length > 0) {
+            @if (saga().isDropped) {
+              <span
+                data-testid="saga-card-discontinued-badge"
+                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-muted"
+              >
+                {{ i18n.t().series.detail.discontinuedBadge }}
+              </span>
+            }
+
+            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
               <span
                 class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
               >
@@ -108,7 +117,16 @@
               {{ volumePillLabel() }}
             </span>
 
-            @if (saga().missingVolumes.length > 0) {
+            @if (saga().isDropped) {
+              <span
+                data-testid="saga-card-discontinued-badge"
+                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-muted"
+              >
+                {{ i18n.t().series.detail.discontinuedBadge }}
+              </span>
+            }
+
+            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
               <span
                 class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
               >
@@ -219,7 +237,16 @@
               <span>{{ volumePillLabel() }}</span>
             </span>
 
-            @if (saga().missingVolumes.length > 0) {
+            @if (saga().isDropped) {
+              <span
+                data-testid="saga-card-discontinued-badge"
+                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-muted"
+              >
+                {{ i18n.t().series.detail.discontinuedBadge }}
+              </span>
+            }
+
+            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
               <span
                 class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
               >
@@ -364,6 +391,12 @@
         <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
         <svg [lucideIcon]="Play" size="15" stroke-width="2.4" class="shrink-0"></svg>
       </button>
+    } @else if (saga().isDropped) {
+      <div
+        class="mt-1 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink-muted"
+      >
+        <span>{{ i18n.t().series.detail.discontinuedBadge }}</span>
+      </div>
     } @else {
       <div
         class="mt-1 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"

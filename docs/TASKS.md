@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_None — Ready to finalize final brand name, GitHub Organization transfer & release, then define Phase 26 (`Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance`)._
+_None — Phase 26A & Phase 26B shipped together as `v3.1.0`. Ready to start Phase 27._
 
 ---
 
@@ -16,7 +16,6 @@ _None — Ready to finalize final brand name, GitHub Organization transfer & rel
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-- [ ] **[Phase 26: Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance](tasks/phase-26-web-polish-ebook-metadata-perf/index.md)** — _Planned (Draft Concept)_ (Mobile eBook card layout in `BookDetailModal`, in-reader text selection for Quotes/Notes/Bookmarks, `synopsis` & `genre` batch enrichment + Open Library description fallback + missing-fields Settings audit & legacy notes helper, periodic auto-sync preference in `/settings`, and Book Detail GPU/CPU performance fix).
 - [ ] **[Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)** — _Planned_ (Auto-detected Goodreads/StoryGraph/Calibre CSV import presets, multi-read `readHistory` with analytics parity, `/books` multi-select bulk edit mode, custom user-defined shelves, and physical book lending tracker with 1-click return).
 - [ ] **[Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 29: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-29-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
@@ -26,6 +25,10 @@ _None — Ready to finalize final brand name, GitHub Organization transfer & rel
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 26B: Discarded / Vetoed Books & Discontinued Sagas (`v3.1.0`)](tasks/phase-26/phase-26b-discarded-books-and-discontinued-sagas/index.md)** — _Completed 2026-12_ (Added 5th `BookStatus` `'discarded'` with optional `discardReason` & presets, `SeriesMetadata.userStatus` `'dropped'`, Zod schemas, and CSV/JSON/`.ZIP` portability; isolated `discarded` books from `/books` `"All"` behind `"Discarded"`/`"Descartados"` chip with 1-click **Reconsider** and duplicate-veto warning + **Reconsider & open**; added `"Discontinued"`/`"No continuadas"` filter in `/series` and **Discontinue saga** / **Resume saga** in `SagaDetailModal` with default-checked ACID `BooksService.updateMany()` cascade for unstarted `pending` books while preserving `completed`, `reading`, and `abandoned` books; excluded `discarded` books & `dropped` sagas from `/stats` TBR/ETA, DNF, rankings, and `/` active counts; and passed `verify:quiet` + Playwright E2E).
+
+- [x] **[Phase 26A: Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance (`v3.1.0`)](tasks/phase-26/phase-26a-web-polish-ebook-metadata-perf/index.md)** — _Completed 2026-12_ (Redesigned `BookDetailModal` mobile eBook attachment card with `>=44px` `grid-cols-2` actions and eliminated GPU/CPU spikes by removing full-screen `backdrop-blur-sm`, wrapping `<app-book-annotations-section>` in `@defer (on viewport)`, removing `CommonModule`, and sorting `bookLogs` via ISO string comparison; added `<app-reader-selection-popover>` in `/reader/:id` for 1-tap Quote, Note, and Bookmark capture; extended `CoverEnrichmentService` & `cover-enrichment-merge.utils.ts` for `synopsis`/`genre` backfill + Open Library `/works/{key}.json` description fallback; added `/settings?tab=data` missing-fields audit panel and `@defer` `<app-legacy-notes-migration-modal>` Copy/Move helper; added opt-in `metadataAutoSyncFrequency` [`'off'` default] + `MetadataAutoSyncService` idle scheduler honoring `offlineMode()`; and passed `verify:quiet` + 170/170 Playwright E2E).
 
 - [x] **[Phase 25B: Unified Reading Notes/Quotes/Bookmarks, Home Recall Widget & PNG Quote Cards (`v2.16.0`)](tasks/phase-25/phase-25b-unified-annotations-recall-widget-and-quote-cards/index.md)** — _Completed 2026-12_ (Upgraded `bookstackDB` to IndexedDB v7 with `readingAnnotations` store [`by_bookId`, `by_type`], `ReadingAnnotationsService`, Zod `ReadingAnnotationSchema`, and automatic migration of legacy `book.ebook.bookmarks`; integrated `readingAnnotations` into `BooksService` cascade delete + Undo, `factoryResetAllData()`, `TabSyncService`, `DataPortabilityService` JSON/`.ZIP`/encrypted backups, `StorageQuotaInspector`, and `DataHealthService` orphan cleanup; added `<app-book-annotations-section>` CRUD/filtering/favorites in `BookDetailModal` with `/reader/:id?cfi=` deep-link and bidirectional bookmark sync; added `showDashboardQuoteRecall` in `AppPreferencesService` + `/settings?tab=general` + `SETTINGS_SEARCH_ENTRIES` governing `<app-quote-recall-widget>` inline on `/`; built local Canvas PNG Quote Card exporter [`4 styles × 3 ratios`: `1:1`, `4:5`, `9:16`] inside `@defer` `<app-quote-card-preview-modal>`; and passed `verify:quiet` + 166/166 Playwright E2E).
 

@@ -53,3 +53,18 @@ export interface ReaderViewportState {
   toc: ReaderTocItem[];
   error: ReaderLoadError | null;
 }
+
+export interface ReaderSelectionAnchorRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+export interface ReaderTextSelection {
+  text: string;
+  cfi?: string;
+  chapterLabel?: string;
+  progressFraction?: number;
+  anchorRect: ReaderSelectionAnchorRect;
+}

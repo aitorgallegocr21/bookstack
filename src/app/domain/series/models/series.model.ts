@@ -2,9 +2,11 @@ import { Book } from '@domain/books/models/book.model';
 
 export type SeriesPublicationStatus = 'ongoing' | 'completed' | 'hiatus';
 
+export type SeriesUserStatus = 'active' | 'dropped';
+
 export type SagaBentoScale = 'compact' | 'medium' | 'showcase';
 
-export type SagaFilterStatus = 'all' | 'reading' | 'completed' | 'pending' | 'has-gaps';
+export type SagaFilterStatus = 'all' | 'reading' | 'completed' | 'pending' | 'has-gaps' | 'dropped';
 
 export type SagaPublicationStatusFilter = 'all' | SeriesPublicationStatus | 'unset';
 
@@ -23,6 +25,7 @@ export interface SeriesMetadata {
   name: string;
   expectedVolumes?: number;
   publicationStatus?: SeriesPublicationStatus;
+  userStatus?: SeriesUserStatus;
   description?: string;
   notes?: string;
   createdAt: string;
@@ -50,6 +53,8 @@ export interface SagaAggregation {
   readingCount: number;
   pendingCount: number;
   abandonedCount: number;
+  discardedCount: number;
+  isDropped: boolean;
   missingVolumes: number[];
   totalPages: number;
   readPages: number;
@@ -57,7 +62,7 @@ export interface SagaAggregation {
   averageRating?: number;
   totalReadingMinutes: number;
   nextBookToRead: Book | null;
-  statusCategory: 'reading' | 'completed' | 'pending';
+  statusCategory: 'reading' | 'completed' | 'pending' | 'dropped';
   bentoScale: SagaBentoScale;
   lastActivityAt: string;
 }
@@ -68,6 +73,7 @@ export interface SagaStatusCounts {
   completed: number;
   pending: number;
   hasGaps: number;
+  dropped: number;
 }
 
 export interface SagaFilterState {

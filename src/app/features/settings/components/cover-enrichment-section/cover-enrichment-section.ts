@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BooksService } from '@domain/books/services/books.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { MetadataAutoSyncFrequency } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { NetworkStatusService } from '../../../../core/services/network-status.service';
+import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
 import {
   BookMetadataCandidate,
   MetadataProviderSource,
@@ -12,11 +15,16 @@ import {
   CoverEnrichmentUpdatedField,
 } from '../../models/cover-enrichment.model';
 import { CoverEnrichmentService } from '../../services/cover-enrichment.service';
+import {
+  buildMissingFieldAuditItems,
+  detectLegacyNotesCandidates,
+} from '../../utils/metadata-audit.utils';
+import { LegacyNotesMigrationModalComponent } from '../legacy-notes-migration-modal/legacy-notes-migration-modal';
 
 @Component({
   selector: 'app-cover-enrichment-section',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LegacyNotesMigrationModalComponent],
   templateUrl: './cover-enrichment-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -28,15 +36,29 @@ export class CoverEnrichmentSectionComponent {
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly coverEnrichmentService = inject(CoverEnrichmentService);
+  private readonly booksService = inject(BooksService);
   protected readonly i18n = inject(I18nService);
 
   readonly offlineMode = this.appPreferences.offlineMode;
   readonly isBrowserOffline = this.networkStatus.isOffline;
+  readonly metadataAutoSyncFrequency = this.appPreferences.metadataAutoSyncFrequency;
+  readonly lastMetadataAutoSyncAtLabel = computed(() => {
+    const iso = this.appPreferences.lastMetadataAutoSyncAt();
+    if (!iso) {
+      return this.i18n.t().settings.coverEnrichment.autoSyncNeverRun;
+    }
+    return formatLocalizedDate(iso, true, this.i18n.intlLocale());
+  });
 
   readonly showStrictTitleWarning = signal<boolean>(false);
   readonly reportExpanded = signal<boolean>(false);
+  readonly legacyNotesModalOpen = signal<boolean>(false);
 
   readonly summary = this.coverEnrichmentService.missingCoverSummary;
+  readonly missingFieldAuditItems = computed(() => buildMissingFieldAuditItems(this.summary()));
+  readonly legacyNotesCandidates = computed(() =>
+    detectLegacyNotesCandidates(this.booksService.books())
+  );
   readonly state = this.coverEnrichmentService.state;
   readonly assistantActive = this.coverEnrichmentService.assistantActive;
   readonly assistantQueue = this.coverEnrichmentService.assistantQueue;
@@ -78,6 +100,57 @@ export class CoverEnrichmentSectionComponent {
     this.showStrictTitleWarning.set(false);
     this.coverEnrichmentService.closeVisualAssistant();
     await this.coverEnrichmentService.runIntegralEnrichment();
+  }
+
+  async startFieldEnrichment(field: CoverEnrichmentUpdatedField): Promise<void> {
+    this.showStrictTitleWarning.set(false);
+    this.coverEnrichmentService.closeVisualAssistant();
+    await this.coverEnrichmentService.runIntegralEnrichment({ targetFields: [field] });
+  }
+
+  openLegacyNotesModal(): void {
+    this.legacyNotesModalOpen.set(true);
+  }
+
+  closeLegacyNotesModal(): void {
+    this.legacyNotesModalOpen.set(false);
+  }
+
+  getMissingFieldLabel(field: CoverEnrichmentUpdatedField): string {
+    const t = this.i18n.t().settings.coverEnrichment;
+    switch (field) {
+      case 'synopsis':
+        return t.missingSynopsisLabel;
+      case 'cover':
+        return t.missingCoverLabel;
+      case 'genre':
+        return t.missingGenreLabel;
+      case 'isbn':
+        return t.missingIsbnLabel;
+      case 'publisher':
+        return t.missingPublisherLabel;
+      case 'publicationYear':
+        return t.missingYearLabel;
+      case 'totalPages':
+        return t.missingPagesLabel;
+      default:
+        return this.getUpdatedFieldLabel(field);
+    }
+  }
+
+  getAuditChipAriaLabel(field: CoverEnrichmentUpdatedField, count: number): string {
+    return this.i18n
+      .t()
+      .settings.coverEnrichment.auditFieldAction.replace('{count}', String(count))
+      .replace('{field}', this.getUpdatedFieldLabel(field).toLowerCase());
+  }
+
+  onMetadataAutoSyncFrequencyChange(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    const value = select?.value;
+    if (value === 'off' || value === 'daily' || value === 'weekly' || value === 'monthly') {
+      this.appPreferences.setMetadataAutoSyncFrequency(value as MetadataAutoSyncFrequency);
+    }
   }
 
   togglePauseResume(): void {
@@ -146,6 +219,10 @@ export class CoverEnrichmentSectionComponent {
         return texts.updatedFieldIsbn;
       case 'series':
         return texts.updatedFieldSeries;
+      case 'synopsis':
+        return texts.updatedFieldSynopsis;
+      case 'genre':
+        return texts.updatedFieldGenre;
     }
   }
 

@@ -206,6 +206,7 @@ describe('SeriesService', () => {
       completed: 1,
       pending: 1,
       hasGaps: 1,
+      dropped: 0,
     });
 
     // Default sort: recent

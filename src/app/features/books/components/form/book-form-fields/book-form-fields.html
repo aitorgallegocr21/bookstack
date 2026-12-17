@@ -7,6 +7,7 @@
     [currentAuthor]="form().controls.author.value || ''"
     (scanRequested)="scanRequested.emit()"
     (candidateApplied)="candidateApplied.emit($event)"
+    (reconsiderDuplicateRequested)="reconsiderDuplicateRequested.emit($event)"
   />
 
   <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
@@ -196,6 +197,40 @@
         />
       </div>
     </div>
+
+    @if (form().controls.status.value === 'discarded') {
+      <div class="rounded-xl border border-subtle bg-surface-elevated/70 p-3.5">
+        <label for="book-discard-reason" class="field-label">
+          {{ i18n.t().bookForm.discardReasonLabel }}
+        </label>
+        <input
+          id="book-discard-reason"
+          name="discardReason"
+          type="text"
+          maxlength="300"
+          formControlName="discardReason"
+          [placeholder]="i18n.t().bookForm.discardReasonPlaceholder"
+          class="field-input"
+        />
+        <div class="mt-2.5 flex flex-wrap gap-1.5">
+          @for (preset of discardReasonPresets; track preset) {
+            <button
+              type="button"
+              (click)="applyDiscardReasonPreset(preset)"
+              [attr.aria-pressed]="(form().controls.discardReason.value ?? '').trim() === preset"
+              [class]="
+                (form().controls.discardReason.value ?? '').trim() === preset
+                  ? 'border-accent-border bg-accent-soft text-accent-soft-text'
+                  : 'border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
+              "
+              class="inline-flex min-h-[36px] items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              {{ preset }}
+            </button>
+          }
+        </div>
+      </div>
+    }
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>

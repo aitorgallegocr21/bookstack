@@ -47,6 +47,7 @@ export interface BooksCatalogI18n {
       pending: string;
       completed: string;
       abandoned: string;
+      discarded: string;
     };
     filterButton: string;
     filterButtonAria: string;
@@ -180,6 +181,7 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       pending: 'Por leer',
       completed: 'Completados',
       abandoned: 'Abandonados',
+      discarded: 'Descartados',
     },
     filterButton: 'Filtros',
     filterButtonAria: 'Abrir filtros avanzados',
@@ -314,6 +316,7 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
       pending: 'To read',
       completed: 'Completed',
       abandoned: 'Abandoned',
+      discarded: 'Discarded',
     },
     filterButton: 'Filters',
     filterButtonAria: 'Open advanced filters',

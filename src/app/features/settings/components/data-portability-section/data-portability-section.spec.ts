@@ -809,4 +809,24 @@ describe('DataPortabilitySectionComponent', () => {
     await importPanel().confirmImport();
     expect(mockPortabilityService.executeImport).not.toHaveBeenCalled();
   });
+
+  it('uses a 2-row backup studio layout with symmetric toggle icons and side-by-side ZIP cards', () => {
+    const studioContainer =
+      fixture.nativeElement.querySelector('app-backup-export-panel')?.parentElement;
+    expect(studioContainer?.classList.contains('flex-col')).toBe(true);
+    expect(studioContainer?.classList.contains('lg:grid-cols-2')).toBe(false);
+
+    const includePrefsToggle = fixture.nativeElement.querySelector(
+      '[data-testid="include-preferences-toggle"]'
+    ) as HTMLElement | null;
+    const includePrefsRow = includePrefsToggle?.parentElement;
+    const includePrefsIcon = includePrefsRow?.querySelector('svg[aria-hidden="true"]');
+    expect(includePrefsIcon).not.toBeNull();
+
+    const zipWithEbooksBtn = fixture.nativeElement.querySelector(
+      '[data-testid="export-zip-with-ebooks-btn"]'
+    ) as HTMLElement | null;
+    const zipGrid = zipWithEbooksBtn?.parentElement?.parentElement;
+    expect(zipGrid?.classList.contains('md:grid-cols-2')).toBe(true);
+  });
 });

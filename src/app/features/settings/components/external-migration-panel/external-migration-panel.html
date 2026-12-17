@@ -39,9 +39,13 @@
         type="button"
         (click)="triggerExternalImport('goodreads')"
         data-testid="import-source-goodreads-btn"
-        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+        class="external-action-btn group mt-auto inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-800 hover:-translate-y-0.5 hover:border-amber-500/45 hover:bg-amber-500/20 motion-reduce:transform-none dark:text-amber-200 dark:hover:bg-amber-500/25"
       >
-        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <svg
+          [lucideIcon]="uploadIcon"
+          class="external-action-icon h-3.5 w-3.5 shrink-0 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+          aria-hidden="true"
+        ></svg>
         <span>{{ i18n.t().settings.portability.externalImportGoodreadsAction }}</span>
       </button>
     </article>
@@ -67,9 +71,13 @@
         type="button"
         (click)="triggerExternalImport('storygraph')"
         data-testid="import-source-storygraph-btn"
-        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+        class="external-action-btn group mt-auto inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs font-semibold text-sky-800 hover:-translate-y-0.5 hover:border-sky-500/45 hover:bg-sky-500/20 motion-reduce:transform-none dark:text-sky-200 dark:hover:bg-sky-500/25"
       >
-        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <svg
+          [lucideIcon]="uploadIcon"
+          class="external-action-icon h-3.5 w-3.5 shrink-0 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+          aria-hidden="true"
+        ></svg>
         <span>{{ i18n.t().settings.portability.externalImportStorygraphAction }}</span>
       </button>
     </article>
@@ -95,9 +103,13 @@
         type="button"
         (click)="triggerExternalImport('calibre')"
         data-testid="import-source-calibre-btn"
-        class="btn-secondary mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-xs"
+        class="external-action-btn group mt-auto inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 hover:-translate-y-0.5 hover:border-emerald-500/45 hover:bg-emerald-500/20 motion-reduce:transform-none dark:text-emerald-200 dark:hover:bg-emerald-500/25"
       >
-        <svg [lucideIcon]="uploadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+        <svg
+          [lucideIcon]="uploadIcon"
+          class="external-action-icon h-3.5 w-3.5 shrink-0 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+          aria-hidden="true"
+        ></svg>
         <span>{{ i18n.t().settings.portability.externalImportCalibreAction }}</span>
       </button>
     </article>
@@ -120,9 +132,13 @@
       [disabled]="isExportingGoodreadsCsv()"
       (click)="exportGoodreadsCsv()"
       data-testid="export-goodreads-csv-btn"
-      class="btn-secondary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 text-xs whitespace-nowrap"
+      class="external-action-btn group inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent-border bg-accent-soft/60 px-4 py-2.5 text-xs font-semibold whitespace-nowrap text-accent-soft-text hover:-translate-y-0.5 hover:bg-accent hover:text-white disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none"
     >
-      <svg [lucideIcon]="downloadIcon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+      <svg
+        [lucideIcon]="downloadIcon"
+        class="external-action-icon h-3.5 w-3.5 shrink-0 group-hover:translate-y-0.5 motion-reduce:transform-none"
+        aria-hidden="true"
+      ></svg>
       <span>{{ i18n.t().settings.portability.exportGoodreadsCsvAction }}</span>
     </button>
   </div>

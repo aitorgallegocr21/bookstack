@@ -72,13 +72,13 @@ test.describe('Phase 27A: Portability Studio & External Migration', () => {
     await expect(page.getByTestId('export-csv-btn')).toBeHidden();
     await expect(page.getByTestId('export-ebook-library-btn')).toBeHidden();
 
-    // Symmetrical equal-height side-by-side layout on desktop
+    // 2-row spacious full-width layout on desktop (Export above, Import below)
     const exportBox = await page.locator('app-backup-export-panel > div').boundingBox();
     const importBox = await page.locator('app-backup-import-panel > div').boundingBox();
     expect(exportBox).toBeTruthy();
     expect(importBox).toBeTruthy();
-    expect(Math.abs(exportBox!.y - importBox!.y)).toBeLessThanOrEqual(4);
-    expect(Math.abs(exportBox!.height - importBox!.height)).toBeLessThanOrEqual(4);
+    expect(importBox!.y).toBeGreaterThan(exportBox!.y);
+    expect(Math.abs(exportBox!.width - importBox!.width)).toBeLessThanOrEqual(4);
 
     // Expanding secondary disclosure reveals secondary export formats
     const toggleBtn = page.getByTestId('toggle-more-export-options-btn');

@@ -178,6 +178,8 @@ describe('series.utils', () => {
         readingCount: 0,
         pendingCount: books.length,
         abandonedCount: 0,
+        discardedCount: 0,
+        isDropped: false,
         missingVolumes: [],
         totalPages: 300,
         readPages: 0,

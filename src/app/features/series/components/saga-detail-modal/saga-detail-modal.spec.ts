@@ -67,6 +67,8 @@ function makeSaga(overrides: Partial<SagaAggregation> = {}): SagaAggregation {
     readingCount: 1,
     pendingCount: 1,
     abandonedCount: 0,
+    discardedCount: 0,
+    isDropped: false,
     missingVolumes: [2],
     totalPages: 1200,
     readPages: 150,
@@ -91,6 +93,7 @@ describe('SagaDetailModalComponent', () => {
   const mockUiState = {
     acquireScrollLock: vi.fn(),
     releaseScrollLock: vi.fn(),
+    showToast: vi.fn(),
   };
 
   const mockSeriesService = {
@@ -102,6 +105,7 @@ describe('SagaDetailModalComponent', () => {
 
   const mockBooksService = {
     books: booksSig.asReadonly(),
+    updateMany: vi.fn().mockResolvedValue(true),
   };
 
   const mockSeriesLookupService = {
@@ -377,5 +381,179 @@ describe('SagaDetailModalComponent', () => {
       '[data-testid="saga-lookup-btn"]'
     ) as HTMLButtonElement;
     expect(lookupBtn.disabled).toBe(true);
+  });
+
+  it('discontinues saga and cascades only pending books to discarded when checkbox is checked', async () => {
+    const completedBook = makeBook({
+      id: 'b-comp',
+      status: 'completed',
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 1 },
+    });
+    const readingBook = makeBook({
+      id: 'b-read',
+      status: 'reading',
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 2 },
+    });
+    const abandonedBook = makeBook({
+      id: 'b-aban',
+      status: 'abandoned',
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 3 },
+    });
+    const pendingBook = makeBook({
+      id: 'b-pend',
+      status: 'pending',
+      currentPage: 0,
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 4 },
+    });
+
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [completedBook, readingBook, abandonedBook, pendingBook],
+        completedCount: 1,
+        readingCount: 1,
+        abandonedCount: 1,
+        pendingCount: 1,
+        ownedCount: 4,
+      })
+    );
+    fixture.detectChanges();
+
+    const discontinueBtn = fixture.nativeElement.querySelector(
+      '[data-testid="discontinue-saga-btn"]'
+    ) as HTMLButtonElement;
+    discontinueBtn.click();
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '#saga-cascade-discard-pending'
+    ) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+
+    const confirmBtn = fixture.nativeElement.querySelector(
+      '[data-testid="confirm-discontinue-saga-btn"]'
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+    await fixture.whenStable();
+
+    expect(mockSeriesService.upsertSeriesMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 's1',
+        userStatus: 'dropped',
+      })
+    );
+    expect(mockBooksService.updateMany).toHaveBeenCalledTimes(1);
+    const updatedBooks = mockBooksService.updateMany.mock.calls[0][0] as Book[];
+    expect(updatedBooks.map((b) => b.id)).toEqual(['b-pend']);
+    expect(updatedBooks[0].status).toBe('discarded');
+    expect(updatedBooks[0].discardReason).toBeTruthy();
+    expect(mockUiState.showToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('discontinues saga without modifying books when cascade checkbox is unchecked', async () => {
+    const pendingBook = makeBook({
+      id: 'b-pend',
+      status: 'pending',
+      currentPage: 0,
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 2 },
+    });
+
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [pendingBook],
+        pendingCount: 1,
+        ownedCount: 1,
+      })
+    );
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="discontinue-saga-btn"]'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '#saga-cascade-discard-pending'
+    ) as HTMLInputElement;
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirm-discontinue-saga-btn"]'
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(mockSeriesService.upsertSeriesMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 's1',
+        userStatus: 'dropped',
+      })
+    );
+    expect(mockBooksService.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('resumes a discontinued saga and optionally restores discarded books to pending', async () => {
+    const discardedBook = makeBook({
+      id: 'b-disc',
+      status: 'discarded',
+      discardReason: 'Saga no continuada',
+      currentPage: 0,
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 2 },
+    });
+
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [discardedBook],
+        discardedCount: 1,
+        pendingCount: 0,
+        readingCount: 0,
+        ownedCount: 1,
+        isDropped: true,
+        statusCategory: 'dropped',
+        nextBookToRead: null,
+      })
+    );
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="discontinued-saga-banner"]')
+    ).toBeTruthy();
+
+    (
+      fixture.nativeElement.querySelector('[data-testid="resume-saga-btn"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector(
+      '#saga-cascade-restore-discarded'
+    ) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirm-resume-saga-btn"]'
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(mockSeriesService.upsertSeriesMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 's1',
+        userStatus: 'active',
+      })
+    );
+    expect(mockBooksService.updateMany).toHaveBeenCalledTimes(1);
+    const restoredBooks = mockBooksService.updateMany.mock.calls[0][0] as Book[];
+    expect(restoredBooks[0].id).toBe('b-disc');
+    expect(restoredBooks[0].status).toBe('pending');
+    expect(restoredBooks[0].discardReason).toBeUndefined();
+    expect(mockUiState.showToast).toHaveBeenCalledTimes(1);
   });
 });

@@ -45,6 +45,8 @@ function makeSaga(book: Book): SagaAggregation {
     readingCount: 1,
     pendingCount: 0,
     abandonedCount: 0,
+    discardedCount: 0,
+    isDropped: false,
     missingVolumes: [],
     totalPages: 600,
     readPages: 120,
@@ -71,6 +73,7 @@ describe('SeriesPage', () => {
     completed: 0,
     pending: 0,
     hasGaps: 0,
+    dropped: 0,
   });
   const hasActiveFiltersSig = signal<boolean>(false);
   const filterStateSig = signal<SagaFilterState>({ ...DEFAULT_SAGA_FILTER_STATE });

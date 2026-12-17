@@ -773,6 +773,8 @@ describe('AnalyticsService', () => {
         readingCount: 1,
         pendingCount: 0,
         abandonedCount: 0,
+        discardedCount: 0,
+        isDropped: false,
         missingVolumes: [3],
         totalPages: 1000,
         readPages: 600,

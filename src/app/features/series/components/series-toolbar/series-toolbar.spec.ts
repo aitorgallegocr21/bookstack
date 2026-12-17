@@ -13,6 +13,7 @@ describe('SeriesToolbarComponent', () => {
     completed: 1,
     pending: 2,
     hasGaps: 2,
+    dropped: 0,
   };
 
   beforeEach(async () => {
@@ -31,7 +32,7 @@ describe('SeriesToolbarComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render search input, sort dropdown, and all 5 filter chips with counters', () => {
+  it('should render search input, sort dropdown, and all 6 filter chips with counters', () => {
     const searchInput = fixture.nativeElement.querySelector(
       '#series-search-input'
     ) as HTMLInputElement;
@@ -43,10 +44,11 @@ describe('SeriesToolbarComponent', () => {
     expect(searchInput).toBeTruthy();
     expect(sortSelect).toBeTruthy();
     expect(sortSelect.options.length).toBe(5);
-    expect(tabs.length).toBe(5);
+    expect(tabs.length).toBe(6);
     expect(tabs[0].textContent).toContain('5');
     expect(tabs[1].textContent).toContain('2');
     expect(tabs[4].textContent).toContain('2');
+    expect(tabs[5].textContent).toContain('0');
   });
 
   it('should debounce searchChange when typing, flush on Enter, and clear immediately when clicking clear button', () => {
@@ -160,7 +162,7 @@ describe('SeriesToolbarComponent', () => {
 
     expect(section.classList.contains('@container')).toBe(true);
     expect(statusSelect).toBeTruthy();
-    expect(statusSelect.options.length).toBe(5);
+    expect(statusSelect.options.length).toBe(6);
     expect(statusSelect.parentElement?.classList.contains('@[680px]:hidden')).toBe(true);
     expect(tablist.classList.contains('@[680px]:flex')).toBe(true);
 

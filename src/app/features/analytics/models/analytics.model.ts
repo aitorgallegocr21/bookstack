@@ -241,7 +241,7 @@ export interface SagaStatItem {
   progressPercent: number;
   completedCount: number;
   totalTargetVolumes: number;
-  statusCategory: 'reading' | 'completed' | 'pending';
+  statusCategory: 'reading' | 'completed' | 'pending' | 'dropped';
 }
 
 export interface SagaAnalyticsSummary {

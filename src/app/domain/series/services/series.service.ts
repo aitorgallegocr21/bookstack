@@ -18,6 +18,7 @@ import {
   SagaVolumeRangeFilter,
   SeriesMetadata,
   SeriesPublicationStatus,
+  SeriesUserStatus,
 } from '@domain/series/models/series.model';
 import { parseStoredSeriesMetadata } from '@domain/series/schemas/series.schema';
 import {
@@ -45,6 +46,7 @@ export interface UpsertSeriesMetadataPayload {
   name: string;
   expectedVolumes?: number | null;
   publicationStatus?: SeriesPublicationStatus | null;
+  userStatus?: SeriesUserStatus | null;
   description?: string | null;
   notes?: string | null;
 }
@@ -183,11 +185,12 @@ export class SeriesService {
         completed: 0,
         pending: 0,
         hasGaps: 0,
+        dropped: 0,
       };
       for (const saga of this.secondaryFilteredSagas()) {
         counts.all++;
         counts[saga.statusCategory]++;
-        if (saga.missingVolumes.length > 0) {
+        if (!saga.isDropped && saga.missingVolumes.length > 0) {
           counts.hasGaps++;
         }
       }
@@ -199,7 +202,8 @@ export class SeriesService {
         a.reading === b.reading &&
         a.completed === b.completed &&
         a.pending === b.pending &&
-        a.hasGaps === b.hasGaps,
+        a.hasGaps === b.hasGaps &&
+        a.dropped === b.dropped,
     }
   );
 

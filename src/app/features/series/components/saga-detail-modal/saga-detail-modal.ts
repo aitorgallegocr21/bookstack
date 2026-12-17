@@ -23,7 +23,9 @@ import {
   LucideLink2,
   LucideLoader2,
   LucidePencil,
+  LucidePlay,
   LucidePlus,
+  LucideRotateCcw,
   LucideSearch,
   LucideSparkles,
   LucideStar,
@@ -76,7 +78,9 @@ export class SagaDetailModalComponent implements OnDestroy {
 
   protected readonly X = LucideX;
   protected readonly Pencil = LucidePencil;
+  protected readonly Play = LucidePlay;
   protected readonly Plus = LucidePlus;
+  protected readonly RotateCcw = LucideRotateCcw;
   protected readonly Unlink = LucideUnlink;
   protected readonly Link2 = LucideLink2;
   protected readonly Search = LucideSearch;
@@ -96,6 +100,11 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly showBulkLinker = signal<boolean>(false);
   protected readonly bulkLinkerQuery = signal<string>('');
   protected readonly isSavingMetadata = signal<boolean>(false);
+  protected readonly showDiscontinuePanel = signal<boolean>(false);
+  protected readonly cascadeDiscardPending = signal<boolean>(true);
+  protected readonly showResumePanel = signal<boolean>(false);
+  protected readonly cascadeRestoreDiscarded = signal<boolean>(true);
+  protected readonly isUpdatingSagaStatus = signal<boolean>(false);
 
   protected readonly editName = signal<string>('');
   protected readonly editExpectedVolumes = signal<string | number | null>('');
@@ -182,6 +191,105 @@ export class SagaDetailModalComponent implements OnDestroy {
 
   protected toggleBulkLinker(): void {
     this.showBulkLinker.update((v) => !v);
+  }
+
+  protected openDiscontinuePanel(): void {
+    this.cascadeDiscardPending.set(true);
+    this.showDiscontinuePanel.set(true);
+  }
+
+  protected cancelDiscontinuePanel(): void {
+    this.showDiscontinuePanel.set(false);
+  }
+
+  protected onCascadeDiscardChange(event: Event): void {
+    this.cascadeDiscardPending.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected openResumePanel(): void {
+    this.cascadeRestoreDiscarded.set(true);
+    this.showResumePanel.set(true);
+  }
+
+  protected cancelResumePanel(): void {
+    this.showResumePanel.set(false);
+  }
+
+  protected onCascadeRestoreChange(event: Event): void {
+    this.cascadeRestoreDiscarded.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected async confirmDiscontinueSaga(): Promise<void> {
+    if (this.isUpdatingSagaStatus()) {
+      return;
+    }
+
+    this.isUpdatingSagaStatus.set(true);
+    try {
+      const current = this.saga();
+      await this.seriesService.upsertSeriesMetadata({
+        id: current.id,
+        normalizedKey: current.normalizedKey,
+        name: current.name,
+        userStatus: 'dropped',
+      });
+
+      if (this.cascadeDiscardPending()) {
+        const pendingBooks = current.books.filter((book) => book.status === 'pending');
+        if (pendingBooks.length > 0) {
+          const nowIso = new Date().toISOString();
+          const reason = this.i18n.t().bookForm.discardReasonPresets.discontinuedSaga;
+          const updatedBooks: Book[] = pendingBooks.map((book) => ({
+            ...book,
+            status: 'discarded',
+            discardReason: reason,
+            updatedAt: nowIso,
+          }));
+          await this.booksService.updateMany(updatedBooks);
+        }
+      }
+
+      this.showDiscontinuePanel.set(false);
+      this.uiState.showToast(this.i18n.t().series.detail.discontinuedBadge);
+    } finally {
+      this.isUpdatingSagaStatus.set(false);
+    }
+  }
+
+  protected async confirmResumeSaga(): Promise<void> {
+    if (this.isUpdatingSagaStatus()) {
+      return;
+    }
+
+    this.isUpdatingSagaStatus.set(true);
+    try {
+      const current = this.saga();
+      await this.seriesService.upsertSeriesMetadata({
+        id: current.id,
+        normalizedKey: current.normalizedKey,
+        name: current.name,
+        userStatus: 'active',
+      });
+
+      if (this.cascadeRestoreDiscarded()) {
+        const discardedBooks = current.books.filter((book) => book.status === 'discarded');
+        if (discardedBooks.length > 0) {
+          const nowIso = new Date().toISOString();
+          const updatedBooks: Book[] = discardedBooks.map((book) => ({
+            ...book,
+            status: 'pending',
+            discardReason: undefined,
+            updatedAt: nowIso,
+          }));
+          await this.booksService.updateMany(updatedBooks);
+        }
+      }
+
+      this.showResumePanel.set(false);
+      this.uiState.showToast(this.i18n.t().series.detail.resumeSagaConfirm);
+    } finally {
+      this.isUpdatingSagaStatus.set(false);
+    }
   }
 
   protected async saveMetadata(): Promise<void> {

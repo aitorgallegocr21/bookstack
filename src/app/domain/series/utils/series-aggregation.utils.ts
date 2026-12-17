@@ -101,6 +101,7 @@ export function buildSagaAggregations(
     let readingCount = 0;
     let pendingCount = 0;
     let abandonedCount = 0;
+    let discardedCount = 0;
     let totalPages = 0;
     let readPages = 0;
     let ratingSum = 0;
@@ -115,6 +116,7 @@ export function buildSagaAggregations(
       else if (book.status === 'reading') readingCount++;
       else if (book.status === 'pending') pendingCount++;
       else if (book.status === 'abandoned') abandonedCount++;
+      else if (book.status === 'discarded') discardedCount++;
 
       const bookTotalPages = Math.max(0, book.totalPages);
       const bookReadPages =
@@ -154,13 +156,17 @@ export function buildSagaAggregations(
 
     const timelineSlots = buildTimelineSlots(sortedBooks, missingVolumes);
 
-    const nextBookToRead =
-      sortedBooks.find((b) => b.status === 'reading') ??
-      sortedBooks.find((b) => b.status === 'pending') ??
-      null;
+    const isDropped = attachedMetadata?.userStatus === 'dropped';
 
-    const statusCategory: SagaAggregation['statusCategory'] =
-      readingCount > 0 || (completedCount > 0 && completedCount < ownedCount)
+    const nextBookToRead = isDropped
+      ? null
+      : (sortedBooks.find((b) => b.status === 'reading') ??
+        sortedBooks.find((b) => b.status === 'pending') ??
+        null);
+
+    const statusCategory: SagaAggregation['statusCategory'] = isDropped
+      ? 'dropped'
+      : readingCount > 0 || (completedCount > 0 && completedCount < ownedCount)
         ? 'reading'
         : ownedCount > 0 && completedCount === ownedCount && missingVolumes.length === 0
           ? 'completed'
@@ -181,6 +187,8 @@ export function buildSagaAggregations(
       readingCount,
       pendingCount,
       abandonedCount,
+      discardedCount,
+      isDropped,
       missingVolumes,
       totalPages,
       readPages,
@@ -250,6 +258,7 @@ export function computeSagaStatusCounts(
     completed: 0,
     pending: 0,
     hasGaps: 0,
+    dropped: 0,
   };
 
   for (const saga of sagas) {
@@ -261,7 +270,7 @@ export function computeSagaStatusCounts(
     }
     counts.all++;
     counts[saga.statusCategory]++;
-    if (saga.missingVolumes.length > 0) {
+    if (!saga.isDropped && saga.missingVolumes.length > 0) {
       counts.hasGaps++;
     }
   }
@@ -374,6 +383,7 @@ export interface SeriesMetadataUpsertInput {
   name: string;
   expectedVolumes?: number | null;
   publicationStatus?: SeriesMetadata['publicationStatus'] | null;
+  userStatus?: SeriesMetadata['userStatus'] | null;
   description?: string | null;
   notes?: string | null;
 }
@@ -402,6 +412,13 @@ export function buildUpsertedSeriesMetadata(
         ? payload.publicationStatus
         : existing?.publicationStatus;
 
+  const userStatus =
+    payload.userStatus === null
+      ? undefined
+      : payload.userStatus !== undefined
+        ? payload.userStatus
+        : existing?.userStatus;
+
   const description =
     payload.description === null
       ? undefined
@@ -422,6 +439,7 @@ export function buildUpsertedSeriesMetadata(
     name: trimmedName,
     expectedVolumes,
     publicationStatus,
+    userStatus,
     description,
     notes,
     createdAt: existing?.createdAt ?? nowIso,

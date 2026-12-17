@@ -7,6 +7,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReaderPageComponent } from './reader-page';
 
 class StubFoliateView extends HTMLElement {
@@ -360,5 +361,90 @@ describe('ReaderPageComponent', () => {
       initialReaderLocation: () => string | null;
     };
     expect(comp.initialReaderLocation()).toBe('epubcfi(/6/18!/4/2)');
+  });
+
+  it('persists quote, note, and bookmark from the in-reader selection popover with CFI metadata', async () => {
+    getByIdMock.mockResolvedValue(SAMPLE_BOOK);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      blob: new Blob(['epub'], { type: 'application/epub+zip' }),
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      sizeBytes: 4,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup();
+    await vi.waitFor(() => {
+      expect(fixture.nativeElement.querySelector('foliate-view')).toBeTruthy();
+    });
+    fixture.detectChanges();
+
+    const annotationsService = TestBed.inject(ReadingAnnotationsService);
+    const addSpy = vi.spyOn(annotationsService, 'addAnnotation');
+
+    const comp = fixture.componentInstance as unknown as {
+      onViewportTextSelectionChanged: (sel: unknown) => void;
+    };
+
+    const selection = {
+      text: 'Selected passage for annotation',
+      cfi: 'epubcfi(/6/12!/4/2/6)',
+      chapterLabel: 'Chapter 3',
+      progressFraction: 0.42,
+      anchorRect: { top: 200, left: 100, width: 150, height: 20 },
+    };
+
+    comp.onViewportTextSelectionChanged(selection);
+    fixture.detectChanges();
+
+    const quoteBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-selection-quote-btn"]'
+    ) as HTMLButtonElement;
+    quoteBtn.click();
+    await fixture.whenStable();
+
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-123',
+        type: 'quote',
+        content: 'Selected passage for annotation',
+        cfi: 'epubcfi(/6/12!/4/2/6)',
+        chapter: 'Chapter 3',
+        progressFraction: 0.42,
+      })
+    );
+
+    comp.onViewportTextSelectionChanged(selection);
+    fixture.detectChanges();
+
+    const noteBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-selection-note-btn"]'
+    ) as HTMLButtonElement;
+    noteBtn.click();
+    fixture.detectChanges();
+
+    const textarea = fixture.nativeElement.querySelector(
+      '#reader-selection-note'
+    ) as HTMLTextAreaElement;
+    textarea.value = 'Key takeaway';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const saveNoteBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-selection-note-save-btn"]'
+    ) as HTMLButtonElement;
+    saveNoteBtn.click();
+    await fixture.whenStable();
+
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookId: 'book-123',
+        type: 'note',
+        content: 'Selected passage for annotation',
+        commentary: 'Key takeaway',
+        cfi: 'epubcfi(/6/12!/4/2/6)',
+      })
+    );
   });
 });

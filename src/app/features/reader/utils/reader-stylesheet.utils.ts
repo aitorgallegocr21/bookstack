@@ -162,6 +162,8 @@ export function buildReaderDocumentCss(
       font-size: ${fontSize}px !important;
       line-height: ${lineHeight} !important;
       color-scheme: ${palette.isDark ? 'dark' : 'light'};
+      -webkit-user-select: text;
+      user-select: text;
     }
     body, p, div, li, blockquote, dd, dt {
       color: inherit;

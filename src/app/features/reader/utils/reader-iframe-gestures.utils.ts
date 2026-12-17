@@ -1,4 +1,5 @@
 import { ReaderLayoutMode } from '../models/reader.model';
+import { hasActiveSelectionText } from './reader-tap-zone.utils';
 
 export interface ReaderIframeGestureOptions {
   isScrolledMode: () => boolean;
@@ -9,11 +10,13 @@ export interface ReaderIframeGestureOptions {
   onCenterTap: () => void;
   onUserScroll: () => void;
   onTapAtPoint: (clientX: number, iframeLeft: number | null) => void;
+  onSelectionCaptured?: (doc: Document) => void;
+  onSelectionCleared?: () => void;
 }
 
 /**
- * Binds keyboard, wheel, swipe, tap, and scroll listeners to a chapter iframe `Document`
- * and returns a cleanup callback to detach every listener.
+ * Binds keyboard, wheel, swipe, tap, selection, and scroll listeners to a chapter
+ * iframe `Document` and returns a cleanup callback to detach every listener.
  */
 export function bindIframeDocumentEvents(
   doc: Document,
@@ -24,6 +27,31 @@ export function bindIframeDocumentEvents(
   let lastWheelTurnAt = 0;
   let lastSwipeAt = 0;
   let lastScrollEmitAt = 0;
+  let hadSelectionOnPointerDown = false;
+  let selectionDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let touchSelectionTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const hasNonEmptySelection = (): boolean =>
+    hasActiveSelectionText(doc.getSelection()?.toString());
+
+  const clearSelectionTimers = (): void => {
+    if (selectionDebounceTimer !== null) {
+      clearTimeout(selectionDebounceTimer);
+      selectionDebounceTimer = null;
+    }
+    if (touchSelectionTimer !== null) {
+      clearTimeout(touchSelectionTimer);
+      touchSelectionTimer = null;
+    }
+  };
+
+  const emitSelectionState = (): void => {
+    if (hasNonEmptySelection()) {
+      options.onSelectionCaptured?.(doc);
+    } else {
+      options.onSelectionCleared?.();
+    }
+  };
 
   const onKeyDown = (event: KeyboardEvent): void => {
     options.onIframeKeyDown(event);
@@ -46,7 +74,20 @@ export function bindIframeDocumentEvents(
     options.onPageTurn(dominantDelta > 0 ? 'next' : 'prev');
   };
 
+  const onPointerDown = (): void => {
+    hadSelectionOnPointerDown = hasNonEmptySelection();
+  };
+
+  const onMouseUp = (): void => {
+    if (selectionDebounceTimer !== null) {
+      clearTimeout(selectionDebounceTimer);
+      selectionDebounceTimer = null;
+    }
+    emitSelectionState();
+  };
+
   const onTouchStart = (event: TouchEvent): void => {
+    hadSelectionOnPointerDown = hasNonEmptySelection();
     const touch = event.changedTouches[0];
     if (!touch) {
       return;
@@ -56,6 +97,17 @@ export function bindIframeDocumentEvents(
   };
 
   const onTouchEnd = (event: TouchEvent): void => {
+    if (hasNonEmptySelection()) {
+      if (touchSelectionTimer !== null) {
+        clearTimeout(touchSelectionTimer);
+      }
+      touchSelectionTimer = setTimeout(() => {
+        touchSelectionTimer = null;
+        emitSelectionState();
+      }, 40);
+      return;
+    }
+
     if (options.isScrolledMode() && !options.isFixedLayout()) {
       return;
     }
@@ -71,16 +123,39 @@ export function bindIframeDocumentEvents(
     }
   };
 
+  const onSelectionChange = (): void => {
+    if (!hasNonEmptySelection()) {
+      if (selectionDebounceTimer !== null) {
+        clearTimeout(selectionDebounceTimer);
+        selectionDebounceTimer = null;
+      }
+      options.onSelectionCleared?.();
+      return;
+    }
+    if (selectionDebounceTimer !== null) {
+      clearTimeout(selectionDebounceTimer);
+    }
+    selectionDebounceTimer = setTimeout(() => {
+      selectionDebounceTimer = null;
+      emitSelectionState();
+    }, 180);
+  };
+
   const onClick = (event: MouseEvent): void => {
     if (Date.now() - lastSwipeAt < 350) {
       return;
     }
-    const selection = doc.getSelection()?.toString().trim() ?? '';
-    if (selection.length > 0) {
+    const activeSelection = hasNonEmptySelection();
+    if (activeSelection || hadSelectionOnPointerDown) {
+      hadSelectionOnPointerDown = false;
       return;
     }
     const target = event.target as HTMLElement | null;
-    if (target?.closest('a, button, input, textarea, select, [role="button"]')) {
+    if (
+      target &&
+      typeof target.closest === 'function' &&
+      target.closest('a, button, input, textarea, select, [role="button"]')
+    ) {
       return;
     }
     const iframeRect = doc.defaultView?.frameElement?.getBoundingClientRect();
@@ -101,16 +176,23 @@ export function bindIframeDocumentEvents(
 
   doc.addEventListener('keydown', onKeyDown);
   doc.addEventListener('wheel', onWheel, { passive: true });
+  doc.addEventListener('pointerdown', onPointerDown, { passive: true });
+  doc.addEventListener('mouseup', onMouseUp, { passive: true });
   doc.addEventListener('touchstart', onTouchStart, { passive: true });
   doc.addEventListener('touchend', onTouchEnd, { passive: true });
+  doc.addEventListener('selectionchange', onSelectionChange);
   doc.addEventListener('click', onClick);
   doc.addEventListener('scroll', onScroll, { passive: true });
 
   return () => {
+    clearSelectionTimers();
     doc.removeEventListener('keydown', onKeyDown);
     doc.removeEventListener('wheel', onWheel);
+    doc.removeEventListener('pointerdown', onPointerDown);
+    doc.removeEventListener('mouseup', onMouseUp);
     doc.removeEventListener('touchstart', onTouchStart);
     doc.removeEventListener('touchend', onTouchEnd);
+    doc.removeEventListener('selectionchange', onSelectionChange);
     doc.removeEventListener('click', onClick);
     doc.removeEventListener('scroll', onScroll);
   };

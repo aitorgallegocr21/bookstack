@@ -111,6 +111,7 @@ declare module 'foliate-js/view.js' {
     goRight(): Promise<void>;
     goTo(target: string | number | { fraction: number }): Promise<unknown>;
     goToFraction(fraction: number): Promise<void>;
+    getCFI?(index: number, range: Range): string;
     search(opts: {
       query: string;
       index?: number;

@@ -14,7 +14,7 @@ import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
 } from '@features/books/utils/ebook-metadata-merge.utils';
-import { ReaderLoadError, ReaderLocationState } from '../models/reader.model';
+import { ReaderLoadError, ReaderLocationState, ReaderTextSelection } from '../models/reader.model';
 import { projectFractionToPage, resolveReaderBookStatus } from '../utils/reader-progress.utils';
 import {
   ReaderSessionLogSummary,
@@ -332,6 +332,48 @@ export class ReaderPersistenceService {
       pageNumber: projectFractionToPage(location.fraction, activeBook.totalPages),
     });
     this.uiState.showToast(this.i18n.t().reader.annotationsSavedToast);
+    return created;
+  }
+
+  async saveSelectionAnnotation(
+    activeBook: Book | null,
+    location: ReaderLocationState,
+    selection: ReaderTextSelection,
+    type: 'quote' | 'note' | 'bookmark',
+    commentary?: string
+  ): Promise<ReadingAnnotation | null> {
+    const trimmedText = selection.text.trim();
+    if (!activeBook || !trimmedText) {
+      return null;
+    }
+
+    await this.annotationsService.ensureInitialized();
+    const resolvedCfi = selection.cfi ?? location.cfi;
+    const resolvedFraction = selection.progressFraction ?? location.fraction;
+    const resolvedChapter = selection.chapterLabel ?? location.chapterLabel;
+    const trimmedCommentary = commentary?.trim();
+
+    const content =
+      type === 'bookmark' && trimmedText.length > 120
+        ? `${trimmedText.slice(0, 117)}…`
+        : trimmedText;
+
+    const created = await this.annotationsService.addAnnotation({
+      bookId: activeBook.id,
+      type,
+      content,
+      ...(type === 'note' && trimmedCommentary ? { commentary: trimmedCommentary } : {}),
+      cfi: resolvedCfi,
+      chapter: resolvedChapter,
+      progressFraction: resolvedFraction,
+      pageNumber: projectFractionToPage(resolvedFraction, activeBook.totalPages),
+    });
+
+    this.uiState.showToast(
+      type === 'bookmark'
+        ? this.i18n.t().reader.selectionBookmarkSavedToast
+        : this.i18n.t().reader.annotationsSavedToast
+    );
     return created;
   }
 

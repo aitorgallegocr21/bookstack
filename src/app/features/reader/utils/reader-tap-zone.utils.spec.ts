@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveReaderTapZone } from './reader-tap-zone.utils';
+import {
+  clampSelectionAnchorRect,
+  hasActiveSelectionText,
+  resolveReaderTapZone,
+} from './reader-tap-zone.utils';
 
 describe('resolveReaderTapZone', () => {
   it('resolves left, center, and right zones in paginated mode without iframe offset', () => {
@@ -162,5 +166,38 @@ describe('resolveReaderTapZone', () => {
         layoutMode: 'paginated',
       })
     ).toBe('toggle-hud');
+  });
+
+  it('detects active non-empty selection text safely', () => {
+    expect(hasActiveSelectionText(null)).toBe(false);
+    expect(hasActiveSelectionText(undefined)).toBe(false);
+    expect(hasActiveSelectionText('   \n\t ')).toBe(false);
+    expect(hasActiveSelectionText('  selected passage  ')).toBe(true);
+  });
+
+  it('clamps selection anchor coordinates safely within host viewport bounds', () => {
+    expect(
+      clampSelectionAnchorRect(
+        { top: -40, left: -20, width: 140, height: 24 },
+        { width: 360, height: 640, padding: 8 }
+      )
+    ).toEqual({
+      top: 8,
+      left: 8,
+      width: 140,
+      height: 24,
+    });
+
+    expect(
+      clampSelectionAnchorRect(
+        { top: 700, left: 400, width: 120, height: 30 },
+        { width: 360, height: 640, padding: 8 }
+      )
+    ).toEqual({
+      top: 602,
+      left: 232,
+      width: 120,
+      height: 30,
+    });
   });
 });

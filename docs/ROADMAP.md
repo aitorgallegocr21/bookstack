@@ -1,4 +1,4 @@
-# Pawlum Product & Architecture Roadmap (Phases 26–31)
+# Pawlum Product & Architecture Roadmap (Phases 27–31)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P26B["Phase 26B: Discarded Books & Discontinued Sagas"] --> P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"]
-  P27 --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"] --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
   P28 --> P29["Phase 29: Local Folder Sync (File System Access)"]
   P29 --> P30["Phase 30: Reading Companion (Local Entity Graph)"]
   P30 --> P31["Phase 31: Reading Gamification (Opt-in Local XP)"]
@@ -19,12 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Feature Phases (Phases 26B–31)
-
-### [Phase 26B: Discarded / Vetoed Books & Discontinued Sagas](tasks/phase-26/phase-26b-discarded-books-and-discontinued-sagas/index.md)
-
-- **Status:** Planned (Atomic Tasks Documented)
-- **Summary:** Dedicated 5th `BookStatus` (`discarded` — _"Descartado"_) with optional `discardReason` and 1-click **Reconsider** flow, hidden from `/books` default `"All"` view behind its own `"Discarded"` filter chip and guarded by a duplicate-veto warning; personal `SeriesMetadata.userStatus` (`'active' | 'dropped'`) enabling **Discontinue saga** with a default-checked ACID cascade for unstarted `pending` books (never altering `completed`/`reading`/`abandoned`), reversible **Resume saga**, and full `/stats` & backup isolation.
+## 2. Upcoming Feature Phases (Phases 27–31)
 
 ### [Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)
 

@@ -91,6 +91,7 @@ export function computeAllTimeRecords(
   let highestRatedCandidates: Book[] = [];
 
   for (const book of allBooks) {
+    if (book.status === 'discarded') continue;
     const inScope = scope === 'all' || book.status === 'completed';
 
     if (book.totalPages > 0) {
@@ -275,7 +276,9 @@ export function computeSagaAnalytics(sagas: readonly SagaAggregation[]): SagaAna
     if (saga.statusCategory === 'completed') completedSagas += 1;
     else if (saga.statusCategory === 'reading') activeSagas += 1;
     volumesRead += saga.completedCount;
-    volumesRemaining += Math.max(0, saga.totalTargetVolumes - saga.completedCount);
+    if (saga.statusCategory !== 'dropped' && !saga.isDropped) {
+      volumesRemaining += Math.max(0, saga.totalTargetVolumes - saga.completedCount);
+    }
   }
 
   const totalVolumes = volumesRead + volumesRemaining;

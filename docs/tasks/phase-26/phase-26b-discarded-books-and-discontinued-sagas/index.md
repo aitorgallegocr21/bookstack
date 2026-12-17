@@ -1,8 +1,8 @@
 # Phase 26B: Discarded / Vetoed Books & Discontinued Sagas
 
-- **Status:** Planned (Atomic Tasks Documented)
-- **Planned Branch:** `feat/phase-26b-discarded-books-and-discontinued-sagas`
-- **Target Version:** `v3.1.0` (combined release with Phase 26A)
+- **Status:** Completed (`v3.1.0`)
+- **Branch:** `develop`
+- **Released Version:** `v3.1.0` (combined release with Phase 26A)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Primary Goal:** Introduce a clean 5th book status (`discarded` — _"Descartado"_) for unstarted books the user chooses not to read (vetoed or skipped), paired with a personal `userStatus` (`'active' | 'dropped'`) on sagas so users can discontinue a saga and cascade-move only its unstarted `pending` books to `discarded` without mislabeling them as `abandoned` (DNF), while keeping `/books`, `/series`, and `/stats` clutter-free and 100% reversible.
 
@@ -34,7 +34,7 @@
 - [x] **[Task 26B.1: `discarded` Book Status, `discardReason`, `SeriesMetadata.userStatus` Domain, Zod & Portability](task-26b.1-discarded-status-and-series-user-status-domain-schema-portability.md)** — Extend `BookStatus`, `Book`, `SeriesMetadata`, Zod schemas, `BOOK_STATUS_CONFIG`, bilingual i18n, and lossless JSON/CSV/`.ZIP` backup portability.
 - [x] **[Task 26B.2: `/books` Discarded Isolation, Reason/Reconsider UI & Duplicate Veto Guard](task-26b.2-catalog-discarded-isolation-reconsider-flow-and-duplicate-guard.md)** — Hide `discarded` books from default `"All"` view, add dedicated `"Discarded"` filter chip with counter, wire `discardReason` & 1-click **Reconsider** in `BookDetailModal`/forms, and surface discarded-book warnings in duplicate detection.
 - [x] **[Task 26B.3: Discontinued Sagas (`/series`), ACID Cascade Prompt & Resume Saga Flow](task-26b.3-discontinued-sagas-ui-cascade-prompt-and-resume-flow.md)** — Update `series-aggregation.utils.ts`, add `"Discontinued"` filter chip in `/series`, and implement **Discontinue saga** (with default-checked unstarted-books cascade) & **Resume saga** in `SagaDetailModal`.
-- [ ] **[Task 26B.4: Analytics/Dashboard Exclusion, E2E Regressions, Quality Gates & Tier-2 Release Sync](task-26b.4-analytics-exclusion-tbr-dnf-accuracy-and-e2e-tier2-sync.md)** — Exclude `discarded` books from TBR/ETA, DNF, and rankings in `/stats` & `/`, add multi-viewport Playwright E2E regressions, pass `verify:quiet` + `test:e2e`, bump `v3.1.0` (combined Phase 26A + 26B release), sync Tier-2 docs, and clean up the branch.
+- [x] **[Task 26B.4: Analytics/Dashboard Exclusion, E2E Regressions, Quality Gates & Tier-2 Release Sync](task-26b.4-analytics-exclusion-tbr-dnf-accuracy-and-e2e-tier2-sync.md)** — Exclude `discarded` books from TBR/ETA, DNF, and rankings in `/stats` & `/`, add multi-viewport Playwright E2E regressions, pass `verify:quiet` + `test:e2e`, bump `v3.1.0` (combined Phase 26A + 26B release), sync Tier-2 docs, and clean up the branch.
 
 ---
 

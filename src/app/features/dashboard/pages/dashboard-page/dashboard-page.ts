@@ -58,6 +58,9 @@ export class DashboardPage {
   protected readonly stats = this.readingStatsService.stats;
   protected readonly goals = this.readingStatsService.goals;
   protected readonly allBooks = this.booksService.books;
+  protected readonly activeBooksCount = computed(
+    () => this.allBooks().filter((book) => book.status !== 'discarded').length
+  );
   protected readonly allLogs = this.readingLogService.readingLogs;
   protected readonly recallCandidates = this.readingAnnotationsService.recallCandidates;
   protected readonly showQuoteRecall = computed(

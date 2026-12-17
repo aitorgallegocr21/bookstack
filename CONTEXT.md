@@ -147,6 +147,7 @@ src/
         │   ├── services/cover-enrichment.service.ts   # Integral metadata & cover auto-enrichment (ISBN -> Title+Author cascade) + visual assistant
         │   ├── services/data-health.service.ts        # Local 4-category data health auditor & 1-click remediation engine
         │   ├── services/data-portability.service.ts   # Light/Full JSON, expanded CSV, .ZIP bundle, AES-GCM encrypted export/import & quota inspector
+        │   ├── services/metadata-auto-sync.service.ts # Opt-in idle-time periodic metadata/cover auto-sync scheduler honoring offlineMode()
         │   ├── services/portability-worker.service.ts # Offloads .ZIP & PBKDF2/AES-GCM crypto to portability.worker.ts with main-thread fallback
         │   ├── workers/portability.worker.ts          # Dedicated Web Worker for .ZIP pack/unpack and Web Crypto encrypt/decrypt
         │   ├── utils/
@@ -159,10 +160,11 @@ src/
         │   │   ├── data-health-analyzers.utils.ts     # L1-411: Pure 4-category library data health analyzers
         │   │   ├── data-portability-format.utils.ts   # Shared formatBytesLabel helper for portability panels
         │   │   ├── ebook-export-tree.utils.ts         # L1-91: Pure structured <Author>/<Saga>/01 - <Title>.<ext> ZIP path builder
+        │   │   ├── metadata-audit.utils.ts            # Missing-fields audit counters & legacy notes -> synopsis migration helpers
         │   │   ├── storage-breakdown.utils.ts         # L1-165: Pure IndexedDB/LocalStorage byte breakdown calculators
         │   │   ├── zip-archive.utils.ts               # L1-448: Bounded browser-native .ZIP reader/writer (CompressionStream/DecompressionStream)
         │   │   └── zip-backup.utils.ts                # L1-506: Pure .ZIP backup bundle pack/unpack helpers
-        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,cover-enrichment-section,data-health-section,danger-zone-section}/
+        │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,cover-enrichment-section,legacy-notes-migration-modal,data-health-section,danger-zone-section}/
         │   └── pages/settings-page/                   # 5-tab Master-Detail /settings coordinator, ?tab= sync, search & 30-day backup reminder
         ├── about/pages/about-page/            # Project info, provider disclosures & Local-First manifesto (/about)
         └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
@@ -180,10 +182,10 @@ src/
             │   ├── reader-progress.utils.ts   # L1-89: Physical page projection, initial fraction fallback & status transition helpers
             │   ├── reader-stylesheet.utils.ts # L1-185: 5 reader theme palettes, 4 font families, safe vertical margins & CSS builder
             │   └── reader-tap-zone.utils.ts   # L1-61: Viewport-normalized 30%/40%/30% paginated & 100% scrolled tap-zone resolver
-            ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel
+            ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel, reader-selection-popover
             └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, annotations-and-quote-cards, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions, phase-24a-regressions, phase-26a-web-polish-ebook-metadata (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in Playwright README screenshot generator (docs/assets/screenshots/)

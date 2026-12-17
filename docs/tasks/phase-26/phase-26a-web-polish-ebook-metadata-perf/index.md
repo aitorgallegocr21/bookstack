@@ -1,6 +1,6 @@
 # Phase 26A: Web Polish, eBook UX, Metadata/Synopsis Enrichment & Book Detail Performance
 
-- **Status:** Planned (Atomic Tasks Documented)
+- **Status:** Completed
 - **Planned Branch:** `feat/phase-26a-web-polish-ebook-metadata-perf`
 - **Target Version:** `v3.1.0` (combined release with Phase 26B)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
@@ -35,7 +35,7 @@
 - [x] **[Task 26A.3: Full `synopsis` & `genre` Enrichment Engine & Open Library Work Description Fallback](task-26a.3-metadata-synopsis-genre-enrichment-and-ol-work-fallback.md)** — Extend `CoverEnrichmentService` & `cover-enrichment-merge.utils.ts` for `synopsis` and `genre`, and add on-demand Open Library `/works/{key}.json` description fallback in `BookMetadataService`.
 - [x] **[Task 26A.4: Settings Missing-Fields Audit Panel & Interactive Legacy Notes → Synopsis Helper](task-26a.4-settings-missing-fields-audit-and-legacy-notes-helper.md)** — Add missing-fields breakdown with targeted enrichment and an interactive **Move / Copy** helper for legacy `notes` → `synopsis` migration in `/settings?tab=data`.
 - [x] **[Task 26A.5: Opt-In Periodic Metadata Auto-Sync Preference & Idle Background Scheduler](task-26a.5-periodic-metadata-auto-sync-preference-and-scheduler.md)** — Add `metadataAutoSyncFrequency` (default `'off'`) and `lastMetadataAutoSyncAt` to `AppPreferencesService` + Zod + `/settings?tab=data` + `SETTINGS_SEARCH_ENTRIES`, plus a quiet idle-time scheduler honoring `offlineMode()`.
-- [ ] **[Task 26A.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Sync](task-26a.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E coverage across desktop & `375px` mobile for all Phase 26A features, pass `verify:quiet` + `test:e2e`, sync Phase 26A Tier-2 docs (version `v3.1.0` bumps upon completing Phase 26B), and clean up the branch.
+- [x] **[Task 26A.6: Multi-Viewport E2E Regressions, Quality Gates & Tier-2 Sync](task-26a.6-e2e-regressions-verification-and-tier2-release-sync.md)** — Add Playwright E2E coverage across desktop & `375px` mobile for all Phase 26A features, pass `verify:quiet` + `test:e2e`, sync Phase 26A Tier-2 docs (version `v3.1.0` bumps upon completing Phase 26B), and clean up the branch.
 
 ---
 

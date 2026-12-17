@@ -258,6 +258,9 @@ export function analyzeImportFileContent(
 
   return {
     format: 'csv',
+    ...(csvResult.detectedSourcePreset
+      ? { detectedSourcePreset: csvResult.detectedSourcePreset }
+      : {}),
     fileName,
     validBooks: csvResult.validBooks,
     validReadingLogs: [],

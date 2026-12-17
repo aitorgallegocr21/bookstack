@@ -13,6 +13,7 @@ import { EncryptedBackupEnvelope, EncryptedBackupPayloadType } from './backup-cr
 
 export type { EncryptedBackupEnvelope, EncryptedBackupPayloadType };
 export type ImportFormat = 'json' | 'csv' | 'zip';
+export type ExternalCsvPresetId = 'goodreads' | 'storygraph' | 'calibre';
 export type ZipIntegrityStatus = 'verified' | 'legacy' | 'corrupted';
 export type ImportConflictMode = 'merge' | 'overwrite';
 export type StorageHealthStatus = 'healthy' | 'moderate' | 'near-limit';
@@ -81,6 +82,7 @@ export interface BookstackBackupEnvelope {
 
 export interface ImportPreviewSummary {
   format: ImportFormat;
+  detectedSourcePreset?: ExternalCsvPresetId;
   fileName: string;
   validBooks: Book[];
   validReadingLogs: ReadingLog[];

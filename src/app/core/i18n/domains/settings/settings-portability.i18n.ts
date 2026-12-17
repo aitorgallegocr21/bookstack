@@ -21,12 +21,16 @@ export interface SettingsPortabilityI18n {
     exportCsvTitle: string;
     exportCsvDescription: string;
     exportCsvAction: string;
+    exportGoodreadsCsvTitle: string;
+    exportGoodreadsCsvDescription: string;
+    exportGoodreadsCsvAction: string;
     exportZipTitle: string;
     exportZipDescription: string;
     exportZipAction: string;
     exportSuccessJson: string;
     exportSuccessLightJson: string;
     exportSuccessCsv: string;
+    exportSuccessGoodreadsCsv: string;
     exportSuccessZip: string;
     exportErrorGeneric: string;
     importTitle: string;
@@ -115,6 +119,11 @@ export interface SettingsPortabilityI18n {
     exportEbookLibraryEmptyHint: string;
     exportSuccessEbookLibrary: string;
     previewEbooksIncluded: string;
+    previewDetectedSourceLabel: string;
+    presetSourceGoodreads: string;
+    presetSourceStorygraph: string;
+    presetSourceCalibre: string;
+    presetSourceBookstackCsv: string;
     unknownAuthorFallback: string;
     untitledBookFallback: string;
   };
@@ -151,6 +160,10 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportCsvDescription:
       'Formato compatible con Excel y Google Sheets con editorial, año y género en UTF-8.',
     exportCsvAction: 'Descargar CSV',
+    exportGoodreadsCsvTitle: 'Exportar para Goodreads (.csv)',
+    exportGoodreadsCsvDescription:
+      'Genera una tabla compatible con la importación oficial de Goodreads (estanterías, valoración 1-5 e ISBN).',
+    exportGoodreadsCsvAction: 'Exportar CSV Goodreads',
     exportZipTitle: 'Paquete portátil (.zip)',
     exportZipDescription:
       'Archivo 100% offline con backup.json, catalog.csv y carpeta /covers con portadas separadas.',
@@ -158,6 +171,7 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportSuccessJson: 'Copia de seguridad JSON descargada correctamente.',
     exportSuccessLightJson: 'Copia JSON ligera descargada correctamente.',
     exportSuccessCsv: 'Catálogo CSV exportado correctamente.',
+    exportSuccessGoodreadsCsv: 'Catálogo compatible con Goodreads exportado correctamente.',
     exportSuccessZip: 'Paquete portátil .ZIP exportado correctamente.',
     exportErrorGeneric: 'No se pudo generar la copia de seguridad.',
     importTitle: 'Importar datos',
@@ -261,6 +275,11 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
       'Adjunta al menos un archivo eBook para habilitar esta exportación.',
     exportSuccessEbookLibrary: 'Biblioteca de eBooks exportada correctamente en formato .ZIP.',
     previewEbooksIncluded: 'eBooks incluidos',
+    previewDetectedSourceLabel: 'Origen detectado',
+    presetSourceGoodreads: 'Goodreads CSV',
+    presetSourceStorygraph: 'The StoryGraph CSV',
+    presetSourceCalibre: 'Calibre CSV',
+    presetSourceBookstackCsv: 'BookStack CSV',
     unknownAuthorFallback: 'Sin autor',
     untitledBookFallback: 'Sin título',
   },
@@ -295,6 +314,10 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportCsvDescription:
       'Compatible with Excel and Google Sheets with publisher, year, and genre in UTF-8.',
     exportCsvAction: 'Download CSV',
+    exportGoodreadsCsvTitle: 'Export for Goodreads (.csv)',
+    exportGoodreadsCsvDescription:
+      'Generates a table compatible with official Goodreads import (shelves, 1-5 star ratings, and ISBN).',
+    exportGoodreadsCsvAction: 'Export Goodreads CSV',
     exportZipTitle: 'Portable bundle (.zip)',
     exportZipDescription:
       '100% offline archive with backup.json, catalog.csv, and a /covers folder.',
@@ -302,6 +325,7 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportSuccessJson: 'JSON backup downloaded successfully.',
     exportSuccessLightJson: 'Lightweight JSON backup downloaded successfully.',
     exportSuccessCsv: 'CSV catalog exported successfully.',
+    exportSuccessGoodreadsCsv: 'Goodreads-compatible CSV exported successfully.',
     exportSuccessZip: 'Portable .ZIP bundle exported successfully.',
     exportErrorGeneric: 'Could not generate the backup file.',
     importTitle: 'Import data',
@@ -403,6 +427,11 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportEbookLibraryEmptyHint: 'Attach at least one eBook file to enable this export.',
     exportSuccessEbookLibrary: 'eBook library exported successfully as a structured .ZIP archive.',
     previewEbooksIncluded: 'eBooks included',
+    previewDetectedSourceLabel: 'Detected source',
+    presetSourceGoodreads: 'Goodreads CSV',
+    presetSourceStorygraph: 'The StoryGraph CSV',
+    presetSourceCalibre: 'Calibre CSV',
+    presetSourceBookstackCsv: 'BookStack CSV',
     unknownAuthorFallback: 'Unknown Author',
     untitledBookFallback: 'Untitled',
   },

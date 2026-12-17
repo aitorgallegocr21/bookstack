@@ -10,7 +10,8 @@
 
 ```mermaid
 flowchart LR
-  P27["Phase 27: Import, Rereads, Bulk Edit, Shelves & Lending"] --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P27A["Phase 27A: Portability Studio & External CSV Migration"] --> P27B["Phase 27B: Rereads, Bulk Edit, Shelves & Lending"]
+  P27B --> P28["Phase 28: UI Evolution, 3-Tab Metadata & eReader Import"]
   P28 --> P29["Phase 29: Local Folder Sync (File System Access)"]
   P29 --> P30["Phase 30: Reading Companion (Local Entity Graph)"]
   P30 --> P31["Phase 31: Reading Gamification (Opt-in Local XP)"]
@@ -20,10 +21,15 @@ flowchart LR
 
 ## 2. Upcoming Feature Phases (Phases 27–31)
 
-### [Phase 27: Power-User Library Management — Goodreads/StoryGraph Import, Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27-power-library-import-rereads-shelves-lending/index.md)
+### [Phase 27A: Data Portability Studio Redesign & External Platform Migration (Goodreads, StoryGraph & Calibre)](tasks/phase-27/phase-27a-portability-studio-and-external-migration/index.md)
 
 - **Status:** Planned (Atomic Tasks Documented)
-- **Summary:** 1-click Goodreads, StoryGraph & Calibre CSV import presets, multi-read `readHistory` preserving original completion dates with full analytics support, `/books` multi-select bulk edit mode, free-form custom shelves, and a physical book lending tracker with 1-click return and `.ZIP`/JSON portability.
+- **Summary:** Symmetrical minimalist Export/Import studio in `/settings?tab=data` elevating Import alongside Export, highlighting Full `.ZIP` (with eBooks) and `.ZIP` (without eBooks) while tucking secondary export formats behind a clean expandable disclosure, plus a clearly separated External Platforms & Migration zone with 1-click Goodreads, StoryGraph, and Calibre CSV import presets and Goodreads-compatible CSV export.
+
+### [Phase 27B: Power-User Library Management — Reread History, Bulk Edit, Custom Shelves & Lending Tracker](tasks/phase-27/phase-27b-rereads-bulk-edit-shelves-and-lending/index.md)
+
+- **Status:** Planned (Atomic Tasks Documented)
+- **Summary:** Multi-read `readHistory` preserving original completion dates with full analytics support, `/books` multi-select bulk edit mode with ACID batching, free-form custom shelves, and a physical book lending tracker with 1-click return and full `.ZIP`/JSON/CSV portability.
 
 ### [Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)
 

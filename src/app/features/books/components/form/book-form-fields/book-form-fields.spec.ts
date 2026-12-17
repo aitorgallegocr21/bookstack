@@ -119,4 +119,17 @@ describe('BookFormFieldsComponent', () => {
     expect(host.form.controls.seriesName.value).toBe('Cosmere');
     expect(host.form.controls.seriesVolumeNumber.value).toBe(3);
   });
+
+  it('should render balanced 2-column desktop bands for identity, organization, and editorial text', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const identityBand = el.querySelector('[data-testid="form-identity-band"]');
+    const organizationBand = el.querySelector('[data-testid="form-organization-band"]');
+    const editorialBand = el.querySelector('[data-testid="form-editorial-band"]');
+
+    expect(identityBand?.className).toContain('lg:grid-cols-[240px_minmax(0,1fr)]');
+    expect(organizationBand?.className).toContain('lg:grid-cols-2');
+    expect(editorialBand?.className).toContain('lg:grid-cols-2');
+    expect(identityBand?.querySelector('app-cover-picker')).not.toBeNull();
+    expect(identityBand?.querySelector('#create-book-title')).not.toBeNull();
+  });
 });

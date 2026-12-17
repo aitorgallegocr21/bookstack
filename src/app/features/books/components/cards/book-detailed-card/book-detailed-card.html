@@ -1,15 +1,46 @@
 <article
   [style.--book-tint]="bookTint()"
   [attr.data-book-tint-active]="bookTint() ? 'true' : null"
-  class="book-card-item book-tint-card card-lift @container flex h-full min-w-0 gap-3.5 rounded-2xl border p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md max-[359px]:flex-col max-[359px]:gap-3"
+  [class.ring-2]="selectionMode() && isSelected()"
+  [class.ring-accent]="selectionMode() && isSelected()"
+  class="book-card-item book-tint-card card-lift @container relative flex h-full min-w-0 gap-3.5 rounded-2xl border p-3 shadow-xs hover:-translate-y-0.5 hover:shadow-md max-[359px]:flex-col max-[359px]:gap-3"
 >
+  @if (selectionMode()) {
+    <button
+      type="button"
+      role="checkbox"
+      data-testid="detailed-card-select-checkbox"
+      [attr.aria-checked]="isSelected()"
+      [attr.aria-label]="
+        (isSelected()
+          ? i18n.t().catalog.bulk.deselectBookAria
+          : i18n.t().catalog.bulk.selectBookAria) +
+        ': ' +
+        book().title
+      "
+      (click)="toggleSelect.emit(book().id); $event.stopPropagation()"
+      class="-ml-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-start rounded-xl focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <span
+        [class]="
+          isSelected()
+            ? 'border-accent bg-accent text-white shadow-xs'
+            : 'border-strong bg-surface-subtle text-transparent'
+        "
+        class="flex h-6 w-6 items-center justify-center rounded-lg border-2 transition-colors motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="Check" size="14" stroke-width="3" aria-hidden="true"></svg>
+      </span>
+    </button>
+  }
+
   <!-- Book Cover on the Left -->
   <button
     type="button"
     class="group book-cover-frame relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform duration-200 hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-[359px]:aspect-[5/2] max-[359px]:w-full sm:w-24"
     [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
     [attr.title]="i18n.t().books.viewDetails + ': ' + book().title"
-    (click)="viewDetails.emit(book().id)"
+    (click)="onPrimaryClick($event)"
   >
     @if (resolvedCover(); as coverSrc) {
       <img
@@ -38,7 +69,7 @@
           <button
             type="button"
             class="block max-w-full truncate text-left text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            (click)="viewDetails.emit(book().id)"
+            (click)="onPrimaryClick($event)"
             [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
             [title]="book().title"
           >
@@ -146,7 +177,7 @@
 
           <button
             type="button"
-            (click)="viewDetails.emit(book().id)"
+            (click)="onPrimaryClick($event)"
             class="rounded-lg p-1.5 text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
             [title]="i18n.t().books.viewDetails"

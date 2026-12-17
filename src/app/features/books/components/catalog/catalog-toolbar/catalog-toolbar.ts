@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import {
+  LucideCheckCircle2,
   LucideDynamicIcon,
   LucideLayoutGrid,
   LucideLayoutList,
@@ -86,6 +87,8 @@ export class CatalogToolbarComponent {
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
   readonly availableGenres = input<string[]>([]);
   readonly availableSeriesOptions = input<SeriesFilterOption[]>([]);
+  readonly isSelectionMode = input<boolean>(false);
+  readonly selectedCount = input<number>(0);
 
   // Outputs
   readonly criteriaChange = output<Partial<CatalogFilterCriteria>>();
@@ -93,8 +96,10 @@ export class CatalogToolbarComponent {
   readonly sortChange = output<CatalogSortOption>();
   readonly resetFilters = output<void>();
   readonly openAdvancedFilters = output<void>();
+  readonly toggleSelectionMode = output<void>();
 
   // Icons
+  protected readonly CheckCircle2 = LucideCheckCircle2;
   protected readonly Search = LucideSearch;
   protected readonly X = LucideX;
   protected readonly Grid = LucideLayoutGrid;

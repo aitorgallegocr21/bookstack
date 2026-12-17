@@ -328,4 +328,49 @@ describe('BooksService', () => {
     const afterRemove = await service.removeReadHistoryEntry('reread-book-1', sessionId);
     expect(afterRemove?.readHistory).toBeUndefined();
   });
+
+  it('restores deleted books, reading logs, and annotations when undoing removeMany()', async () => {
+    const service = TestBed.inject(BooksService);
+    const { ReadingLogService } = await import('./reading-log.service');
+    const { ReadingAnnotationsService } = await import('./reading-annotations.service');
+    const { UiStateService } = await import('../../../core/services/ui-state.service');
+    const logService = TestBed.inject(ReadingLogService);
+    const annotationsService = TestBed.inject(ReadingAnnotationsService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await service.add(makeBook({ id: 'bulk-undo-1', title: 'Bulk Undo 1' }));
+    await service.add(makeBook({ id: 'bulk-undo-2', title: 'Bulk Undo 2' }));
+    await logService.add(
+      {
+        id: 'bulk-undo-log-1',
+        bookId: 'bulk-undo-1',
+        date: '2026-03-10',
+        pagesRead: 35,
+        createdAt: '2026-03-10T10:00:00.000Z',
+      },
+      { skipBookProgressSync: true }
+    );
+    await annotationsService.addAnnotation({
+      id: 'bulk-undo-ann-1',
+      bookId: 'bulk-undo-2',
+      type: 'note',
+      content: 'Important bulk note',
+    });
+
+    await service.removeMany(['bulk-undo-1', 'bulk-undo-2'], { enableUndo: true });
+
+    expect(service.books().some((b) => b.id === 'bulk-undo-1')).toBe(false);
+    expect(service.books().some((b) => b.id === 'bulk-undo-2')).toBe(false);
+    expect(logService.readingLogs().some((l) => l.id === 'bulk-undo-log-1')).toBe(false);
+    expect(annotationsService.annotations().some((a) => a.id === 'bulk-undo-ann-1')).toBe(false);
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(service.books().some((b) => b.id === 'bulk-undo-1')).toBe(true);
+    expect(service.books().some((b) => b.id === 'bulk-undo-2')).toBe(true);
+    expect(logService.readingLogs().some((l) => l.id === 'bulk-undo-log-1')).toBe(true);
+    expect(annotationsService.annotations().some((a) => a.id === 'bulk-undo-ann-1')).toBe(true);
+  });
 });

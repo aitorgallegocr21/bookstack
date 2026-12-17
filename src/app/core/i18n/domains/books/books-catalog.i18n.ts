@@ -128,6 +128,35 @@ export interface BooksCatalogI18n {
       readingYearPrefix: string;
       pagesPrefix: string;
     };
+    bulk: {
+      selectButton: string;
+      selectButtonAria: string;
+      doneButton: string;
+      doneButtonAria: string;
+      barAria: string;
+      selectedCount: string;
+      selectedCountSingle: string;
+      selectAllVisible: string;
+      clearSelection: string;
+      selectBookAria: string;
+      deselectBookAria: string;
+      statusAction: string;
+      genreAction: string;
+      genreInputLabel: string;
+      genrePlaceholder: string;
+      genreApply: string;
+      sagaAction: string;
+      sagaSelectLabel: string;
+      sagaInputLabel: string;
+      sagaPlaceholder: string;
+      sagaApply: string;
+      sagaClear: string;
+      deleteAction: string;
+      confirmDeleteTitle: string;
+      confirmDeleteMessage: string;
+      updatedToast: string;
+      deletedToast: string;
+    };
   };
 }
 
@@ -263,6 +292,36 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       readingYearPrefix: 'Año lectura',
       pagesPrefix: 'Páginas',
     },
+    bulk: {
+      selectButton: 'Seleccionar',
+      selectButtonAria: 'Activar modo de selección múltiple',
+      doneButton: 'Listo',
+      doneButtonAria: 'Salir del modo de selección múltiple',
+      barAria: 'Acciones en lote sobre libros seleccionados',
+      selectedCount: '{count} seleccionados',
+      selectedCountSingle: '1 seleccionado',
+      selectAllVisible: 'Sel. visibles ({count})',
+      clearSelection: 'Deseleccionar',
+      selectBookAria: 'Seleccionar libro',
+      deselectBookAria: 'Deseleccionar libro',
+      statusAction: 'Estado',
+      genreAction: 'Género',
+      genreInputLabel: 'Añadir género o etiqueta',
+      genrePlaceholder: 'Ej. Fantasía, Pendiente...',
+      genreApply: 'Añadir',
+      sagaAction: 'Saga',
+      sagaSelectLabel: 'Seleccionar saga existente',
+      sagaInputLabel: 'O escribir nombre de saga',
+      sagaPlaceholder: 'Nombre de la saga...',
+      sagaApply: 'Asignar',
+      sagaClear: 'Quitar saga',
+      deleteAction: 'Eliminar',
+      confirmDeleteTitle: 'Eliminar libros seleccionados',
+      confirmDeleteMessage:
+        '¿Seguro que quieres eliminar {count} libros seleccionados? Se borrarán también sus sesiones de lectura, portadas, eBooks y anotaciones.',
+      updatedToast: '{count} libros actualizados',
+      deletedToast: '{count} libros eliminados',
+    },
   },
 };
 
@@ -396,6 +455,36 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
       pubYearPrefix: 'Published',
       readingYearPrefix: 'Read year',
       pagesPrefix: 'Pages',
+    },
+    bulk: {
+      selectButton: 'Select',
+      selectButtonAria: 'Enable multi-select mode',
+      doneButton: 'Done',
+      doneButtonAria: 'Exit multi-select mode',
+      barAria: 'Bulk actions for selected books',
+      selectedCount: '{count} selected',
+      selectedCountSingle: '1 selected',
+      selectAllVisible: 'Select visible ({count})',
+      clearSelection: 'Clear',
+      selectBookAria: 'Select book',
+      deselectBookAria: 'Deselect book',
+      statusAction: 'Status',
+      genreAction: 'Genre',
+      genreInputLabel: 'Add genre or tag',
+      genrePlaceholder: 'e.g. Fantasy, Favorite...',
+      genreApply: 'Add',
+      sagaAction: 'Series',
+      sagaSelectLabel: 'Choose existing series',
+      sagaInputLabel: 'Or type series name',
+      sagaPlaceholder: 'Series name...',
+      sagaApply: 'Assign',
+      sagaClear: 'Remove series',
+      deleteAction: 'Delete',
+      confirmDeleteTitle: 'Delete selected books',
+      confirmDeleteMessage:
+        'Are you sure you want to delete {count} selected books? Associated reading logs, covers, eBooks, and annotations will also be removed.',
+      updatedToast: '{count} books updated',
+      deletedToast: '{count} books deleted',
     },
   },
 };

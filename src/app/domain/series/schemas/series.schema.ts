@@ -4,12 +4,15 @@ import { SeriesMetadata } from '@domain/series/models/series.model';
 
 export const SeriesPublicationStatusSchema = z.enum(['ongoing', 'completed', 'hiatus']);
 
+export const SeriesUserStatusSchema = z.enum(['active', 'dropped']);
+
 export const SeriesMetadataSchema = z.object({
   id: z.string().min(1).max(128),
   normalizedKey: z.string().min(1).max(300),
   name: z.string().min(1).max(300),
   expectedVolumes: z.number().int().min(1).max(500).optional(),
   publicationStatus: SeriesPublicationStatusSchema.optional(),
+  userStatus: SeriesUserStatusSchema.optional(),
   description: z.string().max(5_000).optional(),
   notes: z.string().max(5_000).optional(),
   createdAt: z.string().min(1).max(64),

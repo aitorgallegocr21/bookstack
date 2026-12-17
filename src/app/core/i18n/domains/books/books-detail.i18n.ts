@@ -35,6 +35,9 @@ export interface BooksDetailI18n {
     editAction: string;
     deleteAction: string;
     volumePrefix: string;
+    discardReasonHeading: string;
+    discardedBannerText: string;
+    reconsiderToPendingAction: string;
   };
   annotations: {
     sectionTitle: string;
@@ -212,6 +215,9 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Editar',
     deleteAction: 'Borrar',
     volumePrefix: 'Vol.',
+    discardReasonHeading: 'Motivo de descarte',
+    discardedBannerText: 'Este libro está descartado y oculto de tu biblioteca activa.',
+    reconsiderToPendingAction: 'Reconsiderar y mover a Por leer',
   },
   annotations: {
     sectionTitle: 'Anotaciones y citas',
@@ -394,6 +400,9 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     editAction: 'Edit',
     deleteAction: 'Delete',
     volumePrefix: 'Vol.',
+    discardReasonHeading: 'Discard reason',
+    discardedBannerText: 'This book is discarded and hidden from your active library.',
+    reconsiderToPendingAction: 'Reconsider & move to To read',
   },
   annotations: {
     sectionTitle: 'Annotations & quotes',

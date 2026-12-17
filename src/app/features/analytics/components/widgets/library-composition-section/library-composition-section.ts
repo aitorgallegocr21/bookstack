@@ -70,6 +70,10 @@ const STATUS_VISUALS: Record<BookStatus, StatusVisualConfig> = {
     barClass: 'bg-rose-500',
     dotClass: 'bg-rose-500',
   },
+  discarded: {
+    barClass: 'bg-slate-400',
+    dotClass: 'bg-slate-400',
+  },
 };
 
 @Component({

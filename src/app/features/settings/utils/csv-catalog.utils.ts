@@ -26,6 +26,7 @@ export const CSV_COLUMNS = [
   'genre',
   'synopsis',
   'notes',
+  'discardReason',
   'createdAt',
   'updatedAt',
 ] as const;
@@ -87,6 +88,8 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
       return book.synopsis ?? '';
     case 'notes':
       return book.notes ?? '';
+    case 'discardReason':
+      return book.discardReason ?? '';
     case 'createdAt':
       return book.createdAt;
     case 'updatedAt':
@@ -227,6 +230,7 @@ function mapCsvRowToBookCandidate(
   const genre = genreRaw ? parseRawGenreInput(genreRaw) : undefined;
   const synopsis = getCell('synopsis') || getAliasCell('description') || undefined;
   const notes = getCell('notes') || undefined;
+  const discardReason = getCell('discardReason') || undefined;
   const createdAt = getCell('createdAt') || nowIso;
   const updatedAt = getCell('updatedAt') || nowIso;
 
@@ -256,6 +260,7 @@ function mapCsvRowToBookCandidate(
   if (genre && genre.length > 0) candidate['genre'] = genre;
   if (synopsis) candidate['synopsis'] = synopsis;
   if (notes) candidate['notes'] = notes;
+  if (discardReason) candidate['discardReason'] = discardReason;
   if (seriesName) {
     candidate['series'] = {
       id: slugifySeries(seriesName) || generateBookUuid(),

@@ -74,6 +74,21 @@ describe('SeriesMetadataSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('validates userStatus active/dropped and rejects invalid values', () => {
+    expect(
+      SeriesMetadataSchema.safeParse(makeValidSeriesMetadata({ userStatus: 'active' })).success
+    ).toBe(true);
+    expect(
+      SeriesMetadataSchema.safeParse(makeValidSeriesMetadata({ userStatus: 'dropped' })).success
+    ).toBe(true);
+    expect(
+      SeriesMetadataSchema.safeParse({
+        ...makeValidSeriesMetadata(),
+        userStatus: 'paused',
+      }).success
+    ).toBe(false);
+  });
+
   it('parseStoredSeriesMetadata keeps valid records and discards corrupted ones safely', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const valid = makeValidSeriesMetadata();

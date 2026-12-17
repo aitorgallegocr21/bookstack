@@ -42,6 +42,7 @@ class TestHostComponent {
     pending: 4,
     completed: 2,
     abandoned: 1,
+    discarded: 0,
   });
   readonly totalBooks = signal<number>(10);
   readonly filteredBooksCount = signal<number>(10);

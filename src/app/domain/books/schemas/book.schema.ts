@@ -7,7 +7,13 @@ import {
 } from '@core/utils/temporal-bounds.utils';
 import { EbookSummarySchema } from '@domain/books/schemas/ebook.schema';
 
-export const BookStatusSchema = z.enum(['pending', 'reading', 'completed', 'abandoned']);
+export const BookStatusSchema = z.enum([
+  'pending',
+  'reading',
+  'completed',
+  'abandoned',
+  'discarded',
+]);
 
 export const BookFormatSchema = z.object({
   id: z.string().min(1).max(64),
@@ -70,6 +76,7 @@ export const BookSchema = z
     totalChapters: z.number().min(0).max(50_000).optional(),
     currentChapter: z.number().min(0).max(50_000).optional(),
     status: BookStatusSchema,
+    discardReason: z.string().max(300).optional(),
     format: z.union([BookFormatSchema, z.string().max(100)]).optional(),
     formats: z
       .array(z.union([BookFormatSchema, z.string().max(100)]))

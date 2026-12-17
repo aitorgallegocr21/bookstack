@@ -1,4 +1,4 @@
-export type BookStatus = 'pending' | 'reading' | 'completed' | 'abandoned';
+export type BookStatus = 'pending' | 'reading' | 'completed' | 'abandoned' | 'discarded';
 
 export const BOOK_RATING_MIN = 0;
 export const BOOK_RATING_MAX = 10;
@@ -30,5 +30,11 @@ export const BOOK_STATUS_CONFIG: Record<BookStatus, StatusBadgeConfig> = {
     label: 'Abandonado',
     badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
     dotClass: 'bg-rose-500',
+  },
+  discarded: {
+    label: 'Descartado',
+    badgeClass:
+      'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-600',
+    dotClass: 'bg-slate-400 dark:bg-slate-500',
   },
 };

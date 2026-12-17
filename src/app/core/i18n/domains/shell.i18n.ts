@@ -33,6 +33,7 @@ export interface ShellI18n {
     reading: string;
     completed: string;
     abandoned: string;
+    discarded: string;
   };
   common: {
     save: string;
@@ -133,6 +134,7 @@ export const ES_SHELL: ShellI18n = {
     reading: 'Leyendo',
     completed: 'Completado',
     abandoned: 'Abandonado',
+    discarded: 'Descartado',
   },
   common: {
     save: 'Guardar',
@@ -234,6 +236,7 @@ export const EN_SHELL: ShellI18n = {
     reading: 'Reading',
     completed: 'Completed',
     abandoned: 'Abandoned',
+    discarded: 'Discarded',
   },
   common: {
     save: 'Save',

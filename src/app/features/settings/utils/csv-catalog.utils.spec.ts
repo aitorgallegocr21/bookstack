@@ -64,4 +64,32 @@ describe('csv-catalog.utils multi-format round-trip', () => {
     const aliasParsed = parseCsvCatalog(aliasCsv);
     expect(aliasParsed.validBooks[0].synopsis).toBe('Pilgrims travel to Hyperion.');
   });
+
+  it('round-trips discarded status, formula-sanitized discardReason, and Spanish descartado alias', () => {
+    const csv = serializeBooksToCsv([
+      {
+        ...baseBook,
+        id: 'b-discarded',
+        status: 'discarded',
+        currentPage: 0,
+        discardReason: '=HYPERLINK("http://bad") Discontinued saga',
+      },
+    ]);
+    expect(csv).toContain('"\'=HYPERLINK(""http://bad"") Discontinued saga"');
+
+    const parsed = parseCsvCatalog(csv);
+    expect(parsed.invalidBooksCount).toBe(0);
+    expect(parsed.validBooks).toHaveLength(1);
+    expect(parsed.validBooks[0].status).toBe('discarded');
+    expect(parsed.validBooks[0].discardReason).toBe('=HYPERLINK("http://bad") Discontinued saga');
+
+    const aliasCsv = [
+      'id,title,author,status,totalPages,currentPage,discardReason',
+      'b-es,Libro 2,Autora,descartado,300,0,Saga no continuada',
+    ].join('\n');
+    const aliasParsed = parseCsvCatalog(aliasCsv);
+    expect(aliasParsed.invalidBooksCount).toBe(0);
+    expect(aliasParsed.validBooks[0].status).toBe('discarded');
+    expect(aliasParsed.validBooks[0].discardReason).toBe('Saga no continuada');
+  });
 });

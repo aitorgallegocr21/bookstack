@@ -333,6 +333,8 @@ export class CatalogToolbarComponent {
         return this.i18n.t().catalog.statusChips.completed;
       case 'abandoned':
         return this.i18n.t().catalog.statusChips.abandoned;
+      case 'discarded':
+        return this.i18n.t().catalog.statusChips.discarded;
     }
   }
 

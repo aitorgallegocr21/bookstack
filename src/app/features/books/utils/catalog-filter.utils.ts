@@ -377,6 +377,7 @@ export function computeStatusCounts(
     reading: 0,
     completed: 0,
     abandoned: 0,
+    discarded: 0,
   };
   const normalizedQuery = criteria ? normalizeSearchText(criteria.searchQuery) : '';
 

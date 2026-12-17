@@ -1,5 +1,5 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm dark:bg-black/80"
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 dark:bg-black/80"
   [class.modal-backdrop--closing]="isClosing()"
   tabindex="-1"
   aria-labelledby="detail-modal-title"
@@ -209,7 +209,10 @@
             </h3>
 
             @if (currentBook.ebook; as ebook) {
-              <div class="flex flex-wrap items-center justify-between gap-3">
+              <div
+                data-testid="detail-ebook-card"
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div class="flex min-w-0 flex-1 items-center gap-2.5">
                   <span
                     data-testid="detail-ebook-format-badge"
@@ -217,7 +220,7 @@
                   >
                     {{ ebook.format }}
                   </span>
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
                       {{ ebook.fileName }}
                     </p>
@@ -227,13 +230,16 @@
                   </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div
+                  data-testid="detail-ebook-actions"
+                  class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center"
+                >
                   <button
                     type="button"
                     data-testid="detail-replace-ebook-btn"
                     [disabled]="isEbookBusy()"
                     (click)="requestReplaceEbook()"
-                    class="min-h-[44px] rounded-full border border-strong bg-surface px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
                   >
                     {{ i18n.t().ebookAttach.replaceAction }}
                   </button>
@@ -242,7 +248,7 @@
                     data-testid="detail-remove-ebook-btn"
                     [disabled]="isEbookBusy()"
                     (click)="requestRemoveEbook()"
-                    class="min-h-[44px] rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40"
                   >
                     {{ i18n.t().ebookAttach.removeAction }}
                   </button>
@@ -424,13 +430,21 @@
           }
 
           <div class="border-t border-subtle pt-4">
-            <app-book-annotations-section
-              [bookId]="currentBook.id"
-              [totalPages]="currentBook.totalPages"
-              [hasEbook]="!!currentBook.ebook"
-              (navigateToCfi)="openReaderAtCfi(currentBook.id, $event)"
-              (exportQuoteCard)="openQuoteCardPreview($event)"
-            />
+            @defer (on viewport) {
+              <app-book-annotations-section
+                [bookId]="currentBook.id"
+                [totalPages]="currentBook.totalPages"
+                [hasEbook]="!!currentBook.ebook"
+                (navigateToCfi)="openReaderAtCfi(currentBook.id, $event)"
+                (exportQuoteCard)="openQuoteCardPreview($event)"
+              />
+            } @placeholder {
+              <div
+                data-testid="detail-annotations-placeholder"
+                class="h-20 rounded-xl border border-subtle bg-surface-subtle/40"
+                aria-hidden="true"
+              ></div>
+            }
           </div>
 
           <section

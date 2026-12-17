@@ -9,7 +9,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
@@ -49,7 +48,6 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
   selector: 'app-book-detail-modal',
   standalone: true,
   imports: [
-    CommonModule,
     BookAnnotationsSectionComponent,
     EbookAttachModalComponent,
     QuoteCardPreviewModalComponent,
@@ -126,7 +124,15 @@ export class BookDetailModalComponent implements OnDestroy {
     return this.readingLogService
       .readingLogs()
       .filter((log) => log.bookId === id)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => {
+        if (a.date !== b.date) {
+          return a.date > b.date ? -1 : 1;
+        }
+        if (a.createdAt !== b.createdAt) {
+          return a.createdAt > b.createdAt ? -1 : 1;
+        }
+        return 0;
+      });
   });
 
   protected readonly visibleBookLogs = computed<ReadingLog[]>(() => {

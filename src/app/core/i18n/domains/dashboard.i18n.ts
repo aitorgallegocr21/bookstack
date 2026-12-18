@@ -38,6 +38,22 @@ export interface DashboardI18n {
     streakDaysLabel: string;
     streakTodayDone: string;
     streakTodayPending: string;
+    streakKeepAliveNudge: string;
+    streakNextStageLabel: string;
+    streakTiers: Record<
+      | 'dormant'
+      | 'spark'
+      | 'small-flame'
+      | 'growing-flame'
+      | 'intense-flame'
+      | 'bonfire'
+      | 'radiant-blaze'
+      | 'eternal-flame',
+      {
+        label: string;
+        message: string;
+      }
+    >;
     longestStreakLabel: string;
     weekDays: {
       mon: string;
@@ -124,6 +140,42 @@ export const ES_DASHBOARD: DashboardI18n = {
     streakDaysLabel: 'días seguidos',
     streakTodayDone: '¡Lectura de hoy completada!',
     streakTodayPending: 'Lee hoy para mantener la racha',
+    streakKeepAliveNudge: 'Lee unas páginas hoy para mantener viva tu llama.',
+    streakNextStageLabel: 'Siguiente nivel',
+    streakTiers: {
+      dormant: {
+        label: 'Brasa dormida',
+        message: 'Hoy es un gran día para encender tu primera chispa.',
+      },
+      spark: {
+        label: 'Chispa inicial',
+        message: 'Todo gran hábito comienza con una pequeña chispa.',
+      },
+      'small-flame': {
+        label: 'Llama pequeña',
+        message: 'Tu constancia empieza a tomar fuerza día a día.',
+      },
+      'growing-flame': {
+        label: 'Llama viva',
+        message: '¡Más de una semana! Tu hábito de lectura ya brilla.',
+      },
+      'intense-flame': {
+        label: 'Llama intensa',
+        message: 'Dos semanas o más de impulso imparable.',
+      },
+      bonfire: {
+        label: 'Hoguera',
+        message: '¡Un mes entero ardiendo con fuerza!',
+      },
+      'radiant-blaze': {
+        label: 'Hoguera radiante',
+        message: 'Sesenta días o más: una disciplina admirable.',
+      },
+      'eternal-flame': {
+        label: 'Llama eterna',
+        message: '¡Cien días o más! Tu llama eterna es imparable.',
+      },
+    },
     longestStreakLabel: 'Récord histórico',
     weekDays: {
       mon: 'L',
@@ -210,6 +262,42 @@ export const EN_DASHBOARD: DashboardI18n = {
     streakDaysLabel: 'days in a row',
     streakTodayDone: 'Today reading completed!',
     streakTodayPending: 'Read today to maintain your streak',
+    streakKeepAliveNudge: 'Read a few pages today to keep your flame alive.',
+    streakNextStageLabel: 'Next stage',
+    streakTiers: {
+      dormant: {
+        label: 'Dormant ember',
+        message: 'Today is a great day to light your first spark.',
+      },
+      spark: {
+        label: 'First spark',
+        message: 'Every great habit begins with a small spark.',
+      },
+      'small-flame': {
+        label: 'Small flame',
+        message: 'Your consistency is starting to catch fire day by day.',
+      },
+      'growing-flame': {
+        label: 'Growing flame',
+        message: 'Over a week strong! Your reading habit is shining.',
+      },
+      'intense-flame': {
+        label: 'Intense flame',
+        message: 'Two weeks and counting of unstoppable momentum.',
+      },
+      bonfire: {
+        label: 'Bonfire',
+        message: 'A full month burning bright!',
+      },
+      'radiant-blaze': {
+        label: 'Radiant blaze',
+        message: 'Sixty days and beyond: remarkable dedication.',
+      },
+      'eternal-flame': {
+        label: 'Eternal flame',
+        message: 'One hundred days or more! Your eternal flame is unstoppable.',
+      },
+    },
     longestStreakLabel: 'All-time best',
     weekDays: {
       mon: 'M',

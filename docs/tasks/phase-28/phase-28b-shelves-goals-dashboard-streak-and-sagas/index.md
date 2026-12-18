@@ -38,7 +38,7 @@
 
 ## Atomic Task Breakdown
 
-- [ ] **[Task 28B.1](task-28b.1-quick-shelves-filter-strip-and-deep-link.md):** Quick Custom Shelves Filter Strip & Bidirectional `?shelf=` Deep-Link (`/books`)
+- [x] **[Task 28B.1](task-28b.1-quick-shelves-filter-strip-and-deep-link.md):** Quick Custom Shelves Filter Strip & Bidirectional `?shelf=` Deep-Link (`/books`)
 - [ ] **[Task 28B.2](task-28b.2-custom-shelves-manager-modal.md):** `@defer` Custom Shelves Manager Modal (Cover Previews, 1-Click Filter, ACID Rename & Remove)
 - [ ] **[Task 28B.3](task-28b.3-universal-reading-goals-editing.md):** Universal Reading Goals Editing (`/`, `/stats`, `/settings?tab=catalog` & `SETTINGS_SEARCH_ENTRIES`)
 - [ ] **[Task 28B.4](task-28b.4-dashboard-cleanup-and-bento-rebalancing.md):** Dashboard (`/`) Cleanup (Remove 6-Month Chart) & Responsive 2×2 / Rail Bento Rebalancing

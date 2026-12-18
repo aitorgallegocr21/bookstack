@@ -36,6 +36,7 @@ import { BookEditModalComponent } from '../../components/modals/book-edit-modal/
 import { BookGridCardComponent } from '../../components/cards/book-grid-card/book-grid-card';
 import { CatalogAdvancedFiltersModalComponent } from '../../components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
 import { CatalogBulkActionBarComponent } from '../../components/catalog/catalog-bulk-action-bar/catalog-bulk-action-bar';
+import { CatalogShelvesStripComponent } from '../../components/catalog/catalog-shelves-strip/catalog-shelves-strip';
 import { CatalogToolbarComponent } from '../../components/catalog/catalog-toolbar/catalog-toolbar';
 import { ReadingLogEditorComponent } from '../../components/modals/reading-log-editor/reading-log-editor';
 import {
@@ -65,6 +66,7 @@ export const VISIBLE_BOOKS_STEP = 36;
     BookDetailModalComponent,
     ReadingLogEditorComponent,
     CatalogToolbarComponent,
+    CatalogShelvesStripComponent,
     CatalogBulkActionBarComponent,
     CatalogAdvancedFiltersModalComponent,
     BookGridCardComponent,
@@ -219,15 +221,28 @@ export class BooksPage {
       });
     }
     if ('shelves' in partial) {
-      const singleShelf =
-        partial.shelves && partial.shelves.length === 1 ? partial.shelves[0] : null;
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { shelf: singleShelf },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
+      this.syncShelfQueryParam(partial.shelves ?? []);
     }
+  }
+
+  protected handleToggleShelf(shelf: string): void {
+    this.catalogFilterService.toggleShelf(shelf);
+    this.syncShelfQueryParam(this.catalogFilterService.criteria().shelves);
+  }
+
+  protected handleClearShelves(): void {
+    this.catalogFilterService.setShelves([]);
+    this.syncShelfQueryParam([]);
+  }
+
+  private syncShelfQueryParam(shelves: readonly string[]): void {
+    const singleShelf = shelves.length === 1 ? shelves[0] : null;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { shelf: singleShelf },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected onResetFilters(): void {

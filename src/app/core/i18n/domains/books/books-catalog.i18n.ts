@@ -169,6 +169,13 @@ export interface BooksCatalogI18n {
       updatedToast: string;
       deletedToast: string;
     };
+    shelvesStrip: {
+      stripAria: string;
+      label: string;
+      allShelves: string;
+      clearShelvesAria: string;
+      manageShelves: string;
+    };
   };
 }
 
@@ -346,6 +353,13 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       updatedToast: '{count} libros actualizados',
       deletedToast: '{count} libros eliminados',
     },
+    shelvesStrip: {
+      stripAria: 'Filtro rápido por estanterías',
+      label: 'Estanterías',
+      allShelves: 'Todas',
+      clearShelvesAria: 'Mostrar todas las estanterías',
+      manageShelves: 'Gestionar',
+    },
   },
 };
 
@@ -521,6 +535,13 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
         'Are you sure you want to delete {count} selected books? Associated reading logs, covers, eBooks, and annotations will also be removed.',
       updatedToast: '{count} books updated',
       deletedToast: '{count} books deleted',
+    },
+    shelvesStrip: {
+      stripAria: 'Quick custom shelves filter',
+      label: 'Shelves',
+      allShelves: 'All',
+      clearShelvesAria: 'Show all shelves',
+      manageShelves: 'Manage',
     },
   },
 };

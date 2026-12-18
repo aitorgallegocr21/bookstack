@@ -49,6 +49,16 @@
     (toggleSelectionMode)="toggleSelectionMode()"
   />
 
+  <!-- Quick Custom Shelves Filter Strip -->
+  @if (catalogFilterService.shelfFrequencyList().length > 0) {
+    <app-catalog-shelves-strip
+      [shelves]="catalogFilterService.shelfFrequencyList()"
+      [selectedShelves]="catalogFilterService.criteria().shelves"
+      (shelfToggled)="handleToggleShelf($event)"
+      (clearShelves)="handleClearShelves()"
+    />
+  }
+
   <!-- Main Catalog Content -->
   @if (allBooks().length === 0) {
     <!-- Global Empty Library State -->

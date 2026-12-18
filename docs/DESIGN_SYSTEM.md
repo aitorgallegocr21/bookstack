@@ -32,6 +32,20 @@ Defined centrally in `src/app/features/books/models/book.model.ts`:
 - `completed`: Emerald (`bg-emerald-50 text-emerald-700 border-emerald-200` / `bg-emerald-500`)
 - `abandoned`: Rose (`bg-rose-50 text-rose-700 border-rose-200` / `bg-rose-500`)
 
+### Semantic Design Tokens (`src/styles.css` `:root`)
+
+Centralized layout and geometry custom properties allow future themes and density modes (`html[data-theme='...']`, `html[data-density='...']`) to override spacing, radii, control heights, and overlay dimensions from a single source of truth:
+
+| Category            | Tokens & Defaults                                                                                                                                                       |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spacing Rhythm**  | `--space-section-gap: 1.5rem`, `--space-card-padding: 1.25rem` (`1.5rem` at `>= 640px`), `--space-group-gap: 1rem`, `--space-field-gap: 0.5rem`, `--space-row-py: 1rem` |
+| **Border Radii**    | `--radius-card: 1rem`, `--radius-modal: 1rem`, `--radius-control: 0.75rem`, `--radius-option: 0.5rem`, `--radius-pill: 9999px`                                          |
+| **Control Heights** | `--control-height-sm: 2.375rem` (`38px`), `--control-height-md: 2.75rem` (`44px`)                                                                                       |
+| **Modal Widths**    | `--modal-width-md: 42rem`, `--modal-width-lg: 56rem` (`max-w-4xl`), `--modal-width-xl: 64rem` (`max-w-5xl`)                                                             |
+| **Overlays**        | `--ui-select-max-height: 24rem` (`384px`), `--mobile-dock-clearance: 5.5rem`                                                                                            |
+
+- **Adoption Rule:** All new and touched components MUST consume these semantic tokens (`gap-[var(--space-field-gap)]`, `p-[var(--space-card-padding)]`, `rounded-[var(--radius-card)]`, etc.). Legacy components migrate incrementally in Phase 29.
+
 ---
 
 ## 2. Responsive Breakpoints & Asymmetric Shell

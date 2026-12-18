@@ -235,4 +235,23 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     expect(appPreferences.readerPreferences().theme).toBe('paper');
     expect(appPreferences.readerPreferences().fontSizePx).toBe(18);
   });
+
+  it('should apply semantic CSS design tokens for section rhythm, card padding, and select label gaps', () => {
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.classList.contains('gap-[var(--space-section-gap)]')).toBe(true);
+
+    const sections = Array.from(root.querySelectorAll('section'));
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      expect(section.classList.contains('p-[var(--space-card-padding)]')).toBe(true);
+      expect(section.classList.contains('rounded-[var(--radius-card)]')).toBe(true);
+      expect(section.classList.contains('gap-[var(--space-group-gap)]')).toBe(true);
+    }
+
+    const themeLabel = root.querySelector('#settings-reader-theme-label') as HTMLElement;
+    expect(themeLabel.parentElement?.classList.contains('gap-[var(--space-field-gap)]')).toBe(true);
+  });
 });

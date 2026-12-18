@@ -41,7 +41,7 @@ import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/
   templateUrl: './settings-catalog-reading-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block space-y-6',
+    class: 'flex flex-col gap-[var(--space-section-gap)]',
   },
 })
 export class SettingsCatalogReadingSectionComponent {

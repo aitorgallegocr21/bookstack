@@ -754,7 +754,7 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       expect(service.filteredBooks().map((b) => b.id)).toContain('book-multi');
     });
 
-    it('isolates discarded books from "all" view and counts while exposing them under "discarded"', () => {
+    it('includes discarded books in "all" view and counts while exposing them exclusively under "discarded"', () => {
       const discardedBook: Book = {
         ...sampleBooks[0],
         id: 'book-discarded',
@@ -764,16 +764,17 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       };
       mockBooksSignal.set([...sampleBooks, discardedBook]);
 
-      expect(service.filteredBooks().map((b) => b.id)).not.toContain('book-discarded');
-      expect(service.filteredBooks().length).toBe(sampleBooks.length);
-      expect(service.statusCounts().all).toBe(sampleBooks.length);
+      expect(service.filteredBooks().map((b) => b.id)).toContain('book-discarded');
+      expect(service.filteredBooks().length).toBe(sampleBooks.length + 1);
+      expect(service.statusCounts().all).toBe(sampleBooks.length + 1);
       expect(service.statusCounts().discarded).toBe(1);
 
       const allHelperFiltered = filterBooks([...sampleBooks, discardedBook], {
         ...DEFAULT_CATALOG_FILTER_CRITERIA,
         status: 'all',
       });
-      expect(allHelperFiltered.map((b) => b.id)).not.toContain('book-discarded');
+      expect(allHelperFiltered.map((b) => b.id)).toContain('book-discarded');
+      expect(computeStatusCounts([...sampleBooks, discardedBook]).all).toBe(sampleBooks.length + 1);
 
       service.setStatus('discarded');
       expect(service.filteredBooks().map((b) => b.id)).toEqual(['book-discarded']);

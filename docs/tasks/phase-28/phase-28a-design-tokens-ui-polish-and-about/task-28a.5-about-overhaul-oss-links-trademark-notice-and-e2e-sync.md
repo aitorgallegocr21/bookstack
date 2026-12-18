@@ -1,8 +1,8 @@
-# Task 28A.5: `/about` Author Card Overhaul, OSS Quick-Access Links, Trademark Notice, Multi-Viewport E2E & `v3.3.0` Tier-2 Sync
+# Task 28A.5: `/about` Author Card Overhaul, OSS Quick-Access Links, Trademark Notice, Multi-Viewport E2E & Phase 28A Tier-2 Sync
 
 ## Objective
 
-Complete Phase 28A by polishing the `/about` author card (symmetric links + offline-safe local avatar with `AG` initials fallback), adding a dedicated compact **Open Source & Community** quick-access section linking to key repository files, adding a concise nominative-fair-use trademark disclaimer in `/settings?tab=data` and `/about`, verifying all Phase 28A changes across mobile (`375px`) and desktop (`1280px`) via Playwright E2E, bumping the release version to `3.3.0`, and executing Tier-2 documentation sync.
+Complete Phase 28A by polishing the `/about` author card (symmetric links + offline-safe local avatar with `AG` initials fallback), adding a dedicated compact **Open Source & Community** quick-access section linking to key repository files, adding a concise nominative-fair-use trademark disclaimer in `/settings?tab=data` and `/about`, verifying all Phase 28A changes across mobile (`375px`) and desktop (`1280px`) via Playwright E2E, and executing Phase 28A Tier-2 documentation sync (reserving the `v3.3.0` release bump until all of Phase 28 — `28A` + `28B` + `28C` + intermediate fixes — is completed).
 
 ---
 
@@ -47,8 +47,8 @@ Complete Phase 28A by polishing the `/about` author card (symmetric links + offl
      - `BookDetailModal` mobile Lend button sits inline in the secondary CTA row.
      - `/about` displays the author card, avatar/fallback, all 6 OSS quick-access links, and the trademark disclaimer (and `/settings?tab=data` displays the trademark disclaimer).
    - Update any legacy E2E assertion in `phase-26b-discarded-and-discontinued.spec.ts` that previously expected `discarded` to be hidden from `/books` `"All"`.
-5. **Version Bump & Tier-2 Documentation Sync:**
-   - Bump `package.json` and `package-lock.json` to `3.3.0` (`npm version 3.3.0 --no-git-tag-version`).
+5. **Tier-2 Documentation Sync (Version `3.3.0` Deferred Until Phase 28C):**
+   - Do **not** bump `package.json` / `package-lock.json` to `3.3.0` here (`v3.3.0` will be bumped and released only after Phase 28A + 28B + 28C and any intermediate fixes are all completed).
    - Mark `docs/tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md` as `Completed`.
    - Move Phase 28A to `Completed Phases` in `docs/TASKS.md`, prune Phase 28A from `docs/ROADMAP.md`, and update `CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`.
    - Integrate into `develop`, push `origin/develop`, and run Autonomous Branch Hygiene cleanup (`AGENTS.md` Rule 5).

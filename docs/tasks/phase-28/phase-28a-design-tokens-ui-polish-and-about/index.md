@@ -1,7 +1,7 @@
 # Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul
 
 - **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)
-- **Target Release:** `v3.3.0`
+- **Target Release:** `v3.3.0` _(released only when all of Phase 28 — `28A` + `28B` + `28C` + intermediate fixes — is completed)_
 - **Planned Branch:** `feat/phase-28a-design-tokens-ui-polish-and-about`
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Primary Objective:** Establish a centralized, themeable CSS custom-property design token layer (`src/styles.css` + `docs/DESIGN_SYSTEM.md`), fix targeted UI/UX ergonomics across `<app-ui-select>`, `/settings?tab=catalog`, filter modals, mobile `BookDetailModal`, and `/books` `"All"` status parity for `discarded` books, and overhaul `/about` with a symmetric author card (offline-safe local avatar), dedicated Open-Source quick-access links, and external-platform trademark disclaimers.
@@ -32,4 +32,4 @@
 - **Settings & Reduced Motion (`AGENTS.md` Rule 11):** No new settings toggles are required for Phase 28A; all CSS transitions/hover effects MUST preserve `motion-reduce:transition-none` and `html[data-reduced-motion='reduce']` compliance, and `/about` MUST make zero external network requests (`offlineMode` safe).
 - **Form A11y & DevTools (`AGENTS.md` Section 6):** Preserve explicit `id`/`name`/`aria-labelledby` attributes on all `<app-ui-select>` and filter inputs, and keep CSP strict (no external `img-src` relaxation needed for the local author avatar).
 - **Mobile-First Parity (`320px–1280px`):** Zero horizontal overflow (`scrollWidth <= clientWidth`), `>= 44x44px` touch targets, `100dvh` safe modal bounds, and zero `<app-ui-select>` bottom clipping on `375px` mobile viewports.
-- **Version Policy:** Bump `package.json` and `package-lock.json` to **`3.3.0`** during Task 28A.5 before final integration into `develop`.
+- **Version Policy:** Do **not** bump to `3.3.0` at the end of Phase 28A alone; **`v3.3.0` ships only after completing all three Phase 28 subphases (`28A` + `28B` + `28C`) and any fixes that arise**. Phase 28A completes with a Tier-2 doc sync on `develop` (or an intermediate pre-release patch if needed), reserving `3.3.0` for the final Phase 28C milestone.

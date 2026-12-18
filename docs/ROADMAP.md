@@ -25,6 +25,8 @@ flowchart LR
 
 ## 2. Immediate Pre-Evolution Polish & UX Enhancements (Phase 28)
 
+> **Release Policy:** `v3.3.0` will be released **only** upon completing the entire Phase 28 (`28A` + `28B` + `28C`) along with any intermediate fixes that arise. Completing Phase 28A or 28B individually does not trigger `v3.3.0`.
+
 ### [Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)
 
 - **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)

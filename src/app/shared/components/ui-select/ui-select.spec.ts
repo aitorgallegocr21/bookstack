@@ -218,6 +218,85 @@ describe('UiSelectComponent', () => {
     expect(listbox.className).toContain('bottom-full');
   });
 
+  it('grants a spacious desktop max-height (> 240px, up to 384px) when viewport space permits', () => {
+    const trigger = getTrigger();
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1280);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(900);
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      top: 120,
+      bottom: 164,
+      left: 0,
+      right: 200,
+      width: 200,
+      height: 44,
+      x: 0,
+      y: 120,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    trigger.click();
+    fixture.detectChanges();
+
+    const listbox = getListbox()!;
+    expect(listbox.className).not.toContain('max-h-60');
+    expect(listbox.className).toContain('top-full');
+    expect(listbox.style.maxHeight).toBe('384px');
+  });
+
+  it('accounts for mobile dock clearance on 375x667 and flips upward or clamps max-height', () => {
+    host.options.set(
+      Array.from({ length: 12 }, (_, idx) => ({
+        value: `opt-${idx}`,
+        label: `Option ${idx + 1}`,
+      }))
+    );
+    fixture.detectChanges();
+
+    const trigger = getTrigger();
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(375);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(667);
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      top: 460,
+      bottom: 504,
+      left: 16,
+      right: 216,
+      width: 200,
+      height: 44,
+      x: 16,
+      y: 460,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    trigger.click();
+    fixture.detectChanges();
+
+    const listbox = getListbox()!;
+    // availableBelow = 667 - 88 - 504 - 10 = 65; availableAbove = 460 - 16 - 10 = 434
+    expect(listbox.className).toContain('bottom-full');
+    expect(listbox.style.maxHeight).toBe('384px');
+
+    // Recompute on window resize when top space becomes tighter too
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      top: 230,
+      bottom: 274,
+      left: 16,
+      right: 216,
+      width: 200,
+      height: 44,
+      x: 16,
+      y: 230,
+      toJSON: () => ({}),
+    } as DOMRect);
+    // At 375x520: availableBelow = 520 - 88 - 274 - 10 = 148; availableAbove = 230 - 16 - 10 = 204
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(520);
+    window.dispatchEvent(new Event('resize'));
+    fixture.detectChanges();
+
+    const resizedListbox = getListbox()!;
+    expect(resizedListbox.className).toContain('bottom-full');
+    expect(resizedListbox.style.maxHeight).toBe('204px');
+  });
+
   it('does not open when disabled', () => {
     host.disabled.set(true);
     fixture.detectChanges();

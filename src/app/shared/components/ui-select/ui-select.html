@@ -48,8 +48,9 @@
     tabindex="-1"
     [id]="listboxId()"
     [attr.aria-labelledby]="ariaLabelledBy() || triggerId()"
+    [style.max-height.px]="listboxMaxHeightPx()"
     [class]="
-      'absolute left-0 z-[70] max-h-60 w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-full overflow-y-auto rounded-xl border border-subtle bg-surface-elevated p-1 shadow-xl focus:outline-none ' +
+      'absolute left-0 z-[70] w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-full overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-subtle bg-surface-elevated p-1 shadow-xl focus:outline-none ' +
       dropdownPositionClass()
     "
     (keydown)="onKeyDown($event)"
@@ -72,7 +73,7 @@
         [attr.aria-selected]="item.option.value === value()"
         [attr.aria-disabled]="item.option.disabled ? 'true' : null"
         [disabled]="item.option.disabled"
-        class="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-100 motion-reduce:transition-none"
+        class="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--radius-option)] px-2.5 py-1.5 text-left text-sm transition-colors duration-100 motion-reduce:transition-none"
         [class.bg-accent-soft]="item.option.value === value() || activeIndex() === item.index"
         [class.text-accent-soft-text]="item.option.value === value()"
         [class.font-semibold]="item.option.value === value()"

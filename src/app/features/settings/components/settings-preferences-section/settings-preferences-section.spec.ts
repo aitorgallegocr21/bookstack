@@ -142,9 +142,11 @@ describe('SettingsPreferencesSectionComponent', () => {
 
     for (const control of [languageSelect, themeGroup]) {
       expect(control).toBeTruthy();
-      expect(control.classList.contains('h-11') || control.classList.contains('min-h-[44px]')).toBe(
-        true
-      );
+      expect(
+        control.classList.contains('h-11') ||
+          control.classList.contains('min-h-[44px]') ||
+          control.classList.contains('min-h-[var(--control-height-md)]')
+      ).toBe(true);
     }
 
     expect(themeGroup.classList.contains('grid-cols-3')).toBe(true);

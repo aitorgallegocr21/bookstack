@@ -1,6 +1,6 @@
 # Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting
 
-- **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)
+- **Status:** Completed
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Branch Strategy:** `feat/phase-28b-shelves-goals-dashboard-streak-and-sagas` (branched from `develop`, fast-forward merged back into `develop` upon completion; `v3.3.0` release ships after Phase 28A + 28B + 28C + intermediate fixes)
 - **Primary Goal:** Elevate daily reading workflows by turning custom shelves into a first-class browsable/manageable experience in `/books`, enabling annual reading goals editing across `/`, `/stats`, and `/settings?tab=catalog`, streamlining the Dashboard by removing the redundant 6-month chart, upgrading `<app-reading-streak-widget>` with an 8-tier progressive flame & encouraging messages, and expanding `/series` sorting to 10 persisted options.
@@ -43,7 +43,7 @@
 - [x] **[Task 28B.3](task-28b.3-universal-reading-goals-editing.md):** Universal Reading Goals Editing (`/`, `/stats`, `/settings?tab=catalog` & `SETTINGS_SEARCH_ENTRIES`)
 - [x] **[Task 28B.4](task-28b.4-dashboard-cleanup-and-bento-rebalancing.md):** Dashboard (`/`) Cleanup (Remove 6-Month Chart) & Responsive 2×2 / Rail Bento Rebalancing
 - [x] **[Task 28B.5](task-28b.5-progressive-streak-flame-and-messages.md):** Progressive 8-Tier Streak Flame (Spark → Bonfire → Eternal), Motivational Messages & Reduced-Motion Guard
-- [ ] **[Task 28B.6](task-28b.6-expanded-saga-sorting-e2e-and-tier2-sync.md):** Expanded Saga Sorting (10 Persisted Options), Phase 28B Playwright E2E Suite & Tier-2 Documentation Sync
+- [x] **[Task 28B.6](task-28b.6-expanded-saga-sorting-e2e-and-tier2-sync.md):** Expanded Saga Sorting (10 Persisted Options), Phase 28B Playwright E2E Suite & Tier-2 Documentation Sync
 
 ---
 

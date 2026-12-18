@@ -8,13 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _In Progress (Ready for Implementation — `/grill-me` Completed; `v3.3.0` ships after Phase 28A + 28B + 28C + fixes)_
-  - [ ] **[Task 28B.1](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.1-quick-shelves-filter-strip-and-deep-link.md):** Quick Custom Shelves Filter Strip & Bidirectional `?shelf=` Deep-Link (`/books`)
-  - [ ] **[Task 28B.2](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.2-custom-shelves-manager-modal.md):** `@defer` Custom Shelves Manager Modal (Cover Previews, 1-Click Filter, ACID Rename & Remove)
-  - [ ] **[Task 28B.3](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.3-universal-reading-goals-editing.md):** Universal Reading Goals Editing (`/`, `/stats`, `/settings?tab=catalog` & `SETTINGS_SEARCH_ENTRIES`)
-  - [ ] **[Task 28B.4](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.4-dashboard-cleanup-and-bento-rebalancing.md):** Dashboard (`/`) Cleanup (Remove 6-Month Chart) & Responsive 2×2 / Rail Bento Rebalancing
-  - [ ] **[Task 28B.5](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.5-progressive-streak-flame-and-messages.md):** Progressive 8-Tier Streak Flame (Spark → Bonfire → Eternal), Motivational Messages & Reduced-Motion Guard
-  - [ ] **[Task 28B.6](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/task-28b.6-expanded-saga-sorting-e2e-and-tier2-sync.md):** Expanded Saga Sorting (10 Persisted Options), Phase 28B Playwright E2E Suite & Tier-2 Documentation Sync
+- [ ] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Planned (Pending `/grill-me`; `v3.3.0` ships after Phase 28A + 28B + 28C + fixes)_ (Interactive Reading Speed Test [WPM] + comprehension mini-quiz for chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API sharing, Book/Saga sharing with legal local file option, full Reading Sessions History view, TTL smart client-side metadata/saga caching, customizable keyboard shortcuts, and smart piecewise multi-anchor eBook-to-physical page calibration).
 
 ---
 
@@ -24,7 +18,6 @@
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 
-- [ ] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Planned_ (Interactive Reading Speed Test [WPM] + comprehension mini-quiz for chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API sharing, Book/Saga sharing with legal local file option, full Reading Sessions History view, and TTL smart client-side metadata/saga caching).
 - [ ] **[Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-29-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 30: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-30-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 31: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-31-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
@@ -36,6 +29,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _Completed 2026-12 (`v3.3.0` deferred until Phase 28C)_ (Added `<app-catalog-shelves-strip>` + bidirectional `?shelf=` deep-linking and `@defer` `CustomShelvesModalComponent` with cover previews, 1-click filtering, ACID rename, and safe shelf removal; unified annual reading goals editing via `AnnualGoalEditorModalComponent` across `/`, `/stats` (`GoalProjectionCard`), and inline `/settings?tab=catalog` (`SETTINGS_SEARCH_ENTRIES`); removed the redundant 6-month Dashboard chart and rebalanced Bento cards across `320px–1280px`; upgraded `<app-reading-streak-widget>` with an 8-tier progressive flame (`streak-tier.utils.ts`), motivational messages, and strict reduced-motion compliance; expanded `SagaSortOption` to 10 persisted options (`bookstack_saga_sort`) with `factoryResetAllData()` cleanup; and passed `verify:quiet` + 199/199 Playwright E2E including `phase-28b-shelves-goals-streak-sagas.spec.ts`).
 
 - [x] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _Completed 2026-12 (`v3.3.0` deferred until Phase 28C)_ (Defined global themeable CSS design tokens in `src/styles.css` + `docs/DESIGN_SYSTEM.md` and fixed `/settings?tab=catalog` spacing; upgraded `<app-ui-select>` with viewport-aware dynamic `maxHeight` and mobile dock clearance; widened `CatalogAdvancedFiltersModal` and `SeriesAdvancedFiltersModal` to symmetric `md:grid-cols-2` layouts; included `discarded` books in `/books` `"All"` while keeping strict `/stats` exclusion and relocated `BookDetailModal` mobile Lend CTA into the secondary CTA row; overhauled `/about` with offline-safe local `author-avatar.webp` + `AG` fallback, 6 Open Source & Community quick-access links, and external-platform trademark disclaimers in `/about` and `/settings?tab=data`; and passed `verify:quiet` + 195/195 Playwright E2E including `phase-28a-ui-polish-and-about.spec.ts`).
 

@@ -1,4 +1,12 @@
 import { Book } from '@domain/books/models/book.model';
+import { SagaSortOption } from '@core/models/series-preferences.model';
+
+export {
+  DEFAULT_SAGA_SORT,
+  SAGA_SORT_OPTIONS,
+  isSagaSortOption,
+} from '@core/models/series-preferences.model';
+export type { SagaSortOption } from '@core/models/series-preferences.model';
 
 export type SeriesPublicationStatus = 'ongoing' | 'completed' | 'hiatus';
 
@@ -15,9 +23,6 @@ export type SagaVolumeRangeFilter = 'all' | 'short' | 'medium' | 'epic';
 export type SagaRatingFilter = 'all' | '3' | '4' | '4.5' | 'unrated';
 
 export type SagaCoverFilter = 'all' | 'complete-covers' | 'missing-covers';
-
-export type SagaSortOption =
-  'recent' | 'progress-desc' | 'volumes-desc' | 'rating-desc' | 'title-asc';
 
 export interface SeriesMetadata {
   id: string;

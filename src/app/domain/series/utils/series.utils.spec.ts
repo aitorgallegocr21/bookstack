@@ -17,6 +17,7 @@ import {
   normalizeSeriesKey,
   resolveSagaBentoScale,
   sortSagaBooksChronologically,
+  sortSagas,
 } from '@domain/series/utils/series.utils';
 
 function createBook(overrides: Partial<Book> = {}): Book {
@@ -295,6 +296,106 @@ describe('series.utils', () => {
         },
       });
       expect(matchesSagaAdvancedFilters(matchingSaga, state)).toBe(true);
+    });
+
+    describe('sortSagas', () => {
+      const makeSortSaga = (overrides: Partial<SagaAggregation>): SagaAggregation => ({
+        ...createSaga(),
+        ...overrides,
+      });
+
+      const sagaAlpha = makeSortSaga({
+        id: 'alpha',
+        name: 'Alpha',
+        statusCategory: 'reading',
+        progressPercent: 50,
+        completedCount: 1,
+        ownedCount: 2,
+        totalTargetVolumes: 4,
+        missingVolumes: [3, 4],
+        totalPages: 800,
+        averageRating: 4.2,
+        lastActivityAt: '2026-02-01T10:00:00.000Z',
+      });
+
+      const sagaBeta = makeSortSaga({
+        id: 'beta',
+        name: 'Beta',
+        statusCategory: 'completed',
+        progressPercent: 100,
+        completedCount: 2,
+        ownedCount: 2,
+        totalTargetVolumes: 2,
+        missingVolumes: [],
+        totalPages: 450,
+        averageRating: 4.9,
+        lastActivityAt: '2026-01-15T10:00:00.000Z',
+      });
+
+      const sagaGamma = makeSortSaga({
+        id: 'gamma',
+        name: 'Gamma',
+        statusCategory: 'pending',
+        progressPercent: 0,
+        completedCount: 0,
+        ownedCount: 3,
+        totalTargetVolumes: 6,
+        missingVolumes: [4, 5, 6],
+        totalPages: 1500,
+        averageRating: undefined,
+        lastActivityAt: '2026-03-01T10:00:00.000Z',
+      });
+
+      const sagas = [sagaAlpha, sagaBeta, sagaGamma];
+
+      it('sorts deterministically across all 10 SagaSortOption comparators', () => {
+        expect(sortSagas(sagas, 'recent').map((s) => s.name)).toEqual(['Gamma', 'Alpha', 'Beta']);
+        expect(sortSagas(sagas, 'completed-first').map((s) => s.name)).toEqual([
+          'Beta',
+          'Alpha',
+          'Gamma',
+        ]);
+        expect(sortSagas(sagas, 'progress-desc').map((s) => s.name)).toEqual([
+          'Beta',
+          'Alpha',
+          'Gamma',
+        ]);
+        expect(sortSagas(sagas, 'volumes-desc').map((s) => s.name)).toEqual([
+          'Gamma',
+          'Alpha',
+          'Beta',
+        ]);
+        expect(sortSagas(sagas, 'volumes-asc').map((s) => s.name)).toEqual([
+          'Beta',
+          'Alpha',
+          'Gamma',
+        ]);
+        expect(sortSagas(sagas, 'missing-desc').map((s) => s.name)).toEqual([
+          'Gamma',
+          'Alpha',
+          'Beta',
+        ]);
+        expect(sortSagas(sagas, 'pages-desc').map((s) => s.name)).toEqual([
+          'Gamma',
+          'Alpha',
+          'Beta',
+        ]);
+        expect(sortSagas(sagas, 'rating-desc').map((s) => s.name)).toEqual([
+          'Beta',
+          'Alpha',
+          'Gamma',
+        ]);
+        expect(sortSagas(sagas, 'title-asc').map((s) => s.name)).toEqual([
+          'Alpha',
+          'Beta',
+          'Gamma',
+        ]);
+        expect(sortSagas(sagas, 'title-desc').map((s) => s.name)).toEqual([
+          'Gamma',
+          'Beta',
+          'Alpha',
+        ]);
+      });
     });
   });
 });

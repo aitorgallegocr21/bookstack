@@ -54,6 +54,7 @@ src/
     │   │   ├── analytics-layout.model.ts      # AnalyticsWidgetId, ANALYTICS_WIDGET_REGISTRY & layout presets
     │   │   ├── app-preferences.model.ts       # AppPreferences, MetadataProviderId & default bounds
     │   │   ├── catalog-preferences.model.ts   # CatalogViewMode, CatalogSortOption & runtime guards
+    │   │   ├── series-preferences.model.ts    # SagaSortOption, SAGA_SORT_OPTIONS & isSagaSortOption runtime guard
     │   │   ├── command-palette.model.ts       # COMMAND_PALETTE_SOURCES token & CommandPaletteItem
     │   │   └── confirm-dialog.model.ts        # ConfirmDialogOptions, ConfirmEntityPreview & ConfirmSuppressionKey
     │   ├── routing/
@@ -78,7 +79,9 @@ src/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
     ├── shared/
-    │   ├── components/ui-select/              # Theme-aware accessible custom <app-ui-select> replacing native <select>
+    │   ├── components/
+    │   │   ├── annual-goal-editor-modal/      # Shared annual reading goals modal used by / and /stats
+    │   │   └── ui-select/                     # Theme-aware accessible custom <app-ui-select> replacing native <select>
     │   ├── pipes/resolve-cover.pipe.ts        # Reactive pipe resolving idb-cover://<bookId> references via CoverBlobService
     │   └── utils/book-display.utils.ts        # Shared getStatusBadgeClass & formatRatingBadge helpers
     ├── domain/                                # Shared library domain (@domain/* — zero feature imports)
@@ -95,6 +98,7 @@ src/
     └── features/
         ├── dashboard/                         # Home launchpad (/)
         │   ├── pages/dashboard-page/          # Dashboard layout coordinator
+        │   ├── utils/streak-tier.utils.ts     # 8-tier progressive streak flame resolver
         │   └── components/{currently-reading-hero,reading-streak-widget,annual-goal-card,recent-activity-feed}/
         ├── books/                             # Books catalog & reading logs domain (/books)
         │   ├── models/
@@ -124,7 +128,7 @@ src/
         │   │   ├── metadata-providers.utils.ts # L1-292: Provider URL/query builders & response mappers
         │   │   └── tag-normalization.utils.ts # L1-114: Pure genre/tag normalization, deduplication & curated locale suggestions
         │   ├── pages/books-page/              # Catalog coordinator, 3 view modes & zero-match empty state
-        │   └── components/                    # Sub-grouped: cards/{book-grid-card,book-detailed-card,book-compact-row}, modals/{book-create-modal,book-edit-modal,book-detail-modal,catalog-advanced-filters-modal,ebook-attach-modal,reading-log-editor}, form/{book-form-fields,book-metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{catalog-toolbar,catalog-bulk-action-bar}
+        │   └── components/                    # Sub-grouped: cards/{book-grid-card,book-detailed-card,book-compact-row}, modals/{book-create-modal,book-edit-modal,book-detail-modal,catalog-advanced-filters-modal,custom-shelves-modal,ebook-attach-modal,reading-log-editor}, form/{book-form-fields,book-metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{catalog-toolbar,catalog-shelves-strip,catalog-bulk-action-bar}
         ├── analytics/                         # Reading analytics domain (/stats)
         │   ├── models/analytics.model.ts      # Period, KPI, trend, distribution, drilldown, heatmap & records contracts
         │   ├── services/analytics.service.ts  # Reactive period filtering, adaptive time, deltas & single-pass aggregations
@@ -189,7 +193,7 @@ src/
             ├── components/                    # ebook-reader-viewport, reader-hud, reader-toc-drawer, reader-search-drawer, reader-bookmarks-drawer, reader-appearance-panel, reader-selection-popover
             └── pages/reader-page/             # Full-100dvh reader coordinator, auto-hide HUD, one-time tap hint & recovery states
 
-tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, annotations-and-quote-cards, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions, phase-24a-regressions, phase-26a-web-polish-ebook-metadata, phase-26b-discarded-books-and-discontinued-sagas, phase-27a-portability-studio (+ fixtures/sample-book.epub)
+tests/e2e/                                     # Playwright specs: overflow, navigation-and-theme, books-flow, dashboard-flow, catalog-flow, analytics-flow, settings-flow, isbn-lookup-flow, series-flow, ebook-management-flow, ebook-reader-flow, annotations-and-quote-cards, hardening-regressions, phase-23b-regressions, phase-23c-regressions, phase-23d-regressions, phase-23g-regressions, phase-24a-regressions, phase-26a-web-polish-ebook-metadata, phase-26b-discarded-books-and-discontinued-sagas, phase-27a-portability-studio, phase-28a-ui-polish-and-about, phase-28b-shelves-goals-streak-sagas (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Pre-paint synchronous IIFE applying theme, accent & reduced-motion from localStorage (zero FOUC)
 scripts/verify-quiet.mjs                       # Token-optimized auto-fix + quiet verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in Playwright README screenshot generator (docs/assets/screenshots/)

@@ -1,6 +1,7 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { BookCoverRecord } from '../../../core/models/cover-blob.model';
+import { DEFAULT_SAGA_SORT } from '../../../core/models/series-preferences.model';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { CoverBlobService } from '../../../core/services/cover-blob.service';
@@ -529,6 +530,8 @@ export class DataPortabilityService {
     this.i18n.setLocale('es');
     this.catalogFilterService.setViewMode(DEFAULT_CATALOG_VIEW_MODE);
     this.catalogFilterService.setSortOption(DEFAULT_CATALOG_SORT);
+    this.seriesService.setSortOption(DEFAULT_SAGA_SORT);
+    this.storageAdapter.clearSagaSort();
     this.tabSync.notify('factoryReset');
   }
 

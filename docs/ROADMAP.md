@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P28B["Phase 28B: Shelves, Goals, Dashboard & Sagas"] --> P28C["Phase 28C: Reading Speed, Sharing, Sessions & Cache"]
-  P28C --> P29["Phase 29: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P28C["Phase 28C: Reading Speed, Sharing, Sessions & Cache"] --> P29["Phase 29: UI Evolution, 3-Tab Metadata & eReader Import"]
   P29 --> P30["Phase 30: Local Folder Sync (File System Access)"]
   P30 --> P31["Phase 31: Saga Visual Showcase Overhaul"]
   P31 --> P32["Phase 32: Audiobook Engine & Background Player"]
@@ -25,11 +24,6 @@ flowchart LR
 ## 2. Immediate Pre-Evolution Polish & UX Enhancements (Phase 28)
 
 > **Release Policy:** `v3.3.0` will be released **only** upon completing the entire Phase 28 (`28A` + `28B` + `28C`) along with any intermediate fixes that arise. Completing Phase 28A or 28B individually does not trigger `v3.3.0`.
-
-### [Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)
-
-- **Status:** Planned (Pending `/grill-me`)
-- **Summary:** First-class custom shelves browsing & quick filtering in `/books`, universal annual reading goals editing across `/`, `/stats`, and `/settings`, Dashboard cleanup (removing the monthly activity widget), progressive evolving streak flame & motivational messages (`reducedMotion`-compliant), and expanded `/series` sorting (`completed-first`, volumes, title, gaps, pages).
 
 ### [Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)
 

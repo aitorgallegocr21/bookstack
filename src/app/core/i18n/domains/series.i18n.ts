@@ -16,10 +16,15 @@ export interface SeriesI18n {
     };
     sortOptions: {
       recent: string;
+      completedFirst: string;
       progressDesc: string;
       volumesDesc: string;
+      volumesAsc: string;
+      missingDesc: string;
+      pagesDesc: string;
       ratingDesc: string;
       titleAsc: string;
+      titleDesc: string;
     };
     sortAria: string;
     publicationStatus: {
@@ -169,10 +174,15 @@ export const ES_SERIES: SeriesI18n = {
     },
     sortOptions: {
       recent: 'Actividad reciente',
+      completedFirst: 'Completadas primero',
       progressDesc: 'Mayor progreso',
       volumesDesc: 'Más volúmenes',
+      volumesAsc: 'Menos volúmenes',
+      missingDesc: 'Más faltantes',
+      pagesDesc: 'Más páginas totales',
       ratingDesc: 'Mejor valoradas',
       titleAsc: 'Nombre (A-Z)',
+      titleDesc: 'Nombre (Z-A)',
     },
     sortAria: 'Ordenar sagas',
     publicationStatus: {
@@ -327,10 +337,15 @@ export const EN_SERIES: SeriesI18n = {
     },
     sortOptions: {
       recent: 'Recent activity',
+      completedFirst: 'Completed first',
       progressDesc: 'Highest progress',
       volumesDesc: 'Most volumes',
+      volumesAsc: 'Fewest volumes',
+      missingDesc: 'Most missing volumes',
+      pagesDesc: 'Most total pages',
       ratingDesc: 'Highest rated',
       titleAsc: 'Name (A-Z)',
+      titleDesc: 'Name (Z-A)',
     },
     sortAria: 'Sort series',
     publicationStatus: {

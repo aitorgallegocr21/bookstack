@@ -125,6 +125,23 @@ describe('StorageAdapterService', () => {
       expect(service.setCatalogSort('rating-desc')).toBe(true);
       expect(service.getCatalogSort()).toBe('rating-desc');
     });
+
+    it('should default sagaSort to "recent" on missing or invalid value and persist valid SagaSortOption', () => {
+      expect(service.getSagaSort()).toBe('recent');
+
+      localStorage.setItem(service.sagaSortKey, JSON.stringify('invalid-saga-sort'));
+      expect(service.getSagaSort()).toBe('recent');
+
+      expect(service.setSagaSort('completed-first')).toBe(true);
+      expect(service.getSagaSort()).toBe('completed-first');
+
+      expect(service.setSagaSort('missing-desc')).toBe(true);
+      expect(service.getSagaSort()).toBe('missing-desc');
+
+      service.clearSagaSort();
+      expect(localStorage.getItem(service.sagaSortKey)).toBeNull();
+      expect(service.getSagaSort()).toBe('recent');
+    });
   });
 
   describe('Batch store primitives & quota estimation', () => {

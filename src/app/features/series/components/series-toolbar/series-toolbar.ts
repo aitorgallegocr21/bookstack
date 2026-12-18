@@ -21,6 +21,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { normalizeGenreKey } from '@domain/books/utils/tag-normalization.utils';
 import {
   DEFAULT_SAGA_FILTER_STATE,
+  SAGA_SORT_OPTIONS as DOMAIN_SAGA_SORT_OPTIONS,
   SagaFilterState,
   SagaFilterStatus,
   SagaSortOption,
@@ -45,13 +46,7 @@ export const SAGA_FILTER_STATUSES: readonly SagaFilterStatus[] = [
   'dropped',
 ];
 
-export const SAGA_SORT_OPTIONS: readonly SagaSortOption[] = [
-  'recent',
-  'progress-desc',
-  'volumes-desc',
-  'rating-desc',
-  'title-asc',
-];
+export const SAGA_SORT_OPTIONS: readonly SagaSortOption[] = DOMAIN_SAGA_SORT_OPTIONS;
 
 @Component({
   selector: 'app-series-toolbar',
@@ -334,14 +329,24 @@ export class SeriesToolbarComponent {
     switch (option) {
       case 'recent':
         return labels.recent;
+      case 'completed-first':
+        return labels.completedFirst;
       case 'progress-desc':
         return labels.progressDesc;
       case 'volumes-desc':
         return labels.volumesDesc;
+      case 'volumes-asc':
+        return labels.volumesAsc;
+      case 'missing-desc':
+        return labels.missingDesc;
+      case 'pages-desc':
+        return labels.pagesDesc;
       case 'rating-desc':
         return labels.ratingDesc;
       case 'title-asc':
         return labels.titleAsc;
+      case 'title-desc':
+        return labels.titleDesc;
     }
   }
 }

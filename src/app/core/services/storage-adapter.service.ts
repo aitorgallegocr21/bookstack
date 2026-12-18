@@ -7,6 +7,11 @@ import {
   isCatalogSortOption,
   isCatalogViewMode,
 } from '../models/catalog-preferences.model';
+import {
+  DEFAULT_SAGA_SORT,
+  SagaSortOption,
+  isSagaSortOption,
+} from '../models/series-preferences.model';
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { AppPreferences } from '../models/app-preferences.model';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
@@ -58,6 +63,7 @@ export class StorageAdapterService implements OnDestroy {
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
+  readonly sagaSortKey = 'bookstack_saga_sort';
   readonly suppressedConfirmsKey = 'bookstack_suppressed_confirms_v1';
   readonly appPreferencesKey = 'bookstack_app_preferences_v1';
 
@@ -633,6 +639,19 @@ export class StorageAdapterService implements OnDestroy {
 
   setCatalogSort(sort: CatalogSortOption): boolean {
     return this.setItem(this.catalogSortKey, sort);
+  }
+
+  getSagaSort(): SagaSortOption {
+    const raw = this.getItem<unknown>(this.sagaSortKey);
+    return isSagaSortOption(raw) ? raw : DEFAULT_SAGA_SORT;
+  }
+
+  setSagaSort(sort: SagaSortOption): boolean {
+    return this.setItem(this.sagaSortKey, sort);
+  }
+
+  clearSagaSort(): void {
+    removeStorageKey(this.sagaSortKey, 'clear saga sort');
   }
 
   getSuppressedConfirms(): ConfirmSuppressionKey[] {

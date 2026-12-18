@@ -10,10 +10,7 @@ export interface DashboardI18n {
     speed: string;
     pagesPerHourUnit: string;
     statusDistribution: string;
-    monthlyActivity: string;
-    monthlyActivitySubtitle: string;
     viewFullAnalytics: string;
-    noMonthlyLogs: string;
     currentlyReading: string;
     otherActiveReads: string;
     progress: string;
@@ -58,9 +55,6 @@ export interface DashboardI18n {
     booksRemainingLabel: string;
     pagesRemainingLabel: string;
     goalsCompletedBadge: string;
-    monthlyTotalLabel: string;
-    monthlyAverageLabel: string;
-    pagesPerMonthUnit: string;
     recentActivityTitle: string;
     recentSessionSingular: string;
     recentSessionPlural: string;
@@ -100,10 +94,7 @@ export const ES_DASHBOARD: DashboardI18n = {
     speed: 'Velocidad',
     pagesPerHourUnit: 'pp/h',
     statusDistribution: 'Distribución por estado',
-    monthlyActivity: 'Actividad mensual',
-    monthlyActivitySubtitle: 'Últimos 6 meses',
     viewFullAnalytics: 'Ver historial',
-    noMonthlyLogs: 'Sin registros mensuales',
     currentlyReading: 'Leyendo ahora',
     otherActiveReads: 'Otras lecturas en curso',
     progress: 'Progreso',
@@ -150,9 +141,6 @@ export const ES_DASHBOARD: DashboardI18n = {
     booksRemainingLabel: 'libros restantes',
     pagesRemainingLabel: 'págs. restantes',
     goalsCompletedBadge: '¡Metas anuales completadas!',
-    monthlyTotalLabel: 'Total (6m)',
-    monthlyAverageLabel: 'Media mensual',
-    pagesPerMonthUnit: 'págs./mes',
     recentActivityTitle: 'Actividad reciente',
     recentSessionSingular: 'sesión reciente',
     recentSessionPlural: 'sesiones recientes',
@@ -192,10 +180,7 @@ export const EN_DASHBOARD: DashboardI18n = {
     speed: 'Speed',
     pagesPerHourUnit: 'p/h',
     statusDistribution: 'Status distribution',
-    monthlyActivity: 'Monthly activity',
-    monthlyActivitySubtitle: 'Last 6 months',
     viewFullAnalytics: 'View full history',
-    noMonthlyLogs: 'No monthly logs yet',
     currentlyReading: 'Currently Reading',
     otherActiveReads: 'Other Active Reads',
     progress: 'Progress',
@@ -242,9 +227,6 @@ export const EN_DASHBOARD: DashboardI18n = {
     booksRemainingLabel: 'books left',
     pagesRemainingLabel: 'pages left',
     goalsCompletedBadge: 'Annual goals completed!',
-    monthlyTotalLabel: 'Total (6m)',
-    monthlyAverageLabel: 'Monthly avg',
-    pagesPerMonthUnit: 'pages/mo',
     recentActivityTitle: 'Recent Activity',
     recentSessionSingular: 'recent session',
     recentSessionPlural: 'recent sessions',

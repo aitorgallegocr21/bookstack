@@ -126,7 +126,7 @@ describe('DashboardPage', () => {
     }).compileComponents();
   });
 
-  it('should render dashboard KPIs and charts without nesting a second <main> landmark', () => {
+  it('should render dashboard KPIs and status distribution without nesting a second <main> landmark', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
 
@@ -135,8 +135,7 @@ describe('DashboardPage', () => {
     expect(root.querySelector('h1')?.textContent).toContain('Resumen de lectura');
     expect(root.textContent).toContain('720');
     expect(root.textContent).toContain('48');
-    expect(root.textContent).toContain('Ene');
-    expect(root.textContent).toContain('Feb');
+    expect(root.textContent).toContain('Distribución por estado');
   });
 
   it('should render currently reading hero with active book', () => {
@@ -191,59 +190,22 @@ describe('DashboardPage', () => {
     expect(root.textContent).toContain('Empezar a leer');
   });
 
-  it('should cap monthly activity chart to the last 6 months and render /stats link', () => {
-    const twelveMonths = Array.from({ length: 12 }, (_, idx) => {
-      const monthNumber = String(idx + 1).padStart(2, '0');
-      return { month: `2026-${monthNumber}`, pages: (idx + 1) * 50 };
-    });
-
-    const originalStats = mockStats();
-    mockStats.set({
-      ...originalStats,
-      monthlyPages: twelveMonths,
-    });
-
+  it('should omit the 6-month monthly activity chart while keeping /stats shortcut on Quick Metrics', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const bars = root.querySelectorAll('[role="list"] [role="listitem"]');
-    expect(bars.length).toBe(6);
-
-    // Should show July-December (350..600) and exclude January-June (50..300)
-    const chartText = root.querySelector('[role="list"]')?.textContent ?? '';
-    expect(chartText).toContain('350');
-    expect(chartText).toContain('600');
-    expect(chartText).not.toContain('300');
+    expect(root.textContent).not.toContain('Actividad mensual');
+    expect(root.textContent).not.toContain('Últimos 6 meses');
+    expect(root.textContent).not.toContain('Total (6m)');
+    expect(root.querySelectorAll('[role="list"] [role="listitem"]').length).toBe(0);
 
     const statsLink = root.querySelector('a[href="/stats"]');
     expect(statsLink).not.toBeNull();
     expect(statsLink?.textContent).toContain('Ver historial');
 
-    const monthlyCard = statsLink?.closest('article');
-    expect(monthlyCard?.className).toContain('@[560px]:col-span-2');
-    expect(monthlyCard?.textContent).toContain('Total (6m):');
-    expect(monthlyCard?.textContent).toContain('2850 págs.');
-    expect(monthlyCard?.textContent).toContain('475 págs./mes');
-
-    mockStats.set(originalStats);
-  });
-
-  it('should render empty fallback when monthlyPages is empty', () => {
-    const originalStats = mockStats();
-    mockStats.set({
-      ...originalStats,
-      monthlyPages: [],
-    });
-
-    const fixture = TestBed.createComponent(DashboardPage);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Sin registros mensuales');
-    expect(root.querySelectorAll('[role="list"] [role="listitem"]').length).toBe(0);
-
-    mockStats.set(originalStats);
+    const metricsCard = statsLink?.closest('article');
+    expect(metricsCard?.className).toContain('h-full');
   });
 
   it('should open inline BookDetailModal from hero shortcut, reflect live updates, and support edit transition', async () => {

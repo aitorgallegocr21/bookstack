@@ -41,7 +41,7 @@
 - [x] **[Task 28B.1](task-28b.1-quick-shelves-filter-strip-and-deep-link.md):** Quick Custom Shelves Filter Strip & Bidirectional `?shelf=` Deep-Link (`/books`)
 - [x] **[Task 28B.2](task-28b.2-custom-shelves-manager-modal.md):** `@defer` Custom Shelves Manager Modal (Cover Previews, 1-Click Filter, ACID Rename & Remove)
 - [x] **[Task 28B.3](task-28b.3-universal-reading-goals-editing.md):** Universal Reading Goals Editing (`/`, `/stats`, `/settings?tab=catalog` & `SETTINGS_SEARCH_ENTRIES`)
-- [ ] **[Task 28B.4](task-28b.4-dashboard-cleanup-and-bento-rebalancing.md):** Dashboard (`/`) Cleanup (Remove 6-Month Chart) & Responsive 2×2 / Rail Bento Rebalancing
+- [x] **[Task 28B.4](task-28b.4-dashboard-cleanup-and-bento-rebalancing.md):** Dashboard (`/`) Cleanup (Remove 6-Month Chart) & Responsive 2×2 / Rail Bento Rebalancing
 - [ ] **[Task 28B.5](task-28b.5-progressive-streak-flame-and-messages.md):** Progressive 8-Tier Streak Flame (Spark → Bonfire → Eternal), Motivational Messages & Reduced-Motion Guard
 - [ ] **[Task 28B.6](task-28b.6-expanded-saga-sorting-e2e-and-tier2-sync.md):** Expanded Saga Sorting (10 Persisted Options), Phase 28B Playwright E2E Suite & Tier-2 Documentation Sync
 

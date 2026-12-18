@@ -1,14 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import {
-  formatLocalIsoDate,
-  formatLocalizedMonth,
-  formatShortMonth,
-  getCurrentLocalDateTime,
-} from '../../../../core/utils/date-formatter';
+import { formatLocalIsoDate, getCurrentLocalDateTime } from '../../../../core/utils/date-formatter';
 import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
@@ -31,7 +25,6 @@ import { QuoteCardPreviewModalComponent } from '@features/books/components/modal
   selector: 'app-dashboard-page',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     CurrentlyReadingHeroComponent,
     QuoteRecallWidgetComponent,
@@ -120,32 +113,6 @@ export class DashboardPage {
   protected readonly pendingBooks = computed<Book[]>(() => {
     return this.allBooks().filter((book) => book.status === 'pending');
   });
-
-  protected readonly recentMonthlyPages = computed(() => {
-    return this.stats().monthlyPages.slice(-6);
-  });
-
-  protected readonly maxRecentMonthlyPages = computed(() => {
-    const monthly = this.recentMonthlyPages();
-    return monthly.length > 0 ? Math.max(...monthly.map((month) => month.pages), 1) : 1;
-  });
-
-  protected readonly recentMonthlyTotalPages = computed<number>(() => {
-    return this.recentMonthlyPages().reduce((sum, month) => sum + month.pages, 0);
-  });
-
-  protected readonly recentMonthlyAveragePages = computed<number>(() => {
-    const monthly = this.recentMonthlyPages();
-    return monthly.length > 0 ? Math.round(this.recentMonthlyTotalPages() / monthly.length) : 0;
-  });
-
-  protected formatMonth(month: string): string {
-    return formatLocalizedMonth(month, this.i18n.intlLocale());
-  }
-
-  protected formatShortMonth(month: string): string {
-    return formatShortMonth(month, this.i18n.intlLocale());
-  }
 
   protected async handlePageUpdate(event: { bookId: string; newPage: number }): Promise<void> {
     const book = this.allBooks().find((b) => b.id === event.bookId);

@@ -3,6 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { ReadingLog } from '@domain/books/models/book.model';
 import { parseStoredReadingLogs } from '@domain/books/schemas/book.schema';
 import { BooksService } from '@domain/books/services/books.service';
@@ -14,6 +15,7 @@ export class ReadingLogService {
   private readonly uiState = inject(UiStateService);
   private readonly i18n = inject(I18nService);
   private readonly tabSync = inject(TabSyncService);
+  private readonly undoHistory = inject(UndoHistoryService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'readingLogs';
   private initPromise: Promise<void> | null = null;
@@ -69,8 +71,14 @@ export class ReadingLogService {
     return this.readingLogs().filter((log) => log.bookId === bookId);
   }
 
-  async add(log: ReadingLog, options?: { skipBookProgressSync?: boolean }): Promise<void> {
+  async add(
+    log: ReadingLog,
+    options?: { skipBookProgressSync?: boolean; skipUndo?: boolean }
+  ): Promise<void> {
     await this.ensureInitialized();
+    const bookBefore = !options?.skipBookProgressSync
+      ? await this.booksService.getById(log.bookId)
+      : undefined;
     const persisted = await this.storage.set(this.storeName, log);
     if (persisted === false) {
       this.uiState.showToast(this.i18n.t().books.persistenceError);
@@ -81,15 +89,53 @@ export class ReadingLogService {
     if (!options?.skipBookProgressSync) {
       await this.booksService.applyReadingDelta(log.bookId, log.pagesRead);
     }
+
+    if (!options?.skipBookProgressSync && !options?.skipUndo) {
+      const bookAfter = await this.booksService.getById(log.bookId);
+      this.undoHistory.record({
+        label: this.i18n.t().undo.readingLogAdded.replace('{pages}', String(log.pagesRead)),
+        undo: async () => {
+          await this.storage.remove(this.storeName, log.id);
+          this.readingLogs.update((current) => current.filter((l) => l.id !== log.id));
+          this.tabSync.notify('readingLogs');
+          if (bookBefore) {
+            await this.booksService.update(bookBefore.id, bookBefore, {
+              source: 'undo',
+              skipUndo: true,
+            });
+          }
+        },
+        redo: async () => {
+          await this.storage.set(this.storeName, log);
+          this.readingLogs.update((current) => [...current.filter((l) => l.id !== log.id), log]);
+          this.tabSync.notify('readingLogs');
+          if (bookAfter) {
+            await this.booksService.update(bookAfter.id, bookAfter, {
+              source: 'undo',
+              skipUndo: true,
+            });
+          }
+        },
+      });
+    }
   }
 
   async update(
     id: string,
     updatedLog: ReadingLog,
-    options?: { skipBookProgressSync?: boolean }
+    options?: { skipBookProgressSync?: boolean; skipUndo?: boolean }
   ): Promise<void> {
     await this.ensureInitialized();
     const previousLog = this.readingLogs().find((log) => log.id === id);
+    const prevBookBefore =
+      previousLog && !options?.skipBookProgressSync
+        ? await this.booksService.getById(previousLog.bookId)
+        : undefined;
+    const nextBookBefore =
+      previousLog && !options?.skipBookProgressSync && previousLog.bookId !== updatedLog.bookId
+        ? await this.booksService.getById(updatedLog.bookId)
+        : undefined;
+
     const persisted = await this.storage.set(this.storeName, updatedLog);
     if (persisted === false) {
       this.uiState.showToast(this.i18n.t().books.persistenceError);
@@ -107,6 +153,55 @@ export class ReadingLogService {
       } else {
         await this.booksService.applyReadingDelta(previousLog.bookId, -previousLog.pagesRead);
         await this.booksService.applyReadingDelta(updatedLog.bookId, updatedLog.pagesRead);
+      }
+
+      if (!options?.skipUndo) {
+        const prevBookAfter = await this.booksService.getById(previousLog.bookId);
+        const nextBookAfter =
+          previousLog.bookId !== updatedLog.bookId
+            ? await this.booksService.getById(updatedLog.bookId)
+            : undefined;
+        this.undoHistory.record({
+          label: this.i18n.t().undo.readingLogUpdated,
+          undo: async () => {
+            await this.storage.set(this.storeName, previousLog);
+            this.readingLogs.update((current) =>
+              current.map((log) => (log.id === id ? previousLog : log))
+            );
+            this.tabSync.notify('readingLogs');
+            if (prevBookBefore) {
+              await this.booksService.update(prevBookBefore.id, prevBookBefore, {
+                source: 'undo',
+                skipUndo: true,
+              });
+            }
+            if (nextBookBefore) {
+              await this.booksService.update(nextBookBefore.id, nextBookBefore, {
+                source: 'undo',
+                skipUndo: true,
+              });
+            }
+          },
+          redo: async () => {
+            await this.storage.set(this.storeName, updatedLog);
+            this.readingLogs.update((current) =>
+              current.map((log) => (log.id === id ? updatedLog : log))
+            );
+            this.tabSync.notify('readingLogs');
+            if (prevBookAfter) {
+              await this.booksService.update(prevBookAfter.id, prevBookAfter, {
+                source: 'undo',
+                skipUndo: true,
+              });
+            }
+            if (nextBookAfter) {
+              await this.booksService.update(nextBookAfter.id, nextBookAfter, {
+                source: 'undo',
+                skipUndo: true,
+              });
+            }
+          },
+        });
       }
     }
   }
@@ -132,14 +227,46 @@ export class ReadingLogService {
   async remove(id: string): Promise<void> {
     await this.ensureInitialized();
     const log = this.readingLogs().find((currentLog) => currentLog.id === id);
+    const bookBefore = log ? await this.booksService.getById(log.bookId) : undefined;
     await this.storage.remove(this.storeName, id);
     this.readingLogs.update((current) => current.filter((l) => l.id !== id));
     this.tabSync.notify('readingLogs');
     if (log) {
       await this.booksService.applyReadingDelta(log.bookId, -log.pagesRead);
+      const bookAfter = await this.booksService.getById(log.bookId);
+      const opId = this.undoHistory.record({
+        label: this.i18n.t().undo.readingLogDeleted.replace('{pages}', String(log.pagesRead)),
+        undo: async () => {
+          await this.storage.set(this.storeName, log);
+          this.readingLogs.update((current) => [...current.filter((l) => l.id !== log.id), log]);
+          this.tabSync.notify('readingLogs');
+          if (bookBefore) {
+            await this.booksService.update(bookBefore.id, bookBefore, {
+              source: 'undo',
+              skipUndo: true,
+            });
+          }
+        },
+        redo: async () => {
+          await this.storage.remove(this.storeName, log.id);
+          this.readingLogs.update((current) => current.filter((l) => l.id !== log.id));
+          this.tabSync.notify('readingLogs');
+          if (bookAfter) {
+            await this.booksService.update(bookAfter.id, bookAfter, {
+              source: 'undo',
+              skipUndo: true,
+            });
+          }
+        },
+      });
       this.uiState.showToast(this.i18n.t().toast.readingLogDeleted, {
         actionLabel: this.i18n.t().toast.undoAction,
-        onAction: () => this.add(log),
+        onAction: () => {
+          if (opId) {
+            return this.undoHistory.undoById(opId).then(() => undefined);
+          }
+          return this.add(log, { skipUndo: true });
+        },
         durationMs: 5000,
       });
     }
@@ -217,6 +344,7 @@ export class ReadingLogService {
     await this.ensureInitialized();
     await this.storage.clearStore(this.storeName);
     this.readingLogs.set([]);
+    this.undoHistory.clear();
     this.tabSync.notify('readingLogs');
   }
 

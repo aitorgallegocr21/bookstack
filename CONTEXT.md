@@ -72,7 +72,8 @@ src/
     │   │   ├── storage-adapter.service.ts     # L1-577: IndexedDB v5 (6 stores) + LocalStorage fallback + ACID batching
     │   │   ├── tab-sync.service.ts            # L1-139: BroadcastChannel('bookstack-sync') cross-tab sync with self-echo filter & 100ms debounce
     │   │   ├── theme.service.ts               # L1-176: Light/dark/system theme mode, 5 accent palettes & reduced motion
-    │   │   └── ui-state.service.ts            # Sidebar collapse, modals, scroll lock & 5s Undo action toasts
+    │   │   ├── ui-state.service.ts            # Sidebar collapse, modals, scroll lock & 5s Undo action toasts
+    │   │   └── undo-history.service.ts        # Global 30-entry LIFO Undo/Redo command stack (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y)
     │   └── utils/
     │       ├── date-formatter.ts              # Locale-aware Intl date & month formatters
     │       └── dock-snap.utils.ts             # Quadrant snap-edge detection & preview rect calculation
@@ -85,7 +86,7 @@ src/
     │   │   ├── models/                        # book.model.ts, ebook.model.ts
     │   │   ├── schemas/                       # book.schema.ts, ebook.schema.ts, reading-goals.schema.ts
     │   │   ├── services/                      # books.service.ts, ebook-storage.service.ts, reading-log.service.ts
-    │   │   └── utils/                         # temporal-bounds.utils.ts
+    │   │   └── utils/                         # temporal-bounds.utils.ts, ebook-sync.utils.ts
     │   └── series/
     │       ├── models/                        # series.model.ts
     │       ├── schemas/                       # series.schema.ts

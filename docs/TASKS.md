@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_All `v3.2.0` phases (27A, 27B, 27C) are completed. Next up: Phase 28 (run `/grill-me` before starting)._
+- [ ] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _In Progress (Tasks 28A.1–28A.5 documented; `v3.3.0` ships only after all of Phase 28A + 28B + 28C + fixes are completed)_
 
 ---
 
@@ -18,10 +18,16 @@ _All `v3.2.0` phases (27A, 27B, 27C) are completed. Next up: Phase 28 (run `/gri
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 
-- [ ] **[Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-28-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
-- [ ] **[Phase 29: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-29-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
-- [ ] **[Phase 30: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-30-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering and `.ZIP` portability).
-- [ ] **[Phase 31: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-31-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
+- [ ] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _Planned (Next Up)_ (Themeable CSS spacing/radius/layout tokens + `/settings?tab=catalog` spacing fix, taller viewport-aware `<app-ui-select>`, wider symmetric filter modals, `discarded` included in `/books` `"All"` while excluded from `/stats`, mobile loan button relocation, `/about` author card & OSS links, and external platform trademark disclaimer).
+- [ ] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _Planned_ (First-class custom shelves browsing/filtering in `/books`, goals editing from `/`, `/stats`, and `/settings`, removing Dashboard monthly activity widget, progressive streak flame & messages with `reducedMotion` compliance, and expanded `/series` sorting).
+- [ ] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Planned_ (Interactive Reading Speed Test [WPM] + comprehension mini-quiz for chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API sharing, Book/Saga sharing with legal local file option, full Reading Sessions History view, and TTL smart client-side metadata/saga caching).
+- [ ] **[Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-29-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
+- [ ] **[Phase 30: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-30-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
+- [ ] **[Phase 31: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-31-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
+- [ ] **[Phase 32: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-32-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
+- [ ] **[Phase 33: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-33-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
+- [ ] **[Phase 34: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-34-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering and `.ZIP` portability).
+- [ ] **[Phase 35: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-35-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, and reading milestones with `/settings` governance and `reducedMotion` compliance).
 
 ---
 

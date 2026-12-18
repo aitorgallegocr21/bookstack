@@ -1,6 +1,6 @@
-# Phase 28: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import
+# Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import
 
-- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 27)
+- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 28)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Goal:** Elevate the web UI with a distinctive modern minimalist identity (Light, Dark & Pure AMOLED), reorganize book metadata into a clean 3-tab sheet, add ownership/purchase spending insights, and introduce local eReader progress/highlights import.
 

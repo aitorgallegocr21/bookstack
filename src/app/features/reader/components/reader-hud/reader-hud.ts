@@ -20,9 +20,11 @@ import {
   LucideMaximize2,
   LucideMenu,
   LucideMinimize,
+  LucideRedo2,
   LucideScrollText,
   LucideSearch,
   LucideType,
+  LucideUndo2,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
@@ -70,6 +72,10 @@ export class ReaderHudComponent {
   readonly isFullscreen = input<boolean>(false);
   readonly supportsFullscreen = input<boolean>(false);
   readonly toc = input<ReaderTocItem[]>([]);
+  readonly canUndo = input<boolean>(false);
+  readonly canRedo = input<boolean>(false);
+  readonly lastUndoLabel = input<string | null>(null);
+  readonly lastRedoLabel = input<string | null>(null);
 
   readonly backClicked = output<void>();
   readonly hudToggleRequested = output<void>();
@@ -81,6 +87,8 @@ export class ReaderHudComponent {
   readonly prevClicked = output<void>();
   readonly nextClicked = output<void>();
   readonly scrubCommitted = output<number>();
+  readonly undoClicked = output<void>();
+  readonly redoClicked = output<void>();
 
   protected readonly ArrowLeft = LucideArrowLeft;
   protected readonly Bookmark = LucideBookmark;
@@ -93,9 +101,11 @@ export class ReaderHudComponent {
   protected readonly Maximize2 = LucideMaximize2;
   protected readonly Menu = LucideMenu;
   protected readonly Minimize = LucideMinimize;
+  protected readonly Redo2 = LucideRedo2;
   protected readonly ScrollText = LucideScrollText;
   protected readonly Search = LucideSearch;
   protected readonly Type = LucideType;
+  protected readonly Undo2 = LucideUndo2;
 
   protected readonly isScrubbing = signal<boolean>(false);
   protected readonly scrubDraftFraction = signal<number | null>(null);

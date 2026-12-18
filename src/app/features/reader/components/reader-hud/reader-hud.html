@@ -104,6 +104,52 @@
       }
     }
 
+    <!-- Undo / Redo Buttons -->
+    @if (canUndo() || canRedo()) {
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          data-testid="reader-undo-btn"
+          [disabled]="!canUndo()"
+          (click)="undoClicked.emit()"
+          [attr.aria-label]="
+            lastUndoLabel()
+              ? i18n.t().undo.undoWithActionAria.replace('{action}', lastUndoLabel()!)
+              : i18n.t().undo.undoAria
+          "
+          [attr.title]="
+            (lastUndoLabel()
+              ? i18n.t().undo.undoWithActionAria.replace('{action}', lastUndoLabel()!)
+              : i18n.t().undo.undoAria) + ' (Ctrl+Z)'
+          "
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-35"
+        >
+          <svg [lucideIcon]="Undo2" size="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+
+        @if (canRedo()) {
+          <button
+            type="button"
+            data-testid="reader-redo-btn"
+            (click)="redoClicked.emit()"
+            [attr.aria-label]="
+              lastRedoLabel()
+                ? i18n.t().undo.redoWithActionAria.replace('{action}', lastRedoLabel()!)
+                : i18n.t().undo.redoAria
+            "
+            [attr.title]="
+              (lastRedoLabel()
+                ? i18n.t().undo.redoWithActionAria.replace('{action}', lastRedoLabel()!)
+                : i18n.t().undo.redoAria) + ' (Ctrl+Shift+Z)'
+            "
+            class="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-subtle bg-surface-subtle/70 text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:inline-flex"
+          >
+            <svg [lucideIcon]="Redo2" size="16" stroke-width="2" aria-hidden="true"></svg>
+          </button>
+        }
+      </div>
+    }
+
     <!-- TOC Button -->
     <button
       type="button"

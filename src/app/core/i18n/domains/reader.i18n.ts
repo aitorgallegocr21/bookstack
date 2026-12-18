@@ -118,6 +118,11 @@ export interface ReaderI18n {
     sessionSavedToast: string;
     sessionSavedPagesOnly: string;
     sessionSavedMinutesOnly: string;
+    physicalSyncBanner: string;
+    adjustPositionAction: string;
+    adjustPositionActiveHint: string;
+    confirmPositionAction: string;
+    dismissSyncPillAria: string;
   };
 }
 
@@ -245,6 +250,11 @@ export const ES_READER: ReaderI18n = {
     sessionSavedToast: 'Sesión guardada: +{pages} págs · {minutes} min',
     sessionSavedPagesOnly: 'Sesión guardada: +{pages} págs',
     sessionSavedMinutesOnly: 'Sesión guardada: {minutes} min',
+    physicalSyncBanner: 'Sincronizado con pág. {page} ({percent}%)',
+    adjustPositionAction: 'Ajustar sin contar',
+    adjustPositionActiveHint: 'Modo ajuste: navega a tu capítulo exacto sin registrar lectura',
+    confirmPositionAction: 'Fijar aquí',
+    dismissSyncPillAria: 'Descartar aviso de sincronización',
   },
 };
 
@@ -371,5 +381,10 @@ export const EN_READER: ReaderI18n = {
     sessionSavedToast: 'Session saved: +{pages} pages · {minutes} min',
     sessionSavedPagesOnly: 'Session saved: +{pages} pages',
     sessionSavedMinutesOnly: 'Session saved: {minutes} min',
+    physicalSyncBanner: 'Synced to p. {page} ({percent}%)',
+    adjustPositionAction: 'Adjust without logging',
+    adjustPositionActiveHint: 'Adjust mode: navigate to your exact chapter without logging pages',
+    confirmPositionAction: 'Set here',
+    dismissSyncPillAria: 'Dismiss sync notice',
   },
 };

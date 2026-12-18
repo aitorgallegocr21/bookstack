@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
-import { afterEach, vi } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, vi } from 'vitest';
 import * as z from 'zod';
 
 z.config({ jitless: true });
@@ -40,6 +41,14 @@ if (typeof window !== 'undefined' && typeof window.IntersectionObserver !== 'fun
     value: MockIntersectionObserver,
   });
 }
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'indexedDB', {
+    value: new IDBFactory(),
+    writable: true,
+    configurable: true,
+  });
+});
 
 afterEach(() => {
   vi.useRealTimers();

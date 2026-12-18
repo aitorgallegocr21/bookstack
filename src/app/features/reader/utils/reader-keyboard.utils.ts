@@ -12,6 +12,8 @@ export interface ReaderKeyboardContext {
   toggleFullscreen: () => void;
   goNext: () => void;
   goPrev: () => void;
+  undo?: () => void;
+  redo?: () => void;
 }
 
 /**
@@ -42,13 +44,32 @@ export function handleReaderKeydown(event: KeyboardEvent, context: ReaderKeyboar
   }
 
   const target = event.target as HTMLElement | null;
-  if (
+  const isEditable = Boolean(
     target &&
     (target.tagName === 'INPUT' ||
       target.tagName === 'TEXTAREA' ||
       target.tagName === 'SELECT' ||
       target.isContentEditable)
-  ) {
+  );
+
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !isEditable) {
+    const modKey = event.key.toLowerCase();
+    if (modKey === 'z' && !event.shiftKey && context.undo) {
+      event.preventDefault();
+      context.undo();
+      return;
+    }
+    if (
+      ((modKey === 'z' && event.shiftKey) || (modKey === 'y' && !event.shiftKey)) &&
+      context.redo
+    ) {
+      event.preventDefault();
+      context.redo();
+      return;
+    }
+  }
+
+  if (isEditable) {
     return;
   }
 

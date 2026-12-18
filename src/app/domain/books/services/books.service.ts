@@ -5,16 +5,24 @@ import { CoverBlobService } from '@core/services/cover-blob.service';
 import { CoverColorService } from '@core/services/cover-color.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
 import { Book, BookLoanInfo, BookReadSession, ReadingLog } from '@domain/books/models/book.model';
+import { EbookFileRecord } from '@domain/books/models/ebook.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { syncEbookProgressFromPhysical } from '@domain/books/utils/ebook-sync.utils';
 
 export type { CreateBookPrefill } from '@core/services/ui-state.service';
+
+export interface BookUpdateOptions {
+  source?: 'manual' | 'reader' | 'undo';
+  skipUndo?: boolean;
+}
 
 @Injectable({ providedIn: 'root' })
 export class BooksService {
@@ -25,6 +33,7 @@ export class BooksService {
   private readonly i18n = inject(I18nService);
   private readonly injector = inject(Injector);
   private readonly tabSync = inject(TabSyncService);
+  private readonly undoHistory = inject(UndoHistoryService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'books';
   private initPromise: Promise<void> | null = null;
@@ -127,15 +136,46 @@ export class BooksService {
     }
     this.books.update((current) => [...current, bookToPersist]);
     this.tabSync.notify('books');
+
+    const addedBook = bookToPersist;
+    this.undoHistory.record({
+      label: this.i18n.t().undo.bookAdded.replace('{title}', addedBook.title),
+      undo: async () => {
+        await this.removeWithoutHistory(addedBook.id);
+      },
+      redo: async () => {
+        await this.restoreDeletedBook(addedBook, [], [], null, null);
+      },
+    });
   }
 
-  async update(id: string, updatedBook: Book): Promise<void> {
+  async update(id: string, updatedBook: Book, options?: BookUpdateOptions): Promise<void> {
     await this.ensureInitialized();
     const previousBook = this.books().find((b) => b.id === id);
     let bookToPersist = updatedBook;
+    if (
+      options?.source !== 'reader' &&
+      options?.source !== 'undo' &&
+      previousBook &&
+      bookToPersist.ebook &&
+      (previousBook.currentPage !== bookToPersist.currentPage ||
+        (previousBook.totalPages !== bookToPersist.totalPages && bookToPersist.currentPage > 0) ||
+        (!previousBook.ebook && bookToPersist.currentPage > 0 && !bookToPersist.ebook.lastCfi))
+    ) {
+      const nowIso = bookToPersist.updatedAt || new Date().toISOString();
+      bookToPersist = {
+        ...bookToPersist,
+        ebook: syncEbookProgressFromPhysical(
+          bookToPersist.ebook,
+          bookToPersist.currentPage,
+          bookToPersist.totalPages,
+          nowIso
+        ),
+      };
+    }
     if (updatedBook.coverUrl?.startsWith('data:image/') && (await this.coverBlob.canStoreBlobs())) {
       const offloadedUrl = await this.coverBlob.offloadDataUrl(id, updatedBook.coverUrl);
-      bookToPersist = { ...updatedBook, coverUrl: offloadedUrl };
+      bookToPersist = { ...bookToPersist, coverUrl: offloadedUrl };
     }
 
     const persisted = await this.storage.set(this.storeName, bookToPersist);
@@ -151,6 +191,25 @@ export class BooksService {
     }
     this.books.update((current) => current.map((b) => (b.id === id ? bookToPersist : b)));
     this.tabSync.notify('books');
+
+    if (
+      previousBook &&
+      options?.source !== 'reader' &&
+      options?.source !== 'undo' &&
+      !options?.skipUndo
+    ) {
+      const before = previousBook;
+      const after = bookToPersist;
+      this.undoHistory.record({
+        label: this.i18n.t().undo.bookUpdated.replace('{title}', after.title),
+        undo: async () => {
+          await this.update(id, before, { source: 'undo', skipUndo: true });
+        },
+        redo: async () => {
+          await this.update(id, after, { source: 'undo', skipUndo: true });
+        },
+      });
+    }
   }
 
   async updateMany(updatedBooks: Book[]): Promise<boolean> {
@@ -192,6 +251,12 @@ export class BooksService {
           ? 'reading'
           : book.status;
 
+    const nowIso = new Date().toISOString();
+    const syncedEbook =
+      book.ebook && nextPage !== book.currentPage
+        ? syncEbookProgressFromPhysical(book.ebook, nextPage, totalPages, nowIso)
+        : book.ebook;
+
     const updatedBook: Book = {
       ...book,
       currentPage: nextPage,
@@ -199,7 +264,8 @@ export class BooksService {
       startDate:
         nextStatus === 'reading' && !book.startDate ? formatLocalIsoDate() : book.startDate,
       endDate: nextStatus === 'completed' ? book.endDate || formatLocalIsoDate() : book.endDate,
-      updatedAt: new Date().toISOString(),
+      ...(syncedEbook ? { ebook: syncedEbook } : {}),
+      updatedAt: nowIso,
     };
 
     const persisted = await this.storage.set(this.storeName, updatedBook);
@@ -228,6 +294,7 @@ export class BooksService {
       ...(book.rating !== undefined ? { rating: book.rating } : {}),
     };
 
+    const nowIso = new Date().toISOString();
     const nextHistory = [archivedSession, ...(book.readHistory ?? [])].slice(0, 50);
     const updatedBook: Book = {
       ...book,
@@ -238,10 +305,21 @@ export class BooksService {
       startDate: todayIso,
       endDate: undefined,
       readHistory: nextHistory,
-      updatedAt: new Date().toISOString(),
+      ...(book.ebook
+        ? { ebook: syncEbookProgressFromPhysical(book.ebook, 0, book.totalPages, nowIso) }
+        : {}),
+      updatedAt: nowIso,
     };
 
-    return this.persistSingleBookUpdate(updatedBook);
+    const result = await this.persistSingleBookUpdate(updatedBook);
+    if (result) {
+      this.recordSingleBookMutation(
+        book,
+        result,
+        this.i18n.t().undo.rereadStarted.replace('{title}', book.title)
+      );
+    }
+    return result;
   }
 
   async updateReadHistoryEntry(bookId: string, session: BookReadSession): Promise<Book | null> {
@@ -260,7 +338,15 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
 
-    return this.persistSingleBookUpdate(updatedBook);
+    const result = await this.persistSingleBookUpdate(updatedBook);
+    if (result) {
+      this.recordSingleBookMutation(
+        book,
+        result,
+        this.i18n.t().undo.bookUpdated.replace('{title}', book.title)
+      );
+    }
+    return result;
   }
 
   async removeReadHistoryEntry(bookId: string, sessionId: string): Promise<Book | null> {
@@ -277,7 +363,15 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
 
-    return this.persistSingleBookUpdate(updatedBook);
+    const result = await this.persistSingleBookUpdate(updatedBook);
+    if (result) {
+      this.recordSingleBookMutation(
+        book,
+        result,
+        this.i18n.t().undo.bookUpdated.replace('{title}', book.title)
+      );
+    }
+    return result;
   }
 
   async lendBook(bookId: string, loan: BookLoanInfo): Promise<Book | null> {
@@ -300,7 +394,15 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
 
-    return this.persistSingleBookUpdate(updatedBook);
+    const result = await this.persistSingleBookUpdate(updatedBook);
+    if (result) {
+      this.recordSingleBookMutation(
+        book,
+        result,
+        this.i18n.t().undo.bookLent.replace('{title}', book.title)
+      );
+    }
+    return result;
   }
 
   async markBookReturned(bookId: string): Promise<Book | null> {
@@ -316,7 +418,27 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
 
-    return this.persistSingleBookUpdate(updatedBook);
+    const result = await this.persistSingleBookUpdate(updatedBook);
+    if (result) {
+      this.recordSingleBookMutation(
+        book,
+        result,
+        this.i18n.t().undo.bookReturned.replace('{title}', book.title)
+      );
+    }
+    return result;
+  }
+
+  private recordSingleBookMutation(before: Book, after: Book, label: string): void {
+    this.undoHistory.record({
+      label,
+      undo: async () => {
+        await this.persistSingleBookUpdate(before);
+      },
+      redo: async () => {
+        await this.persistSingleBookUpdate(after);
+      },
+    });
   }
 
   private async persistSingleBookUpdate(updatedBook: Book): Promise<Book | null> {
@@ -346,7 +468,52 @@ export class BooksService {
       bookSnapshot && typeof this.coverBlob.getCoverRecord === 'function'
         ? await this.coverBlob.getCoverRecord(id)
         : null;
+    const ebookStorage = this.injector.get(EbookStorageService);
+    const ebookSnapshot =
+      bookSnapshot?.ebook && typeof ebookStorage.getFile === 'function'
+        ? await ebookStorage.getFile(id)
+        : null;
 
+    await this.removeWithoutHistory(id);
+
+    if (bookSnapshot) {
+      const opId = this.undoHistory.record({
+        label: this.i18n.t().undo.bookDeleted.replace('{title}', bookSnapshot.title),
+        undo: async () => {
+          await this.restoreDeletedBook(
+            bookSnapshot,
+            logsSnapshot,
+            annotationsSnapshot,
+            coverSnapshot?.blob ?? null,
+            ebookSnapshot ?? null
+          );
+        },
+        redo: async () => {
+          await this.removeWithoutHistory(bookSnapshot.id);
+        },
+      });
+      this.uiState.showToast(this.i18n.t().toast.bookDeleted, {
+        actionLabel: this.i18n.t().toast.undoAction,
+        onAction: () => {
+          if (opId) {
+            return this.undoHistory.undoById(opId).then(() => undefined);
+          }
+          return this.restoreDeletedBook(
+            bookSnapshot,
+            logsSnapshot,
+            annotationsSnapshot,
+            coverSnapshot?.blob ?? null,
+            ebookSnapshot ?? null
+          );
+        },
+        durationMs: 5000,
+      });
+    }
+  }
+
+  private async removeWithoutHistory(id: string): Promise<void> {
+    const readingLogService = this.injector.get(ReadingLogService);
+    const annotationsService = this.injector.get(ReadingAnnotationsService);
     await this.storage.remove(this.storeName, id);
     await this.coverBlob.deleteCover(id);
     await this.injector.get(EbookStorageService).deleteFile(id);
@@ -355,31 +522,24 @@ export class BooksService {
     this.coverColor.evictBook(id);
     this.books.update((current) => current.filter((b) => b.id !== id));
     this.tabSync.notify('books');
-
-    if (bookSnapshot) {
-      this.uiState.showToast(this.i18n.t().toast.bookDeleted, {
-        actionLabel: this.i18n.t().toast.undoAction,
-        onAction: () =>
-          this.restoreDeletedBook(
-            bookSnapshot,
-            logsSnapshot,
-            annotationsSnapshot,
-            coverSnapshot?.blob ?? null
-          ),
-        durationMs: 5000,
-      });
-    }
   }
 
   private async restoreDeletedBook(
     book: Book,
     logs: readonly ReadingLog[],
     annotations: readonly ReadingAnnotation[],
-    coverBlob: Blob | null
+    coverBlob: Blob | null,
+    ebookRecord: EbookFileRecord | null = null
   ): Promise<void> {
     await this.ensureInitialized();
     if (coverBlob && typeof this.coverBlob.saveCoverBlob === 'function') {
       await this.coverBlob.saveCoverBlob(book.id, coverBlob);
+    }
+    if (ebookRecord) {
+      const ebookStorage = this.injector.get(EbookStorageService);
+      if (typeof ebookStorage.saveFile === 'function') {
+        await ebookStorage.saveFile(ebookRecord);
+      }
     }
     const persisted = await this.storage.set(this.storeName, book);
     if (persisted === false) {
@@ -455,15 +615,33 @@ export class BooksService {
       const message =
         options.toastMessage ??
         this.i18n.t().catalog.bulk.deletedToast.replace('{count}', String(booksSnapshot.length));
-      this.uiState.showToast(message, {
-        actionLabel: this.i18n.t().toast.undoAction,
-        onAction: () =>
-          this.restoreDeletedBooks(
+      const opId = this.undoHistory.record({
+        label: this.i18n.t().undo.booksDeletedMany.replace('{count}', String(booksSnapshot.length)),
+        undo: async () => {
+          await this.restoreDeletedBooks(
             booksSnapshot,
             logsSnapshot,
             annotationsSnapshot,
             coverSnapshots
-          ),
+          );
+        },
+        redo: async () => {
+          await this.removeMany(ids, { enableUndo: false });
+        },
+      });
+      this.uiState.showToast(message, {
+        actionLabel: this.i18n.t().toast.undoAction,
+        onAction: () => {
+          if (opId) {
+            return this.undoHistory.undoById(opId).then(() => undefined);
+          }
+          return this.restoreDeletedBooks(
+            booksSnapshot,
+            logsSnapshot,
+            annotationsSnapshot,
+            coverSnapshots
+          );
+        },
         durationMs: 5000,
       });
     }
@@ -519,6 +697,7 @@ export class BooksService {
     await this.coverBlob.clearAll();
     await this.injector.get(EbookStorageService).clearAll();
     this.books.set([]);
+    this.undoHistory.clear();
     this.tabSync.notify('books');
   }
 

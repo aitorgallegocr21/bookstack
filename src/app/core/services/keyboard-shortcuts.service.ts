@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AppPreferencesService } from './app-preferences.service';
 import { ConfirmDialogService } from './confirm-dialog.service';
 import { UiStateService } from './ui-state.service';
+import { UndoHistoryService } from './undo-history.service';
 
 export type CommandPaletteMode = 'search' | 'shortcuts';
 
@@ -16,6 +17,7 @@ export class KeyboardShortcutsService {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly uiState = inject(UiStateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoHistory = inject(UndoHistoryService);
 
   readonly isCommandPaletteOpen = signal(false);
   readonly commandPaletteMode = signal<CommandPaletteMode>('search');
@@ -91,13 +93,37 @@ export class KeyboardShortcutsService {
       return;
     }
 
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
-      if (!this.isCommandPaletteOpen() && this.hasBlockingModalOpen()) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const lowerKey = event.key.toLowerCase();
+      if (lowerKey === 'k') {
+        if (!this.isCommandPaletteOpen() && this.hasBlockingModalOpen()) {
+          return;
+        }
+        event.preventDefault();
+        this.toggleCommandPalette('search');
         return;
       }
-      event.preventDefault();
-      this.toggleCommandPalette('search');
-      return;
+
+      if (
+        (lowerKey === 'z' || lowerKey === 'y') &&
+        !this.isEditableTarget(event.target) &&
+        !this.isCommandPaletteOpen() &&
+        this.confirmDialog.activeDialog() === null
+      ) {
+        if (lowerKey === 'z' && !event.shiftKey && this.undoHistory.canUndo()) {
+          event.preventDefault();
+          void this.undoHistory.undo();
+          return;
+        }
+        if (
+          ((lowerKey === 'z' && event.shiftKey) || (lowerKey === 'y' && !event.shiftKey)) &&
+          this.undoHistory.canRedo()
+        ) {
+          event.preventDefault();
+          void this.undoHistory.redo();
+          return;
+        }
+      }
     }
 
     if (event.ctrlKey || event.metaKey || event.altKey) {

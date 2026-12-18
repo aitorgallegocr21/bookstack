@@ -71,8 +71,35 @@ export interface ShellI18n {
   };
   toast: {
     undoAction: string;
+    redoAction: string;
+    undoneToast: string;
+    redoneToast: string;
     bookDeleted: string;
     readingLogDeleted: string;
+  };
+  undo: {
+    undoLabel: string;
+    redoLabel: string;
+    undoAria: string;
+    redoAria: string;
+    undoWithActionAria: string;
+    redoWithActionAria: string;
+    bookAdded: string;
+    bookUpdated: string;
+    bookDeleted: string;
+    booksDeletedMany: string;
+    rereadStarted: string;
+    bookLent: string;
+    bookReturned: string;
+    readingLogAdded: string;
+    readingLogUpdated: string;
+    readingLogDeleted: string;
+    annotationAdded: string;
+    annotationUpdated: string;
+    annotationDeleted: string;
+    seriesUpdated: string;
+    readerProgressPages: string;
+    readerProgressPercent: string;
   };
   commandPalette: {
     dialogAria: string;
@@ -89,6 +116,8 @@ export interface ShellI18n {
     shortcutsSubtitle: string;
     backToSearch: string;
     shortcutCommandPalette: string;
+    shortcutUndo: string;
+    shortcutRedo: string;
     shortcutNewBook: string;
     shortcutSearchCatalog: string;
     shortcutHelp: string;
@@ -173,8 +202,35 @@ export const ES_SHELL: ShellI18n = {
   },
   toast: {
     undoAction: 'Deshacer',
+    redoAction: 'Rehacer',
+    undoneToast: 'Deshecho: {action}',
+    redoneToast: 'Rehecho: {action}',
     bookDeleted: 'Libro eliminado',
     readingLogDeleted: 'Sesión de lectura eliminada',
+  },
+  undo: {
+    undoLabel: 'Deshacer',
+    redoLabel: 'Rehacer',
+    undoAria: 'Deshacer última acción',
+    redoAria: 'Rehacer acción',
+    undoWithActionAria: 'Deshacer: {action}',
+    redoWithActionAria: 'Rehacer: {action}',
+    bookAdded: 'Añadir «{title}»',
+    bookUpdated: 'Editar «{title}»',
+    bookDeleted: 'Eliminar «{title}»',
+    booksDeletedMany: 'Eliminar {count} libros',
+    rereadStarted: 'Iniciar relectura de «{title}»',
+    bookLent: 'Prestar «{title}»',
+    bookReturned: 'Devolver «{title}»',
+    readingLogAdded: 'Añadir sesión (+{pages} págs.)',
+    readingLogUpdated: 'Editar sesión de lectura',
+    readingLogDeleted: 'Eliminar sesión ({pages} págs.)',
+    annotationAdded: 'Añadir anotación',
+    annotationUpdated: 'Editar anotación',
+    annotationDeleted: 'Eliminar anotación',
+    seriesUpdated: 'Editar saga «{name}»',
+    readerProgressPages: 'Avance en eBook (pág. {from} → {to})',
+    readerProgressPercent: 'Avance en eBook ({from}% → {to}%)',
   },
   commandPalette: {
     dialogAria: 'Paleta de comandos y atajos de teclado',
@@ -191,6 +247,8 @@ export const ES_SHELL: ShellI18n = {
     shortcutsSubtitle: 'Disponibles fuera de campos de texto, modales y el lector.',
     backToSearch: 'Volver al buscador',
     shortcutCommandPalette: 'Abrir o cerrar la paleta de comandos',
+    shortcutUndo: 'Deshacer la última operación',
+    shortcutRedo: 'Rehacer la operación deshecha',
     shortcutNewBook: 'Crear un nuevo libro',
     shortcutSearchCatalog: 'Ir al catálogo y enfocar el buscador',
     shortcutHelp: 'Mostrar esta guía de atajos',
@@ -275,8 +333,35 @@ export const EN_SHELL: ShellI18n = {
   },
   toast: {
     undoAction: 'Undo',
+    redoAction: 'Redo',
+    undoneToast: 'Undone: {action}',
+    redoneToast: 'Redone: {action}',
     bookDeleted: 'Book deleted',
     readingLogDeleted: 'Reading session deleted',
+  },
+  undo: {
+    undoLabel: 'Undo',
+    redoLabel: 'Redo',
+    undoAria: 'Undo last action',
+    redoAria: 'Redo action',
+    undoWithActionAria: 'Undo: {action}',
+    redoWithActionAria: 'Redo: {action}',
+    bookAdded: 'Add "{title}"',
+    bookUpdated: 'Edit "{title}"',
+    bookDeleted: 'Delete "{title}"',
+    booksDeletedMany: 'Delete {count} books',
+    rereadStarted: 'Start reread of "{title}"',
+    bookLent: 'Lend "{title}"',
+    bookReturned: 'Return "{title}"',
+    readingLogAdded: 'Add session (+{pages} pp.)',
+    readingLogUpdated: 'Edit reading session',
+    readingLogDeleted: 'Delete session ({pages} pp.)',
+    annotationAdded: 'Add annotation',
+    annotationUpdated: 'Edit annotation',
+    annotationDeleted: 'Delete annotation',
+    seriesUpdated: 'Edit series "{name}"',
+    readerProgressPages: 'eBook progress (p. {from} → {to})',
+    readerProgressPercent: 'eBook progress ({from}% → {to}%)',
   },
   commandPalette: {
     dialogAria: 'Command palette and keyboard shortcuts',
@@ -293,6 +378,8 @@ export const EN_SHELL: ShellI18n = {
     shortcutsSubtitle: 'Active outside text inputs, modals, and the reader.',
     backToSearch: 'Back to search',
     shortcutCommandPalette: 'Toggle command palette',
+    shortcutUndo: 'Undo the last operation',
+    shortcutRedo: 'Redo the undone operation',
     shortcutNewBook: 'Create a new book',
     shortcutSearchCatalog: 'Go to catalog and focus search',
     shortcutHelp: 'Show this shortcuts guide',

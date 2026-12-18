@@ -19,5 +19,6 @@ export const EbookSummarySchema = z.object({
   estimatedPages: z.number().int().min(1).max(100_000).optional(),
   lastCfi: z.string().min(1).max(1_000).optional(),
   progressFraction: z.number().min(0).max(1).optional(),
+  syncedFromPhysicalAt: z.string().min(1).max(64).optional(),
   bookmarks: z.array(EbookBookmarkSchema).max(500).optional(),
 });

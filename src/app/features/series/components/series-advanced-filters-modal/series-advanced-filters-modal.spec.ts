@@ -189,9 +189,10 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
     );
   });
 
-  it('renders as a centered fixed overlay with backdrop blur, surface panel, and mobile outer margins', () => {
+  it('renders as a centered fixed overlay with backdrop blur, wide surface panel, 2-column grid, and mobile outer margins', () => {
     const backdrop = fixture.nativeElement.querySelector('.modal-backdrop') as HTMLElement;
     const panel = fixture.nativeElement.querySelector('.modal-panel') as HTMLElement;
+    const body = fixture.nativeElement.querySelector('.modal-scroll-area') as HTMLElement;
 
     expect(backdrop.className).toContain('fixed');
     expect(backdrop.className).toContain('inset-0');
@@ -199,8 +200,11 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
     expect(backdrop.className).toContain('items-center');
     expect(backdrop.className).toContain('p-3');
     expect(backdrop.className).toContain('sm:p-4');
-    expect(panel.className).toContain('rounded-2xl');
+    expect(panel.className).toContain('max-w-[var(--modal-width-lg)]');
+    expect(panel.className).toContain('rounded-[var(--radius-modal)]');
     expect(panel.className).toContain('bg-surface');
     expect(panel.className).toContain('max-h-[90dvh]');
+    expect(body.className).toContain('md:grid-cols-2');
+    expect(body.querySelectorAll('.md\\:col-span-2').length).toBeGreaterThanOrEqual(2);
   });
 });

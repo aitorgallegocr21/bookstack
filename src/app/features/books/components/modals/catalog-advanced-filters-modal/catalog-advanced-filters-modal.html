@@ -8,7 +8,7 @@
   (keydown.escape)="close()"
 >
   <div
-    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-[var(--modal-width-lg)] flex-col overflow-hidden rounded-[var(--radius-modal)] border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
   >
     <!-- Sticky Header -->
     <header
@@ -62,80 +62,79 @@
     </header>
 
     <!-- Scrollable Body -->
-    <div class="modal-scroll-area no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
-      <!-- 1. Format & Minimum Rating -->
-      <section class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <!-- Format -->
-        <div class="flex min-w-0 flex-col gap-2">
-          <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-            {{ i18n.t().catalog.advancedModal.formatTitle }}
-          </span>
-          <div class="flex flex-wrap gap-1.5">
+    <div
+      class="modal-scroll-area no-scrollbar grid flex-1 grid-cols-1 content-start gap-[var(--space-group-gap)] overflow-y-auto px-4 py-5 sm:px-6 md:grid-cols-2 md:gap-x-6"
+    >
+      <!-- 1. Format -->
+      <div class="flex min-w-0 flex-col gap-2">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.formatTitle }}
+        </span>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            (click)="onFormatSelect('all')"
+            [class]="
+              criteria().format === 'all'
+                ? 'bg-accent text-white shadow-2xs'
+                : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            "
+            class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+          >
+            {{ i18n.t().catalog.advancedModal.formatAll }}
+          </button>
+          @for (fmt of availableFormats(); track fmt) {
             <button
               type="button"
-              (click)="onFormatSelect('all')"
+              (click)="onFormatSelect(fmt)"
               [class]="
-                criteria().format === 'all'
+                criteria().format.toLowerCase() === fmt.toLowerCase()
                   ? 'bg-accent text-white shadow-2xs'
                   : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
               "
               class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
             >
-              {{ i18n.t().catalog.advancedModal.formatAll }}
+              {{ fmt }}
             </button>
-            @for (fmt of availableFormats(); track fmt) {
-              <button
-                type="button"
-                (click)="onFormatSelect(fmt)"
-                [class]="
-                  criteria().format.toLowerCase() === fmt.toLowerCase()
-                    ? 'bg-accent text-white shadow-2xs'
-                    : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                "
-                class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
-              >
-                {{ fmt }}
-              </button>
-            }
-          </div>
+          }
         </div>
+      </div>
 
-        <!-- Minimum Rating -->
-        <div class="flex min-w-0 flex-col gap-2">
-          <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-            {{ i18n.t().catalog.advancedModal.ratingTitle }}
-          </span>
-          <div class="flex flex-wrap gap-1.5">
-            @for (ratingOpt of ratingOptions; track ratingOpt.value) {
-              <button
-                type="button"
-                (click)="onRatingSelect(ratingOpt.value)"
-                [class]="
-                  criteria().minRating === ratingOpt.value
-                    ? 'bg-accent text-white shadow-2xs'
-                    : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-                "
-                class="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
-              >
-                @if (ratingOpt.value > 0) {
-                  <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <polygon
-                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-                    />
-                  </svg>
-                  <span>{{ ratingOpt.label }}</span>
-                } @else {
-                  <span>{{ i18n.t().catalog.advancedModal.ratingAny }}</span>
-                }
-              </button>
-            }
-          </div>
+      <!-- 2. Minimum Rating -->
+      <div class="flex min-w-0 flex-col gap-2">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.ratingTitle }}
+        </span>
+        <div class="flex flex-wrap gap-1.5">
+          @for (ratingOpt of ratingOptions; track ratingOpt.value) {
+            <button
+              type="button"
+              (click)="onRatingSelect(ratingOpt.value)"
+              [class]="
+                criteria().minRating === ratingOpt.value
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              @if (ratingOpt.value > 0) {
+                <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                  />
+                </svg>
+                <span>{{ ratingOpt.label }}</span>
+              } @else {
+                <span>{{ i18n.t().catalog.advancedModal.ratingAny }}</span>
+              }
+            </button>
+          }
         </div>
-      </section>
+      </div>
 
-      <!-- 2. Genres / Tags (Smart Expandable) -->
+      <!-- 3. Genres / Tags (Full-Width Smart Expandable) -->
       @if (genreFrequencyList().length > 0 || criteria().genres.length > 0) {
-        <section class="flex flex-col gap-2.5 border-t border-subtle pt-5">
+        <section class="flex flex-col gap-2.5 border-t border-subtle pt-4 md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
               {{ i18n.t().catalog.advancedModal.genresTitle }}
@@ -238,13 +237,13 @@
         </section>
       }
 
-      <!-- 3. Saga Membership -->
-      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+      <!-- 4. Saga Membership (Left) & Cover/Data Completeness (Right) -->
+      <section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
         <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
           {{ i18n.t().catalog.advancedModal.sagaScopeTitle }}
         </span>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+        <div class="flex flex-col gap-3">
           <div class="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -305,13 +304,13 @@
         </div>
       </section>
 
-      <!-- 4. Cover & Data Completeness -->
-      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+      <!-- Cover & Data Completeness -->
+      <section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
         <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
           {{ i18n.t().catalog.advancedModal.coverAndDataTitle }}
         </span>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+        <div class="flex flex-col gap-3">
           <div class="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -370,8 +369,148 @@
         </div>
       </section>
 
-      <!-- 4b. Custom Shelves & Physical Lending -->
-      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
+      <!-- 5. Publication Year & Reading Year (Left) & Page Length & Publisher (Right) -->
+      <section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.yearsTitle }}
+        </span>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-pub-year-min"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.pubYearFromLabel }}
+            </label>
+            <input
+              id="advanced-filters-pub-year-min"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().publicationYearMin ?? ''"
+              (input)="onPubYearMinInput($event)"
+              [placeholder]="publicationYearBounds().min?.toString() ?? '1900'"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label
+              for="advanced-filters-pub-year-max"
+              class="text-xs font-medium text-ink-secondary"
+            >
+              {{ i18n.t().catalog.advancedModal.pubYearToLabel }}
+            </label>
+            <input
+              id="advanced-filters-pub-year-max"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().publicationYearMax ?? ''"
+              (input)="onPubYearMaxInput($event)"
+              [placeholder]="publicationYearBounds().max?.toString() ?? '2026'"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1">
+          <span
+            id="advanced-filters-reading-year-label"
+            class="text-xs font-medium text-ink-secondary"
+          >
+            {{ i18n.t().catalog.advancedModal.readingYearLabel }}
+          </span>
+          <app-ui-select
+            id="advanced-filters-reading-year"
+            class="block w-full"
+            [ariaLabelledBy]="'advanced-filters-reading-year-label'"
+            [options]="readingYearSelectOptions()"
+            [value]="criteria().readingYear !== undefined ? '' + criteria().readingYear : ''"
+            (valueChange)="onReadingYearChange($event)"
+          />
+        </div>
+      </section>
+
+      <!-- Page Length & Publisher -->
+      <section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
+        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+          {{ i18n.t().catalog.advancedModal.pagesAndPublisherTitle }}
+        </span>
+
+        <!-- Quick Page Presets -->
+        <div class="flex flex-wrap gap-1.5">
+          @for (preset of pagePresets; track preset.key) {
+            <button
+              type="button"
+              (click)="onPagePresetSelect(preset)"
+              [class]="
+                isPagePresetActive(preset)
+                  ? 'bg-accent text-white shadow-2xs'
+                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+            >
+              {{ getPagePresetLabel(preset) }}
+            </button>
+          }
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex min-w-0 flex-col gap-1">
+            <label for="advanced-filters-pages-min" class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().catalog.advancedModal.pagesMinLabel }}
+            </label>
+            <input
+              id="advanced-filters-pages-min"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().pagesMin ?? ''"
+              (input)="onPagesMinInput($event)"
+              placeholder="0"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1">
+            <label for="advanced-filters-pages-max" class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().catalog.advancedModal.pagesMaxLabel }}
+            </label>
+            <input
+              id="advanced-filters-pages-max"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="criteria().pagesMax ?? ''"
+              (input)="onPagesMaxInput($event)"
+              placeholder="1200"
+              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-1">
+          <span
+            id="advanced-filters-publisher-label"
+            class="text-xs font-medium text-ink-secondary"
+          >
+            {{ i18n.t().catalog.advancedModal.publisherLabel }}
+          </span>
+          <app-ui-select
+            id="advanced-filters-publisher"
+            class="block w-full"
+            [ariaLabelledBy]="'advanced-filters-publisher-label'"
+            [options]="publisherSelectOptions()"
+            [value]="criteria().publisher ?? ''"
+            (valueChange)="onPublisherChange($event)"
+          />
+        </div>
+      </section>
+
+      <!-- 6. Custom Shelves & Physical Lending (Full-Width) -->
+      <section class="flex flex-col gap-3 border-t border-subtle pt-4 md:col-span-2">
         <label
           for="advanced-filters-lent-only"
           class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/50 px-3.5 py-2 transition-colors hover:border-strong motion-reduce:transition-none"
@@ -431,146 +570,6 @@
             </div>
           </div>
         }
-      </section>
-
-      <!-- 5. Publication Year & Reading Year -->
-      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
-        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-          {{ i18n.t().catalog.advancedModal.yearsTitle }}
-        </span>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-pub-year-min"
-              class="text-xs font-medium text-ink-secondary"
-            >
-              {{ i18n.t().catalog.advancedModal.pubYearFromLabel }}
-            </label>
-            <input
-              id="advanced-filters-pub-year-min"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [value]="criteria().publicationYearMin ?? ''"
-              (input)="onPubYearMinInput($event)"
-              [placeholder]="publicationYearBounds().min?.toString() ?? '1900'"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            />
-          </div>
-
-          <div class="flex min-w-0 flex-col gap-1">
-            <label
-              for="advanced-filters-pub-year-max"
-              class="text-xs font-medium text-ink-secondary"
-            >
-              {{ i18n.t().catalog.advancedModal.pubYearToLabel }}
-            </label>
-            <input
-              id="advanced-filters-pub-year-max"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [value]="criteria().publicationYearMax ?? ''"
-              (input)="onPubYearMaxInput($event)"
-              [placeholder]="publicationYearBounds().max?.toString() ?? '2026'"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            />
-          </div>
-
-          <div class="flex min-w-0 flex-col gap-1">
-            <span
-              id="advanced-filters-reading-year-label"
-              class="text-xs font-medium text-ink-secondary"
-            >
-              {{ i18n.t().catalog.advancedModal.readingYearLabel }}
-            </span>
-            <app-ui-select
-              id="advanced-filters-reading-year"
-              class="block w-full"
-              [ariaLabelledBy]="'advanced-filters-reading-year-label'"
-              [options]="readingYearSelectOptions()"
-              [value]="criteria().readingYear !== undefined ? '' + criteria().readingYear : ''"
-              (valueChange)="onReadingYearChange($event)"
-            />
-          </div>
-        </div>
-      </section>
-
-      <!-- 6. Page Length & Publisher -->
-      <section class="flex flex-col gap-3 border-t border-subtle pt-5">
-        <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-          {{ i18n.t().catalog.advancedModal.pagesAndPublisherTitle }}
-        </span>
-
-        <!-- Quick Page Presets -->
-        <div class="flex flex-wrap gap-1.5">
-          @for (preset of pagePresets; track preset.key) {
-            <button
-              type="button"
-              (click)="onPagePresetSelect(preset)"
-              [class]="
-                isPagePresetActive(preset)
-                  ? 'bg-accent text-white shadow-2xs'
-                  : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
-              "
-              class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
-            >
-              {{ getPagePresetLabel(preset) }}
-            </button>
-          }
-        </div>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="flex min-w-0 flex-col gap-1">
-            <label for="advanced-filters-pages-min" class="text-xs font-medium text-ink-secondary">
-              {{ i18n.t().catalog.advancedModal.pagesMinLabel }}
-            </label>
-            <input
-              id="advanced-filters-pages-min"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [value]="criteria().pagesMin ?? ''"
-              (input)="onPagesMinInput($event)"
-              placeholder="0"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            />
-          </div>
-
-          <div class="flex min-w-0 flex-col gap-1">
-            <label for="advanced-filters-pages-max" class="text-xs font-medium text-ink-secondary">
-              {{ i18n.t().catalog.advancedModal.pagesMaxLabel }}
-            </label>
-            <input
-              id="advanced-filters-pages-max"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [value]="criteria().pagesMax ?? ''"
-              (input)="onPagesMaxInput($event)"
-              placeholder="1200"
-              class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
-            />
-          </div>
-
-          <div class="flex min-w-0 flex-col gap-1">
-            <span
-              id="advanced-filters-publisher-label"
-              class="text-xs font-medium text-ink-secondary"
-            >
-              {{ i18n.t().catalog.advancedModal.publisherLabel }}
-            </span>
-            <app-ui-select
-              id="advanced-filters-publisher"
-              class="block w-full"
-              [ariaLabelledBy]="'advanced-filters-publisher-label'"
-              [options]="publisherSelectOptions()"
-              [value]="criteria().publisher ?? ''"
-              (valueChange)="onPublisherChange($event)"
-            />
-          </div>
-        </div>
       </section>
     </div>
 

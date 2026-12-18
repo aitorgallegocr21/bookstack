@@ -38,7 +38,7 @@ flowchart LR
 ### [Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)
 
 - **Status:** Planned (Pending `/grill-me`)
-- **Summary:** Interactive Reading Speed Test (WPM) with comprehension mini-quiz powering chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API social sharing, Book & Saga sharing (metadata cards, summaries, optional legal local file share), full browsable Reading Sessions History view, and TTL-bounded smart client-side caching for metadata/saga lookups.
+- **Summary:** Interactive Reading Speed Test (WPM) with comprehension mini-quiz powering chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API social sharing, Book & Saga sharing (metadata cards, summaries, optional legal local file share), full browsable Reading Sessions History view, TTL-bounded smart client-side caching for metadata/saga lookups, and customizable keyboard shortcuts in `/settings` allowing power users to remap keybindings across all supported library and reader operations (with conflict detection and defaults reset).
 
 ---
 
@@ -78,3 +78,9 @@ flowchart LR
 
 - **Status:** Future Roadmap Concept (Deferred)
 - **Summary:** Opt-in, data-derived reading progression system (XP, levels, literary ranks, and milestones) rewarding real reading habits without punitive mechanics, governed via `/settings` and `reducedMotion`.
+
+---
+
+## 4. Future Cross-Cutting Enhancements (To Be Specified Later)
+
+- **In-Progress Operation Notifications:** Non-blocking status/progress notifications for long-running operations (such as bulk imports, `.ZIP` backups/restores, or format conversions). Detailed behavior, UX, and architecture will be documented in a later phase.

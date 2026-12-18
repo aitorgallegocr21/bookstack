@@ -706,3 +706,78 @@
     </div>
   </div>
 </section>
+
+<!-- Card: Annual Reading Goals -->
+<section
+  id="settings-section-annual-goals"
+  data-setting-id="settings-section-annual-goals"
+  class="flex flex-col gap-[var(--space-group-gap)] rounded-[var(--radius-card)] border border-subtle bg-surface p-[var(--space-card-padding)] shadow-sm"
+  aria-labelledby="settings-annual-goals-heading"
+>
+  <div class="space-y-1">
+    <h2
+      id="settings-annual-goals-heading"
+      class="font-editorial text-xl leading-snug font-bold text-ink"
+    >
+      {{ i18n.t().settings.catalogReading.annualGoalsCardTitle }} ({{ readingStats.goals().year }})
+    </h2>
+    <p class="max-w-2xl text-sm text-ink-secondary">
+      {{ i18n.t().settings.catalogReading.annualGoalsCardDescription }}
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="flex flex-col gap-[var(--space-field-gap)]">
+      <label for="settings-goal-books" class="field-label mb-0">
+        {{ i18n.t().settings.catalogReading.annualGoalsBooksLabel }}
+      </label>
+      <input
+        id="settings-goal-books"
+        name="targetBooks"
+        data-testid="settings-goal-books-input"
+        type="text"
+        inputmode="numeric"
+        [value]="booksGoalRaw()"
+        [attr.aria-invalid]="!isBooksGoalValid()"
+        (input)="onBooksGoalInput($event)"
+        class="field-input h-11 font-semibold tabular-nums"
+      />
+      @if (!isBooksGoalValid()) {
+        <p class="text-xs font-medium text-amber-600 dark:text-amber-400">1 – 1.000</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-[var(--space-field-gap)]">
+      <label for="settings-goal-pages" class="field-label mb-0">
+        {{ i18n.t().settings.catalogReading.annualGoalsPagesLabel }}
+      </label>
+      <input
+        id="settings-goal-pages"
+        name="targetPages"
+        data-testid="settings-goal-pages-input"
+        type="text"
+        inputmode="numeric"
+        [value]="pagesGoalRaw()"
+        [attr.aria-invalid]="!isPagesGoalValid()"
+        (input)="onPagesGoalInput($event)"
+        class="field-input h-11 font-semibold tabular-nums"
+      />
+      @if (!isPagesGoalValid()) {
+        <p class="text-xs font-medium text-amber-600 dark:text-amber-400">10 – 1.000.000</p>
+      }
+    </div>
+  </div>
+
+  <div class="flex justify-end border-t border-subtle pt-[var(--space-row-py)]">
+    <button
+      type="button"
+      data-testid="settings-goal-save-btn"
+      [disabled]="!areGoalInputsValid() || !hasGoalChanges()"
+      (click)="saveAnnualGoals()"
+      class="text-on-accent inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2 text-xs font-semibold shadow-xs hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      [class.transition-colors]="!reducedMotion()"
+    >
+      {{ i18n.t().settings.catalogReading.annualGoalsSaveAction }}
+    </button>
+  </div>
+</section>

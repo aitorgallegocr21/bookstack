@@ -67,6 +67,12 @@ export interface SettingsCatalogI18n {
     readerAutoHideHudLabel: string;
     readerAutoHideHudDescription: string;
     readerResetDefaultsAction: string;
+    annualGoalsCardTitle: string;
+    annualGoalsCardDescription: string;
+    annualGoalsBooksLabel: string;
+    annualGoalsPagesLabel: string;
+    annualGoalsSaveAction: string;
+    annualGoalsSavedToast: string;
   };
 }
 
@@ -152,6 +158,13 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Oculta automáticamente las barras superior e inferior al pasar de página o hacer scroll.',
     readerResetDefaultsAction: 'Restablecer apariencia del lector',
+    annualGoalsCardTitle: 'Metas anuales de lectura',
+    annualGoalsCardDescription:
+      'Define tus objetivos anuales de libros completados y páginas leídas. Se sincronizan con el panel principal y las estadísticas.',
+    annualGoalsBooksLabel: 'Objetivo de libros',
+    annualGoalsPagesLabel: 'Objetivo de páginas',
+    annualGoalsSaveAction: 'Guardar metas',
+    annualGoalsSavedToast: 'Metas anuales guardadas.',
   },
 };
 
@@ -234,5 +247,12 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Automatically hides the top and bottom reader toolbars when turning pages or scrolling.',
     readerResetDefaultsAction: 'Reset reader appearance',
+    annualGoalsCardTitle: 'Annual reading goals',
+    annualGoalsCardDescription:
+      'Set your yearly targets for completed books and pages read. Synced automatically with Dashboard and Analytics.',
+    annualGoalsBooksLabel: 'Target books',
+    annualGoalsPagesLabel: 'Target pages',
+    annualGoalsSaveAction: 'Save goals',
+    annualGoalsSavedToast: 'Annual goals saved.',
   },
 };

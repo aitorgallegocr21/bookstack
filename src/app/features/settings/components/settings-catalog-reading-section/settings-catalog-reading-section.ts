@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
@@ -26,6 +33,13 @@ import {
 } from '../../../../core/models/confirm-dialog.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { UiStateService } from '../../../../core/services/ui-state.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import {
+  isValidBooksGoal,
+  isValidPagesGoal,
+  parseGoalInteger,
+} from '@shared/components/annual-goal-editor-modal/annual-goal-editor-modal';
 import {
   CATALOG_SORT_OPTIONS,
   CatalogSortOption,
@@ -49,6 +63,10 @@ export class SettingsCatalogReadingSectionComponent {
   protected readonly catalogFilter = inject(CatalogFilterService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly confirmDialogService = inject(ConfirmDialogService);
+  protected readonly readingStats = inject(ReadingStatsService);
+  private readonly uiState = inject(UiStateService);
+
+  protected readonly reducedMotion = this.appPreferences.reducedMotion;
 
   protected readonly ArrowUpRight = LucideArrowUpRight;
   protected readonly Check = LucideCheck;
@@ -87,6 +105,40 @@ export class SettingsCatalogReadingSectionComponent {
   protected readonly hasSuppressedConfirms = computed(
     () => this.confirmDialogService.suppressedKeys().length > 0
   );
+
+  protected readonly booksGoalRaw = signal<string>(String(this.readingStats.goals().targetBooks));
+  protected readonly pagesGoalRaw = signal<string>(String(this.readingStats.goals().targetPages));
+
+  protected readonly parsedBooksGoal = computed<number | null>(() =>
+    parseGoalInteger(this.booksGoalRaw())
+  );
+  protected readonly parsedPagesGoal = computed<number | null>(() =>
+    parseGoalInteger(this.pagesGoalRaw())
+  );
+  protected readonly isBooksGoalValid = computed<boolean>(() =>
+    isValidBooksGoal(this.parsedBooksGoal())
+  );
+  protected readonly isPagesGoalValid = computed<boolean>(() =>
+    isValidPagesGoal(this.parsedPagesGoal())
+  );
+  protected readonly areGoalInputsValid = computed<boolean>(
+    () => this.isBooksGoalValid() && this.isPagesGoalValid()
+  );
+  protected readonly hasGoalChanges = computed<boolean>(() => {
+    const current = this.readingStats.goals();
+    return (
+      this.parsedBooksGoal() !== current.targetBooks ||
+      this.parsedPagesGoal() !== current.targetPages
+    );
+  });
+
+  constructor() {
+    effect(() => {
+      const current = this.readingStats.goals();
+      this.booksGoalRaw.set(String(current.targetBooks));
+      this.pagesGoalRaw.set(String(current.targetPages));
+    });
+  }
 
   protected readonly viewModeOptions = computed<readonly UiSelectOption[]>(() => [
     { value: 'grid', label: this.i18n.t().settings.catalogReading.viewGrid },
@@ -380,5 +432,38 @@ export class SettingsCatalogReadingSectionComponent {
 
   protected resetReaderPreferences(): void {
     this.appPreferences.resetReaderPreferences();
+  }
+
+  protected onBooksGoalInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.booksGoalRaw.set(target.value);
+  }
+
+  protected onPagesGoalInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.pagesGoalRaw.set(target.value);
+  }
+
+  protected saveAnnualGoals(): void {
+    const booksVal = this.parsedBooksGoal();
+    const pagesVal = this.parsedPagesGoal();
+    if (
+      booksVal === null ||
+      pagesVal === null ||
+      !this.areGoalInputsValid() ||
+      !this.hasGoalChanges()
+    ) {
+      return;
+    }
+
+    const current = this.readingStats.goals();
+    const saved = this.readingStats.saveGoals({
+      year: current.year,
+      targetBooks: booksVal,
+      targetPages: pagesVal,
+    });
+    if (saved) {
+      this.uiState.showToast(this.i18n.t().settings.catalogReading.annualGoalsSavedToast);
+    }
   }
 }

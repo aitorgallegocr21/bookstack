@@ -572,6 +572,16 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
       'externas',
     ],
   },
+  {
+    id: 'annual-goals',
+    tab: 'catalog',
+    settingId: 'settings-section-annual-goals',
+    titleEs: 'Metas anuales de lectura',
+    titleEn: 'Annual reading goals',
+    descriptionEs: 'Configura tu objetivo anual de libros y páginas leídas.',
+    descriptionEn: 'Set your yearly target for completed books and pages read.',
+    keywords: ['objetivos', 'metas', 'anual', 'goals', 'annual', 'books', 'pages'],
+  },
 ] as const;
 
 export function isSettingsTabId(value: string | null): value is SettingsTabId {

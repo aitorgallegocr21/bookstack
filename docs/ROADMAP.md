@@ -27,7 +27,7 @@ flowchart LR
 
 ### [Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)
 
-- **Status:** Planned (Next Up — Pending `/grill-me`)
+- **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)
 - **Summary:** Global themeable CSS design tokens (spacing, radii, sizes, geometry) + `/settings?tab=catalog` spacing fix, taller viewport-aware `<app-ui-select>` dropdowns fixing mobile bottom clipping, wider symmetric filter modals, including `discarded` books in `/books` `"All"` while keeping them excluded from `/stats`, relocating the mobile `BookDetailModal` loan button to save a row, `/about` author card & OSS quick-access links (`LICENSE`, `CONTRIBUTING.md`, Issues, etc.), and external platform trademark disclaimer.
 
 ### [Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)

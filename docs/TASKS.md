@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_All `v3.2.0` phases (27A, 27B, 27C) are completed. Next up: Phase 28A (run `/grill-me` before starting)._
+- [ ] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _In Progress (Tasks 28A.1–28A.5 documented; target `v3.3.0`)_
 
 ---
 

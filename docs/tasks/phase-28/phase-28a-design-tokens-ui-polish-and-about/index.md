@@ -1,34 +1,35 @@
 # Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul
 
-- **Status:** Planned (Pending `/grill-me` before atomic task breakdown)
+- **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)
+- **Target Release:** `v3.3.0`
+- **Planned Branch:** `feat/phase-28a-design-tokens-ui-polish-and-about`
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
-- **Primary Goal:** Establish a comprehensive CSS custom-property design token system (colors, spacing, radii, heights, layout geometry) for future themeability, resolve targeted UI/UX ergonomics regressions across selectors, filter modals, mobile book detail, and catalog status filtering, and upgrade the `/about` page with symmetric authorship styling and direct open-source repository links.
+- **Primary Objective:** Establish a centralized, themeable CSS custom-property design token layer (`src/styles.css` + `docs/DESIGN_SYSTEM.md`), fix targeted UI/UX ergonomics across `<app-ui-select>`, `/settings?tab=catalog`, filter modals, mobile `BookDetailModal`, and `/books` `"All"` status parity for `discarded` books, and overhaul `/about` with a symmetric author card (offline-safe local avatar), dedicated Open-Source quick-access links, and external-platform trademark disclaimers.
 
 ---
 
-## Planned Workstreams
+## Finalized `/grill-me` Design Decisions
 
-1. **Global Themeable Design Token System (`src/styles.css` & `docs/DESIGN_SYSTEM.md`):**
-   - Introduce centralized semantic CSS custom properties covering spacing rhythms (`--space-section-gap`, `--space-card-padding`, `--space-field-gap`, `--space-group-gap`), control heights, border radii (`--radius-card`, `--radius-control`, `--radius-modal`), modal widths, and positioning/surface tokens.
-   - Ensure future themes (Light, Dark, Pure AMOLED, and custom atmospheres) can override colors, sizing, shapes, spacing, and visual density cleanly from a single token layer.
-   - Apply the standardized vertical/group spacing rules to `/settings?tab=catalog` (specifically fixing the tight spacing between reader appearance controls and `<app-ui-select>` elements) and document the invariant in `docs/DESIGN_SYSTEM.md`.
+1. **Design Tokens Scope:** Define the complete semantic token layer in `src/styles.css` (spacing, radii, control heights, modal widths) and adopt it immediately in `/settings?tab=catalog`, `<app-ui-select>`, and both advanced filter modals, while documenting the tokens in `docs/DESIGN_SYSTEM.md` for gradual adoption across the rest of the app in Phase 29.
+2. **Mobile `BookDetailModal` Loan Button:** On `< 640px`, relocate the physical **Lend** button inline into the secondary CTA row alongside `Edit` (and `Reread` / `Discard` when applicable), keeping the active Loan banner, inline Lend form, and desktop vertical rail unchanged.
+3. **`/about` Author Avatar:** Use a static local asset (`public/assets/author-avatar.webp` or `.png`) so `/about` remains 100% offline with zero external network requests or CSP changes, with automatic fallback to `AG` initials if the image fails to load.
+4. **`/about` OSS Quick-Access Links:** Keep the Author Card clean with symmetric personal/project buttons (GitHub, Personal Website, Instagram, Source Code) and add a dedicated compact **"Open Source & Community"** card with quick-access pills for `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, Issues, and Releases.
 
-2. **Viewport-Aware `<app-ui-select>` Listbox Height & Mobile Ergonomics:**
-   - Increase dropdown listbox height ceiling so options are not artificially cramped when plenty of viewport space is available.
-   - Compute available space above/below the trigger dynamically (accounting for mobile floating dock height and `env(safe-area-inset-*)`) so listboxes never clip off the bottom of mobile viewports or force unnecessary inner scrolling when all options fit on screen.
+---
 
-3. **Wider, Symmetrically Reorganized Filter Modals:**
-   - Widen `<app-catalog-advanced-filters-modal>` and `<app-series-advanced-filters-modal>` (e.g., `max-w-4xl`) on tablet/desktop while preserving mobile 4-side margins.
-   - Reorganize filter groups into a balanced, symmetric 2-column grid to eliminate wasted whitespace and reduce vertical scrolling.
+## Atomic Task Breakdown
 
-4. **Catalog `"All"` Includes `discarded` Books (Stats Remain Excluded):**
-   - Update `/books` `"All"` status filter and counter so all books—including `discarded`—appear in `"All"` (while retaining their distinct `discarded` badge and dedicated `"Discarded"` chip).
-   - Strictly preserve exclusion of `discarded` books from `/stats` analytics, TBR/ETA forecasts, rankings, and active Dashboard (`/`) KPIs.
+- [ ] **[Task 28A.1: Global Themeable CSS Design Tokens & `/settings?tab=catalog` Spacing Fix](task-28a.1-global-design-tokens-and-settings-catalog-spacing.md)** — Define semantic spacing, radius, control-height, and modal-width CSS custom properties in `src/styles.css`, apply them to fix cramped spacing in `/settings?tab=catalog`, and document the token layer in `docs/DESIGN_SYSTEM.md`.
+- [ ] **[Task 28A.2: Viewport-Aware `<app-ui-select>` Listbox Height & Mobile Ergonomics](task-28a.2-viewport-aware-ui-select-height-and-mobile-ergonomics.md)** — Dynamically compute available vertical viewport space (accounting for mobile floating dock height and `safe-area-inset-bottom`), raise the listbox height ceiling so short/medium lists avoid cramped scrolling while never clipping off mobile viewports, and adopt Phase 28A control tokens.
+- [ ] **[Task 28A.3: Wider, Symmetrically Reorganized Catalog & Series Filter Modals](task-28a.3-wider-symmetric-catalog-and-series-filter-modals.md)** — Widen `<app-catalog-advanced-filters-modal>` and `<app-series-advanced-filters-modal>` (`max-w-4xl`) on tablet/desktop with a balanced 2-column grid while preserving 4-side mobile margins and `100dvh` safety.
+- [ ] **[Task 28A.4: Discarded Books Parity in `/books` `"All"` & Mobile `BookDetailModal` Loan Relocation](task-28a.4-discarded-catalog-parity-and-mobile-loan-relocation.md)** — Include `discarded` books in `/books` `"All"` filter and counter while preserving strict exclusion from `/stats` and active Dashboard (`/`) KPIs; relocate the mobile `BookDetailModal` Lend button into the secondary CTA row to save a vertical line.
+- [ ] **[Task 28A.5: `/about` Author Card Overhaul, OSS Quick-Access Links, Trademark Notice, Multi-Viewport E2E & `v3.3.0` Tier-2 Sync](task-28a.5-about-overhaul-oss-links-trademark-notice-and-e2e-sync.md)** — Polish the `/about` author card with symmetric links and an offline-safe local avatar + `AG` fallback, add the dedicated Open Source & Community quick-access card, add external-platform trademark disclaimers in `/settings?tab=data` and `/about`, add `tests/e2e/phase-28a-ui-polish-and-about.spec.ts` (`375px` & `1280px`), bump version to `3.3.0`, and complete Tier-2 documentation sync.
 
-5. **Mobile `BookDetailModal` Loan Button Repositioning:**
-   - Relocate the physical **Lend / Loan** action button on mobile viewports (`< 640px`) into an existing action/header/metadata row so it no longer consumes an extra standalone vertical line.
+---
 
-6. **`/about` Author Card Polish, OSS Quick-Access Links & Trademark Notice:**
-   - Redesign the author profile card with symmetric action buttons and a GitHub avatar (bundled local asset or CSP/offline-safe avatar with automatic initials fallback when `offlineMode()` is enabled).
-   - Add direct quick-access buttons linking to the repository's `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, Issues, and Releases pages.
-   - Add a concise nominative-fair-use trademark disclaimer in `/settings?tab=data` and `/about` clarifying that external platform names (Goodreads, The StoryGraph, Calibre) belong to their respective owners and imply no affiliation or endorsement.
+## Governance & Anti-Regression Checklist
+
+- **Settings & Reduced Motion (`AGENTS.md` Rule 11):** No new settings toggles are required for Phase 28A; all CSS transitions/hover effects MUST preserve `motion-reduce:transition-none` and `html[data-reduced-motion='reduce']` compliance, and `/about` MUST make zero external network requests (`offlineMode` safe).
+- **Form A11y & DevTools (`AGENTS.md` Section 6):** Preserve explicit `id`/`name`/`aria-labelledby` attributes on all `<app-ui-select>` and filter inputs, and keep CSP strict (no external `img-src` relaxation needed for the local author avatar).
+- **Mobile-First Parity (`320px–1280px`):** Zero horizontal overflow (`scrollWidth <= clientWidth`), `>= 44x44px` touch targets, `100dvh` safe modal bounds, and zero `<app-ui-select>` bottom clipping on `375px` mobile viewports.
+- **Version Policy:** Bump `package.json` and `package-lock.json` to **`3.3.0`** during Task 28A.5 before final integration into `develop`.

@@ -578,5 +578,45 @@ describe('BooksPage', () => {
       await fixture.whenStable();
       expect(component['catalogFilterService'].criteria().shelves).toEqual([]);
     });
+
+    it('opens @defer shelves manager modal and syncs filter criteria on select, rename, and remove', async () => {
+      booksSignal.set(makeBooks(2).map((b) => ({ ...b, shelves: ['Firmados', 'Favoritos'] })));
+      const fixture = TestBed.createComponent(BooksPage);
+      const component = fixture.componentInstance;
+      const router = TestBed.inject(Router);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const manageBtn = fixture.nativeElement.querySelector(
+        '[data-testid="shelves-strip-manage"]'
+      ) as HTMLButtonElement | null;
+      expect(manageBtn).not.toBeNull();
+      manageBtn!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component['isShelvesModalOpen']()).toBe(true);
+
+      component['handleShelfSelectedFromModal']('Firmados');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['isShelvesModalOpen']()).toBe(false);
+      expect(component['catalogFilterService'].criteria().shelves).toEqual(['Firmados']);
+      expect(router.url).toContain('shelf=Firmados');
+
+      component['handleShelfRenamedFromModal']({ oldName: 'Firmados', newName: 'Dedicados' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['catalogFilterService'].criteria().shelves).toEqual(['Dedicados']);
+      expect(router.url).toContain('shelf=Dedicados');
+
+      component['handleShelfRemovedFromModal']('Dedicados');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['catalogFilterService'].criteria().shelves).toEqual([]);
+      expect(router.url).not.toContain('shelf=');
+    });
   });
 });

@@ -54,8 +54,10 @@
     <app-catalog-shelves-strip
       [shelves]="catalogFilterService.shelfFrequencyList()"
       [selectedShelves]="catalogFilterService.criteria().shelves"
+      [showManageButton]="true"
       (shelfToggled)="handleToggleShelf($event)"
       (clearShelves)="handleClearShelves()"
+      (manageRequested)="openShelvesModal()"
     />
   }
 
@@ -201,6 +203,18 @@
   }
 
   <!-- Modals -->
+  @defer (when isShelvesModalOpen()) {
+    @if (isShelvesModalOpen()) {
+      <app-custom-shelves-modal
+        [selectedShelves]="catalogFilterService.criteria().shelves"
+        (shelfSelected)="handleShelfSelectedFromModal($event)"
+        (shelfRenamed)="handleShelfRenamedFromModal($event)"
+        (shelfRemoved)="handleShelfRemovedFromModal($event)"
+        (closed)="closeShelvesModal()"
+      />
+    }
+  }
+
   @defer (when isAdvancedFiltersOpen()) {
     @if (isAdvancedFiltersOpen()) {
       <app-catalog-advanced-filters-modal

@@ -88,6 +88,8 @@ export interface ShellI18n {
     bookUpdated: string;
     bookDeleted: string;
     booksDeletedMany: string;
+    shelfRenamed: string;
+    shelfRemoved: string;
     rereadStarted: string;
     bookLent: string;
     bookReturned: string;
@@ -219,6 +221,8 @@ export const ES_SHELL: ShellI18n = {
     bookUpdated: 'Editar «{title}»',
     bookDeleted: 'Eliminar «{title}»',
     booksDeletedMany: 'Eliminar {count} libros',
+    shelfRenamed: 'Renombrar estantería «{old}» a «{next}»',
+    shelfRemoved: 'Eliminar estantería «{name}»',
     rereadStarted: 'Iniciar relectura de «{title}»',
     bookLent: 'Prestar «{title}»',
     bookReturned: 'Devolver «{title}»',
@@ -350,6 +354,8 @@ export const EN_SHELL: ShellI18n = {
     bookUpdated: 'Edit "{title}"',
     bookDeleted: 'Delete "{title}"',
     booksDeletedMany: 'Delete {count} books',
+    shelfRenamed: 'Rename shelf "{old}" to "{next}"',
+    shelfRemoved: 'Remove shelf "{name}"',
     rereadStarted: 'Start reread of "{title}"',
     bookLent: 'Lend "{title}"',
     bookReturned: 'Return "{title}"',

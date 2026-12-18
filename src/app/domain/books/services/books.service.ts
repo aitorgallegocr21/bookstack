@@ -16,6 +16,11 @@ import { EbookStorageService } from '@domain/books/services/ebook-storage.servic
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { syncEbookProgressFromPhysical } from '@domain/books/utils/ebook-sync.utils';
+import {
+  normalizeShelfKey,
+  normalizeShelfList,
+  normalizeShelfTag,
+} from '@domain/books/utils/tag-normalization.utils';
 
 export type { CreateBookPrefill } from '@core/services/ui-state.service';
 
@@ -227,6 +232,149 @@ export class BooksService {
     this.books.update((current) => current.map((book) => updatedById.get(book.id) ?? book));
     this.tabSync.notify('books');
     return true;
+  }
+
+  /**
+   * Renames a custom shelf across all matching books in a single ACID batch.
+   * Merges cleanly if the target shelf already exists on a book.
+   */
+  async renameShelf(oldShelf: string, newShelf: string): Promise<number> {
+    await this.ensureInitialized();
+    const oldKey = normalizeShelfKey(oldShelf);
+    const normalizedNew = normalizeShelfTag(newShelf);
+    if (!oldKey || !normalizedNew) {
+      return 0;
+    }
+
+    const nowIso = new Date().toISOString();
+    const beforeBooks: Book[] = [];
+    const afterBooks: Book[] = [];
+
+    for (const book of this.books()) {
+      const currentShelves = book.shelves ?? [];
+      if (!currentShelves.some((shelf) => normalizeShelfKey(shelf) === oldKey)) {
+        continue;
+      }
+
+      const nextShelves = normalizeShelfList(
+        currentShelves.map((shelf) => (normalizeShelfKey(shelf) === oldKey ? normalizedNew : shelf))
+      );
+
+      const isUnchanged =
+        nextShelves.length === currentShelves.length &&
+        nextShelves.every((shelf, index) => shelf === currentShelves[index]);
+      if (isUnchanged) {
+        continue;
+      }
+
+      beforeBooks.push(book);
+      afterBooks.push({
+        ...book,
+        shelves: nextShelves.length > 0 ? nextShelves : undefined,
+        updatedAt: nowIso,
+      });
+    }
+
+    if (afterBooks.length === 0) {
+      return 0;
+    }
+
+    const persisted = await this.updateMany(afterBooks);
+    if (!persisted) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return 0;
+    }
+
+    const t = this.i18n.t();
+    const opId = this.undoHistory.record({
+      label: t.undo.shelfRenamed.replace('{old}', oldShelf).replace('{next}', normalizedNew),
+      undo: async () => {
+        await this.updateMany(beforeBooks);
+      },
+      redo: async () => {
+        await this.updateMany(afterBooks);
+      },
+    });
+
+    this.uiState.showToast(
+      t.catalog.shelvesModal.renamedToast
+        .replace('{old}', oldShelf)
+        .replace('{next}', normalizedNew)
+        .replace('{count}', String(afterBooks.length)),
+      opId
+        ? {
+            actionLabel: t.toast.undoAction,
+            onAction: () => this.undoHistory.undoById(opId).then(() => undefined),
+          }
+        : undefined
+    );
+
+    return afterBooks.length;
+  }
+
+  /**
+   * Removes a custom shelf label from all matching books in a single ACID batch without deleting any books.
+   */
+  async removeShelf(shelf: string): Promise<number> {
+    await this.ensureInitialized();
+    const targetKey = normalizeShelfKey(shelf);
+    if (!targetKey) {
+      return 0;
+    }
+
+    const nowIso = new Date().toISOString();
+    const beforeBooks: Book[] = [];
+    const afterBooks: Book[] = [];
+
+    for (const book of this.books()) {
+      const currentShelves = book.shelves ?? [];
+      if (!currentShelves.some((item) => normalizeShelfKey(item) === targetKey)) {
+        continue;
+      }
+
+      const nextShelves = currentShelves.filter((item) => normalizeShelfKey(item) !== targetKey);
+      beforeBooks.push(book);
+      afterBooks.push({
+        ...book,
+        shelves: nextShelves.length > 0 ? nextShelves : undefined,
+        updatedAt: nowIso,
+      });
+    }
+
+    if (afterBooks.length === 0) {
+      return 0;
+    }
+
+    const persisted = await this.updateMany(afterBooks);
+    if (!persisted) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      return 0;
+    }
+
+    const t = this.i18n.t();
+    const opId = this.undoHistory.record({
+      label: t.undo.shelfRemoved.replace('{name}', shelf),
+      undo: async () => {
+        await this.updateMany(beforeBooks);
+      },
+      redo: async () => {
+        await this.updateMany(afterBooks);
+      },
+    });
+
+    this.uiState.showToast(
+      t.catalog.shelvesModal.removedToast
+        .replace('{name}', shelf)
+        .replace('{count}', String(afterBooks.length)),
+      opId
+        ? {
+            actionLabel: t.toast.undoAction,
+            onAction: () => this.undoHistory.undoById(opId).then(() => undefined),
+          }
+        : undefined
+    );
+
+    return afterBooks.length;
   }
 
   async applyReadingDelta(bookId: string, deltaPages: number): Promise<void> {

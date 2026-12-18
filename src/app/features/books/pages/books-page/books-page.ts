@@ -35,6 +35,10 @@ import { BookDetailedCardComponent } from '../../components/cards/book-detailed-
 import { BookEditModalComponent } from '../../components/modals/book-edit-modal/book-edit-modal';
 import { BookGridCardComponent } from '../../components/cards/book-grid-card/book-grid-card';
 import { CatalogAdvancedFiltersModalComponent } from '../../components/modals/catalog-advanced-filters-modal/catalog-advanced-filters-modal';
+import {
+  CustomShelvesModalComponent,
+  ShelfRenamedEvent,
+} from '../../components/modals/custom-shelves-modal/custom-shelves-modal';
 import { CatalogBulkActionBarComponent } from '../../components/catalog/catalog-bulk-action-bar/catalog-bulk-action-bar';
 import { CatalogShelvesStripComponent } from '../../components/catalog/catalog-shelves-strip/catalog-shelves-strip';
 import { CatalogToolbarComponent } from '../../components/catalog/catalog-toolbar/catalog-toolbar';
@@ -51,6 +55,7 @@ import { CatalogFilterCriteria } from '../../models/catalog-filter.model';
 import { CatalogFilterService } from '../../services/catalog-filter.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { getBookFormats } from '@domain/books/utils/book-format.utils';
+import { normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
 import { canonicalizeBookFormat, translateBookFormat } from '../../utils/book-form.utils';
 
 export const INITIAL_VISIBLE_BOOKS = 36;
@@ -69,6 +74,7 @@ export const VISIBLE_BOOKS_STEP = 36;
     CatalogShelvesStripComponent,
     CatalogBulkActionBarComponent,
     CatalogAdvancedFiltersModalComponent,
+    CustomShelvesModalComponent,
     BookGridCardComponent,
     BookDetailedCardComponent,
     BookCompactRowComponent,
@@ -307,6 +313,7 @@ export class BooksPage {
   );
 
   protected readonly isAdvancedFiltersOpen = signal<boolean>(false);
+  protected readonly isShelvesModalOpen = signal<boolean>(false);
   protected readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
 
@@ -527,12 +534,61 @@ export class BooksPage {
     if (
       this.isSelectionMode() &&
       !this.isAdvancedFiltersOpen() &&
+      !this.isShelvesModalOpen() &&
       !this.selectedBookForDetailId() &&
       !this.selectedBookForEditId() &&
       !this.showReadingLogEditor()
     ) {
       this.exitSelectionMode();
     }
+  }
+
+  protected openShelvesModal(): void {
+    this.isShelvesModalOpen.set(true);
+  }
+
+  protected closeShelvesModal(): void {
+    this.isShelvesModalOpen.set(false);
+  }
+
+  protected handleShelfSelectedFromModal(shelf: string): void {
+    this.catalogFilterService.setShelves([shelf]);
+    this.syncShelfQueryParam([shelf]);
+    this.isShelvesModalOpen.set(false);
+  }
+
+  protected handleShelfRenamedFromModal(event: ShelfRenamedEvent): void {
+    const oldKey = normalizeShelfKey(event.oldName);
+    const current = this.catalogFilterService.criteria().shelves;
+    if (!current.some((shelf) => normalizeShelfKey(shelf) === oldKey)) {
+      return;
+    }
+
+    const seen = new Set<string>();
+    const next: string[] = [];
+    for (const shelf of current) {
+      const candidate = normalizeShelfKey(shelf) === oldKey ? event.newName : shelf;
+      const key = normalizeShelfKey(candidate);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        next.push(candidate);
+      }
+    }
+
+    this.catalogFilterService.setShelves(next);
+    this.syncShelfQueryParam(next);
+  }
+
+  protected handleShelfRemovedFromModal(shelf: string): void {
+    const targetKey = normalizeShelfKey(shelf);
+    const current = this.catalogFilterService.criteria().shelves;
+    if (!current.some((item) => normalizeShelfKey(item) === targetKey)) {
+      return;
+    }
+
+    const next = current.filter((item) => normalizeShelfKey(item) !== targetKey);
+    this.catalogFilterService.setShelves(next);
+    this.syncShelfQueryParam(next);
   }
 
   protected toggleBookSelection(bookId: string): void {

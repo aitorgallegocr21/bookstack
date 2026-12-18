@@ -1,0 +1,221 @@
+<div
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-3 backdrop-blur-sm sm:p-4 dark:bg-black/80"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="custom-shelves-modal-title"
+  tabindex="-1"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="onEscape()"
+>
+  <div
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--radius-modal)] border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
+  >
+    <!-- Sticky Header -->
+    <header
+      class="flex shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-4 py-3.5 sm:px-6"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-text"
+        >
+          <svg [lucideIcon]="BookmarkIcon" class="h-4 w-4" aria-hidden="true"></svg>
+        </span>
+        <div class="min-w-0">
+          <h2
+            id="custom-shelves-modal-title"
+            class="truncate font-editorial text-lg font-bold text-ink"
+          >
+            {{ i18n.t().catalog.shelvesModal.title }}
+          </h2>
+          <p class="truncate text-xs text-ink-muted">
+            {{ i18n.t().catalog.shelvesModal.subtitle }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        data-testid="shelves-modal-close"
+        (click)="close()"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[38px] sm:min-w-[38px]"
+        [attr.aria-label]="i18n.t().catalog.shelvesModal.closeAria"
+      >
+        <svg [lucideIcon]="CloseIcon" class="h-5 w-5" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <!-- Scrollable Body -->
+    <div class="modal-scroll-area flex-1 overflow-y-auto p-4 sm:p-6">
+      @if (shelfCards().length === 0) {
+        <div
+          data-testid="shelves-modal-empty"
+          class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-subtle bg-surface-subtle/35 px-6 py-12 text-center"
+        >
+          <span
+            class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-subtle text-ink-muted"
+          >
+            <svg [lucideIcon]="BookmarkIcon" class="h-6 w-6" aria-hidden="true"></svg>
+          </span>
+          <p class="text-sm font-semibold text-ink">
+            {{ i18n.t().catalog.shelvesModal.emptyTitle }}
+          </p>
+          <p class="mt-1 max-w-md text-xs text-ink-muted">
+            {{ i18n.t().catalog.shelvesModal.emptyHint }}
+          </p>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          @for (shelf of shelfCards(); track shelf.key) {
+            @let isEditing = editingShelfKey() === shelf.key;
+            @let isActive = selectedKeys().has(shelf.key);
+
+            <article
+              [attr.data-testid]="'shelf-card-' + shelf.key"
+              class="flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-colors duration-150 motion-reduce:transition-none"
+              [class]="
+                isActive
+                  ? 'border-accent/60 bg-accent-soft/25'
+                  : 'hover:border-border-strong border-subtle bg-surface-subtle/35'
+              "
+            >
+              @if (isEditing) {
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center gap-2">
+                    <input
+                      #renameInput
+                      id="shelf-rename-input"
+                      name="shelfRename"
+                      type="text"
+                      [attr.maxlength]="maxShelfLength"
+                      [value]="renameDraft()"
+                      (input)="onRenameInput($any($event.target).value)"
+                      (keydown.enter)="$event.preventDefault(); submitRename(shelf)"
+                      (keydown.escape)="$event.stopPropagation(); cancelRename()"
+                      [placeholder]="i18n.t().catalog.shelvesModal.renamePlaceholder"
+                      [attr.aria-label]="i18n.t().catalog.shelvesModal.renameInputAria"
+                      data-testid="shelf-rename-input"
+                      class="min-h-[44px] w-full rounded-xl border border-subtle bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      [disabled]="isMutating()"
+                      (click)="submitRename(shelf)"
+                      data-testid="shelf-rename-save"
+                      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors duration-150 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                      [attr.aria-label]="i18n.t().catalog.shelvesModal.saveRenameAria"
+                    >
+                      <svg [lucideIcon]="CheckIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="isMutating()"
+                      (click)="cancelRename()"
+                      data-testid="shelf-rename-cancel"
+                      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface text-ink-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                      [attr.aria-label]="i18n.t().catalog.shelvesModal.cancelRenameAria"
+                    >
+                      <svg [lucideIcon]="CloseIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+
+                  @if (renameError()) {
+                    <p role="alert" class="text-danger text-xs font-medium">
+                      {{ renameError() }}
+                    </p>
+                  }
+                </div>
+              } @else {
+                <div class="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    (click)="selectShelf(shelf.name)"
+                    data-testid="shelf-filter-trigger"
+                    [attr.aria-label]="
+                      i18n.t().catalog.shelvesModal.filterAria.replace('{name}', shelf.name)
+                    "
+                    class="group flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    <!-- Stacked Cover Previews -->
+                    <div class="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                      @for (book of shelf.previewBooks; track book.id) {
+                        @let resolvedCover = book.coverUrl | resolveCover: book.id;
+                        <div
+                          class="h-12 w-8 overflow-hidden rounded-md border border-surface bg-surface-subtle shadow-sm"
+                        >
+                          @if (resolvedCover) {
+                            <img
+                              [src]="resolvedCover"
+                              [alt]="book.title"
+                              loading="lazy"
+                              decoding="async"
+                              class="h-full w-full object-cover"
+                            />
+                          } @else {
+                            <div
+                              class="flex h-full w-full items-center justify-center bg-accent-soft/60 text-accent-soft-text"
+                            >
+                              <svg [lucideIcon]="BookOpenIcon" class="h-3.5 w-3.5"></svg>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-semibold text-ink group-hover:text-accent">
+                        {{ shelf.name }}
+                      </p>
+                      <span
+                        class="mt-1 inline-flex items-center rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums"
+                      >
+                        {{ formatBookCount(shelf.count) }}
+                      </span>
+                    </div>
+                  </button>
+
+                  <!-- Actions -->
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="selectShelf(shelf.name)"
+                      [attr.aria-label]="
+                        i18n.t().catalog.shelvesModal.filterAria.replace('{name}', shelf.name)
+                      "
+                      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors duration-150 hover:bg-surface hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px] sm:min-w-[36px]"
+                      [title]="i18n.t().catalog.shelvesModal.filterAction"
+                    >
+                      <svg [lucideIcon]="FilterIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="startRename(shelf)"
+                      data-testid="shelf-rename-btn"
+                      [attr.aria-label]="
+                        i18n.t().catalog.shelvesModal.renameAria.replace('{name}', shelf.name)
+                      "
+                      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors duration-150 hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px] sm:min-w-[36px]"
+                    >
+                      <svg [lucideIcon]="EditIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="confirmRemoveShelf(shelf)"
+                      data-testid="shelf-remove-btn"
+                      [attr.aria-label]="
+                        i18n.t().catalog.shelvesModal.removeAria.replace('{name}', shelf.name)
+                      "
+                      class="hover:bg-danger/10 hover:text-danger focus-visible:ring-danger inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none sm:min-h-[36px] sm:min-w-[36px]"
+                    >
+                      <svg [lucideIcon]="TrashIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

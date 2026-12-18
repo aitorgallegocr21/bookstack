@@ -87,7 +87,7 @@
 
 ```bash
 git clone https://github.com/pawlum/pawlum-web.git
-cd bookstack && git checkout develop
+cd pawlum-web && git checkout develop
 npm install
 npm run dev
 ```

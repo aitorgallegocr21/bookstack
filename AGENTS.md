@@ -4,7 +4,7 @@
 
 ## 1. Project Mission
 
-Build and maintain **BookStack**, a minimalist, visual, private, high-performance **Local-First** web application for personal reading tracking, series/saga management, reading session logging, and habit analytics using **Angular 22+**, **TypeScript (strict)**, **Tailwind CSS v4**, **Vitest**, and **Playwright**.
+Build and maintain **Pawlum**, a minimalist, visual, private, high-performance **Local-First** web application for personal reading tracking, series/saga management, reading session logging, and habit analytics using **Angular 22+**, **TypeScript (strict)**, **Tailwind CSS v4**, **Vitest**, and **Playwright**.
 
 ---
 

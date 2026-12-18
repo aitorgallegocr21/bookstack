@@ -1,8 +1,8 @@
-# CONTEXT.md - BookStack (Single Source of Truth)
+# CONTEXT.md - Pawlum (Single Source of Truth)
 
 ## 1. Project Overview & Long-Term Vision
 
-- **Name:** BookStack
+- **Name:** Pawlum
 - **Purpose:** Minimalist, visual, private, high-performance **Local-First** web application for personal reading tracking, session logging, habit analytics, and private library management.
 - **Current Stage (Local-First Priority):** 100% client-side browser execution with local persistence (`IndexedDB` primary store + safe `LocalStorage` fallback) and zero mandatory backend.
 - **Long-Term Future Roadmap:** Native **Android client (Kotlin + Jetpack Compose)** and optional **cloud backend for multi-device sync**. Keep domain contracts (`Book`, `ReadingLog`, `ReadingStats`, `ReadingGoals`) purely serializable, UUID-identified, and UTC ISO-8601 timestamped, treating `StorageAdapterService` as the repository boundary.
@@ -212,7 +212,7 @@ Whenever the user requests documenting a new phase or planning major features:
 1. **Pre-Phase Autonomous Branch Hygiene:** Follow `AGENTS.md` Section 2.5 before starting/defining a new phase.
 2. **Interactive Interview (`/grill-me` in Spanish):**
    - Conduct a step-by-step interview walking through the decision tree one question at a time via `ask_question`.
-   - Maintain high-standard UX/UI and architecture focus aligned with BookStack's vision and provide opinionated recommendations prefixed with `(Recommended)`.
+   - Maintain high-standard UX/UI and architecture focus aligned with Pawlum's vision and provide opinionated recommendations prefixed with `(Recommended)`.
 3. **Zero-Ambiguity Phase Artifacts Synthesis:**
    - Translate resolved decisions into `docs/tasks/phase-XX-<name>/index.md` and atomic `task-X.Y-*.md` files.
    - **Mandatory JIT Requirement:** Every `task-X.Y-*.md` MUST include a `## Target Files & Line Pointers` section listing the exact files and line ranges to read/edit so the implementing agent requires zero exploratory searches.

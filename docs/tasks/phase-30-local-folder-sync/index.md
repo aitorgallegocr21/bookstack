@@ -11,7 +11,7 @@
    - Persist the user-granted `FileSystemDirectoryHandle` in IndexedDB (`settingsHandles` store) so returning sessions can re-request permission cleanly with 1 click.
    - Feature-detect `showDirectoryPicker` cleanly: show the control only on supported desktop Chromium browsers and display a concise unsupported notice / standard `.ZIP` download fallback on Firefox/Safari/mobile.
 2. **1-Click & Smart Diff Backup Sync:**
-   - Write versioned or rolling `bookstack-backup.zip` (optionally AES-GCM encrypted using the existing Web Crypto engine) directly into the linked folder without cluttering the user's `Downloads/` directory.
+   - Write versioned or rolling `pawlum-backup.zip` (optionally AES-GCM encrypted using the existing Web Crypto engine) directly into the linked folder without cluttering the user's `Downloads/` directory.
    - Track `lastFolderSyncAt` in `AppPreferencesService` and display sync status inside `/settings?tab=data`.
 3. **Settings & Privacy Governance (`AGENTS.md` Rule 11):**
    - Strictly opt-in, 100% client-side, never uploads to any server, and works in `offlineMode`.

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to make BookStack better? BookStack is 100% Local-First, privacy-respecting, and account-free. Let us know what you have in mind!
+        Have an idea to make Pawlum better? Pawlum is 100% Local-First, privacy-respecting, and account-free. Let us know what you have in mind!
   - type: dropdown
     id: area
     attributes:

@@ -21,7 +21,7 @@
 3. **Book & Saga Sharing (Metadata Cards, Links & Legal Local File Share):**
    - Add a **Share** action on `BookDetailModal` and `SagaDetailModal` offering:
      - **Visual Share Card (PNG)** or **Formatted Text Summary** (title, author, rating, status, optional spoiler-safe synopsis/quote).
-     - **Portable Metadata Snapshot (`.json`)** that another BookStack user can import cleanly.
+     - **Portable Metadata Snapshot (`.json`)** that another Pawlum user can import cleanly.
      - **Optional Local File Share** (via `navigator.share({ files })` or export) when a user has attached a local eBook, accompanied by a clear legal notice reminding users to share only DRM-free, public-domain, or authorized personal files.
 
 4. **Full Reading Sessions History View:**

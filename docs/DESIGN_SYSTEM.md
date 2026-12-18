@@ -1,12 +1,12 @@
 # Design System & UI Architecture
 
-> **Single Source of Truth** for BookStack's Tailwind CSS v4 visual tokens, responsive breakpoints, asymmetric navigation shell, and accessibility standards.
+> **Single Source of Truth** for Pawlum's Tailwind CSS v4 visual tokens, responsive breakpoints, asymmetric navigation shell, and accessibility standards.
 
 ---
 
 ## 1. Visual Identity & Surfaces
 
-BookStack uses **Tailwind CSS v4** (`@import 'tailwindcss';` in `src/styles.css`) with class-based dark mode enabled via:
+Pawlum uses **Tailwind CSS v4** (`@import 'tailwindcss';` in `src/styles.css`) with class-based dark mode enabled via:
 
 ```css
 @custom-variant dark (&:where(.dark, .dark *));

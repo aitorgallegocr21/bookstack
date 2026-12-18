@@ -1,7 +1,7 @@
 # Phase 35: Reading Gamification — XP, Levels, Literary Ranks & Milestones
 
 - **Status:** Future Roadmap Concept (Deferred to Final Phase — Pending `/grill-me`)
-- **Primary Goal:** Introduce an engaging, opt-in reading progression system (points/XP, levels, ranks, and milestones) that encourages consistent reading habits while preserving BookStack's minimalist, editorial, Local-First identity.
+- **Primary Goal:** Introduce an engaging, opt-in reading progression system (points/XP, levels, ranks, and milestones) that encourages consistent reading habits while preserving Pawlum's minimalist, editorial, Local-First identity.
 
 ---
 

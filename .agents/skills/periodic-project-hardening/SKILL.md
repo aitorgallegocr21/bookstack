@@ -11,7 +11,7 @@ description: On-demand 8-pillar project health audit, token-efficiency remediati
 
 ## 1. Low-Token Static Diagnostic Sweep (Run First — Never Read Files Blindly)
 
-Before reading full source files or proposing tasks, run **one consolidated, low-token shell diagnostic command** via `run_command` to map the exact state of the codebase across all 8 pillars (plus `ng build --configuration production --stats-json` to inspect `dist/bookstack/browser-stats.json`):
+Before reading full source files or proposing tasks, run **one consolidated, low-token shell diagnostic command** via `run_command` to map the exact state of the codebase across all 8 pillars (plus `ng build --configuration production --stats-json` to inspect `dist/pawlum/browser-stats.json`):
 
 ```bash
 # 1. File size & token monolith radar (flag TS/HTML/CSS/MD files > 350 lines)
@@ -82,7 +82,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
   - Verify all lazy route chunks, `/favicon.svg`, `/favicon.ico`, icons, fonts, and local WASM (`assets/wasm/*.wasm`) are covered by the offline app shell cache while external API URLs remain uncached.
   - Verify `public/manifest.webmanifest` includes installability-required raster PNG icons (`192x192`, `512x512`, and `maskable`), `id`, `scope`, `description`, `lang`, and palette-aligned `background_color`/`theme_color`.
 - **Brand Assets & Document Head (`src/index.html`):**
-  - Verify `public/favicon.svg`, `public/favicon.ico`, `<link rel="apple-touch-icon">`, and light/dark `<meta name="theme-color">` tags match BookStack's active design tokens with no conflicting duplicates or framework placeholders.
+  - Verify `public/favicon.svg`, `public/favicon.ico`, `<link rel="apple-touch-icon">`, and light/dark `<meta name="theme-color">` tags match Pawlum's active design tokens with no conflicting duplicates or framework placeholders.
 
 ### Pillar 4: IndexedDB ACID Resilience, Batch Writes & Cross-Service Portability Sync
 

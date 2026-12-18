@@ -236,6 +236,9 @@ export class EbookReaderViewportComponent {
       view.style.width = '100%';
       view.style.height = '100%';
 
+      let isBootstrapping = true;
+      let lastBootstrapLocation: ReaderLocationState | null = null;
+
       const onRelocate = (event: Event): void => {
         const detail = (event as CustomEvent<FoliateRelocateDetail>).detail;
         if (!detail) {
@@ -255,6 +258,10 @@ export class EbookReaderViewportComponent {
             : {}),
         };
         this.location.set(nextState);
+        if (isBootstrapping) {
+          lastBootstrapLocation = nextState;
+          return;
+        }
         this.locationChanged.emit(nextState);
         this.emitSelectionCleared();
       };
@@ -329,6 +336,11 @@ export class EbookReaderViewportComponent {
           this.teardownView();
           return;
         }
+      }
+
+      isBootstrapping = false;
+      if (lastBootstrapLocation) {
+        this.locationChanged.emit(lastBootstrapLocation);
       }
 
       this.isReady.set(true);

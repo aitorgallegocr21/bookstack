@@ -125,6 +125,56 @@
       (dismissed)="dismissTextSelection()"
     />
 
+    @if (physicalSyncBannerPage() !== null || isAdjustingPosition()) {
+      <div
+        data-testid="reader-physical-sync-pill"
+        role="status"
+        aria-live="polite"
+        class="pointer-events-none absolute inset-x-3 z-25 flex justify-center"
+        style="top: max(4.25rem, calc(env(safe-area-inset-top) + 3.75rem))"
+      >
+        <div
+          class="pointer-events-auto flex max-w-lg flex-wrap items-center justify-center gap-2 rounded-2xl border border-accent-border bg-surface/95 px-3.5 py-2 text-xs text-ink shadow-md backdrop-blur-md"
+        >
+          @if (isAdjustingPosition()) {
+            <span class="font-medium text-ink">
+              {{ i18n.t().reader.adjustPositionActiveHint }}
+            </span>
+            <button
+              type="button"
+              data-testid="reader-confirm-position-btn"
+              (click)="confirmAdjustedPosition()"
+              class="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="CheckIcon" size="14" stroke-width="2.2" aria-hidden="true"></svg>
+              {{ i18n.t().reader.confirmPositionAction }}
+            </button>
+          } @else {
+            <span class="font-medium text-ink-secondary">
+              {{ physicalSyncBannerText() }}
+            </span>
+            <button
+              type="button"
+              data-testid="reader-adjust-position-btn"
+              (click)="startAdjustingPosition()"
+              class="inline-flex min-h-[32px] items-center rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-soft-text transition-colors hover:bg-accent hover:text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              {{ i18n.t().reader.adjustPositionAction }}
+            </button>
+            <button
+              type="button"
+              data-testid="reader-dismiss-sync-pill-btn"
+              (click)="dismissPhysicalSyncBanner()"
+              [attr.aria-label]="i18n.t().reader.dismissSyncPillAria"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <svg [lucideIcon]="CloseIcon" size="14" stroke-width="2" aria-hidden="true"></svg>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
     @if (showTapHint()) {
       <div
         data-testid="reader-tap-hint"
@@ -166,6 +216,10 @@
       [isFullscreen]="isFullscreen()"
       [supportsFullscreen]="supportsFullscreen()"
       [toc]="toc()"
+      [canUndo]="undoHistory.canUndo()"
+      [canRedo]="undoHistory.canRedo()"
+      [lastUndoLabel]="undoHistory.lastUndoLabel()"
+      [lastRedoLabel]="undoHistory.lastRedoLabel()"
       (backClicked)="backToLibrary()"
       (hudToggleRequested)="toggleHud()"
       (drawerToggled)="toggleDrawer($event)"
@@ -176,6 +230,8 @@
       (prevClicked)="goPrev()"
       (nextClicked)="goNext()"
       (scrubCommitted)="onScrubCommitted($event)"
+      (undoClicked)="triggerUndo()"
+      (redoClicked)="triggerRedo()"
     />
 
     <!-- Hierarchical Table of Contents Drawer -->

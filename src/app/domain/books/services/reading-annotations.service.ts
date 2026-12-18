@@ -3,6 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { Book } from '@domain/books/models/book.model';
 import {
   CreateReadingAnnotationInput,
@@ -31,6 +32,7 @@ export class ReadingAnnotationsService {
   private readonly uiState = inject(UiStateService);
   private readonly i18n = inject(I18nService);
   private readonly tabSync = inject(TabSyncService);
+  private readonly undoHistory = inject(UndoHistoryService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = this.storage.readingAnnotationsStoreName;
   private initPromise: Promise<void> | null = null;
@@ -129,6 +131,22 @@ export class ReadingAnnotationsService {
     }
     this.annotations.update((current) => [...current, parsed]);
     this.tabSync.notify('annotations');
+    this.undoHistory.record({
+      label: this.i18n.t().undo.annotationAdded,
+      undo: async () => {
+        await this.storage.remove(this.storeName, parsed.id);
+        this.annotations.update((current) => current.filter((item) => item.id !== parsed.id));
+        this.tabSync.notify('annotations');
+      },
+      redo: async () => {
+        await this.storage.set(this.storeName, parsed);
+        this.annotations.update((current) => [
+          ...current.filter((item) => item.id !== parsed.id),
+          parsed,
+        ]);
+        this.tabSync.notify('annotations');
+      },
+    });
     return parsed;
   }
 
@@ -156,14 +174,50 @@ export class ReadingAnnotationsService {
     }
     this.annotations.update((current) => current.map((item) => (item.id === id ? updated : item)));
     this.tabSync.notify('annotations');
+    this.undoHistory.record({
+      label: this.i18n.t().undo.annotationUpdated,
+      undo: async () => {
+        await this.storage.set(this.storeName, existing);
+        this.annotations.update((current) =>
+          current.map((item) => (item.id === id ? existing : item))
+        );
+        this.tabSync.notify('annotations');
+      },
+      redo: async () => {
+        await this.storage.set(this.storeName, updated);
+        this.annotations.update((current) =>
+          current.map((item) => (item.id === id ? updated : item))
+        );
+        this.tabSync.notify('annotations');
+      },
+    });
     return updated;
   }
 
   async deleteAnnotation(id: string): Promise<void> {
     await this.ensureInitialized();
+    const existing = this.annotations().find((item) => item.id === id);
     await this.storage.remove(this.storeName, id);
     this.annotations.update((current) => current.filter((item) => item.id !== id));
     this.tabSync.notify('annotations');
+    if (existing) {
+      this.undoHistory.record({
+        label: this.i18n.t().undo.annotationDeleted,
+        undo: async () => {
+          await this.storage.set(this.storeName, existing);
+          this.annotations.update((current) => [
+            ...current.filter((item) => item.id !== existing.id),
+            existing,
+          ]);
+          this.tabSync.notify('annotations');
+        },
+        redo: async () => {
+          await this.storage.remove(this.storeName, existing.id);
+          this.annotations.update((current) => current.filter((item) => item.id !== existing.id));
+          this.tabSync.notify('annotations');
+        },
+      });
+    }
   }
 
   async deleteMany(ids: readonly string[]): Promise<number> {

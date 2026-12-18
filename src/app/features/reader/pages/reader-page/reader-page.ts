@@ -13,12 +13,20 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map, of } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
-import { LucideBookOpen, LucideDynamicIcon, LucideUpload } from '@core/icons/lucide-icons';
+import {
+  LucideBookOpen,
+  LucideCheck,
+  LucideDynamicIcon,
+  LucideUpload,
+  LucideX,
+} from '@core/icons/lucide-icons';
 import { BookstackTitleStrategy } from '@core/routing/bookstack-title.strategy';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ThemeService } from '@core/services/theme.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
+import { BooksService } from '@domain/books/services/books.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import {
   EbookAttachConfirmEvent,
@@ -90,8 +98,10 @@ export class ReaderPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly persistence = inject(ReaderPersistenceService);
+  private readonly booksService = inject(BooksService);
   private readonly annotationsService = inject(ReadingAnnotationsService);
   private readonly titleStrategy = inject(BookstackTitleStrategy);
+  protected readonly undoHistory = inject(UndoHistoryService);
   protected readonly ui = inject(ReaderUiService);
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly themeService = inject(ThemeService);
@@ -109,7 +119,9 @@ export class ReaderPageComponent {
   );
 
   protected readonly BookOpen = LucideBookOpen;
+  protected readonly CheckIcon = LucideCheck;
   protected readonly Upload = LucideUpload;
+  protected readonly CloseIcon = LucideX;
 
   protected readonly isLoading = signal<boolean>(true);
   protected readonly book = signal<Book | null>(null);
@@ -121,6 +133,8 @@ export class ReaderPageComponent {
   protected readonly isAttachModalOpen = signal<boolean>(false);
   protected readonly isAttaching = signal<boolean>(false);
   protected readonly activeSelection = signal<ReaderTextSelection | null>(null);
+  protected readonly physicalSyncBannerPage = signal<number | null>(null);
+  protected readonly isAdjustingPosition = signal<boolean>(false);
 
   protected readonly initialReaderLocation = computed(
     () => this.routeQueryCfi() || this.book()?.ebook?.lastCfi || null
@@ -169,6 +183,12 @@ export class ReaderPageComponent {
 
   private loadToken = 0;
   private hasSeenInitialRelocate = false;
+  private lastCommittedLocation: ReaderLocationState | null = null;
+  private isApplyingHistoryNavigation = false;
+  private pendingUndoStartLocation: ReaderLocationState | null = null;
+  private pendingUndoStartBook: Book | null = null;
+  private pendingUndoEndLocation: ReaderLocationState | null = null;
+  private readerUndoDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly syncUpdatedBook = (updatedBook: Book): void => {
     if (this.book()?.id === updatedBook.id) {
       this.book.set(updatedBook);
@@ -182,6 +202,7 @@ export class ReaderPageComponent {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.clearReaderUndoTimer();
       this.titleStrategy.setDynamicTitlePrefix(null);
       void this.persistence.finalizeSession(this.book(), this.syncUpdatedBook);
     });
@@ -223,6 +244,14 @@ export class ReaderPageComponent {
       }
 
       this.hasSeenInitialRelocate = false;
+      this.lastCommittedLocation = null;
+      this.clearReaderUndoTimer();
+      this.isAdjustingPosition.set(false);
+      this.physicalSyncBannerPage.set(
+        result.book.ebook?.syncedFromPhysicalAt && result.book.currentPage > 0
+          ? result.book.currentPage
+          : null
+      );
       this.persistence.startSession(result.book.id, result.book.currentPage);
       this.ebookFileName.set(result.fileName);
       this.ebookFile.set(result.blob);
@@ -241,19 +270,137 @@ export class ReaderPageComponent {
     }
 
     const projectedPage = projectFractionToPage(nextLocation.fraction, currentBook.totalPages);
-    const allowPendingToReading = this.hasSeenInitialRelocate;
     if (!this.hasSeenInitialRelocate) {
       this.hasSeenInitialRelocate = true;
-      this.persistence.syncBaselinePage(projectedPage);
-    } else {
-      this.persistence.updateCurrentPage(projectedPage);
+      this.lastCommittedLocation = nextLocation;
+      this.persistence.syncBaselinePage(Math.max(currentBook.currentPage, projectedPage), true);
+      this.persistence.scheduleProgressPersist(
+        currentBook.id,
+        nextLocation,
+        false,
+        this.syncUpdatedBook,
+        {
+          preservePhysicalPage: true,
+          clearPhysicalSyncFlag: false,
+        }
+      );
+      return;
     }
+
+    if (this.isApplyingHistoryNavigation) {
+      this.isApplyingHistoryNavigation = false;
+      this.lastCommittedLocation = nextLocation;
+      this.persistence.syncBaselinePage(projectedPage, true);
+      return;
+    }
+
+    if (this.isAdjustingPosition()) {
+      this.lastCommittedLocation = nextLocation;
+      this.persistence.syncBaselinePage(Math.max(currentBook.currentPage, projectedPage), true);
+      this.persistence.scheduleProgressPersist(
+        currentBook.id,
+        nextLocation,
+        false,
+        this.syncUpdatedBook,
+        {
+          preservePhysicalPage: true,
+          clearPhysicalSyncFlag: false,
+        }
+      );
+      return;
+    }
+
+    const prevLocation = this.lastCommittedLocation;
+    const isMinorLayoutSettle =
+      this.physicalSyncBannerPage() !== null &&
+      prevLocation !== null &&
+      Math.abs(nextLocation.fraction - prevLocation.fraction) < 0.02;
+
+    if (isMinorLayoutSettle) {
+      this.lastCommittedLocation = nextLocation;
+      this.persistence.syncBaselinePage(Math.max(currentBook.currentPage, projectedPage), true);
+      this.persistence.scheduleProgressPersist(
+        currentBook.id,
+        nextLocation,
+        false,
+        this.syncUpdatedBook,
+        {
+          preservePhysicalPage: true,
+          clearPhysicalSyncFlag: false,
+        }
+      );
+      return;
+    }
+
+    if (this.physicalSyncBannerPage() !== null) {
+      this.physicalSyncBannerPage.set(null);
+    }
+
+    this.lastCommittedLocation = nextLocation;
+    this.persistence.updateCurrentPage(projectedPage);
     this.persistence.scheduleProgressPersist(
       currentBook.id,
       nextLocation,
-      allowPendingToReading,
-      this.syncUpdatedBook
+      true,
+      this.syncUpdatedBook,
+      {
+        preservePhysicalPage: false,
+        clearPhysicalSyncFlag: true,
+      }
     );
+
+    if (prevLocation && this.hasLocationMovedSignificantly(prevLocation, nextLocation)) {
+      this.scheduleReaderUndoRecord(currentBook, prevLocation, nextLocation);
+    }
+  }
+
+  protected startAdjustingPosition(): void {
+    this.isAdjustingPosition.set(true);
+    this.ui.hudVisible.set(true);
+  }
+
+  protected confirmAdjustedPosition(): void {
+    const currentBook = this.book();
+    const currentLoc = this.location();
+    this.isAdjustingPosition.set(false);
+    this.physicalSyncBannerPage.set(null);
+    if (!currentBook) {
+      return;
+    }
+    const projectedPage = projectFractionToPage(currentLoc.fraction, currentBook.totalPages);
+    this.persistence.syncBaselinePage(Math.max(currentBook.currentPage, projectedPage), true);
+    this.persistence.scheduleProgressPersist(
+      currentBook.id,
+      currentLoc,
+      false,
+      this.syncUpdatedBook,
+      {
+        preservePhysicalPage: true,
+        clearPhysicalSyncFlag: true,
+      }
+    );
+  }
+
+  protected dismissPhysicalSyncBanner(): void {
+    this.confirmAdjustedPosition();
+  }
+
+  protected physicalSyncBannerText(): string {
+    const page = this.physicalSyncBannerPage() ?? 0;
+    const total = this.book()?.totalPages ?? 0;
+    const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((page / total) * 100))) : 0;
+    return this.i18n
+      .t()
+      .reader.physicalSyncBanner.replace('{page}', String(page))
+      .replace('{percent}', String(pct));
+  }
+
+  protected triggerUndo(): void {
+    void this.undoHistory.undo();
+  }
+
+  protected triggerRedo(): void {
+    void this.undoHistory.redo();
   }
 
   protected onViewportPageTurned(): void {
@@ -469,6 +616,130 @@ export class ReaderPageComponent {
       toggleFullscreen: () => void this.toggleFullscreen(),
       goNext: () => void this.goNext(),
       goPrev: () => void this.goPrev(),
+      undo: () => {
+        if (this.undoHistory.canUndo()) {
+          void this.undoHistory.undo();
+        }
+      },
+      redo: () => {
+        if (this.undoHistory.canRedo()) {
+          void this.undoHistory.redo();
+        }
+      },
     });
+  }
+
+  private hasLocationMovedSignificantly(
+    prev: ReaderLocationState,
+    next: ReaderLocationState
+  ): boolean {
+    if (prev.cfi && next.cfi && prev.cfi !== next.cfi) {
+      return true;
+    }
+    return Math.abs(prev.fraction - next.fraction) >= 0.001;
+  }
+
+  private scheduleReaderUndoRecord(
+    bookBeforeMove: Book,
+    prevLocation: ReaderLocationState,
+    nextLocation: ReaderLocationState
+  ): void {
+    if (!this.pendingUndoStartLocation || !this.pendingUndoStartBook) {
+      this.pendingUndoStartLocation = prevLocation;
+      this.pendingUndoStartBook = bookBeforeMove;
+    }
+    this.pendingUndoEndLocation = nextLocation;
+
+    if (this.readerUndoDebounceTimer !== null) {
+      clearTimeout(this.readerUndoDebounceTimer);
+    }
+    this.readerUndoDebounceTimer = setTimeout(() => {
+      this.readerUndoDebounceTimer = null;
+      this.commitReaderUndoRecord();
+    }, 1200);
+  }
+
+  private commitReaderUndoRecord(): void {
+    const startLoc = this.pendingUndoStartLocation;
+    const startBook = this.pendingUndoStartBook;
+    const endLoc = this.pendingUndoEndLocation;
+    this.pendingUndoStartLocation = null;
+    this.pendingUndoStartBook = null;
+    this.pendingUndoEndLocation = null;
+
+    if (!startLoc || !startBook || !endLoc) {
+      return;
+    }
+
+    const fromPage = projectFractionToPage(startLoc.fraction, startBook.totalPages);
+    const toPage = projectFractionToPage(endLoc.fraction, startBook.totalPages);
+    const label =
+      startBook.totalPages > 0 && fromPage !== toPage
+        ? this.i18n
+            .t()
+            .undo.readerProgressPages.replace('{from}', String(fromPage))
+            .replace('{to}', String(toPage))
+        : this.i18n
+            .t()
+            .undo.readerProgressPercent.replace(
+              '{from}',
+              String(Math.round(startLoc.fraction * 100))
+            )
+            .replace('{to}', String(Math.round(endLoc.fraction * 100)));
+
+    this.undoHistory.record({
+      label,
+      undo: async () => {
+        await this.applyReaderHistoryState(startBook.id, startLoc, startBook);
+      },
+      redo: async () => {
+        const latest = (await this.booksService.getById(startBook.id)) ?? startBook;
+        const endProjected = projectFractionToPage(endLoc.fraction, latest.totalPages);
+        const targetBook: Book = {
+          ...latest,
+          currentPage: endProjected,
+          ebook: latest.ebook
+            ? {
+                ...latest.ebook,
+                ...(endLoc.cfi ? { lastCfi: endLoc.cfi } : {}),
+                progressFraction: endLoc.fraction,
+              }
+            : latest.ebook,
+          updatedAt: new Date().toISOString(),
+        };
+        await this.applyReaderHistoryState(startBook.id, endLoc, targetBook);
+      },
+    });
+  }
+
+  private async applyReaderHistoryState(
+    bookId: string,
+    targetLocation: ReaderLocationState,
+    targetBook: Book
+  ): Promise<void> {
+    await this.booksService.update(bookId, targetBook, { source: 'undo' });
+    this.syncUpdatedBook(targetBook);
+    this.persistence.syncBaselinePage(targetBook.currentPage, true);
+
+    if (this.book()?.id === bookId && this.viewport()) {
+      this.isApplyingHistoryNavigation = true;
+      if (targetLocation.cfi) {
+        await this.viewport()?.goTo(targetLocation.cfi);
+      } else {
+        await this.viewport()?.goToFraction(targetLocation.fraction);
+      }
+      this.location.set(targetLocation);
+      this.lastCommittedLocation = targetLocation;
+    }
+  }
+
+  private clearReaderUndoTimer(): void {
+    if (this.readerUndoDebounceTimer !== null) {
+      clearTimeout(this.readerUndoDebounceTimer);
+      this.readerUndoDebounceTimer = null;
+    }
+    this.pendingUndoStartLocation = null;
+    this.pendingUndoStartBook = null;
+    this.pendingUndoEndLocation = null;
   }
 }

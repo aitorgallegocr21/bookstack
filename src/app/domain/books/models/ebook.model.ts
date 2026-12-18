@@ -29,6 +29,7 @@ export interface EbookSummary {
   estimatedPages?: number;
   lastCfi?: string;
   progressFraction?: number;
+  syncedFromPhysicalAt?: string;
   bookmarks?: EbookBookmark[];
 }
 

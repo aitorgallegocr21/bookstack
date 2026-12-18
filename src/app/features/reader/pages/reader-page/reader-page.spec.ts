@@ -218,7 +218,8 @@ describe('ReaderPageComponent', () => {
             lastCfi: 'epubcfi(/6/4!/4/2/1:12)',
             progressFraction: 0.25,
           }),
-        })
+        }),
+        { source: 'reader' }
       );
       expect(navSpy).toHaveBeenCalledWith(['/books']);
     });

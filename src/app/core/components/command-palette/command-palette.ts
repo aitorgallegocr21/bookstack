@@ -155,6 +155,8 @@ export class CommandPaletteComponent {
     const cp = this.i18n.t().commandPalette;
     return [
       { keys: 'Ctrl / Cmd + K', label: cp.shortcutCommandPalette },
+      { keys: 'Ctrl / Cmd + Z', label: cp.shortcutUndo },
+      { keys: 'Ctrl / Cmd + Shift + Z', label: cp.shortcutRedo },
       { keys: 'N', label: cp.shortcutNewBook },
       { keys: '/', label: cp.shortcutSearchCatalog },
       { keys: '?', label: cp.shortcutHelp },

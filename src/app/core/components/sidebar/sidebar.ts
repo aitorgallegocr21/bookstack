@@ -27,13 +27,16 @@ import {
   LucidePanelRight,
   LucidePanelTop,
   LucidePlus,
+  LucideRedo2,
   LucideSettings,
   LucideSun,
+  LucideUndo2,
 } from '../../icons/lucide-icons';
 import { I18nService } from '../../i18n/i18n.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
 import { UiStateService } from '../../services/ui-state.service';
+import { UndoHistoryService } from '../../services/undo-history.service';
 import { DockPosition, detectSnapEdge } from '../../utils/dock-snap.utils';
 import { BrandLogoComponent } from '../brand-logo/brand-logo';
 
@@ -55,9 +58,12 @@ export class SidebarComponent implements OnDestroy {
   protected readonly uiState = inject(UiStateService);
   protected readonly themeService = inject(ThemeService);
   protected readonly dockPosition = inject(DockPositionService);
+  protected readonly undoHistory = inject(UndoHistoryService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly Plus = LucidePlus;
+  protected readonly Undo2 = LucideUndo2;
+  protected readonly Redo2 = LucideRedo2;
   protected readonly Sun = LucideSun;
   protected readonly Moon = LucideMoon;
   protected readonly Book = LucideBook;

@@ -5,6 +5,7 @@ import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
+import { syncEbookProgressFromPhysical } from '@domain/books/utils/ebook-sync.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
@@ -25,6 +26,13 @@ interface PendingProgressUpdate {
   bookId: string;
   location: ReaderLocationState;
   allowPendingToReading: boolean;
+  preservePhysicalPage: boolean;
+  clearPhysicalSyncFlag: boolean;
+}
+
+export interface ScheduleProgressOptions {
+  preservePhysicalPage?: boolean;
+  clearPhysicalSyncFlag?: boolean;
 }
 
 export type ReaderContextLoadResult =
@@ -94,8 +102,8 @@ export class ReaderPersistenceService {
     this.sessionTracker.updateCurrentPage(page);
   }
 
-  syncBaselinePage(page: number): void {
-    this.sessionTracker.syncBaselinePage(page);
+  syncBaselinePage(page: number, force = false): void {
+    this.sessionTracker.syncBaselinePage(page, force);
   }
 
   recordInteraction(): void {
@@ -186,16 +194,23 @@ export class ReaderPersistenceService {
     bookId: string,
     location: ReaderLocationState,
     allowPendingToReading: boolean,
-    onBookUpdated?: (book: Book) => void
+    onBookUpdated?: (book: Book) => void,
+    options?: ScheduleProgressOptions
   ): void {
     this.onProgressBookUpdated = onBookUpdated ?? this.onProgressBookUpdated;
     const sameBook = this.pendingProgress?.bookId === bookId;
+    const preservePhysicalPage = options?.preservePhysicalPage ?? false;
+    const clearPhysicalSyncFlag = options?.clearPhysicalSyncFlag ?? !preservePhysicalPage;
     this.pendingProgress = {
       bookId,
       location,
       allowPendingToReading:
         allowPendingToReading ||
         (sameBook && (this.pendingProgress?.allowPendingToReading ?? false)),
+      preservePhysicalPage,
+      clearPhysicalSyncFlag:
+        clearPhysicalSyncFlag ||
+        (sameBook && (this.pendingProgress?.clearPhysicalSyncFlag ?? false)),
     };
     if (this.progressDebounceTimer !== null) {
       clearTimeout(this.progressDebounceTimer);
@@ -233,20 +248,25 @@ export class ReaderPersistenceService {
       pending.location.fraction,
       latestBook.totalPages
     );
-    const nextStatus = pending.allowPendingToReading
-      ? resolveReaderBookStatus(
-          latestBook.status,
-          pending.location.fraction,
-          rawProjectedPage,
-          latestBook.totalPages
-        )
-      : latestBook.status;
-    const projectedPage =
-      nextStatus === 'completed' && latestBook.totalPages > 0
+    const nextStatus =
+      !pending.preservePhysicalPage && pending.allowPendingToReading
+        ? resolveReaderBookStatus(
+            latestBook.status,
+            pending.location.fraction,
+            rawProjectedPage,
+            latestBook.totalPages
+          )
+        : latestBook.status;
+    const projectedPage = pending.preservePhysicalPage
+      ? latestBook.currentPage
+      : nextStatus === 'completed' && latestBook.totalPages > 0
         ? latestBook.totalPages
         : rawProjectedPage;
     const today = formatLocalIsoDate();
     const now = new Date().toISOString();
+
+    const { syncedFromPhysicalAt: prevSyncAt, ...restEbook } = latestBook.ebook;
+    const nextSyncedAt = pending.clearPhysicalSyncFlag ? undefined : prevSyncAt;
 
     const updatedBook: Book = {
       ...latestBook,
@@ -255,14 +275,15 @@ export class ReaderPersistenceService {
       startDate: nextStatus === 'reading' && !latestBook.startDate ? today : latestBook.startDate,
       endDate: nextStatus === 'completed' ? latestBook.endDate || today : latestBook.endDate,
       ebook: {
-        ...latestBook.ebook,
+        ...restEbook,
         ...(pending.location.cfi ? { lastCfi: pending.location.cfi } : {}),
         progressFraction: pending.location.fraction,
+        ...(nextSyncedAt ? { syncedFromPhysicalAt: nextSyncedAt } : {}),
       },
       updatedAt: now,
     };
 
-    await this.booksService.update(latestBook.id, updatedBook);
+    await this.booksService.update(latestBook.id, updatedBook, { source: 'reader' });
     notifyUpdated?.(updatedBook);
     return updatedBook;
   }
@@ -398,16 +419,22 @@ export class ReaderPersistenceService {
       event.extracted
     );
 
+    const nextTotalPages = merged.totalPages ?? currentBook.totalPages;
+    const syncedSummary =
+      currentBook.currentPage > 0 && nextTotalPages > 0
+        ? syncEbookProgressFromPhysical(summary, currentBook.currentPage, nextTotalPages, now)
+        : summary;
+
     const updatedBook = withAddedBookFormat(
       {
         ...currentBook,
         ...merged,
-        ebook: summary,
+        ebook: syncedSummary,
         updatedAt: now,
       },
       'Ebook'
     );
 
-    await this.booksService.update(currentBook.id, updatedBook);
+    await this.booksService.update(currentBook.id, updatedBook, { source: 'reader' });
   }
 }

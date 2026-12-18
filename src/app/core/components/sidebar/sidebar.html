@@ -129,6 +129,61 @@
         </a>
       }
 
+      <!-- Undo / Redo controls -->
+      <div
+        class="flex items-center gap-1"
+        [class.flex-col]="uiState.isSidebarCollapsed()"
+        data-testid="sidebar-undo-redo-group"
+      >
+        <button
+          type="button"
+          data-testid="sidebar-undo-btn"
+          [disabled]="!undoHistory.canUndo()"
+          (click)="undoHistory.undo()"
+          class="group flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+          [class.w-full]="uiState.isSidebarCollapsed()"
+          [attr.aria-label]="
+            undoHistory.lastUndoLabel()
+              ? i18n.t().undo.undoWithActionAria.replace('{action}', undoHistory.lastUndoLabel()!)
+              : i18n.t().undo.undoAria
+          "
+          [title]="
+            (undoHistory.lastUndoLabel()
+              ? i18n.t().undo.undoWithActionAria.replace('{action}', undoHistory.lastUndoLabel()!)
+              : i18n.t().undo.undoAria) + ' (Ctrl+Z)'
+          "
+        >
+          <svg [lucideIcon]="Undo2" size="16" stroke-width="2" class="shrink-0"></svg>
+          @if (!uiState.isSidebarCollapsed()) {
+            <span class="truncate">{{ i18n.t().undo.undoLabel }}</span>
+          } @else {
+            <span class="sr-only">{{ i18n.t().undo.undoLabel }}</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          data-testid="sidebar-redo-btn"
+          [disabled]="!undoHistory.canRedo()"
+          (click)="undoHistory.redo()"
+          class="group flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+          [class.w-full]="uiState.isSidebarCollapsed()"
+          [attr.aria-label]="
+            undoHistory.lastRedoLabel()
+              ? i18n.t().undo.redoWithActionAria.replace('{action}', undoHistory.lastRedoLabel()!)
+              : i18n.t().undo.redoAria
+          "
+          [title]="
+            (undoHistory.lastRedoLabel()
+              ? i18n.t().undo.redoWithActionAria.replace('{action}', undoHistory.lastRedoLabel()!)
+              : i18n.t().undo.redoAria) + ' (Ctrl+Shift+Z)'
+          "
+        >
+          <svg [lucideIcon]="Redo2" size="16" stroke-width="2" class="shrink-0"></svg>
+          <span class="sr-only">{{ i18n.t().undo.redoLabel }}</span>
+        </button>
+      </div>
+
       <!-- Dock position & drag controls -->
       <div data-dock-menu-root class="contents">
         <div class="flex items-center gap-1" [class.flex-col]="uiState.isSidebarCollapsed()">
@@ -335,8 +390,48 @@
 
     <div class="bg-border-subtle mx-0.5 h-6 w-px shrink-0"></div>
 
-    <!-- Utility cluster: Drag, Quick-Dock, GitHub, Theme -->
+    <!-- Utility cluster: Undo/Redo, Drag, Quick-Dock, GitHub, Theme -->
     <div data-dock-menu-root class="relative flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        data-testid="sidebar-undo-btn"
+        [disabled]="!undoHistory.canUndo()"
+        (click)="undoHistory.undo()"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+        [attr.aria-label]="
+          undoHistory.lastUndoLabel()
+            ? i18n.t().undo.undoWithActionAria.replace('{action}', undoHistory.lastUndoLabel()!)
+            : i18n.t().undo.undoAria
+        "
+        [title]="
+          (undoHistory.lastUndoLabel()
+            ? i18n.t().undo.undoWithActionAria.replace('{action}', undoHistory.lastUndoLabel()!)
+            : i18n.t().undo.undoAria) + ' (Ctrl+Z)'
+        "
+      >
+        <svg [lucideIcon]="Undo2" size="17" stroke-width="2"></svg>
+      </button>
+
+      <button
+        type="button"
+        data-testid="sidebar-redo-btn"
+        [disabled]="!undoHistory.canRedo()"
+        (click)="undoHistory.redo()"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+        [attr.aria-label]="
+          undoHistory.lastRedoLabel()
+            ? i18n.t().undo.redoWithActionAria.replace('{action}', undoHistory.lastRedoLabel()!)
+            : i18n.t().undo.redoAria
+        "
+        [title]="
+          (undoHistory.lastRedoLabel()
+            ? i18n.t().undo.redoWithActionAria.replace('{action}', undoHistory.lastRedoLabel()!)
+            : i18n.t().undo.redoAria) + ' (Ctrl+Shift+Z)'
+        "
+      >
+        <svg [lucideIcon]="Redo2" size="17" stroke-width="2"></svg>
+      </button>
+
       <button
         type="button"
         (pointerdown)="onDragStart($event)"

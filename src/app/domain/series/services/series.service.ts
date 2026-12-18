@@ -1,6 +1,8 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { buildReadingYearsByBookMap } from '@core/utils/temporal-bounds.utils';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -57,6 +59,8 @@ export class SeriesService {
   private readonly readingLogService = inject(ReadingLogService);
   private readonly storage = inject(StorageAdapterService);
   private readonly tabSync = inject(TabSyncService);
+  private readonly undoHistory = inject(UndoHistoryService);
+  private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly storeName = 'seriesMetadata';
   private initPromise: Promise<void> | null = null;
@@ -373,9 +377,11 @@ export class SeriesService {
       return [...filtered, nextMetadata];
     });
 
+    const modifiedBooksBefore: Book[] = [];
     const modifiedBooks: Book[] = [];
     for (const book of matchingBooks) {
       if (book.series?.name !== trimmedName || book.series?.id !== canonicalId) {
+        modifiedBooksBefore.push(book);
         modifiedBooks.push({
           ...book,
           series: {
@@ -391,6 +397,37 @@ export class SeriesService {
     if (modifiedBooks.length > 0) {
       await this.booksService.updateMany(modifiedBooks);
     }
+
+    this.undoHistory.record({
+      label: this.i18n.t().undo.seriesUpdated.replace('{name}', trimmedName),
+      undo: async () => {
+        if (existing) {
+          await this.storage.set(this.storeName, existing);
+          this.metadata.update((current) => [
+            ...current.filter((item) => item.id !== nextMetadata.id && item.id !== existing.id),
+            existing,
+          ]);
+        } else {
+          await this.storage.remove(this.storeName, nextMetadata.id);
+          this.metadata.update((current) => current.filter((item) => item.id !== nextMetadata.id));
+        }
+        if (modifiedBooksBefore.length > 0) {
+          await this.booksService.updateMany(modifiedBooksBefore);
+        }
+        this.tabSync.notify('seriesMetadata');
+      },
+      redo: async () => {
+        await this.storage.set(this.storeName, nextMetadata);
+        this.metadata.update((current) => [
+          ...current.filter((item) => item.id !== nextMetadata.id),
+          nextMetadata,
+        ]);
+        if (modifiedBooks.length > 0) {
+          await this.booksService.updateMany(modifiedBooks);
+        }
+        this.tabSync.notify('seriesMetadata');
+      },
+    });
 
     this.tabSync.notify('seriesMetadata');
     return nextMetadata;

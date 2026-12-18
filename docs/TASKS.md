@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _In Progress (Tasks 28A.1–28A.5 documented; `v3.3.0` ships only after all of Phase 28A + 28B + 28C + fixes are completed)_
+- [ ] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _Next Up (Pending `/grill-me`; `v3.3.0` ships after Phase 28A + 28B + 28C + fixes are completed)_
 
 ---
 
@@ -18,7 +18,6 @@
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 
-- [ ] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _Planned (Next Up)_ (Themeable CSS spacing/radius/layout tokens + `/settings?tab=catalog` spacing fix, taller viewport-aware `<app-ui-select>`, wider symmetric filter modals, `discarded` included in `/books` `"All"` while excluded from `/stats`, mobile loan button relocation, `/about` author card & OSS links, and external platform trademark disclaimer).
 - [ ] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _Planned_ (First-class custom shelves browsing/filtering in `/books`, goals editing from `/`, `/stats`, and `/settings`, removing Dashboard monthly activity widget, progressive streak flame & messages with `reducedMotion` compliance, and expanded `/series` sorting).
 - [ ] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Planned_ (Interactive Reading Speed Test [WPM] + comprehension mini-quiz for chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API sharing, Book/Saga sharing with legal local file option, full Reading Sessions History view, and TTL smart client-side metadata/saga caching).
 - [ ] **[Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-29-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
@@ -32,6 +31,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)** — _Completed 2026-12 (`v3.3.0` deferred until Phase 28C)_ (Defined global themeable CSS design tokens in `src/styles.css` + `docs/DESIGN_SYSTEM.md` and fixed `/settings?tab=catalog` spacing; upgraded `<app-ui-select>` with viewport-aware dynamic `maxHeight` and mobile dock clearance; widened `CatalogAdvancedFiltersModal` and `SeriesAdvancedFiltersModal` to symmetric `md:grid-cols-2` layouts; included `discarded` books in `/books` `"All"` while keeping strict `/stats` exclusion and relocated `BookDetailModal` mobile Lend CTA into the secondary CTA row; overhauled `/about` with offline-safe local `author-avatar.webp` + `AG` fallback, 6 Open Source & Community quick-access links, and external-platform trademark disclaimers in `/about` and `/settings?tab=data`; and passed `verify:quiet` + 195/195 Playwright E2E including `phase-28a-ui-polish-and-about.spec.ts`).
 
 - [x] **[Phase 27C: Editorial Spatial UI Overhaul, Settings & Analytics Polish & Custom Styled Select (`v3.2.0`)](tasks/phase-27/phase-27c-editorial-spatial-ui-and-custom-select/index.md)** — _Completed 2026-12_ (Built accessible theme-aware `<app-ui-select>` replacing all 25 native `<select>` elements across 13 templates; redesigned `BookDetailModal` with mobile cover-side horizontal hero & `max-w-5xl` 2-column desktop layout; widened `BookCreateModal`/`BookEditModal` to `max-w-4xl` with 3 responsive 2-column bands; widened `/settings` to `max-w-7xl` with 2-row Portability layout, symmetric preferences icon & tonal external-platform buttons; upgraded `/stats` `AnalyticsHeaderComponent` to a unified 4-option segmented period bar with integrated Specific Year `<app-ui-select>` and rebalanced actions; and passed `verify:quiet` + Playwright E2E including `phase-27c-spatial-ui-and-select.spec.ts`).
 

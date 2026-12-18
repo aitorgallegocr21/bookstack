@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   LucideCode2,
   LucideDatabase,
   LucideDownload,
   LucideDynamicIcon,
   LucideExternalLink,
+  LucideFileText,
+  LucideGitBranch,
   LucideGlobe,
   LucideScale,
+  LucideShieldAlert,
   LucideShieldCheck,
   LucideSparkles,
+  LucideTag,
 } from '../../../../core/icons/lucide-icons';
 import { BrandLogoComponent } from '../../../../core/components/brand-logo/brand-logo';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -30,11 +34,16 @@ export class AboutPage {
   protected readonly Database = LucideDatabase;
   protected readonly Download = LucideDownload;
   protected readonly ExternalLink = LucideExternalLink;
+  protected readonly FileText = LucideFileText;
+  protected readonly GitBranch = LucideGitBranch;
   protected readonly Globe = LucideGlobe;
   protected readonly Scale = LucideScale;
+  protected readonly ShieldAlert = LucideShieldAlert;
   protected readonly ShieldCheck = LucideShieldCheck;
   protected readonly Sparkles = LucideSparkles;
+  protected readonly Tag = LucideTag;
 
+  protected readonly avatarLoadFailed = signal(false);
   protected readonly techPills = ['Angular 22+', 'Tailwind CSS v4', 'IndexedDB', 'PWA'] as const;
   protected readonly appVersion = `v${packageJson.version}`;
 }

@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P28A["Phase 28A: Design Tokens, UI Polish & About"] --> P28B["Phase 28B: Shelves, Goals, Dashboard & Sagas"]
-  P28B --> P28C["Phase 28C: Reading Speed, Sharing, Sessions & Cache"]
+  P28B["Phase 28B: Shelves, Goals, Dashboard & Sagas"] --> P28C["Phase 28C: Reading Speed, Sharing, Sessions & Cache"]
   P28C --> P29["Phase 29: UI Evolution, 3-Tab Metadata & eReader Import"]
   P29 --> P30["Phase 30: Local Folder Sync (File System Access)"]
   P30 --> P31["Phase 31: Saga Visual Showcase Overhaul"]
@@ -27,11 +26,6 @@ flowchart LR
 
 > **Release Policy:** `v3.3.0` will be released **only** upon completing the entire Phase 28 (`28A` + `28B` + `28C`) along with any intermediate fixes that arise. Completing Phase 28A or 28B individually does not trigger `v3.3.0`.
 
-### [Phase 28A: Global Design Tokens, Select & Filter Polish, Discarded Catalog Parity, Mobile Loan & `/about` Overhaul](tasks/phase-28/phase-28a-design-tokens-ui-polish-and-about/index.md)
-
-- **Status:** In Progress (Ready for Implementation — `/grill-me` Completed)
-- **Summary:** Global themeable CSS design tokens (spacing, radii, sizes, geometry) + `/settings?tab=catalog` spacing fix, taller viewport-aware `<app-ui-select>` dropdowns fixing mobile bottom clipping, wider symmetric filter modals, including `discarded` books in `/books` `"All"` while keeping them excluded from `/stats`, relocating the mobile `BookDetailModal` loan button to save a row, `/about` author card & OSS quick-access links (`LICENSE`, `CONTRIBUTING.md`, Issues, etc.), and external platform trademark disclaimer.
-
 ### [Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)
 
 - **Status:** Planned (Pending `/grill-me`)
@@ -40,7 +34,7 @@ flowchart LR
 ### [Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)
 
 - **Status:** Planned (Pending `/grill-me`)
-- **Summary:** Interactive Reading Speed Test (WPM) with comprehension mini-quiz powering chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API social sharing, Book & Saga sharing (metadata cards, summaries, optional legal local file share), full browsable Reading Sessions History view, TTL-bounded smart client-side caching for metadata/saga lookups, and customizable keyboard shortcuts in `/settings` allowing power users to remap keybindings across all supported library and reader operations (with conflict detection and defaults reset).
+- **Summary:** Interactive Reading Speed Test (WPM) with comprehension mini-quiz powering chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API social sharing, Book & Saga sharing (metadata cards, summaries, optional legal local file share), full browsable Reading Sessions History view, TTL-bounded smart client-side caching for metadata/saga lookups, customizable keyboard shortcuts in `/settings` allowing power users to remap keybindings across all supported library and reader operations (with conflict detection and defaults reset), and smart piecewise multi-anchor eBook-to-physical page calibration ensuring physical pages always prevail on anchor/exit while accurately projecting forward eBook chapters.
 
 ---
 

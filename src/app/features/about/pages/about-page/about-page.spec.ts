@@ -119,4 +119,57 @@ describe('AboutPage', () => {
       'Open GitHub issue chooser in a new tab to report a bug or suggest a feature'
     );
   });
+
+  it('should render the local author avatar and fall back to AG initials if the image fails to load', () => {
+    const fixture = TestBed.createComponent(AboutPage);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const img = root.querySelector(
+      '[data-testid="about-author-avatar-frame"] img'
+    ) as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBe('assets/author-avatar.webp');
+    expect(root.querySelector('[data-testid="about-author-avatar-fallback"]')).toBeNull();
+
+    img?.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="about-author-avatar-frame"] img')).toBeNull();
+    const fallback = root.querySelector('[data-testid="about-author-avatar-fallback"]');
+    expect(fallback?.textContent?.trim()).toBe('AG');
+  });
+
+  it('should render all 6 Open Source & Community quick-access links and the trademark disclaimer', async () => {
+    const fixture = TestBed.createComponent(AboutPage);
+    const i18n = TestBed.inject(I18nService);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const ossSection = root.querySelector('[data-testid="about-oss-section"]');
+    expect(ossSection).not.toBeNull();
+
+    const expectedOssUrls = [
+      'https://github.com/pawlum/pawlum-web/blob/main/LICENSE',
+      'https://github.com/pawlum/pawlum-web/blob/main/CONTRIBUTING.md',
+      'https://github.com/pawlum/pawlum-web/blob/main/CODE_OF_CONDUCT.md',
+      'https://github.com/pawlum/pawlum-web/blob/main/SECURITY.md',
+      'https://github.com/pawlum/pawlum-web/issues/new/choose',
+      'https://github.com/pawlum/pawlum-web/releases',
+    ];
+
+    for (const url of expectedOssUrls) {
+      const link = ossSection?.querySelector(`a[href="${url}"]`) as HTMLAnchorElement | null;
+      expect(link).not.toBeNull();
+      expect(link?.getAttribute('target')).toBe('_blank');
+      expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+
+    const disclaimer = root.querySelector('[data-testid="about-trademark-disclaimer"]');
+    expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph y Calibre');
+
+    await i18n.setLocale('en');
+    fixture.detectChanges();
+    expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph, and Calibre');
+  });
 });

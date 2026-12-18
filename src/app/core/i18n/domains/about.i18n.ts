@@ -54,6 +54,14 @@ export interface AboutI18n {
     warrantyNotice: string;
     attributionsHeading: string;
     attributionsText: string;
+    trademarkDisclaimer: string;
+    ossTitle: string;
+    ossSubtitle: string;
+    ossLicenseLabel: string;
+    ossContributingLabel: string;
+    ossCodeOfConductLabel: string;
+    ossSecurityLabel: string;
+    ossReleasesLabel: string;
     footerTagline: string;
     installTitle: string;
     installDescription: string;
@@ -132,6 +140,15 @@ export const ES_ABOUT: AboutI18n = {
     attributionsHeading: 'APIs de terceros y stack de código abierto',
     attributionsText:
       'Metadatos opcionales proporcionados por Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API. Construido con Angular, Tailwind CSS v4, Zod, foliate-js y barcode-detector (zxing-wasm).',
+    trademarkDisclaimer:
+      'Goodreads, The StoryGraph y Calibre son marcas registradas de sus respectivos propietarios. Pawlum es un proyecto independiente de código abierto sin afiliación ni respaldo oficial.',
+    ossTitle: 'Código abierto y comunidad',
+    ossSubtitle: 'Documentación del repositorio, gobernanza y canales directos.',
+    ossLicenseLabel: 'Licencia (AGPL-3.0)',
+    ossContributingLabel: 'Guía de contribución',
+    ossCodeOfConductLabel: 'Código de conducta',
+    ossSecurityLabel: 'Política de seguridad',
+    ossReleasesLabel: 'Versiones y cambios',
     footerTagline: 'Construido con dedicación. Propiedad tuya. Siempre.',
     installTitle: 'Instalar aplicación',
     installDescription:
@@ -210,6 +227,15 @@ export const EN_ABOUT: AboutI18n = {
     attributionsHeading: 'Third-Party APIs & Open-Source Stack',
     attributionsText:
       'Optional metadata provided by Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API. Built with Angular, Tailwind CSS v4, Zod, foliate-js, and barcode-detector (zxing-wasm).',
+    trademarkDisclaimer:
+      'Goodreads, The StoryGraph, and Calibre are trademarks of their respective owners. Pawlum is an independent open-source project with no affiliation or endorsement.',
+    ossTitle: 'Open Source & Community',
+    ossSubtitle: 'Repository governance documents, security policy, and direct channels.',
+    ossLicenseLabel: 'License (AGPL-3.0)',
+    ossContributingLabel: 'Contributing Guide',
+    ossCodeOfConductLabel: 'Code of Conduct',
+    ossSecurityLabel: 'Security Policy',
+    ossReleasesLabel: 'Releases & Changelog',
     footerTagline: 'Built with care. Yours forever.',
     installTitle: 'Install application',
     installDescription:

@@ -170,7 +170,7 @@ src/
         │   │   └── zip-backup.utils.ts                # L1-506: Pure .ZIP backup bundle pack/unpack helpers
         │   ├── components/{settings-preferences-section,settings-catalog-reading-section,settings-privacy-scanner-section,settings-advanced-section,storage-quota-inspector,data-portability-section,backup-export-panel,backup-import-panel,import-workspace,external-migration-panel,cover-enrichment-section,legacy-notes-migration-modal,data-health-section,danger-zone-section}/
         │   └── pages/settings-page/                   # 5-tab Master-Detail /settings coordinator, ?tab= sync, search & 30-day backup reminder
-        ├── about/pages/about-page/            # Project info, provider disclosures & Local-First manifesto (/about)
+        ├── about/pages/about-page/            # Project info, offline author card, OSS links, trademark notice & Local-First manifesto (/about)
         └── reader/                            # Distraction-free integrated eBook reader (/reader/:id)
             ├── models/reader.model.ts         # ReaderLocationState, ReaderTocItem, ReaderSearchMatch, ReaderLoadError, ReaderStylePrefs
             ├── services/

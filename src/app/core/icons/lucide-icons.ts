@@ -310,6 +310,17 @@ export const LucideEyeOff: LucideIconData = {
     ['path', { d: 'm2 2 20 20' }],
   ],
 };
+export const LucideFileText: LucideIconData = {
+  name: 'file-text',
+  size: 24,
+  node: [
+    ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }],
+    ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+    ['path', { d: 'M10 9H8' }],
+    ['path', { d: 'M16 13H8' }],
+    ['path', { d: 'M16 17H8' }],
+  ],
+};
 export const LucideFilter: LucideIconData = {
   name: 'funnel',
   size: 24,
@@ -776,6 +787,20 @@ export const LucideSettings: LucideIconData = {
     ['circle', { cx: '12', cy: '12', r: '3' }],
   ],
 };
+export const LucideShieldAlert: LucideIconData = {
+  name: 'shield-alert',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
+      },
+    ],
+    ['path', { d: 'M12 8v4' }],
+    ['path', { d: 'M12 16h.01' }],
+  ],
+};
 export const LucideShieldCheck: LucideIconData = {
   name: 'shield-check',
   size: 24,
@@ -855,6 +880,19 @@ export const LucideSwitchCamera: LucideIconData = {
     ['circle', { cx: '12', cy: '12', r: '3' }],
     ['path', { d: 'm18 22-3-3 3-3' }],
     ['path', { d: 'm6 2 3 3-3 3' }],
+  ],
+};
+export const LucideTag: LucideIconData = {
+  name: 'tag',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
+      },
+    ],
+    ['circle', { cx: '7.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
   ],
 };
 export const LucideTrash2: LucideIconData = {

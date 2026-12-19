@@ -1,3 +1,5 @@
+import { downloadBlobFile } from '../../../shared/utils/web-share.utils';
+
 export type ReadingCardStyleId =
   'editorial-light' | 'editorial-dark' | 'warm-parchment' | 'accent-bold';
 
@@ -49,6 +51,13 @@ export interface ReadingCardPayload {
 
 export const READING_CARD_WIDTH = 1080;
 export const READING_CARD_HEIGHT = 1350;
+export const READING_CARD_DEFAULT_SCALE = 1;
+export const READING_CARD_EXPORT_SCALE = 2;
+
+export interface RenderReadingCardOptions {
+  /** Multiplier for the backing canvas resolution (e.g. 2 for crisp HiDPI PNG export). */
+  scale?: number;
+}
 
 /**
  * Resolves a high-contrast, WCAG AA compliant palette for the selected Reading Card style.
@@ -161,16 +170,57 @@ function truncateCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidt
   return `${trimmed.trimEnd()}…`;
 }
 
+export function buildReadingCardFilename(payload: ReadingCardPayload): string {
+  const slug =
+    payload.periodLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'summary';
+  const styleSuffix = payload.styleId ? `-${payload.styleId}` : '';
+  return `bookstack-stats-${slug}${styleSuffix}.png`;
+}
+
+/**
+ * Builds a concise, emoji-light editorial plain-text summary suitable for social sharing.
+ */
+export function buildReadingCardShareText(payload: ReadingCardPayload): string {
+  const lines: string[] = [
+    `${payload.title} · ${payload.periodLabel}`,
+    `${payload.labels.booksRead}: ${payload.completedBooks.toLocaleString(payload.locale)}`,
+    `${payload.labels.pagesRead}: ${payload.pagesRead.toLocaleString(payload.locale)}`,
+    `${payload.labels.activeDays}: ${payload.activeDays.toLocaleString(payload.locale)}`,
+    `${payload.labels.streak}: ${payload.longestStreak.toLocaleString(payload.locale)}`,
+  ];
+
+  if (payload.topGenre) {
+    lines.push(`${payload.labels.topGenre}: ${payload.topGenre}`);
+  }
+  if (payload.topAuthor) {
+    lines.push(`${payload.labels.topAuthor}: ${payload.topAuthor}`);
+  }
+
+  lines.push('— Pawlum');
+  return lines.join('\n');
+}
+
 export function renderReadingCardToCanvas(
   canvas: HTMLCanvasElement,
-  payload: ReadingCardPayload
+  payload: ReadingCardPayload,
+  options?: RenderReadingCardOptions
 ): boolean {
-  canvas.width = READING_CARD_WIDTH;
-  canvas.height = READING_CARD_HEIGHT;
+  const rawScale = options?.scale ?? READING_CARD_DEFAULT_SCALE;
+  const scale = Number.isFinite(rawScale) && rawScale > 0 ? Math.min(rawScale, 3) : 1;
+
+  canvas.width = Math.round(READING_CARD_WIDTH * scale);
+  canvas.height = Math.round(READING_CARD_HEIGHT * scale);
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     return false;
+  }
+
+  if (scale !== 1 && typeof ctx.scale === 'function') {
+    ctx.scale(scale, scale);
   }
 
   const palette = resolveReadingCardPalette(
@@ -186,7 +236,7 @@ export function renderReadingCardToCanvas(
   if (palette.useGradientOverlay) {
     if (typeof ctx.createLinearGradient === 'function') {
       const grad = ctx.createLinearGradient(0, 0, READING_CARD_WIDTH, READING_CARD_HEIGHT);
-      grad.addColorStop(0, 'rgba(15, 13, 12, 0.34)');
+      grad.addColorStop(0, 'rgba(15, 13, 12, 0.30)');
       grad.addColorStop(1, 'rgba(15, 13, 12, 0.62)');
       ctx.fillStyle = grad;
     } else {
@@ -195,31 +245,62 @@ export function renderReadingCardToCanvas(
     ctx.fillRect(0, 0, READING_CARD_WIDTH, READING_CARD_HEIGHT);
   }
 
+  // Subtle editorial inner border
+  ctx.save();
+  drawRoundedRect(ctx, 36, 36, READING_CARD_WIDTH - 72, READING_CARD_HEIGHT - 72, 32);
+  ctx.strokeStyle = palette.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
   // Top accent bar
   ctx.fillStyle = palette.accentBarColor;
-  ctx.fillRect(0, 0, READING_CARD_WIDTH, 18);
+  ctx.fillRect(0, 0, READING_CARD_WIDTH, 16);
 
   // Brand + Period header
   ctx.fillStyle = palette.brandColor;
-  ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+  ctx.font = '700 26px system-ui, -apple-system, sans-serif';
   ctx.fillText('PAWLUM', 84, 118);
+
+  // Period pill aligned right in the brand row
+  const periodLabel = truncateCanvasText(ctx, payload.periodLabel, 380);
+  if (typeof ctx.measureText === 'function') {
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    const pillTextWidth = ctx.measureText(periodLabel).width;
+    const pillWidth = Math.min(420, Math.max(120, pillTextWidth + 44));
+    const pillX = READING_CARD_WIDTH - 84 - pillWidth;
+    ctx.save();
+    drawRoundedRect(ctx, pillX, 82, pillWidth, 48, 24);
+    ctx.fillStyle = palette.cardFill;
+    ctx.fill();
+    ctx.strokeStyle = palette.cardBorder;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = palette.inkColor;
+    ctx.fillText(periodLabel, pillX + 22, 114);
+  }
 
   ctx.fillStyle = palette.inkColor;
   ctx.font = '700 58px Georgia, serif';
-  ctx.fillText(truncateCanvasText(ctx, payload.title, 912), 84, 198);
+  ctx.fillText(truncateCanvasText(ctx, payload.title, 912), 84, 200);
 
   ctx.fillStyle = palette.mutedColor;
-  ctx.font = '600 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText(truncateCanvasText(ctx, payload.periodLabel, 912), 84, 252);
+  ctx.font = '500 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, payload.periodLabel, 912), 84, 250);
 
   if (palette.showEditorialDivider) {
     ctx.fillStyle = palette.cardBorder;
     ctx.fillRect(84, 286, 912, 2);
+  } else {
+    ctx.fillStyle = palette.cardBorder;
+    ctx.fillRect(84, 288, 912, 1.5);
   }
 
   // 2x2 KPI Grid
   const cardWidth = 438;
-  const cardHeight = 260;
+  const cardHeight = 258;
   const gap = 36;
   const startX = 84;
   const startY = 328;
@@ -258,13 +339,21 @@ export function renderReadingCardToCanvas(
     ctx.stroke();
     ctx.restore();
 
+    // Subtle accent tick inside each KPI card
+    ctx.save();
+    drawRoundedRect(ctx, x + 36, y + 34, 42, 6, 3);
+    ctx.fillStyle = palette.accentBarColor;
+    ctx.globalAlpha = 0.82;
+    ctx.fill();
+    ctx.restore();
+
     ctx.fillStyle = palette.mutedColor;
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(truncateCanvasText(ctx, kpi.label, cardWidth - 72), x + 36, y + 72);
+    ctx.fillText(truncateCanvasText(ctx, kpi.label, cardWidth - 72), x + 36, y + 86);
 
     ctx.fillStyle = palette.inkColor;
     ctx.font = '700 76px Georgia, serif';
-    ctx.fillText(truncateCanvasText(ctx, kpi.value, cardWidth - 72), x + 36, y + 188);
+    ctx.fillText(truncateCanvasText(ctx, kpi.value, cardWidth - 72), x + 36, y + 196);
   });
 
   // Top Genre & Top Author highlight rows
@@ -287,25 +376,33 @@ export function renderReadingCardToCanvas(
     ctx.stroke();
     ctx.restore();
 
+    // Left vertical indicator
+    ctx.save();
+    drawRoundedRect(ctx, 100, infoY + 28, 6, 62, 3);
+    ctx.fillStyle = palette.accentBarColor;
+    ctx.fill();
+    ctx.restore();
+
     ctx.fillStyle = palette.mutedColor;
     ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(truncateCanvasText(ctx, item.label, 840), 120, infoY + 46);
+    ctx.fillText(truncateCanvasText(ctx, item.label, 830), 120, infoY + 46);
 
     ctx.fillStyle = palette.inkColor;
     ctx.font = '700 34px system-ui, -apple-system, sans-serif';
-    ctx.fillText(truncateCanvasText(ctx, item.value, 840), 120, infoY + 90);
+    ctx.fillText(truncateCanvasText(ctx, item.value, 830), 120, infoY + 90);
     infoY += 140;
   }
 
-  // Footer intensity strip
-  const stripY = 1236;
+  // Footer intensity strip across full inner card width (x = 84 to 996)
+  const stripY = 1222;
   const stripCount = 12;
-  const stripGap = 12;
-  const stripWidth = (912 - stripGap * (stripCount - 1)) / stripCount;
+  const stripGap = 10;
+  const stripTotalWidth = 912;
+  const stripWidth = (stripTotalWidth - stripGap * (stripCount - 1)) / stripCount;
   for (let i = 0; i < stripCount; i += 1) {
     ctx.save();
     ctx.globalAlpha = 0.24 + ((i % 5) + 1) * 0.15;
-    drawRoundedRect(ctx, 84 + i * (stripWidth + stripGap), stripY, stripWidth, 26, 8);
+    drawRoundedRect(ctx, 84 + i * (stripWidth + stripGap), stripY, stripWidth, 22, 8);
     ctx.fillStyle = palette.stripColor;
     ctx.fill();
     ctx.restore();
@@ -314,23 +411,44 @@ export function renderReadingCardToCanvas(
   return true;
 }
 
+/**
+ * Renders the reading card into a PNG Blob (default 2x HiDPI resolution for crisp social sharing).
+ */
+export async function renderReadingCardToBlob(
+  payload: ReadingCardPayload,
+  doc: Document = document,
+  options?: RenderReadingCardOptions
+): Promise<Blob | null> {
+  const canvas = doc.createElement('canvas');
+  const rendered = renderReadingCardToCanvas(canvas, payload, {
+    scale: options?.scale ?? READING_CARD_EXPORT_SCALE,
+  });
+  if (!rendered) {
+    return null;
+  }
+
+  return new Promise<Blob | null>((resolve) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob((result) => resolve(result), 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
 export async function exportReadingCardPng(
   payload: ReadingCardPayload,
   doc: Document = document
 ): Promise<boolean> {
   const canvas = doc.createElement('canvas');
-  const rendered = renderReadingCardToCanvas(canvas, payload);
+  const rendered = renderReadingCardToCanvas(canvas, payload, {
+    scale: READING_CARD_EXPORT_SCALE,
+  });
   if (!rendered) {
     return false;
   }
 
-  const slug =
-    payload.periodLabel
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'summary';
-  const styleSuffix = payload.styleId ? `-${payload.styleId}` : '';
-  const filename = `bookstack-stats-${slug}${styleSuffix}.png`;
+  const filename = buildReadingCardFilename(payload);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     if (typeof canvas.toBlob === 'function') {
@@ -340,21 +458,8 @@ export async function exportReadingCardPng(
     }
   });
 
-  if (blob && typeof URL.createObjectURL === 'function') {
-    const objectUrl = URL.createObjectURL(blob);
-    const link = doc.createElement('a');
-    try {
-      link.href = objectUrl;
-      link.download = filename;
-      doc.body?.appendChild(link);
-      link.click();
-      return true;
-    } finally {
-      if (link.parentNode) {
-        link.parentNode.removeChild(link);
-      }
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    }
+  if (blob && downloadBlobFile(blob, filename, doc)) {
+    return true;
   }
 
   if (typeof canvas.toDataURL === 'function') {

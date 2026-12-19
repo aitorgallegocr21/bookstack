@@ -18,7 +18,7 @@ Surface custom `shelves[]` directly in the `/books` workspace (outside the advan
 - `src/app/features/books/services/catalog-filter.service.ts` (`L244-270`: `shelfFrequencyList`, `L326-343`: `setShelves`, `toggleShelf`)
 - `src/app/features/books/pages/books-page/books-page.ts` (`L99-116`: `?shelf=` query-param effect)
 - `src/app/features/books/pages/books-page/books-page.html` (right below `<app-catalog-toolbar>`)
-- `src/app/features/books/components/catalog/catalog-shelves-strip/` *(new standalone `OnPush` component)*
+- `src/app/features/books/components/catalog/catalog-shelves-strip/` _(new standalone `OnPush` component)_
 - `src/app/core/i18n/domains/books/books-filters.i18n.ts` (localized `es`/`en` labels for shelf strip, "All shelves", "Manage shelves", aria labels)
 - `src/app/core/icons/lucide-icons.ts` (verify/register `LucideBookmark` or `LucideLibrary` / `LucideFolder` / `LucideSlidersHorizontal` if needed)
 

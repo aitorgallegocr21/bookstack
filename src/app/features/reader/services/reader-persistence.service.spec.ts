@@ -325,5 +325,105 @@ describe('ReaderPersistenceService', () => {
     expect(saved.formats).toEqual(['Físico', 'Ebook']);
     expect(saved.format).toBe('Físico');
     expect(saved.ebook?.format).toBe('epub');
+    expect(saved.ebook?.pageAnchors).toBeUndefined();
+  });
+
+  it('persists pageAnchors while keeping physical currentPage verbatim on preservePhysicalPage flush', async () => {
+    const service = setup();
+    const book = makeDigitalBook({ totalPages: 400, currentPage: 120, status: 'reading' });
+    getByIdMock.mockResolvedValue(book);
+
+    const anchors = [{ fraction: 0.42, physicalPage: 120, updatedAt: '2026-05-01T10:00:00.000Z' }];
+    service.scheduleProgressPersist(
+      book.id,
+      { fraction: 0.42, cfi: 'epubcfi(/6/12!/4/2)' },
+      false,
+      undefined,
+      {
+        preservePhysicalPage: true,
+        clearPhysicalSyncFlag: true,
+        pageAnchors: anchors,
+      }
+    );
+    await service.flushProgress(book);
+
+    const saved = updateMock.mock.calls[0][1] as Book;
+    expect(saved.currentPage).toBe(120);
+    expect(saved.ebook?.pageAnchors).toEqual(anchors);
+
+    // Subsequent reading projects forward using the stored anchors
+    getByIdMock.mockResolvedValue(saved);
+    service.scheduleProgressPersist(
+      book.id,
+      { fraction: 0.71, cfi: 'epubcfi(/6/18!/4/2)' },
+      true,
+      undefined,
+      {
+        preservePhysicalPage: false,
+        clearPhysicalSyncFlag: true,
+      }
+    );
+    await service.flushProgress(saved);
+
+    const advanced = updateMock.mock.calls[1][1] as Book;
+    expect(advanced.currentPage).toBe(260);
+    expect(advanced.ebook?.pageAnchors).toEqual(anchors);
+  });
+
+  it('clears pageAnchors on resetPageAnchors and notifies callback', async () => {
+    const service = setup();
+    const book = makeDigitalBook({
+      currentPage: 120,
+      status: 'reading',
+      ebook: {
+        format: 'epub',
+        fileName: 'dune.epub',
+        sizeBytes: 1024,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        pageAnchors: [{ fraction: 0.4, physicalPage: 120, updatedAt: '2026-05-01T10:00:00.000Z' }],
+      },
+    });
+    getByIdMock.mockResolvedValue(book);
+
+    const onUpdated = vi.fn();
+    const result = await service.resetPageAnchors(book, onUpdated);
+
+    expect(result?.ebook?.pageAnchors).toBeUndefined();
+    expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: book.id }));
+    const saved = updateMock.mock.calls[0][1] as Book;
+    expect(saved.ebook?.pageAnchors).toBeUndefined();
+  });
+
+  it('clears stale pageAnchors when replacing an attached eBook binary', async () => {
+    const service = setup();
+    const book = makeDigitalBook({
+      currentPage: 100,
+      status: 'reading',
+      ebook: {
+        format: 'epub',
+        fileName: 'old-edition.epub',
+        sizeBytes: 1024,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        pageAnchors: [{ fraction: 0.35, physicalPage: 100, updatedAt: '2026-05-01T10:00:00.000Z' }],
+      },
+    });
+    const newFile = new File(['new-epub'], 'new-edition.epub', { type: 'application/epub+zip' });
+
+    await service.attachEbook(book, {
+      file: newFile,
+      extracted: { format: 'epub', estimatedPages: 420 },
+      plan: {
+        fields: [],
+        hasDifferences: false,
+        mode: 'ask',
+        shouldPromptModal: false,
+        shouldAutoApply: false,
+      },
+      selectedFields: [],
+    });
+
+    const saved = updateMock.mock.calls[0][1] as Book;
+    expect(saved.ebook?.fileName).toBe('new-edition.epub');
+    expect(saved.ebook?.pageAnchors).toBeUndefined();
   });
 });

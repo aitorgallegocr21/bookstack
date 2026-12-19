@@ -1,0 +1,368 @@
+@if (isOpen()) {
+  <div
+    data-testid="reading-speed-test-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reading-speed-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+  >
+    <button
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="copy().closeAria"
+      (click)="close()"
+      class="absolute inset-0 cursor-default bg-black/55 backdrop-blur-xs"
+    ></button>
+    <div
+      class="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[var(--radius-card)] border border-subtle bg-surface shadow-xl"
+    >
+      <!-- Header -->
+      <header class="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
+        <div class="min-w-0 space-y-0.5">
+          <h2
+            id="reading-speed-modal-title"
+            class="flex items-center gap-2 font-editorial text-lg font-bold text-ink sm:text-xl"
+          >
+            <svg
+              [lucideIcon]="BookOpen"
+              size="18"
+              stroke-width="2"
+              class="shrink-0 text-accent"
+              aria-hidden="true"
+            ></svg>
+            <span class="truncate">{{ copy().modalTitle }}</span>
+          </h2>
+          <p class="text-xs text-ink-secondary sm:text-sm">
+            {{ copy().modalSubtitle }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="reading-speed-close-btn"
+          (click)="close()"
+          [attr.aria-label]="copy().closeAria"
+          class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface-subtle/60 text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          [class.transition-colors]="!reducedMotion()"
+        >
+          <svg [lucideIcon]="X" size="18" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </header>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto px-5 py-5">
+        @switch (step()) {
+          @case ('intro') {
+            <div class="space-y-5" data-testid="reading-speed-step-intro">
+              <div class="space-y-1.5">
+                <h3 class="text-base font-semibold text-ink">
+                  {{ copy().stepIntroTitle }}
+                </h3>
+                <p class="text-sm leading-relaxed text-ink-secondary">
+                  {{ copy().stepIntroDescription }}
+                </p>
+              </div>
+
+              <fieldset class="space-y-2.5">
+                <legend class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                  {{ copy().choosePassageLabel }}
+                </legend>
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  @for (passage of availablePassages(); track passage.id) {
+                    <label
+                      [for]="'speed-passage-' + passage.id"
+                      class="flex min-h-[44px] cursor-pointer flex-col gap-1 rounded-2xl border p-3.5 focus-within:ring-2 focus-within:ring-accent"
+                      [class.border-accent]="selectedPassage().id === passage.id"
+                      [class.bg-accent-soft]="selectedPassage().id === passage.id"
+                      [class.border-subtle]="selectedPassage().id !== passage.id"
+                      [class.bg-surface-subtle/40]="selectedPassage().id !== passage.id"
+                      [class.transition-colors]="!reducedMotion()"
+                    >
+                      <input
+                        type="radio"
+                        class="sr-only"
+                        [id]="'speed-passage-' + passage.id"
+                        name="readingSpeedPassage"
+                        [value]="passage.id"
+                        [checked]="selectedPassage().id === passage.id"
+                        (change)="selectPassage(passage.id)"
+                      />
+                      <span class="font-editorial text-sm font-bold text-ink">
+                        {{ passage.title }}
+                      </span>
+                      <span class="text-xs text-ink-secondary">
+                        {{ passage.category }} · {{ formatWordCount(passage.wordCount) }}
+                      </span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            </div>
+          }
+
+          @case ('reading') {
+            <div class="space-y-4" data-testid="reading-speed-step-reading">
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-subtle bg-surface-subtle/60 px-4 py-2.5"
+              >
+                <div class="flex items-center gap-2">
+                  <svg
+                    [lucideIcon]="Clock"
+                    size="16"
+                    stroke-width="2"
+                    class="text-accent"
+                    aria-hidden="true"
+                  ></svg>
+                  <span class="text-xs font-medium text-ink-secondary">
+                    {{ copy().readingTimerLabel }}
+                  </span>
+                  <span
+                    data-testid="reading-speed-timer"
+                    class="font-mono text-sm font-bold text-ink tabular-nums"
+                  >
+                    {{ formattedTimer() }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  @if (isPausedByVisibility()) {
+                    <span
+                      data-testid="reading-speed-paused-badge"
+                      class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                    >
+                      {{ copy().readingPausedBadge }}
+                    </span>
+                  }
+                  <span class="text-xs text-ink-secondary tabular-nums">
+                    {{ formatWordCount(selectedPassage().wordCount) }}
+                  </span>
+                </div>
+              </div>
+
+              <article
+                class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/25 p-4 sm:p-5"
+              >
+                <h3 class="font-editorial text-lg font-bold text-ink">
+                  {{ selectedPassage().title }}
+                </h3>
+                @for (paragraph of selectedPassage().paragraphs; track $index) {
+                  <p class="font-editorial text-[15px] leading-relaxed text-ink sm:text-base">
+                    {{ paragraph }}
+                  </p>
+                }
+              </article>
+            </div>
+          }
+
+          @case ('quiz') {
+            <div class="space-y-5" data-testid="reading-speed-step-quiz">
+              <!-- Result Summary Card -->
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4"
+              >
+                <div>
+                  <p class="text-xs font-semibold text-ink-secondary uppercase">
+                    {{ copy().wpmResultLabel }}
+                  </p>
+                  <p
+                    data-testid="reading-speed-result-wpm"
+                    class="font-editorial text-3xl font-bold text-ink tabular-nums"
+                  >
+                    {{ measuredWpm() }}
+                    <span class="text-sm font-semibold text-ink-secondary">
+                      {{ copy().wpmUnit }}
+                    </span>
+                  </p>
+                  <p class="text-xs text-ink-secondary tabular-nums">
+                    {{ copy().estimatedPaceLabel }} ~{{ estimatedPagesPerHour() }}
+                    {{ copy().pagesPerHourUnit }}
+                  </p>
+                </div>
+
+                @if (allQuestionsAnswered()) {
+                  <span
+                    data-testid="reading-speed-score-badge"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold tabular-nums"
+                    [class.bg-emerald-500/15]="!hasLowComprehension()"
+                    [class.text-emerald-700]="!hasLowComprehension()"
+                    [class.dark:text-emerald-300]="!hasLowComprehension()"
+                    [class.bg-amber-500/15]="hasLowComprehension()"
+                    [class.text-amber-700]="hasLowComprehension()"
+                    [class.dark:text-amber-300]="hasLowComprehension()"
+                  >
+                    <svg
+                      [lucideIcon]="hasLowComprehension() ? AlertTriangle : CheckCircle2"
+                      size="14"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                    <span>{{ formatScoreBadge() }}</span>
+                  </span>
+                }
+              </div>
+
+              @if (wasClampedTooShort()) {
+                <p
+                  data-testid="reading-speed-short-note"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 px-3 py-2 text-xs text-ink-secondary"
+                >
+                  {{ copy().elapsedTooShortNote }}
+                </p>
+              }
+
+              <!-- Comprehension Warning / Positive Feedback -->
+              @if (allQuestionsAnswered()) {
+                @if (hasLowComprehension()) {
+                  <div
+                    data-testid="reading-speed-low-comprehension-warning"
+                    role="status"
+                    class="flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-800 dark:text-amber-200"
+                  >
+                    <svg
+                      [lucideIcon]="AlertTriangle"
+                      size="16"
+                      stroke-width="2"
+                      class="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    ></svg>
+                    <div class="space-y-0.5">
+                      <p class="font-bold">{{ formatLowWarningTitle() }}</p>
+                      <p>{{ copy().lowComprehensionWarningBody }}</p>
+                    </div>
+                  </div>
+                } @else {
+                  <div
+                    data-testid="reading-speed-good-comprehension"
+                    role="status"
+                    class="flex items-start gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs leading-relaxed text-emerald-800 dark:text-emerald-200"
+                  >
+                    <svg
+                      [lucideIcon]="CheckCircle2"
+                      size="16"
+                      stroke-width="2"
+                      class="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    ></svg>
+                    <p>{{ copy().goodComprehensionBody }}</p>
+                  </div>
+                }
+              }
+
+              <!-- Questions -->
+              <div class="space-y-4">
+                <div class="space-y-0.5">
+                  <h3 class="text-sm font-bold text-ink">{{ copy().quizTitle }}</h3>
+                  <p class="text-xs text-ink-secondary">{{ copy().quizSubtitle }}</p>
+                </div>
+
+                @for (
+                  question of selectedPassage().questions;
+                  track question.id;
+                  let qIdx = $index
+                ) {
+                  <fieldset
+                    class="space-y-2 rounded-2xl border border-subtle bg-surface-subtle/30 p-3.5"
+                  >
+                    <legend class="text-xs font-semibold text-ink">
+                      <span class="mr-1.5 text-ink-secondary"
+                        >{{ formatQuestionProgress(qIdx) }}:</span
+                      >
+                      {{ question.prompt }}
+                    </legend>
+                    <div class="space-y-1.5">
+                      @for (option of question.options; track $index; let optIdx = $index) {
+                        <label
+                          [for]="'speed-q-' + question.id + '-' + optIdx"
+                          class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs text-ink focus-within:ring-2 focus-within:ring-accent sm:text-sm"
+                          [class.border-accent]="answers()[question.id] === optIdx"
+                          [class.bg-accent-soft]="answers()[question.id] === optIdx"
+                          [class.border-subtle]="answers()[question.id] !== optIdx"
+                          [class.bg-surface]="answers()[question.id] !== optIdx"
+                          [class.transition-colors]="!reducedMotion()"
+                        >
+                          <input
+                            type="radio"
+                            [id]="'speed-q-' + question.id + '-' + optIdx"
+                            [name]="'speed-q-' + question.id"
+                            [value]="optIdx"
+                            [checked]="answers()[question.id] === optIdx"
+                            (change)="selectAnswer(question.id, optIdx)"
+                            class="h-4 w-4 shrink-0 accent-accent"
+                          />
+                          <span>{{ option }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Footer -->
+      <footer
+        class="flex flex-wrap items-center justify-end gap-2 border-t border-subtle px-5 py-3.5"
+      >
+        @switch (step()) {
+          @case ('intro') {
+            <button
+              type="button"
+              data-testid="reading-speed-start-btn"
+              (click)="startReading()"
+              class="text-on-accent inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto"
+              [class.transition-colors]="!reducedMotion()"
+            >
+              <svg [lucideIcon]="Play" size="16" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ copy().startReadingBtn }}</span>
+            </button>
+          }
+
+          @case ('reading') {
+            <button
+              type="button"
+              data-testid="reading-speed-restart-btn"
+              (click)="retryTest()"
+              class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [class.transition-colors]="!reducedMotion()"
+            >
+              <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ copy().restartBtn }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="reading-speed-finish-btn"
+              (click)="finishReading()"
+              class="text-on-accent inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:flex-none"
+              [class.transition-colors]="!reducedMotion()"
+            >
+              <span>{{ copy().finishedReadingBtn }}</span>
+            </button>
+          }
+
+          @case ('quiz') {
+            <button
+              type="button"
+              data-testid="reading-speed-retry-btn"
+              (click)="retryTest()"
+              class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [class.transition-colors]="!reducedMotion()"
+            >
+              <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ copy().retryBtn }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="reading-speed-save-btn"
+              (click)="saveMeasuredWpm()"
+              class="text-on-accent inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:flex-none"
+              [class.transition-colors]="!reducedMotion()"
+            >
+              <span>{{ formatSaveLabel() }}</span>
+            </button>
+          }
+        }
+      </footer>
+    </div>
+  </div>
+}

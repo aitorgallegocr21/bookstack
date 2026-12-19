@@ -1235,4 +1235,28 @@ describe('AnalyticsService', () => {
       vi.useRealTimers();
     }
   });
+
+  it('estimates backlog reading hours from readingSpeedWpm when logged pace lacks duration', () => {
+    booksSignal.set([
+      {
+        id: 'tbr-wpm-1',
+        title: 'Unread Tome',
+        author: 'Author',
+        totalPages: 260,
+        currentPage: 0,
+        status: 'pending',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    logsSignal.set([]);
+
+    const prefs = TestBed.inject(AppPreferencesService);
+    prefs.setReadingSpeedWpm(260);
+    const backlog = service.backlogAndPublishers().backlog;
+    expect(backlog.pendingPagesTotal).toBe(260);
+    expect(backlog.isHoursEstimatedFromWpm).toBe(true);
+    // 260 pages * 260 words/page / 260 WPM = 260 min = 4.3 hours
+    expect(backlog.estimatedReadingHours).toBe(4.3);
+  });
 });

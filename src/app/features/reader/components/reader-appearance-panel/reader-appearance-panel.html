@@ -384,6 +384,34 @@
           </button>
         </div>
 
+        <!-- Speed Test Trigger -->
+        <div class="border-line flex items-center justify-between gap-3 border-t pt-3">
+          <div class="min-w-0">
+            <span class="block text-xs font-semibold text-ink">
+              {{ i18n.t().reader.speedTestTriggerLabel }}
+            </span>
+            <span class="text-[11px] text-ink-secondary tabular-nums">
+              {{
+                i18n
+                  .t()
+                  .reader.speedTestCurrentWpm.replace(
+                    '{wpm}',
+                    appPreferences.readingSpeedWpm().toString()
+                  )
+              }}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="reader-open-speed-test-btn"
+            (click)="speedTestRequested.emit()"
+            class="border-line bg-surface-alt inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold text-ink hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="Clock" size="14" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().reader.speedTestTriggerLabel }}</span>
+          </button>
+        </div>
+
         <!-- Reset -->
         <div class="border-line border-t pt-3">
           <button

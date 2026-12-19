@@ -3,10 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { MetadataCacheService } from '@core/services/metadata-cache.service';
 import { SeriesMetadataLookupService } from './series-metadata-lookup.service';
 
 describe('SeriesMetadataLookupService', () => {
   let service: SeriesMetadataLookupService;
+  let metadataCache: MetadataCacheService;
   const offlineModeSig = signal(false);
   const languageSig = signal<'es' | 'en'>('es');
   const fetchSpy = vi.fn();
@@ -32,9 +34,11 @@ describe('SeriesMetadataLookupService', () => {
     });
 
     service = TestBed.inject(SeriesMetadataLookupService);
+    metadataCache = TestBed.inject(MetadataCacheService);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await metadataCache.clearAll();
     vi.unstubAllGlobals();
   });
 
@@ -45,6 +49,32 @@ describe('SeriesMetadataLookupService', () => {
 
     expect(result.status).toBe('offline');
     expect(result.candidates).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('serves cached saga candidates even when offlineMode is enabled', async () => {
+    const cachedCandidate = {
+      id: 'wikidata:Q99',
+      title: 'Nacidos de la bruma',
+      author: 'Brandon Sanderson',
+      description: 'Serie de fantasía épica.',
+      totalVolumes: 7,
+      startYear: 2006,
+      source: 'wikidata' as const,
+      matchScore: 95,
+    };
+    await metadataCache.set(
+      'saga',
+      'nacidos de la bruma|a:brandon sanderson',
+      [cachedCandidate],
+      'es'
+    );
+    offlineModeSig.set(true);
+
+    const result = await service.lookupSeries('Nacidos de la bruma', 'Brandon Sanderson');
+
+    expect(result.status).toBe('success');
+    expect(result.candidates).toEqual([cachedCandidate]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

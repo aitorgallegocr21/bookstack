@@ -31,6 +31,7 @@ export class RecentActivityFeedComponent {
 
   readonly bookSelected = output<Book>();
   readonly logSelected = output<ReadingLog>();
+  readonly viewAllRequested = output<void>();
 
   protected readonly recentSessions = computed<RecentSessionItem[]>(() => {
     const booksMap = new Map<string, Book>();

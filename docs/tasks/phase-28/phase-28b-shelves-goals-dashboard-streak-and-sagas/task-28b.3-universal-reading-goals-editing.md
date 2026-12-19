@@ -16,7 +16,7 @@ Enable users to inspect and edit their Annual Reading Goals (`targetBooks` and `
 ## 2. Target Files & Line Pointers
 
 - `src/app/domain/books/services/reading-stats.service.ts` (`goals`, `updateGoals()`)
-- `src/app/shared/components/annual-goal-editor-modal/` *(new shared standalone `OnPush` modal component reusing `parseGoalInteger` & bounds `1..1000` books / `10..1_000_000` pages)*
+- `src/app/shared/components/annual-goal-editor-modal/` _(new shared standalone `OnPush` modal component reusing `parseGoalInteger` & bounds `1..1000` books / `10..1_000_000` pages)_
 - `src/app/features/dashboard/components/annual-goal-card/annual-goal-card.{ts,html,spec.ts}` (`L19-120`: delegate edit modal to `<app-annual-goal-editor-modal>` inside `@defer` or direct trigger while preserving existing inputs/outputs)
 - `src/app/features/analytics/components/widgets/goal-projection-card/goal-projection-card.{ts,html,spec.ts}` (add an "Edit goals" button in the card header + empty-goal CTA opening `<app-annual-goal-editor-modal>` via `@defer` and saving via `ReadingStatsService.updateGoals()`)
 - `src/app/features/settings/components/settings-catalog-reading-section/settings-catalog-reading-section.{ts,html,spec.ts}` (add an inline **Annual Reading Goals** card with `targetBooks` and `targetPages` numeric inputs, live validation, and Save button)

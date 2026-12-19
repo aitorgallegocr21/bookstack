@@ -3,6 +3,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
+import { EbookPageAnchor } from '@domain/books/models/ebook.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import { syncEbookProgressFromPhysical } from '@domain/books/utils/ebook-sync.utils';
@@ -16,7 +17,10 @@ import {
   buildEbookAttachment,
 } from '@features/books/utils/ebook-metadata-merge.utils';
 import { ReaderLoadError, ReaderLocationState, ReaderTextSelection } from '../models/reader.model';
-import { projectFractionToPage, resolveReaderBookStatus } from '../utils/reader-progress.utils';
+import {
+  projectFractionWithAnchors,
+  resolveReaderBookStatus,
+} from '../utils/reader-progress.utils';
 import {
   ReaderSessionLogSummary,
   ReaderSessionTrackerService,
@@ -28,11 +32,13 @@ interface PendingProgressUpdate {
   allowPendingToReading: boolean;
   preservePhysicalPage: boolean;
   clearPhysicalSyncFlag: boolean;
+  pageAnchors?: EbookPageAnchor[];
 }
 
 export interface ScheduleProgressOptions {
   preservePhysicalPage?: boolean;
   clearPhysicalSyncFlag?: boolean;
+  pageAnchors?: EbookPageAnchor[];
 }
 
 export type ReaderContextLoadResult =
@@ -201,6 +207,12 @@ export class ReaderPersistenceService {
     const sameBook = this.pendingProgress?.bookId === bookId;
     const preservePhysicalPage = options?.preservePhysicalPage ?? false;
     const clearPhysicalSyncFlag = options?.clearPhysicalSyncFlag ?? !preservePhysicalPage;
+    const nextPageAnchors =
+      options?.pageAnchors !== undefined
+        ? options.pageAnchors
+        : sameBook
+          ? this.pendingProgress?.pageAnchors
+          : undefined;
     this.pendingProgress = {
       bookId,
       location,
@@ -211,6 +223,7 @@ export class ReaderPersistenceService {
       clearPhysicalSyncFlag:
         clearPhysicalSyncFlag ||
         (sameBook && (this.pendingProgress?.clearPhysicalSyncFlag ?? false)),
+      ...(nextPageAnchors !== undefined ? { pageAnchors: nextPageAnchors } : {}),
     };
     if (this.progressDebounceTimer !== null) {
       clearTimeout(this.progressDebounceTimer);
@@ -244,9 +257,12 @@ export class ReaderPersistenceService {
       return null;
     }
 
-    const rawProjectedPage = projectFractionToPage(
+    const effectiveAnchors =
+      pending.pageAnchors !== undefined ? pending.pageAnchors : latestBook.ebook.pageAnchors;
+    const rawProjectedPage = projectFractionWithAnchors(
       pending.location.fraction,
-      latestBook.totalPages
+      latestBook.totalPages,
+      effectiveAnchors
     );
     const nextStatus =
       !pending.preservePhysicalPage && pending.allowPendingToReading
@@ -265,7 +281,12 @@ export class ReaderPersistenceService {
     const today = formatLocalIsoDate();
     const now = new Date().toISOString();
 
-    const { syncedFromPhysicalAt: prevSyncAt, ...restEbook } = latestBook.ebook;
+    const {
+      syncedFromPhysicalAt: prevSyncAt,
+      pageAnchors: _prevAnchors,
+      ...restEbook
+    } = latestBook.ebook;
+    void _prevAnchors;
     const nextSyncedAt = pending.clearPhysicalSyncFlag ? undefined : prevSyncAt;
 
     const updatedBook: Book = {
@@ -279,6 +300,7 @@ export class ReaderPersistenceService {
         ...(pending.location.cfi ? { lastCfi: pending.location.cfi } : {}),
         progressFraction: pending.location.fraction,
         ...(nextSyncedAt ? { syncedFromPhysicalAt: nextSyncedAt } : {}),
+        ...(effectiveAnchors?.length ? { pageAnchors: effectiveAnchors } : {}),
       },
       updatedAt: now,
     };
@@ -326,7 +348,11 @@ export class ReaderPersistenceService {
       cfi: location.cfi,
       chapter: location.chapterLabel,
       progressFraction: location.fraction,
-      pageNumber: projectFractionToPage(location.fraction, activeBook.totalPages),
+      pageNumber: projectFractionWithAnchors(
+        location.fraction,
+        activeBook.totalPages,
+        activeBook.ebook?.pageAnchors
+      ),
     });
     return 'added';
   }
@@ -350,7 +376,11 @@ export class ReaderPersistenceService {
       cfi: location.cfi,
       chapter: location.chapterLabel,
       progressFraction: location.fraction,
-      pageNumber: projectFractionToPage(location.fraction, activeBook.totalPages),
+      pageNumber: projectFractionWithAnchors(
+        location.fraction,
+        activeBook.totalPages,
+        activeBook.ebook?.pageAnchors
+      ),
     });
     this.uiState.showToast(this.i18n.t().reader.annotationsSavedToast);
     return created;
@@ -387,7 +417,11 @@ export class ReaderPersistenceService {
       cfi: resolvedCfi,
       chapter: resolvedChapter,
       progressFraction: resolvedFraction,
-      pageNumber: projectFractionToPage(resolvedFraction, activeBook.totalPages),
+      pageNumber: projectFractionWithAnchors(
+        resolvedFraction,
+        activeBook.totalPages,
+        activeBook.ebook?.pageAnchors
+      ),
     });
 
     this.uiState.showToast(
@@ -400,6 +434,40 @@ export class ReaderPersistenceService {
 
   async deleteBookmark(annotationId: string): Promise<void> {
     await this.annotationsService.deleteAnnotation(annotationId);
+  }
+
+  async resetPageAnchors(
+    currentBook: Book,
+    onBookUpdated?: (book: Book) => void
+  ): Promise<Book | null> {
+    if (!currentBook.ebook) {
+      return null;
+    }
+
+    if (this.pendingProgress?.bookId === currentBook.id) {
+      this.pendingProgress = {
+        ...this.pendingProgress,
+        pageAnchors: [],
+      };
+    }
+
+    const latestBook = (await this.booksService.getById(currentBook.id)) ?? currentBook;
+    if (!latestBook.ebook) {
+      return null;
+    }
+
+    const { pageAnchors: _removed, ...restEbook } = latestBook.ebook;
+    void _removed;
+    const updatedBook: Book = {
+      ...latestBook,
+      ebook: restEbook,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await this.booksService.update(latestBook.id, updatedBook, { source: 'reader' });
+    (onBookUpdated ?? this.onProgressBookUpdated)?.(updatedBook);
+    this.uiState.showToast(this.i18n.t().reader.calibrationResetToast);
+    return updatedBook;
   }
 
   async attachEbook(currentBook: Book, event: EbookAttachConfirmEvent): Promise<void> {

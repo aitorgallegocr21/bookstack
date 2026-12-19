@@ -366,7 +366,9 @@ export class AnalyticsService {
     computeBacklogAndPublishers(
       this.hybridDataset(),
       this.referenceDate(),
-      this.kpiSummary().pagesRead
+      this.kpiSummary().pagesRead,
+      this.appPreferences.readingSpeedWpm(),
+      this.kpiSummary().averageSpeedPagesPerHour
     )
   );
 

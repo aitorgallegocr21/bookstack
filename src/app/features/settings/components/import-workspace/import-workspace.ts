@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideEye, LucideEyeOff, LucideLock } from '@core/icons/lucide-icons';
 import {
-  ExternalCsvPresetId,
   ImportConflictMode,
   ImportPreviewSummary,
+  ImportSourcePresetId,
 } from '../../models/data-portability.model';
 import { formatBytesLabel } from '../../utils/data-portability-format.utils';
 import type { PendingEncryptedBackup } from '../backup-import-panel/backup-import-panel';
@@ -87,7 +87,7 @@ export class ImportWorkspaceComponent {
       .settings.portability.zipIntegrityCorruptedDescription.replace('{paths}', joined);
   }
 
-  private resolvePresetLabel(preset: ExternalCsvPresetId): string {
+  private resolvePresetLabel(preset: ImportSourcePresetId): string {
     const portability = this.i18n.t().settings.portability;
     switch (preset) {
       case 'goodreads':
@@ -96,6 +96,10 @@ export class ImportWorkspaceComponent {
         return portability.presetSourceStorygraph;
       case 'calibre':
         return portability.presetSourceCalibre;
+      case 'pawlum-book-share':
+        return portability.presetSourceBookShare;
+      case 'pawlum-saga-share':
+        return portability.presetSourceSagaShare;
     }
   }
 }

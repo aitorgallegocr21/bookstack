@@ -292,10 +292,10 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 7 with 7 object stores including readingAnnotations', async () => {
+    it('should report version 8 with 8 object stores including metadataCache', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(7);
-      expect(diagnostics.objectStoresCount).toBe(7);
+      expect(diagnostics.version).toBe(8);
+      expect(diagnostics.objectStoresCount).toBe(8);
     });
 
     it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {

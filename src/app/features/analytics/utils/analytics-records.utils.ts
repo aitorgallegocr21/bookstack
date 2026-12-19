@@ -1,4 +1,6 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
+import { DEFAULT_READING_SPEED_WPM } from '../../../core/models/app-preferences.model';
+import { estimateReadingMinutesFromPages } from '@shared/utils/reading-speed.utils';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { isValidReadingActivityYear } from '../../books/utils/temporal-bounds.utils';
@@ -308,7 +310,9 @@ export function computeSagaAnalytics(sagas: readonly SagaAggregation[]): SagaAna
 export function computeBacklogAndPublishers(
   dataset: HybridDataset,
   refDate: Date,
-  periodPagesRead: number
+  periodPagesRead: number,
+  readingSpeedWpm: number = DEFAULT_READING_SPEED_WPM,
+  loggedPagesPerHour: number = 0
 ): BacklogAndPublishersSummary {
   const { allBooks, allHybridEntries, periodBooks, pagesByBookInPeriod, effectiveSpanDays } =
     dataset;
@@ -352,12 +356,24 @@ export function computeBacklogAndPublishers(
     }
   }
 
+  const isHoursEstimatedFromWpm = loggedPagesPerHour <= 0;
+  let estimatedReadingHours: number | null = null;
+  if (pendingPagesTotal > 0) {
+    const minutes =
+      loggedPagesPerHour > 0
+        ? (pendingPagesTotal / loggedPagesPerHour) * 60
+        : estimateReadingMinutesFromPages(pendingPagesTotal, readingSpeedWpm);
+    estimatedReadingHours = Math.round((minutes / 60) * 10) / 10;
+  }
+
   return {
     backlog: {
       pendingBooksCount,
       pendingPagesTotal,
       monthlyPagesPace,
       estimatedMonthsToClear: estimateTbrMonthsToClear(pendingPagesTotal, monthlyPagesPace),
+      estimatedReadingHours,
+      isHoursEstimatedFromWpm,
     },
     topPublishers: Array.from(publishersMap.values())
       .sort(

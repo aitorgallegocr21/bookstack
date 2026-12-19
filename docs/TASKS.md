@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Planned (Pending `/grill-me`; `v3.3.0` ships after Phase 28A + 28B + 28C + fixes)_ (Interactive Reading Speed Test [WPM] + comprehension mini-quiz for chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API sharing, Book/Saga sharing with legal local file option, full Reading Sessions History view, TTL smart client-side metadata/saga caching, customizable keyboard shortcuts, and smart piecewise multi-anchor eBook-to-physical page calibration).
+_No active phase — Phase 28D completed (`v3.3.0` ready to release from `develop` → `main`). Next up: Phase 29._
 
 ---
 
@@ -16,7 +16,7 @@
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.3.0` phases._
 
 - [ ] **[Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-29-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 30: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-30-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
@@ -29,6 +29,10 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.2.0` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 28D: Pre-`v3.3.0` UX Polish (Reading Card & `/stats` Presets Modal) + Large-File Modularization (`> 600` Lines Split)](tasks/phase-28/phase-28d-large-file-modularization/index.md)** — _Completed 2026-12 (`v3.3.0` ready for release)_ (Extended `/stats` Reading Card intensity strip full-width without overflowing footer text and simplified Book/Saga card footer fallback; added lazy `@defer` `AnalyticsPresetsModalComponent` with preset descriptions, widget counts, and active/custom badges plus `320px/375px/1280px` zero-overflow Playwright E2E coverage; split all 8 remaining non-static logic `.ts` files `> 600` lines — `books.service.ts`, `storage-adapter.service.ts`, `ebook-reader-viewport.ts`, `reader-page.ts`, `books-page.ts`, `data-portability.service.ts`, `zip-backup.utils.ts`, and `settings-navigation.model.ts` — into cohesive `< 400`-line modules with zero public API breaks; bumped version to `3.3.0`; and verified `verify:quiet` + Playwright E2E).
+
+- [x] **[Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History, Smart Caching, Custom Shortcuts & Multi-Anchor eBook Calibration](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)** — _Completed 2026-12 (`v3.3.0` ships after Phase 28D)_ (Delivered piecewise multi-anchor eBook-to-physical page calibration (`pageAnchors`, physical-prevails fix on exit/confirm); interactive bilingual Reading Speed Test (`readingSpeedWpm` + 3-question comprehension mini-quiz powering chapter/book/TBR ETAs); upgraded `/stats` Reading Cards + Web Share API; unified Book & Saga Sharing Studio (Canvas PNG cards, spoiler-safe summaries, Zod-validated `.json` snapshots auto-detected in `/settings?tab=data`, legal DRM-free local eBook share notice); windowed `@defer` Full Reading Sessions History modal (`5,000+` logs, filters, delete + 5s Undo toast); IndexedDB v8 `metadataCache` store (150-entry LRU, 7d book / 14d saga TTL, `/settings?tab=advanced` stats & clear); customizable Library & Reader keyboard shortcuts with conflict detection & reset-to-defaults; and bumped E2E IDB seed helpers to v8 with 205/205 Playwright E2E passing including `phase-28c-speed-sharing-sessions-cache-shortcuts.spec.ts`).
 
 - [x] **[Phase 28B: Custom Shelves Experience, Universal Goals Editing, Dashboard Cleanup, Streak Flame & Saga Sorting](tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md)** — _Completed 2026-12 (`v3.3.0` deferred until Phase 28C)_ (Added `<app-catalog-shelves-strip>` + bidirectional `?shelf=` deep-linking and `@defer` `CustomShelvesModalComponent` with cover previews, 1-click filtering, ACID rename, and safe shelf removal; unified annual reading goals editing via `AnnualGoalEditorModalComponent` across `/`, `/stats` (`GoalProjectionCard`), and inline `/settings?tab=catalog` (`SETTINGS_SEARCH_ENTRIES`); removed the redundant 6-month Dashboard chart and rebalanced Bento cards across `320px–1280px`; upgraded `<app-reading-streak-widget>` with an 8-tier progressive flame (`streak-tier.utils.ts`), motivational messages, and strict reduced-motion compliance; expanded `SagaSortOption` to 10 persisted options (`bookstack_saga_sort`) with `factoryResetAllData()` cleanup; and passed `verify:quiet` + 199/199 Playwright E2E including `phase-28b-shelves-goals-streak-sagas.spec.ts`).
 

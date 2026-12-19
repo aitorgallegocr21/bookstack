@@ -112,7 +112,7 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 7);
+        const openReq = indexedDB.open('bookstackDB', 8);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -425,8 +425,27 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await page.getByTestId('restore-widget-reading-habits').click();
     await expect(page.getByTestId('widget-edit-frame-reading-habits')).toBeVisible();
 
-    // Switch to Minimalist preset -> genre-distribution is hidden, then reload & verify persistence
+    // Open Presets Modal -> custom badge + all 3 preset cards visible -> select Minimalist preset
+    await page.getByTestId('analytics-presets-trigger-btn').click();
+    await expect(page.getByTestId('analytics-presets-modal')).toBeVisible();
+    await expect(page.getByTestId('preset-custom-badge')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-editorial')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-minimalist')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-deep-data')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-minimalist')).toContainText('widgets');
+
+    // Verify zero horizontal overflow on 375px and 320px mobile viewports with Presets Modal open
+    for (const width of [375, 320]) {
+      await page.setViewportSize({ width, height: 740 });
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      );
+      expect(hasOverflow, `Horizontal overflow detected at ${width}px`).toBe(false);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
     await page.getByTestId('preset-btn-minimalist').click();
+    await expect(page.getByTestId('analytics-presets-modal')).toHaveCount(0);
     await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
 
     await page.getByTestId('layout-done-btn').click();
@@ -434,9 +453,13 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await expect(page.getByTestId('kpi-card-completed-books')).toBeVisible();
     await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
 
-    // Restore Editorial preset for clean state
+    // Restore Editorial preset for clean state via Presets Modal
     await page.getByTestId('analytics-customize-btn').click();
+    await page.getByTestId('analytics-presets-trigger-btn').click();
+    await expect(page.getByTestId('analytics-presets-modal')).toBeVisible();
+    await expect(page.getByTestId('preset-active-badge-minimalist')).toBeVisible();
     await page.getByTestId('preset-btn-editorial').click();
+    await expect(page.getByTestId('analytics-presets-modal')).toHaveCount(0);
     await page.getByTestId('layout-done-btn').click();
     await hydrateDeferredWidgets(page);
     await expect(page.getByTestId('genre-distribution-widget')).toBeVisible();

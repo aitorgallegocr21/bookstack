@@ -3,6 +3,7 @@ import {
   LucideAlignJustify,
   LucideAlignLeft,
   LucideCheck,
+  LucideClock,
   LucideColumns2,
   LucideDynamicIcon,
   LucideMinus,
@@ -67,9 +68,11 @@ export class ReaderAppearancePanelComponent {
 
   readonly closeRequested = output<void>();
   readonly maxColumnCountChange = output<ReaderColumnSpread>();
+  readonly speedTestRequested = output<void>();
 
   protected readonly X = LucideX;
   protected readonly Check = LucideCheck;
+  protected readonly Clock = LucideClock;
   protected readonly Minus = LucideMinus;
   protected readonly Plus = LucidePlus;
   protected readonly RotateCcw = LucideRotateCcw;

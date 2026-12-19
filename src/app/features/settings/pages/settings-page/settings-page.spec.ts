@@ -15,6 +15,7 @@ import {
   DEFAULT_METADATA_PROVIDERS,
   MetadataProviderPreference,
 } from '../../../../core/models/app-preferences.model';
+import { DEFAULT_SHORTCUT_BINDINGS } from '../../../../core/models/keyboard-shortcuts.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -109,12 +110,20 @@ describe('SettingsPage', () => {
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
             keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
+            customKeyboardShortcuts: signal({}).asReadonly(),
+            effectiveKeyboardShortcuts: signal(DEFAULT_SHORTCUT_BINDINGS).asReadonly(),
+            setKeyboardShortcut: vi.fn(),
+            resetKeyboardShortcut: vi.fn(),
+            resetAllKeyboardShortcuts: vi.fn(),
             defaultBookFormat: signal<'physical' | 'ebook' | 'audiobook'>('physical').asReadonly(),
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
             showDashboardQuoteRecall: signal<boolean>(true).asReadonly(),
             trackReadingTime: signal<boolean>(true).asReadonly(),
+            readingSpeedWpm: signal<number>(250).asReadonly(),
+            setReadingSpeedWpm: vi.fn(),
+            resetReadingSpeedWpm: vi.fn(),
             offlineMode: signal<boolean>(false).asReadonly(),
             metadataProviders: signal<MetadataProviderPreference[]>(
               DEFAULT_METADATA_PROVIDERS.map((p) => ({ ...p }))

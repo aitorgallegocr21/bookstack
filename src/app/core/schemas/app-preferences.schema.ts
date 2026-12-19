@@ -8,10 +8,19 @@ import {
   CoverMaxDimension,
   DEFAULT_APP_PREFERENCES,
   DEFAULT_EBOOK_READER_PREFERENCES,
+  DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
+  MAX_READING_SPEED_WPM,
   MetadataProviderPreference,
   MetadataSearchQuota,
+  MIN_READING_SPEED_WPM,
 } from '../models/app-preferences.model';
+import {
+  CustomKeyboardShortcuts,
+  isShortcutActionId,
+  isValidShortcutBinding,
+  normalizeShortcutBinding,
+} from '../models/keyboard-shortcuts.model';
 import { parseAnalyticsLayoutPreferences } from './analytics-layout.schema';
 
 const ConfigurableMetadataProviderSchema = z.enum([
@@ -151,9 +160,26 @@ function normalizeMetadataProviders(raw: unknown): MetadataProviderPreference[] 
   return normalized;
 }
 
+function parseCustomKeyboardShortcuts(raw: unknown): CustomKeyboardShortcuts {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const result: CustomKeyboardShortcuts = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (isShortcutActionId(key) && isValidShortcutBinding(value)) {
+      result[key] = normalizeShortcutBinding(value);
+    }
+  }
+  return result;
+}
+
 export const AppPreferencesSchema = z.object({
   adaptiveCoverTint: z.boolean().catch(DEFAULT_APP_PREFERENCES.adaptiveCoverTint),
   keyboardShortcutsEnabled: z.boolean().catch(DEFAULT_APP_PREFERENCES.keyboardShortcutsEnabled),
+  customKeyboardShortcuts: z
+    .unknown()
+    .optional()
+    .transform((val) => parseCustomKeyboardShortcuts(val)),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
@@ -161,6 +187,12 @@ export const AppPreferencesSchema = z.object({
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
   showDashboardQuoteRecall: z.boolean().catch(DEFAULT_APP_PREFERENCES.showDashboardQuoteRecall),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
+  readingSpeedWpm: z
+    .unknown()
+    .optional()
+    .transform((val) =>
+      clampNumber(val, MIN_READING_SPEED_WPM, MAX_READING_SPEED_WPM, DEFAULT_READING_SPEED_WPM)
+    ),
   offlineMode: z.boolean().catch(DEFAULT_APP_PREFERENCES.offlineMode),
   metadataProviders: z
     .unknown()

@@ -137,6 +137,8 @@ export interface SettingsPortabilityI18n {
     presetSourceStorygraph: string;
     presetSourceCalibre: string;
     presetSourceBookstackCsv: string;
+    presetSourceBookShare: string;
+    presetSourceSagaShare: string;
     unknownAuthorFallback: string;
     untitledBookFallback: string;
     externalMigrationTitle: string;
@@ -317,6 +319,8 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceStorygraph: 'The StoryGraph CSV',
     presetSourceCalibre: 'Calibre CSV',
     presetSourceBookstackCsv: 'BookStack CSV',
+    presetSourceBookShare: 'Ficha de libro Pawlum (.json)',
+    presetSourceSagaShare: 'Ficha de saga Pawlum (.json)',
     unknownAuthorFallback: 'Sin autor',
     untitledBookFallback: 'Sin título',
     externalMigrationTitle: 'Plataformas externas y migración',
@@ -497,6 +501,8 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceStorygraph: 'The StoryGraph CSV',
     presetSourceCalibre: 'Calibre CSV',
     presetSourceBookstackCsv: 'BookStack CSV',
+    presetSourceBookShare: 'Pawlum Book Snapshot (.json)',
+    presetSourceSagaShare: 'Pawlum Saga Snapshot (.json)',
     unknownAuthorFallback: 'Unknown Author',
     untitledBookFallback: 'Untitled',
     externalMigrationTitle: 'External platforms & migration',

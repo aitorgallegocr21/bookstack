@@ -16,6 +16,7 @@ export interface AnalyticsShellI18n {
     doneButton: string;
     resetButton: string;
     exportCardButton: string;
+    sessionHistoryButton: string;
     toolbarAria: string;
     presetsLabel: string;
     presets: {
@@ -81,6 +82,7 @@ export const ES_ANALYTICS_SHELL: AnalyticsShellI18n = {
     doneButton: 'Listo',
     resetButton: 'Restablecer',
     exportCardButton: 'Tarjeta de lectura',
+    sessionHistoryButton: 'Historial de sesiones',
     toolbarAria: 'Controles de diseño del panel',
     presetsLabel: 'Plantillas',
     presets: {
@@ -163,6 +165,7 @@ export const EN_ANALYTICS_SHELL: AnalyticsShellI18n = {
     doneButton: 'Done',
     resetButton: 'Reset',
     exportCardButton: 'Reading Card',
+    sessionHistoryButton: 'Session history',
     toolbarAria: 'Dashboard layout controls',
     presetsLabel: 'Presets',
     presets: {

@@ -49,6 +49,7 @@
           [logs]="allLogs()"
           [books]="allBooks()"
           (bookSelected)="handleSelectBook($event)"
+          (viewAllRequested)="showSessionsHistory.set(true)"
         />
       </section>
     </div>
@@ -184,6 +185,29 @@
         [annotation]="exportEntry.annotation"
         [book]="exportEntry.book"
         (closed)="selectedQuoteForExport.set(null)"
+      />
+    }
+  }
+
+  <!-- Full Reading Sessions History Modal -->
+  @defer (when showSessionsHistory()) {
+    @if (showSessionsHistory()) {
+      <app-reading-sessions-history-modal
+        [suspended]="editingSessionLog() !== null"
+        (closed)="showSessionsHistory.set(false)"
+        (editRequested)="editingSessionLog.set($event)"
+      />
+    }
+  }
+
+  <!-- Edit Single Reading Session Modal (Opened from History Modal) -->
+  @defer (when editingSessionLog()) {
+    @if (editingSessionLog(); as editLog) {
+      <app-reading-log-editor
+        [bookId]="editLog.bookId"
+        [existingLog]="editLog"
+        (closed)="editingSessionLog.set(null)"
+        (saved)="editingSessionLog.set(null)"
       />
     }
   }

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { MetadataCacheService } from '@core/services/metadata-cache.service';
 import { normalizeTextForComparison } from '../../books/utils/metadata-matching.utils';
 import {
   SagaMetadataCandidate,
@@ -13,10 +14,24 @@ import {
 
 const MAX_SERIES_CANDIDATES = 5;
 
+function isSagaCandidateArray(value: unknown): value is SagaMetadataCandidate[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { title?: unknown }).title === 'string' &&
+        typeof (item as { matchScore?: unknown }).matchScore === 'number'
+    )
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class SeriesMetadataLookupService {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly i18n = inject(I18nService);
+  private readonly metadataCache = inject(MetadataCacheService);
 
   async lookupSeries(
     seriesName: string,
@@ -26,6 +41,29 @@ export class SeriesMetadataLookupService {
     const trimmedName = seriesName.trim();
     if (!trimmedName) {
       return { status: 'empty', candidates: [] };
+    }
+
+    if (signal?.aborted) {
+      return { status: 'empty', candidates: [] };
+    }
+
+    const preferredLang = this.i18n.locale() === 'en' ? 'en' : 'es';
+    const normalizedAuthor = authorHint ? normalizeTextForComparison(authorHint) : '';
+    const cacheKey = normalizedAuthor
+      ? `${normalizeTextForComparison(trimmedName)}|a:${normalizedAuthor}`
+      : normalizeTextForComparison(trimmedName);
+
+    const cached = await this.metadataCache.get<SagaMetadataCandidate[]>(
+      'saga',
+      cacheKey,
+      preferredLang,
+      isSagaCandidateArray
+    );
+    if (cached && cached.length > 0) {
+      return {
+        status: 'success',
+        candidates: cached.slice(0, MAX_SERIES_CANDIDATES),
+      };
     }
 
     if (this.appPreferences.offlineMode()) {
@@ -38,8 +76,6 @@ export class SeriesMetadataLookupService {
     if (signal?.aborted) {
       return { status: 'empty', candidates: [] };
     }
-
-    const preferredLang = this.i18n.locale() === 'en' ? 'en' : 'es';
 
     const [wikidataResult, openLibraryResult] = await Promise.allSettled([
       fetchWikidataSeriesCandidates(trimmedName, authorHint, preferredLang, signal),
@@ -70,9 +106,11 @@ export class SeriesMetadataLookupService {
       return { status: 'empty', candidates: [] };
     }
 
+    const topCandidates = merged.slice(0, MAX_SERIES_CANDIDATES);
+    void this.metadataCache.set('saga', cacheKey, topCandidates, preferredLang);
     return {
       status: 'success',
-      candidates: merged.slice(0, MAX_SERIES_CANDIDATES),
+      candidates: topCandidates,
     };
   }
 

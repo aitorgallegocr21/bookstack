@@ -246,10 +246,19 @@ describe('StatsPage Integration', () => {
       expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
     });
 
-    it('switches presets and resets layout back to editorial', () => {
+    it('switches presets via presets modal and resets layout back to editorial', async () => {
       const el = fixture.nativeElement as HTMLElement;
 
       (el.querySelector('[data-testid="analytics-customize-btn"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      (
+        el.querySelector('[data-testid="analytics-presets-trigger-btn"]') as HTMLButtonElement
+      ).click();
+      fixture.detectChanges();
+      for (const block of await fixture.getDeferBlocks()) {
+        await block.render(DeferBlockState.Complete);
+      }
       fixture.detectChanges();
 
       (el.querySelector('[data-testid="preset-btn-minimalist"]') as HTMLButtonElement).click();

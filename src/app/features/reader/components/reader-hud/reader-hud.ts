@@ -26,7 +26,10 @@ import {
   LucideType,
   LucideUndo2,
 } from '../../../../core/icons/lucide-icons';
+import { DEFAULT_READING_SPEED_WPM } from '../../../../core/models/app-preferences.model';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { estimateReadingMinutesFromPages } from '@shared/utils/reading-speed.utils';
+import { EbookPageAnchor } from '@domain/books/models/ebook.model';
 import {
   ComicZoomMode,
   ReaderColumnSpread,
@@ -34,9 +37,7 @@ import {
   ReaderLayoutMode,
   ReaderTocItem,
 } from '../../models/reader.model';
-import { projectFractionToPage } from '../../utils/reader-progress.utils';
-
-const DEFAULT_FALLBACK_PAGES_PER_HOUR = 40;
+import { projectFractionWithAnchors } from '../../utils/reader-progress.utils';
 
 @Component({
   selector: 'app-reader-hud',
@@ -62,7 +63,9 @@ export class ReaderHudComponent {
   readonly chapterLabel = input<string | undefined>(undefined);
   readonly fraction = input<number>(0);
   readonly totalPages = input<number>(0);
+  readonly pageAnchors = input<readonly EbookPageAnchor[]>([]);
   readonly pagesPerHour = input<number>(0);
+  readonly readingSpeedWpm = input<number>(DEFAULT_READING_SPEED_WPM);
   readonly isFixedLayout = input<boolean>(false);
   readonly isReady = input<boolean>(false);
   readonly comicZoom = input<ComicZoomMode>('fit-page');
@@ -128,7 +131,7 @@ export class ReaderHudComponent {
     if (!total || total <= 0) {
       return null;
     }
-    const current = projectFractionToPage(this.activeFraction(), total);
+    const current = projectFractionWithAnchors(this.activeFraction(), total, this.pageAnchors());
     return this.i18n
       .t()
       .reader.pageProjection.replace('{current}', String(current))
@@ -141,10 +144,11 @@ export class ReaderHudComponent {
     if (!total || total <= 0 || frac >= 0.995) {
       return null;
     }
-    const effectivePace =
-      this.pagesPerHour() > 0 ? this.pagesPerHour() : DEFAULT_FALLBACK_PAGES_PER_HOUR;
     const remainingPages = Math.max(0, total * (1 - frac));
-    const minutes = Math.round((remainingPages / effectivePace) * 60);
+    const minutes =
+      this.pagesPerHour() > 0
+        ? Math.round((remainingPages / this.pagesPerHour()) * 60)
+        : estimateReadingMinutesFromPages(remainingPages, this.readingSpeedWpm());
     if (minutes < 1) {
       return this.i18n.t().reader.remainingLessThanMinute;
     }

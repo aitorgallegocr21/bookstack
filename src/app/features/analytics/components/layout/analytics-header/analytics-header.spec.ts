@@ -140,6 +140,27 @@ describe('AnalyticsHeaderComponent', () => {
     expect(yearSelect!.classList.contains('bg-accent')).toBe(true);
     expect(yearSelect!.classList.contains('text-white')).toBe(true);
   });
+
+  it('renders templates trigger button in edit mode and emits openPresets on click', () => {
+    fixture.componentRef.setInput('editMode', true);
+    fixture.detectChanges();
+
+    const openPresetsSpy = vi.fn();
+    fixture.componentInstance.openPresets.subscribe(openPresetsSpy);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const triggerBtn = el.querySelector(
+      '[data-testid="analytics-presets-trigger-btn"]'
+    ) as HTMLButtonElement | null;
+    const activePill = el.querySelector('[data-testid="analytics-active-preset-pill"]');
+
+    expect(triggerBtn).not.toBeNull();
+    expect(activePill?.textContent?.trim()).toBe('Editorial');
+    expect(el.querySelector('[data-testid="preset-btn-minimalist"]')).toBeNull();
+
+    triggerBtn!.click();
+    expect(openPresetsSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('StatsPage (Empty State & Header/KPI Integration)', () => {

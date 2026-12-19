@@ -27,6 +27,7 @@ import {
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
+  LucideShare2,
   LucideSparkles,
   LucideStar,
   LucideUnlink,
@@ -50,11 +51,18 @@ import {
 } from '../../models/series-metadata-lookup.model';
 import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
+import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
 
 @Component({
   selector: 'app-saga-detail-modal',
   standalone: true,
-  imports: [FormsModule, LucideDynamicIcon, ResolveCoverPipe, UiSelectComponent],
+  imports: [
+    EntityShareModalComponent,
+    FormsModule,
+    LucideDynamicIcon,
+    ResolveCoverPipe,
+    UiSelectComponent,
+  ],
   templateUrl: './saga-detail-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -92,6 +100,7 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly Unlink = LucideUnlink;
   protected readonly Link2 = LucideLink2;
   protected readonly Search = LucideSearch;
+  protected readonly Share2 = LucideShare2;
   protected readonly BookOpen = LucideBookOpen;
   protected readonly Star = LucideStar;
   protected readonly Clock = LucideClock;
@@ -104,6 +113,7 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly Loader2 = LucideLoader2;
   protected readonly WifiOff = LucideWifiOff;
 
+  protected readonly isShareModalOpen = signal<boolean>(false);
   protected readonly showMetadataEditor = signal<boolean>(false);
   protected readonly showBulkLinker = signal<boolean>(false);
   protected readonly bulkLinkerQuery = signal<string>('');
@@ -443,6 +453,14 @@ export class SagaDetailModalComponent implements OnDestroy {
       seriesName: this.saga().name,
       volumeNumber,
     });
+  }
+
+  protected openShareModal(): void {
+    this.isShareModalOpen.set(true);
+  }
+
+  protected closeShareModal(): void {
+    this.isShareModalOpen.set(false);
   }
 
   protected getPublicationStatusLabel(status: SeriesPublicationStatus): string {

@@ -3,7 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { formatLocalIsoDate, getCurrentLocalDateTime } from '../../../../core/utils/date-formatter';
-import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
+import {
+  BOOK_STATUS_CONFIG,
+  Book,
+  ReadingGoals,
+  ReadingLog,
+} from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -20,6 +25,7 @@ import { ReadingLogEditorComponent } from '@features/books/components/modals/rea
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
 import { QuoteCardPreviewModalComponent } from '@features/books/components/modals/quote-card-preview-modal/quote-card-preview-modal';
+import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading-sessions-history-modal/reading-sessions-history-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -35,6 +41,7 @@ import { QuoteCardPreviewModalComponent } from '@features/books/components/modal
     BookDetailModalComponent,
     BookEditModalComponent,
     QuoteCardPreviewModalComponent,
+    ReadingSessionsHistoryModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +73,8 @@ export class DashboardPage {
   private readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
   protected readonly selectedQuoteForExport = signal<RecallEntry | null>(null);
+  protected readonly showSessionsHistory = signal(false);
+  protected readonly editingSessionLog = signal<ReadingLog | null>(null);
 
   constructor() {
     void this.readingAnnotationsService.ensureInitialized();

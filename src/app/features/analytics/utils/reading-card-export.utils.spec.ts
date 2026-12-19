@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  buildReadingCardFilename,
+  buildReadingCardShareText,
   exportReadingCardPng,
+  READING_CARD_EXPORT_SCALE,
   READING_CARD_HEIGHT,
   READING_CARD_STYLE_IDS,
   READING_CARD_WIDTH,
@@ -68,6 +71,22 @@ describe('reading-card-export.utils', () => {
     expect(canvas.height).toBe(READING_CARD_HEIGHT);
     expect(mockCtx.fillText).toHaveBeenCalledWith('PAWLUM', 84, 118);
     expect(mockCtx.fillText).toHaveBeenCalledWith('Fantasy', 120, 1020);
+
+    // Ensure no 'reading journal' watermark is rendered
+    const renderedTexts = (mockCtx.fillText as ReturnType<typeof vi.fn>).mock.calls.map((call) =>
+      String(call[0])
+    );
+    expect(renderedTexts.some((t) => t.toLowerCase().includes('reading journal'))).toBe(false);
+
+    // Footer intensity strip bars must span [84, 996]
+    const stripCalls = (mockCtx.roundRect as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call) => call[1] === 1222
+    );
+    expect(stripCalls.length).toBe(12);
+    const firstBar = stripCalls[0];
+    const lastBar = stripCalls[stripCalls.length - 1];
+    expect(firstBar[0]).toBeCloseTo(84, 5);
+    expect(lastBar[0] + lastBar[2]).toBeCloseTo(996, 5);
   });
 
   it('returns false cleanly when canvas 2d context is unavailable', () => {
@@ -172,5 +191,54 @@ describe('reading-card-export.utils', () => {
       const ok = renderReadingCardToCanvas(canvas, { ...samplePayload, styleId });
       expect(ok).toBe(true);
     }
+  });
+
+  it('supports HiDPI scaling via options.scale and builds clean share text and filenames', () => {
+    const scaleSpy = vi.fn();
+    const mockCtx = {
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      font: '',
+      globalAlpha: 1,
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      roundRect: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      scale: scaleSpy,
+    } as unknown as CanvasRenderingContext2D;
+
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn().mockReturnValue(mockCtx),
+    } as unknown as HTMLCanvasElement;
+
+    const ok = renderReadingCardToCanvas(canvas, samplePayload, {
+      scale: READING_CARD_EXPORT_SCALE,
+    });
+    expect(ok).toBe(true);
+    expect(canvas.width).toBe(READING_CARD_WIDTH * READING_CARD_EXPORT_SCALE);
+    expect(canvas.height).toBe(READING_CARD_HEIGHT * READING_CARD_EXPORT_SCALE);
+    expect(scaleSpy).toHaveBeenCalledWith(READING_CARD_EXPORT_SCALE, READING_CARD_EXPORT_SCALE);
+
+    expect(buildReadingCardFilename({ ...samplePayload, styleId: 'editorial-dark' })).toBe(
+      'bookstack-stats-2026-editorial-dark.png'
+    );
+
+    const summary = buildReadingCardShareText(samplePayload);
+    expect(summary).toContain('Reading Snapshot · 2026');
+    expect(summary).toContain('Books read: 24');
+    expect(summary).toContain('Top genre: Fantasy');
+    expect(summary).toContain('Top author: Brandon Sanderson');
+    expect(summary).toContain('— Pawlum');
   });
 });

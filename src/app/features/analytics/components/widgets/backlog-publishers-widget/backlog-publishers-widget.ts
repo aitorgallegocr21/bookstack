@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { formatLocalizedNumber } from '../../../../../core/utils/date-formatter';
 import { AnalyticsDrilldownFilter } from '../../../models/analytics.model';
@@ -13,6 +14,7 @@ import { AnalyticsService } from '../../../services/analytics.service';
 })
 export class BacklogPublishersWidgetComponent {
   private readonly analytics = inject(AnalyticsService);
+  private readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
   readonly drilldown = output<AnalyticsDrilldownFilter>();
@@ -49,6 +51,25 @@ export class BacklogPublishersWidgetComponent {
       return `~${years} ${units.yearsUnitShort}`;
     }
     return `~${years} ${units.yearsUnitShort} ${rem} ${units.monthsUnitShort}`;
+  });
+
+  protected readonly estimatedHoursLabel = computed(() => {
+    const backlog = this.data().backlog;
+    if (backlog.estimatedReadingHours === null || backlog.estimatedReadingHours <= 0) {
+      return null;
+    }
+    const formattedHours = formatLocalizedNumber(
+      backlog.estimatedReadingHours,
+      this.i18n.intlLocale(),
+      { maximumFractionDigits: 1 }
+    );
+    const copy = this.i18n.t().stats.backlogPublishers;
+    if (backlog.isHoursEstimatedFromWpm) {
+      return copy.estimatedHoursFromWpm
+        .replace('{hours}', formattedHours)
+        .replace('{wpm}', String(this.appPreferences.readingSpeedWpm()));
+    }
+    return copy.estimatedHoursFromPace.replace('{hours}', formattedHours);
   });
 
   protected barWidthPercent(booksCount: number): number {

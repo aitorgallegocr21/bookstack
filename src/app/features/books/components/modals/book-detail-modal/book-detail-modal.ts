@@ -24,8 +24,11 @@ import { Book, BookFormat, BookStatus, ReadingLog } from '@domain/books/models/b
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
-import { projectFractionToPage } from '@features/reader/utils/reader-progress.utils';
+import { LucideDynamicIcon, LucideShare2 } from '@core/icons/lucide-icons';
+import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
+import { projectFractionWithAnchors } from '@features/reader/utils/reader-progress.utils';
 import {
   formatBookFormatsLabel,
   translateBookFormat,
@@ -52,6 +55,8 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
     BookAnnotationsSectionComponent,
     BookReadHistorySectionComponent,
     EbookAttachModalComponent,
+    EntityShareModalComponent,
+    LucideDynamicIcon,
     QuoteCardPreviewModalComponent,
     ReadingLogEditorComponent,
     ResolveCoverPipe,
@@ -68,6 +73,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly coverColorService = inject(CoverColorService);
@@ -88,6 +94,8 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly isEbookAttachOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
+  protected readonly Share2 = LucideShare2;
+  protected readonly isShareModalOpen = signal<boolean>(false);
   protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
   protected readonly isLendFormOpen = signal<boolean>(false);
   protected readonly lendBorrowerDraft = signal<string>('');
@@ -174,10 +182,29 @@ export class BookDetailModalComponent implements OnDestroy {
     const percent = Math.round(clamped * 100);
     const projectedPage =
       currentBook && currentBook.totalPages > 0
-        ? projectFractionToPage(clamped, currentBook.totalPages)
+        ? projectFractionWithAnchors(
+            clamped,
+            currentBook.totalPages,
+            currentBook.ebook?.pageAnchors
+          )
         : null;
     return { percent, projectedPage };
   });
+
+  protected readonly bookQuotes = computed<ReadingAnnotation[]>(() => {
+    const id = this.bookId();
+    return this.readingAnnotationsService
+      .annotations()
+      .filter((ann) => ann.bookId === id && ann.type === 'quote');
+  });
+
+  protected openShareModal(): void {
+    this.isShareModalOpen.set(true);
+  }
+
+  protected closeShareModal(): void {
+    this.isShareModalOpen.set(false);
+  }
 
   protected onRequestEdit(): void {
     this.editRequested.emit(this.bookId());

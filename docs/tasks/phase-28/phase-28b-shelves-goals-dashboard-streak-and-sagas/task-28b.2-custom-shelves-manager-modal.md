@@ -16,7 +16,7 @@ Deliver a lazy-loaded (`@defer`) **Custom Shelves Manager Modal** (`CustomShelve
 ## 2. Target Files & Line Pointers
 
 - `src/app/domain/books/services/books.service.ts` (verify `updateMany()` ACID batch helper & Undo support — add `renameShelf(oldName, newName)` and `removeShelf(name)` domain helpers or call `updateMany()` cleanly)
-- `src/app/features/books/components/modals/custom-shelves-modal/` *(new standalone `OnPush` component: `custom-shelves-modal.{ts,html,spec.ts}`)*
+- `src/app/features/books/components/modals/custom-shelves-modal/` _(new standalone `OnPush` component: `custom-shelves-modal.{ts,html,spec.ts}`)_
 - `src/app/features/books/pages/books-page/books-page.{ts,html,spec.ts}` (enable `[showManageButton]="true"` on `<app-catalog-shelves-strip>` and mount `<app-custom-shelves-modal>` inside `@defer (when isShelvesModalOpen())`)
 - `src/app/core/i18n/domains/books/books-modals.i18n.ts` (localized `es`/`en` strings for the shelves modal, rename validation, remove confirmation, and toast messages)
 - `src/app/core/icons/lucide-icons.ts` (reuse existing `LucideEdit2`, `LucideTrash2`, `LucideCheck`, `LucideX`, `LucideFilter` / `LucideBookOpen`)

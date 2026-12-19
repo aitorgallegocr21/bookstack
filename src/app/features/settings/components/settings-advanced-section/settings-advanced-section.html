@@ -134,6 +134,57 @@
   </div>
 </section>
 
+<!-- Card 2.5: Smart Metadata Cache (IDB v8 LRU) -->
+<section
+  data-setting-id="pref-metadata-cache"
+  class="space-y-4 rounded-2xl border border-subtle bg-surface p-5 shadow-sm sm:p-6"
+  aria-labelledby="settings-metadata-cache-heading"
+>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-start gap-3">
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
+        aria-hidden="true"
+      >
+        <svg [lucideIcon]="DatabaseIcon" [size]="20"></svg>
+      </div>
+      <div class="min-w-0 space-y-1">
+        <h2
+          id="settings-metadata-cache-heading"
+          class="font-editorial text-xl leading-snug font-bold text-ink"
+        >
+          {{ metadataCacheCopy().title }}
+        </h2>
+        <p class="max-w-2xl text-sm text-ink-secondary">
+          {{ metadataCacheCopy().description }}
+        </p>
+        <p
+          data-testid="metadata-cache-stats"
+          class="text-xs font-medium text-ink-secondary tabular-nums"
+        >
+          {{ metadataCacheCopy().countsLabel }}
+          <strong class="font-semibold text-ink">
+            {{ metadataCacheService.stats().entryCount }}
+          </strong>
+          ({{ metadataCacheService.stats().bookCount }} {{ metadataCacheCopy().booksLabel }} ·
+          {{ metadataCacheService.stats().sagaCount }}
+          {{ metadataCacheCopy().sagasLabel }})
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      data-testid="clear-metadata-cache-btn"
+      (click)="clearMetadataCache()"
+      class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-subtle bg-canvas px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <svg [lucideIcon]="Trash2Icon" [size]="16" aria-hidden="true"></svg>
+      {{ metadataCacheCopy().clearAction }}
+    </button>
+  </div>
+</section>
+
 <!-- Card 3: Selective Partial Resets -->
 <section
   data-setting-id="pref-selective-resets"

@@ -3,7 +3,7 @@
 ## 1. Project Overview
 
 - **Pawlum:** Minimalist, private, **Local-First** PWA for personal reading tracking, saga management, session logging, eBook reading, and habit analytics.
-- **Persistence:** 100% client-side (`IndexedDB` v7 primary + `LocalStorage` fallback); zero mandatory backend. Keep domain contracts serializable, UUID-identified, and UTC ISO-8601 timestamped for future native/cloud sync.
+- **Persistence:** 100% client-side (`IndexedDB` v8 primary + `LocalStorage` fallback); zero mandatory backend. Keep domain contracts serializable, UUID-identified, and UTC ISO-8601 timestamped for future native/cloud sync.
 - **Branching:** `develop` (integration) → `main` (production, GitHub Pages via `deploy.yml`). See `AGENTS.md` Rule 5 and `.agents/skills/release-lifecycle/SKILL.md`.
 
 ## 2. Architecture Decisions (ADR Summary)
@@ -12,7 +12,7 @@
 2. **Dockable Editorial Shell (Tailwind v4 `@theme`):** Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`); mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware). 5 WCAG AA `[data-accent]` palettes, `light`/`dark`/`system` (`ThemeService`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, `@container` grids, and strict `reduced-motion` guards.
 3. **Bundle & Runtime Efficiency:** Pure SVG `<svg [lucideIcon]>` registry (`core/icons/`), Zod `jitless: true` tree-shaking (`zod-config.ts`), lazy `en.ts` locale (`I18nService`), `@defer` modals/widgets, `content-visibility: auto`, progressive `IntersectionObserver` windowing, `120ms` debounced search, `transition-all` banned.
 4. **Media & Sync:** `ImageOptimizerService` compresses covers (`<= 400px`, `0.75` WebP/JPEG). `ReadingLog` mutations bidirectionally sync `Book.currentPage` and status. Modals use `host` Escape, `viewChild()` focus, and ref-counted `UiStateService` scroll locks.
-5. **IndexedDB v7, Crypto v2 & Workers:** Stores: `books` (`by_status`), `readingLogs` (`by_bookId`, `by_date`), `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers` (Blob), `readingAnnotations` (`by_bookId`, `by_type`). Ref-counted `250`-entry LRU `CoverBlobService` + `ResolveCoverPipe`. `TabSyncService` (`BroadcastChannel('bookstack-sync')`). `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. `backup-crypto.utils.ts` v2 (`600_000` PBKDF2-SHA256 + AES-GCM AAD, v1 decrypt preserved). `zip-archive.utils.ts` bounds + SHA-256 `integrity.json`. Heavy `.ZIP`/crypto runs in `portability.worker.ts` with fallback.
+5. **IndexedDB v8, Crypto v2 & Workers:** Stores: `books` (`by_status`), `readingLogs` (`by_bookId`, `by_date`), `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers` (Blob), `readingAnnotations` (`by_bookId`, `by_type`), `metadataCache` (`by_expiresAt`, `by_lastAccessedAt`, 150-entry LRU, 7d book / 14d saga TTL, excluded from backups). Ref-counted `250`-entry LRU `CoverBlobService` + `ResolveCoverPipe`. `TabSyncService` (`BroadcastChannel('bookstack-sync')`). `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. `backup-crypto.utils.ts` v2 (`600_000` PBKDF2-SHA256 + AES-GCM AAD, v1 decrypt preserved). `zip-archive.utils.ts` bounds + SHA-256 `integrity.json`. Heavy `.ZIP`/crypto runs in `portability.worker.ts` with fallback.
 6. **i18n & External Data:** Bilingual `es` (default) / `en` (lazy) via `I18nService` + memoized `date-formatter.ts`. 5-source metadata waterfall (Open Library, Google Books, Wikidata SPARQL, Apple Books ES, Internet Archive/Crossref) with progressive streaming, tiered timeouts (`4500ms`/`3500ms`), and `AbortController`. `DataPortabilityService` handles JSON (light/full), RFC 4180 CSV (Goodreads/StoryGraph/Calibre presets), and `.ZIP` bundles.
 
 ## 3. Semantic Source Map
@@ -34,17 +34,19 @@ src/
     │   ├── errors/global-error-handler.ts     # Filters benign ResizeObserver loop ErrorEvents
     │   ├── i18n/                              # i18n.{types,service}.ts, es.ts, en.ts (lazy), domains/
     │   ├── icons/                             # lucide-icons.ts, lucide-icon.ts
-    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog
+    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
-    │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, network-status, pwa-install, storage-adapter, tab-sync, theme, ui-state, undo-history
+    │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts
-    ├── shared/                                # @shared/* — zero domain/feature imports
-    │   ├── components/{annual-goal-editor-modal,ui-select}/
+    ├── shared/                                # @shared/* — zero feature imports
+    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-sessions-history-modal,reading-speed-test-modal,ui-select}/
+    │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
     │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
-    │   └── utils/book-display.utils.ts
+    │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
+    │   └── utils/{book-display,entity-share-card,reading-speed,web-share}.utils.ts
     ├── domain/                                # @domain/* — zero feature imports
-    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service, ebook-storage.service, reading-log.service, ebook-sync.utils, temporal-bounds.utils
+    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service (+ books-mutation/books-cascade utils), ebook-storage.service, reading-log.service, ebook-sync.utils, temporal-bounds.utils
     │   └── series/{models,schemas,services,utils}/  # series.model, series.schema, series.service, series.utils
     └── features/                              # @features/*
         ├── dashboard/                         # (/) pages/dashboard-page, utils/streak-tier.utils.ts, components/{currently-reading-hero,reading-streak-widget,annual-goal-card,recent-activity-feed}
@@ -54,13 +56,13 @@ src/
         │   ├── services/                      # barcode-decoder, camera-stream, reading-stats, catalog-filter, image-optimizer, command-palette-data, book-metadata, ebook-metadata-extractor
         │   ├── types/foliate-js.d.ts
         │   ├── utils/                         # book-form, camera-selection, catalog-filter, ebook-metadata-merge, isbn, metadata-fusion, metadata-providers, tag-normalization
-        │   ├── pages/books-page/
+        │   ├── pages/books-page/              # books-page + books-page-actions.service + books-bulk/books-shelf-filter utils
         │   └── components/                    # cards/{grid,detailed,compact-row}, modals/{create,edit,detail,advanced-filters,custom-shelves,ebook-attach,reading-log-editor}, form/{book-form-fields,metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{toolbar,shelves-strip,bulk-action-bar}
-        ├── analytics/                         # (/stats) models/, services/analytics.service.ts, utils/{hybrid-distribution,reading-card-export}.utils.ts, components/{layout,modals,widgets}, pages/stats-page/
+        ├── analytics/                         # (/stats) models/, services/analytics.service.ts, utils/{hybrid-distribution,reading-card-export}.utils.ts, components/{layout,modals (+ presets-modal),widgets}, pages/stats-page/
         ├── series/                            # (/series) models/series-metadata-lookup.model.ts, services/series-metadata-lookup.service.ts, components/{toolbar,advanced-filters-modal,saga-bento-card,saga-detail-modal}, pages/series-page/
-        ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,portability-worker,settings-navigation}, schemas/backup.schema.ts, services/{cover-enrichment,data-health,data-portability,metadata-auto-sync,portability-worker}, workers/portability.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-format,ebook-export-tree,metadata-audit,storage-breakdown,zip-archive,zip-backup}.utils.ts, components/{14 panels}, pages/settings-page/
+        ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,portability-worker,settings-navigation (+ search-entries-core/data)}, schemas/backup.schema.ts, services/{cover-enrichment,data-health,data-portability,metadata-auto-sync,portability-worker}, workers/portability.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-{covers,export,format,import,import-runner,reset,storage,stores},ebook-export-tree,metadata-audit,storage-breakdown,zip-archive,zip-backup-{export,import,integrity,restore},zip-backup}.utils.ts, components/{14 panels}, pages/settings-page/
         ├── about/pages/about-page/            # (/about)
-        └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-persistence,reader-session-tracker,reader-ui}.service.ts, utils/{foliate-sanitizer,reader-bookmarks,reader-browser,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
+        └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
 tests/e2e/                                     # 27 Playwright specs (+ fixtures/sample-book.epub)
 public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion IIFE

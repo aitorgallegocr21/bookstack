@@ -46,6 +46,14 @@
           </p>
         </div>
       </div>
+      @if (estimatedHoursLabel(); as hoursText) {
+        <p
+          data-testid="backlog-estimated-hours"
+          class="mt-2.5 text-[11px] text-ink-secondary tabular-nums"
+        >
+          {{ hoursText }}
+        </p>
+      }
     </div>
 
     @if (topPublishers().length > 0) {

@@ -1,16 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   LucideCheck,
+  LucideClock,
   LucideDynamicIcon,
+  LucideLayoutGrid,
   LucideRotateCcw,
   LucideSlidersHorizontal,
   LucideSparkles,
 } from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
-import {
-  ANALYTICS_BUILTIN_PRESETS,
-  AnalyticsBuiltinPresetId,
-} from '../../../../../core/models/analytics-layout.model';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { AnalyticsPeriodMode } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -35,12 +33,17 @@ export class AnalyticsHeaderComponent {
   protected readonly Check = LucideCheck;
   protected readonly RotateCcw = LucideRotateCcw;
   protected readonly Sparkles = LucideSparkles;
+  protected readonly Clock = LucideClock;
+  protected readonly LayoutGrid = LucideLayoutGrid;
 
   readonly editMode = input<boolean>(false);
   readonly showExportCard = input<boolean>(false);
+  readonly showSessionHistory = input<boolean>(false);
 
   readonly editModeToggle = output<void>();
+  readonly openPresets = output<void>();
   readonly exportCard = output<void>();
+  readonly sessionHistory = output<void>();
 
   protected readonly periodMode = this.analyticsService.periodMode;
   protected readonly selectedYear = this.analyticsService.selectedYear;
@@ -51,14 +54,19 @@ export class AnalyticsHeaderComponent {
 
   protected readonly activePreset = computed(() => this.appPreferences.analyticsLayout().preset);
 
-  protected readonly presetOptions = computed(() => {
+  protected readonly activePresetLabel = computed(() => {
     const labels = this.i18n.t().stats.layout.presets;
-    const map: Record<AnalyticsBuiltinPresetId, string> = {
-      editorial: labels.editorial,
-      minimalist: labels.minimalist,
-      'deep-data': labels.deepData,
-    };
-    return ANALYTICS_BUILTIN_PRESETS.map((id) => ({ id, label: map[id] }));
+    switch (this.activePreset()) {
+      case 'editorial':
+        return labels.editorial;
+      case 'minimalist':
+        return labels.minimalist;
+      case 'deep-data':
+        return labels.deepData;
+      case 'custom':
+      default:
+        return labels.custom;
+    }
   });
 
   protected readonly yearSelectOptions = computed<readonly UiSelectOption[]>(() =>
@@ -77,10 +85,6 @@ export class AnalyticsHeaderComponent {
     if (Number.isFinite(year)) {
       this.analyticsService.selectYear(year);
     }
-  }
-
-  protected applyPreset(preset: AnalyticsBuiltinPresetId): void {
-    this.appPreferences.applyAnalyticsPreset(preset);
   }
 
   protected resetLayout(): void {

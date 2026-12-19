@@ -34,6 +34,8 @@ export interface AnalyticsInsightsI18n {
     daysUnitShort: string;
     monthsUnitShort: string;
     yearsUnitShort: string;
+    estimatedHoursFromWpm: string;
+    estimatedHoursFromPace: string;
   };
   records: {
     title: string;
@@ -72,6 +74,13 @@ export interface AnalyticsInsightsI18n {
     title: string;
     subtitle: string;
     downloadPng: string;
+    share: string;
+    copyImage: string;
+    copySummary: string;
+    copied: string;
+    shared: string;
+    shareFailed: string;
+    copyFailed: string;
     themeLabel: string;
     periodLabel: string;
     booksRead: string;
@@ -142,6 +151,8 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     daysUnitShort: 'd',
     monthsUnitShort: 'm',
     yearsUnitShort: 'a',
+    estimatedHoursFromWpm: '~{hours} h de lectura (según tus {wpm} PPM)',
+    estimatedHoursFromPace: '~{hours} h de lectura (según tu ritmo registrado)',
   },
   records: {
     title: 'Récords personales',
@@ -180,6 +191,13 @@ export const ES_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     title: 'Tarjeta de lectura',
     subtitle: 'Genera una tarjeta visual lista para compartir.',
     downloadPng: 'Descargar PNG',
+    share: 'Compartir',
+    copyImage: 'Copiar imagen',
+    copySummary: 'Copiar resumen',
+    copied: 'Copiado',
+    shared: 'Compartido',
+    shareFailed: 'No se pudo compartir',
+    copyFailed: 'No se pudo copiar',
     themeLabel: 'Estilo',
     periodLabel: 'Período',
     booksRead: 'Libros leídos',
@@ -250,6 +268,8 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     daysUnitShort: 'd',
     monthsUnitShort: 'mo',
     yearsUnitShort: 'y',
+    estimatedHoursFromWpm: '~{hours}h of reading (at {wpm} WPM)',
+    estimatedHoursFromPace: '~{hours}h of reading (from logged pace)',
   },
   records: {
     title: 'Personal records',
@@ -288,6 +308,13 @@ export const EN_ANALYTICS_INSIGHTS: AnalyticsInsightsI18n = {
     title: 'Reading Card',
     subtitle: 'Generate a shareable visual summary card.',
     downloadPng: 'Download PNG',
+    share: 'Share',
+    copyImage: 'Copy image',
+    copySummary: 'Copy summary',
+    copied: 'Copied',
+    shared: 'Shared',
+    shareFailed: 'Could not share',
+    copyFailed: 'Could not copy',
     themeLabel: 'Style',
     periodLabel: 'Period',
     booksRead: 'Books read',

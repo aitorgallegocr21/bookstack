@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
+import { MetadataCacheService } from '../../../core/services/metadata-cache.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataError, BookMetadataService } from './book-metadata.service';
 import { MetadataSearchProgress } from '../models/book-metadata.model';
@@ -32,12 +33,22 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 describe('BookMetadataService', () => {
   let service: BookMetadataService;
+  let metadataCacheMock: {
+    get: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    clearAll: ReturnType<typeof vi.fn>;
+  };
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let optimizeRemoteUrlSpy: ReturnType<typeof vi.fn>;
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     booksSignal = signal<Book[]>([makeBook()]);
+    metadataCacheMock = {
+      get: vi.fn().mockResolvedValue(null),
+      set: vi.fn().mockResolvedValue(undefined),
+      clearAll: vi.fn().mockResolvedValue(undefined),
+    };
     optimizeRemoteUrlSpy = vi
       .fn<(url: string) => Promise<string>>()
       .mockImplementation(async (url: string) => `data:image/webp;base64,optimized(${url})`);
@@ -56,6 +67,10 @@ describe('BookMetadataService', () => {
           useValue: {
             optimizeRemoteUrl: optimizeRemoteUrlSpy,
           },
+        },
+        {
+          provide: MetadataCacheService,
+          useValue: metadataCacheMock,
         },
       ],
     });
@@ -1100,6 +1115,12 @@ describe('BookMetadataService', () => {
         onProgress: (p) => progressEvents.push(p),
       });
 
+      // Wait until both provider fetch calls are initiated before aborting
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
       controller.abort();
       resolveApple(
         jsonResponse({
@@ -1268,6 +1289,12 @@ describe('BookMetadataService', () => {
       };
 
       const controller = new AbortController();
+      // Wait until both provider fetch calls are initiated before aborting
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
       controller.abort();
       const abortedResult = await service.enrichCandidateOnApply(candidate, controller.signal);
       expect(abortedResult).toEqual(candidate);

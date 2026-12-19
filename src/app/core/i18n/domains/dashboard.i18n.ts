@@ -74,6 +74,7 @@ export interface DashboardI18n {
     recentActivityTitle: string;
     recentSessionSingular: string;
     recentSessionPlural: string;
+    viewAllSessionsAction: string;
     noRecentActivity: string;
     pagesReadBadge: string;
     minutesBadge: string;
@@ -196,6 +197,7 @@ export const ES_DASHBOARD: DashboardI18n = {
     recentActivityTitle: 'Actividad reciente',
     recentSessionSingular: 'sesión reciente',
     recentSessionPlural: 'sesiones recientes',
+    viewAllSessionsAction: 'Ver todo el historial',
     noRecentActivity: 'Aún no has registrado sesiones de lectura.',
     pagesReadBadge: 'págs.',
     minutesBadge: 'min.',
@@ -318,6 +320,7 @@ export const EN_DASHBOARD: DashboardI18n = {
     recentActivityTitle: 'Recent Activity',
     recentSessionSingular: 'recent session',
     recentSessionPlural: 'recent sessions',
+    viewAllSessionsAction: 'View all sessions',
     noRecentActivity: 'No reading sessions logged yet.',
     pagesReadBadge: 'pages',
     minutesBadge: 'min.',

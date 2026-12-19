@@ -260,4 +260,20 @@ describe('AppPreferencesService', () => {
     expect(freshService.metadataAutoSyncFrequency()).toBe('off');
     expect(freshService.lastMetadataAutoSyncAt()).toBeNull();
   });
+
+  it('defaults readingSpeedWpm to 250, clamps bounds 80..1000, and resets cleanly', () => {
+    expect(service.readingSpeedWpm()).toBe(250);
+    expect(parseAppPreferences({ readingSpeedWpm: 20 }).readingSpeedWpm).toBe(80);
+    expect(parseAppPreferences({ readingSpeedWpm: 2500 }).readingSpeedWpm).toBe(1000);
+    expect(parseAppPreferences({ readingSpeedWpm: 'bad' }).readingSpeedWpm).toBe(250);
+
+    service.setReadingSpeedWpm(320);
+    expect(service.readingSpeedWpm()).toBe(320);
+
+    service.setReadingSpeedWpm(5000);
+    expect(service.readingSpeedWpm()).toBe(1000);
+
+    service.resetReadingSpeedWpm();
+    expect(service.readingSpeedWpm()).toBe(250);
+  });
 });

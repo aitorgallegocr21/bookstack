@@ -15,7 +15,7 @@ Transform `<app-reading-streak-widget>` into a rewarding, minimalist evolving st
 
 ## 2. Target Files & Line Pointers
 
-- `src/app/features/dashboard/utils/streak-tier.utils.ts` *(new pure helper defining the 8 tiers, thresholds, visual tokens, next-milestone calculation, and message keys)*
+- `src/app/features/dashboard/utils/streak-tier.utils.ts` _(new pure helper defining the 8 tiers, thresholds, visual tokens, next-milestone calculation, and message keys)_
 - `src/app/features/dashboard/components/reading-streak-widget/reading-streak-widget.{ts,html,css,spec.ts}` (`L1-113`: flame icon container, counter, weekly pills)
 - `src/app/core/i18n/domains/dashboard.i18n.ts` (localized `es`/`en` tier labels, motivational messages per tier, and gentle "keep your streak alive today" prompt)
 - `src/styles.css` (optional subtle `@keyframes pawlum-flame-flicker` / `@keyframes pawlum-flame-aura` strictly guarded by `@media (prefers-reduced-motion: reduce)` and `html[data-reduced-motion='reduce']`)

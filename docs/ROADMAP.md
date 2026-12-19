@@ -1,8 +1,8 @@
-# Pawlum Product & Architecture Roadmap (Phases 28–35)
+# Pawlum Product & Architecture Roadmap (Phases 29–35)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phase 28A–28C`, `Phases 29–35`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 29–35`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
 
 ---
 
@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P28C["Phase 28C: Reading Speed, Sharing, Sessions & Cache"] --> P29["Phase 29: UI Evolution, 3-Tab Metadata & eReader Import"]
+  P29["Phase 29: UI Evolution, 3-Tab Metadata & eReader Import"]
   P29 --> P30["Phase 30: Local Folder Sync (File System Access)"]
   P30 --> P31["Phase 31: Saga Visual Showcase Overhaul"]
   P31 --> P32["Phase 32: Audiobook Engine & Background Player"]
@@ -21,18 +21,7 @@ flowchart LR
 
 ---
 
-## 2. Immediate Pre-Evolution Polish & UX Enhancements (Phase 28)
-
-> **Release Policy:** `v3.3.0` will be released **only** upon completing the entire Phase 28 (`28A` + `28B` + `28C`) along with any intermediate fixes that arise. Completing Phase 28A or 28B individually does not trigger `v3.3.0`.
-
-### [Phase 28C: Reading Speed Calibration, Social & Entity Sharing, Full Session History & Smart Caching](tasks/phase-28/phase-28c-reading-speed-sharing-sessions-and-caching/index.md)
-
-- **Status:** Planned (Pending `/grill-me`)
-- **Summary:** Interactive Reading Speed Test (WPM) with comprehension mini-quiz powering chapter/book ETAs, upgraded `/stats` Reading Cards + direct Web Share API social sharing, Book & Saga sharing (metadata cards, summaries, optional legal local file share), full browsable Reading Sessions History view, TTL-bounded smart client-side caching for metadata/saga lookups, customizable keyboard shortcuts in `/settings` allowing power users to remap keybindings across all supported library and reader operations (with conflict detection and defaults reset), and smart piecewise multi-anchor eBook-to-physical page calibration ensuring physical pages always prevail on anchor/exit while accurately projecting forward eBook chapters.
-
----
-
-## 3. Upcoming Major Feature Phases (Phases 29–35)
+## 2. Upcoming Major Feature Phases (Phases 29–35)
 
 ### [Phase 29: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-29-ui-evolution-metadata-sheet-ereader-import/index.md)
 
@@ -71,6 +60,6 @@ flowchart LR
 
 ---
 
-## 4. Future Cross-Cutting Enhancements (To Be Specified Later)
+## 3. Future Cross-Cutting Enhancements (To Be Specified Later)
 
 - **In-Progress Operation Notifications:** Non-blocking status/progress notifications for long-running operations (such as bulk imports, `.ZIP` backups/restores, or format conversions). Detailed behavior, UX, and architecture will be documented in a later phase.

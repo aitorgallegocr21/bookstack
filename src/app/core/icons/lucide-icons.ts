@@ -213,6 +213,17 @@ export const LucideChevronUp: LucideIconData = {
   size: 24,
   node: [['path', { d: 'm18 15-6-6-6 6' }]],
 };
+export const LucideClipboardCopy: LucideIconData = {
+  name: 'clipboard-copy',
+  size: 24,
+  node: [
+    ['rect', { width: '8', height: '4', x: '8', y: '2', rx: '1', ry: '1' }],
+    ['path', { d: 'M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2' }],
+    ['path', { d: 'M16 4h2a2 2 0 0 1 2 2v4' }],
+    ['path', { d: 'M21 14H11' }],
+    ['path', { d: 'm15 10-4 4 4 4' }],
+  ],
+};
 export const LucideClock: LucideIconData = {
   name: 'clock',
   size: 24,
@@ -785,6 +796,17 @@ export const LucideSettings: LucideIconData = {
       },
     ],
     ['circle', { cx: '12', cy: '12', r: '3' }],
+  ],
+};
+export const LucideShare2: LucideIconData = {
+  name: 'share-2',
+  size: 24,
+  node: [
+    ['circle', { cx: '18', cy: '5', r: '3' }],
+    ['circle', { cx: '6', cy: '12', r: '3' }],
+    ['circle', { cx: '18', cy: '19', r: '3' }],
+    ['line', { x1: '8.59', x2: '15.42', y1: '13.51', y2: '17.49' }],
+    ['line', { x1: '15.41', x2: '8.59', y1: '6.51', y2: '10.49' }],
   ],
 };
 export const LucideShieldAlert: LucideIconData = {

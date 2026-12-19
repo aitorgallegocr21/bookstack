@@ -21,7 +21,7 @@ Expand `/series` sorting from 5 to **10 persisted `SagaSortOption` choices**, ad
 - `src/app/domain/series/services/series.service.ts` (`L71`: initialize `sortOption` from `this.storage.getSagaSort()` and persist in `setSortOption()` — keep `resetFilters()` respecting default or resetting cleanly as designed)
 - `src/app/features/series/components/series-toolbar/series-toolbar.ts` (`L48-54`: `SAGA_SORT_OPTIONS` & localized `sortSelectOptions()`)
 - `src/app/core/i18n/domains/series.i18n.ts` (`es`/`en` labels for all 10 saga sort options)
-- `tests/e2e/phase-28b-shelves-goals-streak-sagas.spec.ts` *(new Playwright E2E spec)*
+- `tests/e2e/phase-28b-shelves-goals-streak-sagas.spec.ts` _(new Playwright E2E spec)_
 - Tier-2 Sync targets: `docs/tasks/phase-28/phase-28b-shelves-goals-dashboard-streak-and-sagas/index.md`, `docs/TASKS.md`, `docs/ROADMAP.md`, `CONTEXT.md` (Note: `v3.3.0` version bump in `package.json` is deferred until Phase 28C per `docs/ROADMAP.md`).
 
 ---

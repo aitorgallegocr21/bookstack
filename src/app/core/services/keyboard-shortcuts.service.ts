@@ -1,5 +1,9 @@
 import { DOCUMENT, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+  DEFAULT_SHORTCUT_BINDINGS,
+  matchesShortcutBinding,
+} from '../models/keyboard-shortcuts.model';
 import { AppPreferencesService } from './app-preferences.service';
 import { ConfirmDialogService } from './confirm-dialog.service';
 import { UiStateService } from './ui-state.service';
@@ -93,17 +97,22 @@ export class KeyboardShortcutsService {
       return;
     }
 
-    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-      const lowerKey = event.key.toLowerCase();
-      if (lowerKey === 'k') {
-        if (!this.isCommandPaletteOpen() && this.hasBlockingModalOpen()) {
-          return;
-        }
-        event.preventDefault();
-        this.toggleCommandPalette('search');
+    const bindings =
+      typeof this.appPreferences.effectiveKeyboardShortcuts === 'function'
+        ? this.appPreferences.effectiveKeyboardShortcuts()
+        : DEFAULT_SHORTCUT_BINDINGS;
+
+    if (matchesShortcutBinding(event, bindings.commandPalette)) {
+      if (!this.isCommandPaletteOpen() && this.hasBlockingModalOpen()) {
         return;
       }
+      event.preventDefault();
+      this.toggleCommandPalette('search');
+      return;
+    }
 
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const lowerKey = event.key.toLowerCase();
       if (
         (lowerKey === 'z' || lowerKey === 'y') &&
         !this.isEditableTarget(event.target) &&
@@ -126,10 +135,6 @@ export class KeyboardShortcutsService {
       }
     }
 
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-
     if (this.isCommandPaletteOpen() || this.hasBlockingModalOpen()) {
       return;
     }
@@ -138,20 +143,19 @@ export class KeyboardShortcutsService {
       return;
     }
 
-    const key = event.key;
-    if (key === 'n' || key === 'N') {
+    if (matchesShortcutBinding(event, bindings.newBook)) {
       event.preventDefault();
       this.uiState.openCreateModal();
       return;
     }
 
-    if (key === '/') {
+    if (matchesShortcutBinding(event, bindings.focusSearch)) {
       event.preventDefault();
       void this.focusCatalogSearch();
       return;
     }
 
-    if (key === '?') {
+    if (matchesShortcutBinding(event, bindings.shortcutsHelp)) {
       event.preventDefault();
       this.openCommandPalette('shortcuts');
     }

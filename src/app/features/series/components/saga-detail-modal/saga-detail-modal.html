@@ -49,6 +49,18 @@
       <div class="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
+          data-testid="saga-detail-share-btn"
+          (click)="openShareModal()"
+          [attr.aria-label]="i18n.t().entityShare.triggerSagaAria"
+          [title]="i18n.t().entityShare.triggerAction"
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="Share2" size="14" stroke-width="2"></svg>
+          <span class="hidden sm:inline">{{ i18n.t().entityShare.triggerAction }}</span>
+        </button>
+
+        <button
+          type="button"
           data-testid="saga-lookup-btn"
           [disabled]="appPreferences.offlineMode() || isLookingUpMetadata()"
           [title]="
@@ -798,3 +810,9 @@
     </div>
   </div>
 </div>
+
+@defer (when isShareModalOpen()) {
+  @if (isShareModalOpen()) {
+    <app-entity-share-modal mode="saga" [saga]="saga()" (closed)="closeShareModal()" />
+  }
+}

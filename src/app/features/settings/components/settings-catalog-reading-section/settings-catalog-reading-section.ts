@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
   LucideCheck,
+  LucideClock,
   LucideDynamicIcon,
   LucideRotateCcw,
 } from '../../../../core/icons/lucide-icons';
@@ -21,11 +22,14 @@ import {
 import {
   DefaultBookFormat,
   DefaultBookStatus,
+  DEFAULT_READING_SPEED_WPM,
   EbookMetadataMergePolicy,
   EbookReaderFontFamily,
   EbookReaderLayout,
   EbookReaderTextAlign,
   EbookReaderTheme,
+  MAX_READING_SPEED_WPM,
+  MIN_READING_SPEED_WPM,
 } from '../../../../core/models/app-preferences.model';
 import {
   CONFIRM_SUPPRESSION_KEYS,
@@ -46,12 +50,13 @@ import {
   CatalogViewMode,
 } from '../../../books/models/catalog-filter.model';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
+import { ReadingSpeedTestModalComponent } from '@shared/components/reading-speed-test-modal/reading-speed-test-modal';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-settings-catalog-reading-section',
   standalone: true,
-  imports: [LucideDynamicIcon, RouterLink, UiSelectComponent],
+  imports: [LucideDynamicIcon, ReadingSpeedTestModalComponent, RouterLink, UiSelectComponent],
   templateUrl: './settings-catalog-reading-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -70,7 +75,14 @@ export class SettingsCatalogReadingSectionComponent {
 
   protected readonly ArrowUpRight = LucideArrowUpRight;
   protected readonly Check = LucideCheck;
+  protected readonly Clock = LucideClock;
   protected readonly RotateCcw = LucideRotateCcw;
+
+  protected readonly defaultReadingSpeedWpm = DEFAULT_READING_SPEED_WPM;
+  protected readonly minReadingSpeedWpm = MIN_READING_SPEED_WPM;
+  protected readonly maxReadingSpeedWpm = MAX_READING_SPEED_WPM;
+  protected readonly isSpeedTestOpen = signal<boolean>(false);
+  protected readonly hasOpenedSpeedTest = signal<boolean>(false);
 
   protected readonly analyticsPresets = ANALYTICS_BUILTIN_PRESETS;
   protected readonly sortOptions = CATALOG_SORT_OPTIONS;
@@ -263,6 +275,27 @@ export class SettingsCatalogReadingSectionComponent {
     this.appPreferences.updatePreferences({
       trackReadingTime: !this.appPreferences.trackReadingTime(),
     });
+  }
+
+  protected onReadingSpeedInput(event: Event): void {
+    const rawValue = Number((event.target as HTMLInputElement | null)?.value);
+    if (Number.isFinite(rawValue)) {
+      this.appPreferences.setReadingSpeedWpm(rawValue);
+    }
+  }
+
+  protected resetReadingSpeed(): void {
+    this.appPreferences.resetReadingSpeedWpm();
+    this.uiState.showToast(this.i18n.t().settings.catalogReading.readingSpeedSavedToast);
+  }
+
+  protected openSpeedTest(): void {
+    this.hasOpenedSpeedTest.set(true);
+    this.isSpeedTestOpen.set(true);
+  }
+
+  protected closeSpeedTest(): void {
+    this.isSpeedTestOpen.set(false);
   }
 
   protected isConfirmationEnabled(key: ConfirmSuppressionKey): boolean {

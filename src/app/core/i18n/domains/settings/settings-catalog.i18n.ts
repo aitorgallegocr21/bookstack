@@ -17,6 +17,12 @@ export interface SettingsCatalogI18n {
     defaultStatusLabel: string;
     trackReadingTimeLabel: string;
     trackReadingTimeDescription: string;
+    readingSpeedLabel: string;
+    readingSpeedDescription: string;
+    readingSpeedUnit: string;
+    readingSpeedTestAction: string;
+    readingSpeedResetAction: string;
+    readingSpeedSavedToast: string;
     confirmationsCardTitle: string;
     confirmationsCardDescription: string;
     confirmDeleteReadingLogLabel: string;
@@ -67,6 +73,12 @@ export interface SettingsCatalogI18n {
     readerAutoHideHudLabel: string;
     readerAutoHideHudDescription: string;
     readerResetDefaultsAction: string;
+    annualGoalsCardTitle: string;
+    annualGoalsCardDescription: string;
+    annualGoalsBooksLabel: string;
+    annualGoalsPagesLabel: string;
+    annualGoalsSaveAction: string;
+    annualGoalsSavedToast: string;
   };
 }
 
@@ -94,6 +106,13 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     trackReadingTimeLabel: 'Registrar tiempo de lectura (minutos)',
     trackReadingTimeDescription:
       'Incluye el campo de duración en minutos al registrar sesiones (prepara analíticas de ritmo lector).',
+    readingSpeedLabel: 'Velocidad de lectura (PPM)',
+    readingSpeedDescription:
+      'Se usa para calcular tiempos estimados en el lector y en tu cola de pendientes cuando no hay sesiones con duración.',
+    readingSpeedUnit: 'PPM',
+    readingSpeedTestAction: 'Hacer test de velocidad',
+    readingSpeedResetAction: 'Restablecer (250)',
+    readingSpeedSavedToast: 'Velocidad de lectura actualizada.',
     confirmationsCardTitle: 'Diálogos de confirmación',
     confirmationsCardDescription:
       'Activa o silencia avisos individuales antes de realizar acciones destructivas o especiales.',
@@ -152,6 +171,13 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Oculta automáticamente las barras superior e inferior al pasar de página o hacer scroll.',
     readerResetDefaultsAction: 'Restablecer apariencia del lector',
+    annualGoalsCardTitle: 'Metas anuales de lectura',
+    annualGoalsCardDescription:
+      'Define tus objetivos anuales de libros completados y páginas leídas. Se sincronizan con el panel principal y las estadísticas.',
+    annualGoalsBooksLabel: 'Objetivo de libros',
+    annualGoalsPagesLabel: 'Objetivo de páginas',
+    annualGoalsSaveAction: 'Guardar metas',
+    annualGoalsSavedToast: 'Metas anuales guardadas.',
   },
 };
 
@@ -177,6 +203,13 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     trackReadingTimeLabel: 'Track reading time (minutes)',
     trackReadingTimeDescription:
       'Include the minutes duration field when logging sessions (prepares reading pace analytics).',
+    readingSpeedLabel: 'Reading speed (WPM)',
+    readingSpeedDescription:
+      'Used for reader ETAs and backlog reading hour projections when session duration logs are unavailable.',
+    readingSpeedUnit: 'WPM',
+    readingSpeedTestAction: 'Take speed test',
+    readingSpeedResetAction: 'Reset (250)',
+    readingSpeedSavedToast: 'Reading speed updated.',
     confirmationsCardTitle: 'Confirmation dialogs',
     confirmationsCardDescription:
       'Enable or silence individual prompts before destructive or special actions.',
@@ -234,5 +267,12 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Automatically hides the top and bottom reader toolbars when turning pages or scrolling.',
     readerResetDefaultsAction: 'Reset reader appearance',
+    annualGoalsCardTitle: 'Annual reading goals',
+    annualGoalsCardDescription:
+      'Set your yearly targets for completed books and pages read. Synced automatically with Dashboard and Analytics.',
+    annualGoalsBooksLabel: 'Target books',
+    annualGoalsPagesLabel: 'Target pages',
+    annualGoalsSaveAction: 'Save goals',
+    annualGoalsSavedToast: 'Annual goals saved.',
   },
 };

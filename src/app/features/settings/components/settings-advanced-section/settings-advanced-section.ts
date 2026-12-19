@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   inject,
   output,
@@ -9,6 +10,7 @@ import {
 } from '@angular/core';
 import {
   LucideCheck,
+  LucideDatabase,
   LucideDownload,
   LucideDynamicIcon,
   LucideImage,
@@ -21,6 +23,10 @@ import {
 import packageJson from '../../../../../../package.json';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
+  EN_SETTINGS_METADATA_CACHE,
+  ES_SETTINGS_METADATA_CACHE,
+} from '../../../../core/i18n/domains/settings/settings-metadata-cache.i18n';
+import {
   CoverMaxDimension,
   MetadataSearchQuota,
 } from '../../../../core/models/app-preferences.model';
@@ -28,6 +34,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
+import { MetadataCacheService } from '../../../../core/services/metadata-cache.service';
 import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import {
@@ -36,6 +43,7 @@ import {
 } from '../../../books/models/catalog-filter.model';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { BookMetadataService } from '../../../books/services/book-metadata.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 
 export interface DiagnosticReportPayload {
@@ -87,10 +95,12 @@ const METADATA_QUOTA_OPTIONS: readonly MetadataSearchQuota[] = [4, 8, 12];
     class: 'block space-y-6',
   },
 })
-export class SettingsAdvancedSectionComponent {
+export class SettingsAdvancedSectionComponent implements OnInit {
   protected readonly i18n = inject(I18nService);
   protected readonly appPreferences = inject(AppPreferencesService);
   private readonly coverColorService = inject(CoverColorService);
+  protected readonly metadataCacheService = inject(MetadataCacheService);
+  private readonly bookMetadataService = inject(BookMetadataService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly themeService = inject(ThemeService);
   private readonly dockPositionService = inject(DockPositionService);
@@ -106,6 +116,7 @@ export class SettingsAdvancedSectionComponent {
   protected readonly quotaOptions = METADATA_QUOTA_OPTIONS;
 
   protected readonly ImageIcon = LucideImage;
+  protected readonly DatabaseIcon = LucideDatabase;
   protected readonly SearchIcon = LucideSearch;
   protected readonly RotateCcwIcon = LucideRotateCcw;
   protected readonly Trash2Icon = LucideTrash2;
@@ -117,12 +128,20 @@ export class SettingsAdvancedSectionComponent {
   readonly statusMessage = signal<string | null>(null);
   readonly isExportingDiagnostics = signal<boolean>(false);
 
+  ngOnInit(): void {
+    void this.metadataCacheService.refreshStats();
+  }
+
   protected readonly qualityPercentage = computed(() =>
     Math.round(this.appPreferences.coverQuality() * 100)
   );
 
   protected readonly qualityDecimalLabel = computed(() =>
     this.appPreferences.coverQuality().toFixed(2)
+  );
+
+  protected readonly metadataCacheCopy = computed(() =>
+    this.i18n.locale() === 'en' ? EN_SETTINGS_METADATA_CACHE : ES_SETTINGS_METADATA_CACHE
   );
 
   setCoverMaxDimension(dimension: CoverMaxDimension): void {
@@ -170,6 +189,26 @@ export class SettingsAdvancedSectionComponent {
 
     this.coverColorService.clearCache();
     this.statusMessage.set(copy.clearColorCacheSuccess);
+  }
+
+  async clearMetadataCache(): Promise<void> {
+    const copy = this.i18n.t().settings.advanced;
+    const cacheCopy = this.metadataCacheCopy();
+    const confirmed = await this.confirmDialog.confirm({
+      title: cacheCopy.clearConfirmTitle,
+      message: cacheCopy.clearConfirmMessage,
+      confirmLabel: cacheCopy.clearConfirmAction,
+      cancelLabel: copy.cancelAction,
+      severity: 'warning',
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.bookMetadataService.clearSessionCache();
+    await this.metadataCacheService.clearAll();
+    this.statusMessage.set(cacheCopy.clearSuccess);
   }
 
   async clearReadingLogs(): Promise<void> {

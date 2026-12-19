@@ -18,6 +18,7 @@ import { DockPositionService } from '../../../../core/services/dock-position.ser
 import { AccentPalette, ThemeMode, ThemeService } from '../../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../../core/utils/dock-snap.utils';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
+import { SettingsShortcutsPanelComponent } from '../settings-shortcuts-panel/settings-shortcuts-panel';
 
 interface AccentSwatchOption {
   readonly id: AccentPalette;
@@ -61,7 +62,7 @@ const DOCK_POSITION_ICONS: Record<DockPosition, DockPositionIcon> = {
 @Component({
   selector: 'app-settings-preferences-section',
   standalone: true,
-  imports: [LucideDynamicIcon, UiSelectComponent],
+  imports: [LucideDynamicIcon, UiSelectComponent, SettingsShortcutsPanelComponent],
   templateUrl: './settings-preferences-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

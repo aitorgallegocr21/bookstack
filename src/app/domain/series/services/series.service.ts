@@ -68,7 +68,7 @@ export class SeriesService {
   readonly metadata = signal<SeriesMetadata[]>([]);
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<SagaFilterStatus>('all');
-  readonly sortOption = signal<SagaSortOption>('recent');
+  readonly sortOption = signal<SagaSortOption>(this.storage.getSagaSort());
   readonly publicationStatus = signal<SagaPublicationStatusFilter>('all');
   readonly volumeRange = signal<SagaVolumeRangeFilter>('all');
   readonly ratingFilter = signal<SagaRatingFilter>('all');
@@ -257,6 +257,7 @@ export class SeriesService {
 
   setSortOption(sort: SagaSortOption): void {
     this.sortOption.set(sort);
+    this.storage.setSagaSort(sort);
   }
 
   setPublicationStatus(status: SagaPublicationStatusFilter): void {
@@ -297,7 +298,7 @@ export class SeriesService {
   patchFilterState(patch: Partial<SagaFilterState>): void {
     if (patch.searchQuery !== undefined) this.searchQuery.set(patch.searchQuery);
     if (patch.status !== undefined) this.statusFilter.set(patch.status);
-    if (patch.sort !== undefined) this.sortOption.set(patch.sort);
+    if (patch.sort !== undefined) this.setSortOption(patch.sort);
     if (patch.publicationStatus !== undefined) {
       this.publicationStatus.set(patch.publicationStatus);
     }

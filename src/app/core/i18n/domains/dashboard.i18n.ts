@@ -10,10 +10,7 @@ export interface DashboardI18n {
     speed: string;
     pagesPerHourUnit: string;
     statusDistribution: string;
-    monthlyActivity: string;
-    monthlyActivitySubtitle: string;
     viewFullAnalytics: string;
-    noMonthlyLogs: string;
     currentlyReading: string;
     otherActiveReads: string;
     progress: string;
@@ -41,6 +38,22 @@ export interface DashboardI18n {
     streakDaysLabel: string;
     streakTodayDone: string;
     streakTodayPending: string;
+    streakKeepAliveNudge: string;
+    streakNextStageLabel: string;
+    streakTiers: Record<
+      | 'dormant'
+      | 'spark'
+      | 'small-flame'
+      | 'growing-flame'
+      | 'intense-flame'
+      | 'bonfire'
+      | 'radiant-blaze'
+      | 'eternal-flame',
+      {
+        label: string;
+        message: string;
+      }
+    >;
     longestStreakLabel: string;
     weekDays: {
       mon: string;
@@ -58,12 +71,10 @@ export interface DashboardI18n {
     booksRemainingLabel: string;
     pagesRemainingLabel: string;
     goalsCompletedBadge: string;
-    monthlyTotalLabel: string;
-    monthlyAverageLabel: string;
-    pagesPerMonthUnit: string;
     recentActivityTitle: string;
     recentSessionSingular: string;
     recentSessionPlural: string;
+    viewAllSessionsAction: string;
     noRecentActivity: string;
     pagesReadBadge: string;
     minutesBadge: string;
@@ -100,10 +111,7 @@ export const ES_DASHBOARD: DashboardI18n = {
     speed: 'Velocidad',
     pagesPerHourUnit: 'pp/h',
     statusDistribution: 'Distribución por estado',
-    monthlyActivity: 'Actividad mensual',
-    monthlyActivitySubtitle: 'Últimos 6 meses',
     viewFullAnalytics: 'Ver historial',
-    noMonthlyLogs: 'Sin registros mensuales',
     currentlyReading: 'Leyendo ahora',
     otherActiveReads: 'Otras lecturas en curso',
     progress: 'Progreso',
@@ -133,6 +141,42 @@ export const ES_DASHBOARD: DashboardI18n = {
     streakDaysLabel: 'días seguidos',
     streakTodayDone: '¡Lectura de hoy completada!',
     streakTodayPending: 'Lee hoy para mantener la racha',
+    streakKeepAliveNudge: 'Lee unas páginas hoy para mantener viva tu llama.',
+    streakNextStageLabel: 'Siguiente nivel',
+    streakTiers: {
+      dormant: {
+        label: 'Brasa dormida',
+        message: 'Hoy es un gran día para encender tu primera chispa.',
+      },
+      spark: {
+        label: 'Chispa inicial',
+        message: 'Todo gran hábito comienza con una pequeña chispa.',
+      },
+      'small-flame': {
+        label: 'Llama pequeña',
+        message: 'Tu constancia empieza a tomar fuerza día a día.',
+      },
+      'growing-flame': {
+        label: 'Llama viva',
+        message: '¡Más de una semana! Tu hábito de lectura ya brilla.',
+      },
+      'intense-flame': {
+        label: 'Llama intensa',
+        message: 'Dos semanas o más de impulso imparable.',
+      },
+      bonfire: {
+        label: 'Hoguera',
+        message: '¡Un mes entero ardiendo con fuerza!',
+      },
+      'radiant-blaze': {
+        label: 'Hoguera radiante',
+        message: 'Sesenta días o más: una disciplina admirable.',
+      },
+      'eternal-flame': {
+        label: 'Llama eterna',
+        message: '¡Cien días o más! Tu llama eterna es imparable.',
+      },
+    },
     longestStreakLabel: 'Récord histórico',
     weekDays: {
       mon: 'L',
@@ -150,12 +194,10 @@ export const ES_DASHBOARD: DashboardI18n = {
     booksRemainingLabel: 'libros restantes',
     pagesRemainingLabel: 'págs. restantes',
     goalsCompletedBadge: '¡Metas anuales completadas!',
-    monthlyTotalLabel: 'Total (6m)',
-    monthlyAverageLabel: 'Media mensual',
-    pagesPerMonthUnit: 'págs./mes',
     recentActivityTitle: 'Actividad reciente',
     recentSessionSingular: 'sesión reciente',
     recentSessionPlural: 'sesiones recientes',
+    viewAllSessionsAction: 'Ver todo el historial',
     noRecentActivity: 'Aún no has registrado sesiones de lectura.',
     pagesReadBadge: 'págs.',
     minutesBadge: 'min.',
@@ -192,10 +234,7 @@ export const EN_DASHBOARD: DashboardI18n = {
     speed: 'Speed',
     pagesPerHourUnit: 'p/h',
     statusDistribution: 'Status distribution',
-    monthlyActivity: 'Monthly activity',
-    monthlyActivitySubtitle: 'Last 6 months',
     viewFullAnalytics: 'View full history',
-    noMonthlyLogs: 'No monthly logs yet',
     currentlyReading: 'Currently Reading',
     otherActiveReads: 'Other Active Reads',
     progress: 'Progress',
@@ -225,6 +264,42 @@ export const EN_DASHBOARD: DashboardI18n = {
     streakDaysLabel: 'days in a row',
     streakTodayDone: 'Today reading completed!',
     streakTodayPending: 'Read today to maintain your streak',
+    streakKeepAliveNudge: 'Read a few pages today to keep your flame alive.',
+    streakNextStageLabel: 'Next stage',
+    streakTiers: {
+      dormant: {
+        label: 'Dormant ember',
+        message: 'Today is a great day to light your first spark.',
+      },
+      spark: {
+        label: 'First spark',
+        message: 'Every great habit begins with a small spark.',
+      },
+      'small-flame': {
+        label: 'Small flame',
+        message: 'Your consistency is starting to catch fire day by day.',
+      },
+      'growing-flame': {
+        label: 'Growing flame',
+        message: 'Over a week strong! Your reading habit is shining.',
+      },
+      'intense-flame': {
+        label: 'Intense flame',
+        message: 'Two weeks and counting of unstoppable momentum.',
+      },
+      bonfire: {
+        label: 'Bonfire',
+        message: 'A full month burning bright!',
+      },
+      'radiant-blaze': {
+        label: 'Radiant blaze',
+        message: 'Sixty days and beyond: remarkable dedication.',
+      },
+      'eternal-flame': {
+        label: 'Eternal flame',
+        message: 'One hundred days or more! Your eternal flame is unstoppable.',
+      },
+    },
     longestStreakLabel: 'All-time best',
     weekDays: {
       mon: 'M',
@@ -242,12 +317,10 @@ export const EN_DASHBOARD: DashboardI18n = {
     booksRemainingLabel: 'books left',
     pagesRemainingLabel: 'pages left',
     goalsCompletedBadge: 'Annual goals completed!',
-    monthlyTotalLabel: 'Total (6m)',
-    monthlyAverageLabel: 'Monthly avg',
-    pagesPerMonthUnit: 'pages/mo',
     recentActivityTitle: 'Recent Activity',
     recentSessionSingular: 'recent session',
     recentSessionPlural: 'recent sessions',
+    viewAllSessionsAction: 'View all sessions',
     noRecentActivity: 'No reading sessions logged yet.',
     pagesReadBadge: 'pages',
     minutesBadge: 'min.',

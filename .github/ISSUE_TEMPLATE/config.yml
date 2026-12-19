@@ -1,6 +1,6 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Try BookStack Live Demo
+  - name: Try Pawlum Live Demo
     url: https://pawlum.github.io/pawlum-web/
     about: Test the latest production build directly in your browser before reporting an issue.
   - name: GitHub Discussions & Q&A

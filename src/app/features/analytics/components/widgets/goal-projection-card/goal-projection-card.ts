@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { I18nService } from '../../../../../core/i18n/i18n.service';
-import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
-import { formatLocalizedNumber } from '../../../../../core/utils/date-formatter';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { LucideDynamicIcon, LucidePencil } from '@core/icons/lucide-icons';
+import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { UiStateService } from '@core/services/ui-state.service';
+import { formatLocalizedNumber } from '@core/utils/date-formatter';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import {
+  AnnualGoalEditorModalComponent,
+  AnnualGoalSavePayload,
+  AnnualGoalValues,
+} from '@shared/components/annual-goal-editor-modal/annual-goal-editor-modal';
 import { AnalyticsService } from '../../../services/analytics.service';
 
 interface GoalStatusPill {
@@ -13,7 +20,7 @@ interface GoalStatusPill {
 @Component({
   selector: 'app-goal-projection-card',
   standalone: true,
-  imports: [RouterLink],
+  imports: [LucideDynamicIcon, AnnualGoalEditorModalComponent],
   templateUrl: './goal-projection-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -23,10 +30,23 @@ interface GoalStatusPill {
 export class GoalProjectionCardComponent {
   private readonly analytics = inject(AnalyticsService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly readingStats = inject(ReadingStatsService);
+  private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
 
+  protected readonly PencilIcon = LucidePencil;
   protected readonly projection = this.analytics.goalProjection;
   protected readonly reducedMotion = this.appPreferences.reducedMotion;
+  protected readonly isEditModalOpen = signal<boolean>(false);
+
+  protected readonly editableGoals = computed<AnnualGoalValues>(() => {
+    const g = this.readingStats.goals();
+    return {
+      year: g.year,
+      targetBooks: g.targetBooks > 0 ? g.targetBooks : 12,
+      targetPages: g.targetPages > 0 ? g.targetPages : 3000,
+    };
+  });
 
   protected readonly hasAnyGoal = computed(() => {
     const p = this.projection();
@@ -125,6 +145,22 @@ export class GoalProjectionCardComponent {
   protected readonly formattedRequiredPagesPerDay = computed(() =>
     this.formatNumber(this.projection().requiredPagesPerDay, 0)
   );
+
+  protected openEditModal(): void {
+    this.isEditModalOpen.set(true);
+  }
+
+  protected closeEditModal(): void {
+    this.isEditModalOpen.set(false);
+  }
+
+  protected onGoalsSaved(updated: AnnualGoalSavePayload): void {
+    const saved = this.readingStats.saveGoals(updated);
+    this.closeEditModal();
+    if (saved) {
+      this.uiState.showToast(this.i18n.t().stats.goalProjection.goalsUpdatedToast);
+    }
+  }
 
   private formatNumber(value: number, maxDecimals: number): string {
     return formatLocalizedNumber(value, this.i18n.intlLocale(), {

@@ -43,10 +43,10 @@
 
 ## Características Destacadas
 
-- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v7** (`readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`), **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256, y **migración CSV en 1 clic** desde **Goodreads**, **The StoryGraph** y **Calibre** (además de exportación CSV compatible con Goodreads); sin servidores ni rastreo.
+- **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v8** (`metadataCache` LRU con TTL, `readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`), **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256, y **migración CSV en 1 clic** desde **Goodreads**, **The StoryGraph** y **Calibre** (además de exportación CSV compatible con Goodreads); sin servidores ni rastreo.
 - **Panel Interactivo, Relecturas, Estanterías y Biblioteca Multi-Formato:** Registra lecturas paralelas con avance rápido en línea, **historial de relecturas** con paridad en analítica, **estanterías personalizadas**, **seguimiento de préstamos físicos** con devolución en 1 clic, **edición masiva en el catálogo** con transacciones ACID y Deshacer, y un widget Bento de **Recuerdo de Citas y Notas**. Gestiona ediciones **Físico, eBook y Audiolibro** a la vez con 3 vistas de catálogo, sinopsis editorial separada de citas/notas/marcadores unificados (sincronización `?cfi=` con el lector y **Tarjetas PNG de Citas** en 4 estilos × 3 formatos), libros **Descartados / Vetados** aislados con detector de duplicados, filtros avanzados y una galería Bento de **Sagas y Series** con sagas **No continuadas**, Radar de Volúmenes Faltantes y búsqueda de metadatos.
-- **Lector Integrado Sin Distracciones (`/reader/:id`):** Adjunta archivos sin DRM (`.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, `.CBZ`) localmente con `foliate-js` bajo demanda. Incluye 5 temas de lectura, 4 tipografías, marcadores CFI, búsqueda en el libro, proyección a páginas físicas y registro automático de `ReadingLog`.
-- **Estudio de Analítica Modular (`/stats`):** 16 widgets Bento personalizables impulsados por Angular Signals y SVG/CSS nativo, con **mapa de actividad de 365 días**, previsiones de meta y pendientes (TBR), velocidad (`pp/h`), ADN de géneros, exploración interactiva y **Tarjetas de Lectura PNG** en 4 estilos.
+- **Lector Integrado Sin Distracciones (`/reader/:id`):** Adjunta archivos sin DRM (`.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, `.CBZ`) localmente con `foliate-js` bajo demanda. Incluye 5 temas de lectura, 4 tipografías, marcadores CFI, búsqueda en el libro, calibración multi-ancla con páginas físicas, atajos de teclado personalizables y registro automático de `ReadingLog`.
+- **Estudio de Analítica Modular (`/stats`):** 16 widgets Bento personalizables impulsados por Angular Signals y SVG/CSS nativo, con **mapa de actividad de 365 días**, **Test de Velocidad de Lectura (PPM)** con previsiones ETA, **Historial Completo de Sesiones**, **Tarjetas de Lectura PNG** con Web Share API y **Estudio para Compartir Libros y Sagas** (resúmenes sin spoilers, fichas `.json` portables y aviso legal para eBooks).
 - **Escáner ISBN Nativo y 5 Fuentes de Metadatos:** Escanea códigos con `BarcodeDetector` o `ZXing-WASM` local, combinado con una cascada progresiva de 5 proveedores (**Open Library**, **Google Books**, **Wikidata**, **Apple Books ES**, **Internet Archive / Crossref**) y compresión local de portadas en Canvas.
 - **Diseño Editorial Moderno:** Shell de escritorio acoplable en 4 bordes, dock móvil flotante (`< 768px`), 5 paletas de acento WCAG AA, tintado adaptativo de portadas $O(1)$ (`--book-tint`), selectores personalizados adaptados al tema, modales y ajustes amplios en 2 columnas, soporte estricto de movimiento reducido, Paleta de Comandos `Ctrl/Cmd+K` e intercambio en vivo **`es` / `en`**.
 
@@ -87,7 +87,7 @@
 
 ```bash
 git clone https://github.com/pawlum/pawlum-web.git
-cd bookstack && git checkout develop
+cd pawlum-web && git checkout develop
 npm install
 npm run dev
 ```

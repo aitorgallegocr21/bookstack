@@ -231,6 +231,9 @@
             {{ i18n.t().about.attributionsHeading }}
           </h3>
           <p class="mt-1">{{ i18n.t().about.attributionsText }}</p>
+          <p class="mt-2 text-xs text-ink-muted" data-testid="about-trademark-disclaimer">
+            {{ i18n.t().about.trademarkDisclaimer }}
+          </p>
         </div>
       </div>
     </details>
@@ -251,10 +254,21 @@
     <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4">
         <div
-          class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-lg font-bold tracking-tight text-white shadow-md"
-          aria-hidden="true"
+          class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-accent text-lg font-bold tracking-tight text-white shadow-md"
+          data-testid="about-author-avatar-frame"
         >
-          AG
+          @if (!avatarLoadFailed()) {
+            <img
+              src="assets/author-avatar.webp"
+              alt="Aitor Gallego-Casilda Romero"
+              loading="lazy"
+              decoding="async"
+              (error)="avatarLoadFailed.set(true)"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <span data-testid="about-author-avatar-fallback" aria-hidden="true">AG</span>
+          }
         </div>
         <div class="min-w-0">
           <p class="text-xs font-semibold tracking-wider text-accent-soft-text uppercase">
@@ -268,12 +282,12 @@
       </div>
     </div>
 
-    <div class="mt-5 flex flex-wrap gap-2.5">
+    <div class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
       <a
         href="https://github.com/aitorgallegocr21"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
         [attr.aria-label]="i18n.t().about.githubProfileAria"
       >
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -288,7 +302,7 @@
         href="https://aitorgallegocr21.github.io/personal-website/"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
         [attr.aria-label]="i18n.t().about.personalWebsiteAria"
       >
         <svg [lucideIcon]="Globe" size="16" stroke-width="2" aria-hidden="true"></svg>
@@ -299,7 +313,7 @@
         href="https://www.instagram.com/aitorgallegoo_cr/"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
         [attr.aria-label]="i18n.t().about.instagramAria"
       >
         <svg
@@ -323,12 +337,129 @@
         href="https://github.com/pawlum/pawlum-web"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
         [attr.aria-label]="i18n.t().about.githubRepoAria"
       >
         <svg [lucideIcon]="Code2" size="16" stroke-width="2" aria-hidden="true"></svg>
         <span>{{ i18n.t().about.sourceCodeLabel }}</span>
         <svg [lucideIcon]="ExternalLink" size="14" stroke-width="2" aria-hidden="true"></svg>
+      </a>
+    </div>
+  </article>
+
+  <!-- Open Source & Community Quick-Access Card -->
+  <section
+    class="rounded-2xl border border-subtle bg-surface p-6 shadow-sm"
+    data-testid="about-oss-section"
+  >
+    <div class="flex flex-col gap-1">
+      <h2 class="font-editorial text-lg font-semibold text-ink">
+        {{ i18n.t().about.ossTitle }}
+      </h2>
+      <p class="text-sm text-ink-secondary">
+        {{ i18n.t().about.ossSubtitle }}
+      </p>
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <a
+        href="https://github.com/pawlum/pawlum-web/blob/main/LICENSE"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="Scale"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.ossLicenseLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+      </a>
+
+      <a
+        href="https://github.com/pawlum/pawlum-web/blob/main/CONTRIBUTING.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="GitBranch"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.ossContributingLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+      </a>
+
+      <a
+        href="https://github.com/pawlum/pawlum-web/blob/main/CODE_OF_CONDUCT.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="FileText"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.ossCodeOfConductLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+      </a>
+
+      <a
+        href="https://github.com/pawlum/pawlum-web/blob/main/SECURITY.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="ShieldAlert"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.ossSecurityLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
       </a>
 
       <a
@@ -336,14 +467,54 @@
         target="_blank"
         rel="noopener noreferrer"
         data-testid="about-feedback-link"
-        class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
         [attr.aria-label]="i18n.t().about.feedbackAria"
       >
-        <svg [lucideIcon]="ExternalLink" size="16" stroke-width="2" aria-hidden="true"></svg>
-        <span>{{ i18n.t().about.feedbackLabel }}</span>
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="ExternalLink"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.feedbackLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+      </a>
+
+      <a
+        href="https://github.com/pawlum/pawlum-web/releases"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="inline-flex items-center gap-2">
+          <svg
+            [lucideIcon]="Tag"
+            size="16"
+            stroke-width="2"
+            class="text-accent"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().about.ossReleasesLabel }}</span>
+        </span>
+        <svg
+          [lucideIcon]="ExternalLink"
+          size="14"
+          stroke-width="2"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
       </a>
     </div>
-  </article>
+  </section>
 
   <!-- Footer -->
   <footer class="border-t border-subtle pt-5">

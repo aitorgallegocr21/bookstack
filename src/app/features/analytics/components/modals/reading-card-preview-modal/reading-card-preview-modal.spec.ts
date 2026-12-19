@@ -127,4 +127,94 @@ describe('ReadingCardPreviewModalComponent', () => {
 
     expect(closedCount).toBe(1);
   });
+
+  it('copies formatted summary text and shows inline confirmation badge', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const localFixture = TestBed.createComponent(ReadingCardPreviewModalComponent);
+      localFixture.componentRef.setInput('payload', samplePayload);
+      localFixture.detectChanges();
+
+      const el = localFixture.nativeElement as HTMLElement;
+      const copySummaryBtn = el.querySelector(
+        '[data-testid="reading-card-copy-summary-btn"]'
+      ) as HTMLButtonElement;
+      expect(copySummaryBtn).not.toBeNull();
+
+      copySummaryBtn.click();
+      await localFixture.whenStable();
+      localFixture.detectChanges();
+
+      expect(writeTextMock).toHaveBeenCalledTimes(1);
+      expect(writeTextMock.mock.calls[0][0]).toContain('Tarjeta de lectura · 2026');
+      expect(el.querySelector('[data-testid="reading-card-feedback"]')?.textContent).toContain(
+        'Copiado'
+      );
+      localFixture.destroy();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: originalClipboard,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+
+  it('exposes native Share button when Web Share files are supported and reports shared feedback', async () => {
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    const canShareMock = vi.fn().mockReturnValue(true);
+    const originalShare = navigator.share;
+    const originalCanShare = navigator.canShare;
+
+    Object.defineProperty(navigator, 'share', {
+      value: shareMock,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: canShareMock,
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const localFixture = TestBed.createComponent(ReadingCardPreviewModalComponent);
+      localFixture.componentRef.setInput('payload', samplePayload);
+      localFixture.detectChanges();
+
+      const el = localFixture.nativeElement as HTMLElement;
+      const shareBtn = el.querySelector(
+        '[data-testid="reading-card-share-btn"]'
+      ) as HTMLButtonElement;
+      expect(shareBtn).not.toBeNull();
+
+      shareBtn.click();
+      await localFixture.whenStable();
+      localFixture.detectChanges();
+
+      expect(shareMock).toHaveBeenCalledTimes(1);
+      expect(el.querySelector('[data-testid="reading-card-feedback"]')?.textContent).toContain(
+        'Compartido'
+      );
+      localFixture.destroy();
+    } finally {
+      Object.defineProperty(navigator, 'share', {
+        value: originalShare,
+        configurable: true,
+        writable: true,
+      });
+      Object.defineProperty(navigator, 'canShare', {
+        value: originalCanShare,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
 });

@@ -37,6 +37,7 @@ let nextUniqueId = 0;
     class: 'relative inline-block max-w-full align-middle',
     '[attr.id]': 'null',
     '(document:click)': 'onDocumentClick($event)',
+    '(window:resize)': 'onWindowResize()',
   },
 })
 export class UiSelectComponent {
@@ -67,6 +68,7 @@ export class UiSelectComponent {
 
   readonly isOpen = signal(false);
   readonly openUpward = signal(false);
+  readonly listboxMaxHeightPx = signal<number>(384);
   readonly activeIndex = signal(-1);
 
   private typeAheadBuffer = '';
@@ -114,18 +116,18 @@ export class UiSelectComponent {
     const sizeClass = isSegment
       ? 'min-h-11 px-3.5 py-2 text-xs gap-1.5 sm:min-h-9 sm:text-sm'
       : this.size() === 'sm'
-        ? 'min-h-[38px] px-2.5 py-1.5 text-xs gap-1.5'
-        : 'min-h-[44px] px-3 py-2 text-sm gap-2';
+        ? 'min-h-[var(--control-height-sm)] px-2.5 py-1.5 text-xs gap-1.5'
+        : 'min-h-[var(--control-height-md)] px-3 py-2 text-sm gap-2';
 
     const segmentClass = this.active()
-      ? 'bg-accent text-white shadow-sm rounded-xl font-semibold border border-transparent'
-      : 'bg-transparent text-ink-secondary hover:bg-surface/80 hover:text-ink rounded-xl font-semibold border border-transparent';
+      ? 'bg-accent text-white shadow-sm rounded-[var(--radius-control)] font-semibold border border-transparent'
+      : 'bg-transparent text-ink-secondary hover:bg-surface/80 hover:text-ink rounded-[var(--radius-control)] font-semibold border border-transparent';
 
     const variantMap: Record<'default' | 'subtle' | 'segment', string> = {
       default:
-        'bg-surface-elevated border border-subtle hover:border-ink-muted/40 text-ink rounded-xl shadow-xs',
+        'bg-surface-elevated border border-subtle hover:border-ink-muted/40 text-ink rounded-[var(--radius-control)] shadow-xs',
       subtle:
-        'bg-surface-subtle/75 border border-subtle hover:bg-surface-subtle hover:border-ink-muted/40 text-ink rounded-xl',
+        'bg-surface-subtle/75 border border-subtle hover:bg-surface-subtle hover:border-ink-muted/40 text-ink rounded-[var(--radius-control)]',
       segment: segmentClass,
     };
 
@@ -290,16 +292,50 @@ export class UiSelectComponent {
     }
   }
 
+  onWindowResize(): void {
+    if (this.isOpen()) {
+      this.computePlacement();
+    }
+  }
+
   private computePlacement(): void {
     const trigger = this.triggerRef()?.nativeElement;
     if (!trigger || typeof window === 'undefined') {
       this.openUpward.set(false);
+      this.listboxMaxHeightPx.set(384);
       return;
     }
+
     const rect = trigger.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    this.openUpward.set(spaceBelow < 240 && spaceAbove > spaceBelow);
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const isMobile = window.innerWidth < 768;
+    const bottomClearance = isMobile ? this.readCssLengthPx('--mobile-dock-clearance', 88) : 16;
+
+    const availableBelow = Math.max(0, viewportHeight - bottomClearance - rect.bottom - 10);
+    const availableAbove = Math.max(0, rect.top - 16 - 10);
+    const desiredHeight = Math.min(384, this.options().length * 40 + 16);
+
+    const shouldOpenUpward =
+      availableBelow < Math.min(desiredHeight, 260) && availableAbove > availableBelow;
+    const chosenSpace = shouldOpenUpward ? availableAbove : availableBelow;
+
+    this.openUpward.set(shouldOpenUpward);
+    this.listboxMaxHeightPx.set(Math.max(140, Math.min(384, Math.floor(chosenSpace))));
+  }
+
+  private readCssLengthPx(token: string, fallbackPx: number): number {
+    if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') {
+      return fallbackPx;
+    }
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    if (!raw) return fallbackPx;
+    const numeric = Number.parseFloat(raw);
+    if (!Number.isFinite(numeric)) return fallbackPx;
+    if (raw.endsWith('rem')) {
+      const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      return numeric * rootSize;
+    }
+    return numeric;
   }
 
   private moveActive(delta: 1 | -1): void {

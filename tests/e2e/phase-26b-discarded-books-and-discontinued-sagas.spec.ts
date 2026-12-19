@@ -22,7 +22,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 7);
+        const openReq = indexedDB.open('bookstackDB', 8);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -101,9 +101,9 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
     await page.locator('input[name="discardReason"]').fill('No es mi estilo');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
-    // Isolated from "All"
+    // Included in "All" with discarded badge (Task 28A.4)
     await expect(page.getByText('Libro Activo')).toBeVisible();
-    await expect(page.getByText('Libro Vetado')).toBeHidden();
+    await expect(page.getByText('Libro Vetado')).toBeVisible();
 
     // Switch to mobile 375px and verify "Descartados" selector & Reconsider flow
     await page.setViewportSize({ width: 375, height: 812 });
@@ -206,12 +206,12 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
     await page.getByRole('tab', { name: /No continuadas/i }).click();
     await expect(page.getByText('Crónica Eterna')).toBeVisible();
 
-    // Verify in /books that Vol 3 & Vol 4 are hidden from All, while Vol 1 & Vol 2 remain
+    // Verify in /books that Vol 1..Vol 4 are all visible in "All" (with Vol 3 & Vol 4 marked discarded)
     await page.goto('/books');
     await expect(page.getByText('Crónica Vol 1')).toBeVisible();
     await expect(page.getByText('Crónica Vol 2')).toBeVisible();
-    await expect(page.getByText('Crónica Vol 3')).toBeHidden();
-    await expect(page.getByText('Crónica Vol 4')).toBeHidden();
+    await expect(page.getByText('Crónica Vol 3')).toBeVisible();
+    await expect(page.getByText('Crónica Vol 4')).toBeVisible();
 
     // Resume saga on 375px mobile with cascade restore
     await page.setViewportSize({ width: 375, height: 812 });

@@ -415,9 +415,31 @@ describe('BookDetailModalComponent', () => {
       '[data-testid="detail-mark-returned-btn"]'
     ) as HTMLButtonElement | null;
     expect(returnBtn).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-lend-book-btn"]')).toBeNull();
     returnBtn?.click();
     await fixture.whenStable();
     expect(booksService.markBookReturned).toHaveBeenCalledWith('lent-book-1');
+  });
+
+  it('should render lend trigger inside secondary CTA row when unlent and open lend form on click', () => {
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const secondaryRow = root.querySelector('[data-testid="detail-secondary-actions"]');
+    const lendBtn = secondaryRow?.querySelector(
+      '[data-testid="detail-lend-book-btn"]'
+    ) as HTMLButtonElement | null;
+
+    expect(lendBtn).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-lend-form"]')).toBeNull();
+
+    lendBtn?.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="detail-lend-form"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-lend-book-btn"]')).toBeNull();
   });
 
   it('should render wide 2-column desktop editorial layout and mobile cover-side identity hero', () => {

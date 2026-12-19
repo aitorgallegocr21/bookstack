@@ -1,4 +1,9 @@
 import { Book, BookStatus } from '@domain/books/models/book.model';
+import { EbookPageAnchor } from '@domain/books/models/ebook.model';
+
+export const MAX_EBOOK_PAGE_ANCHORS = 20;
+const ANCHOR_FRACTION_DEDUP_TOLERANCE = 0.005;
+const ANCHOR_EXACT_MATCH_TOLERANCE = 1e-4;
 
 /**
  * Projects a normalized eBook reading fraction (0..1) onto the book's physical page count
@@ -16,6 +21,178 @@ export function projectFractionToPage(fraction: number, totalPages: number): num
     return totalPages;
   }
   return Math.min(totalPages, Math.max(0, Math.round(clampedFraction * totalPages)));
+}
+
+/**
+ * Inserts or replaces a physical-page calibration anchor, keeping the list sorted by fraction,
+ * monotonically non-decreasing in `physicalPage`, and capped at `MAX_EBOOK_PAGE_ANCHORS`
+ * (evicting the oldest interior anchor when exceeded).
+ */
+export function upsertPageAnchor(
+  anchors: readonly EbookPageAnchor[] | undefined,
+  newAnchor: EbookPageAnchor,
+  totalPages: number
+): EbookPageAnchor[] {
+  const maxPage = Number.isFinite(totalPages) && totalPages > 0 ? Math.round(totalPages) : 100_000;
+  const candidate: EbookPageAnchor = {
+    fraction: Number.isFinite(newAnchor.fraction)
+      ? Math.min(1, Math.max(0, newAnchor.fraction))
+      : 0,
+    physicalPage: Number.isFinite(newAnchor.physicalPage)
+      ? Math.min(maxPage, Math.max(0, Math.round(newAnchor.physicalPage)))
+      : 0,
+    updatedAt: newAnchor.updatedAt || new Date().toISOString(),
+  };
+
+  const filtered = (anchors ?? [])
+    .filter((anchor) => Number.isFinite(anchor.fraction) && Number.isFinite(anchor.physicalPage))
+    .filter(
+      (anchor) =>
+        Math.abs(anchor.fraction - candidate.fraction) > ANCHOR_FRACTION_DEDUP_TOLERANCE &&
+        Math.round(anchor.physicalPage) !== candidate.physicalPage
+    )
+    .map((anchor) => ({
+      fraction: Math.min(1, Math.max(0, anchor.fraction)),
+      physicalPage: Math.min(maxPage, Math.max(0, Math.round(anchor.physicalPage))),
+      updatedAt: anchor.updatedAt,
+    }));
+
+  const combined = [...filtered, candidate].sort((a, b) =>
+    a.fraction !== b.fraction ? a.fraction - b.fraction : a.updatedAt.localeCompare(b.updatedAt)
+  );
+
+  // Preserve the newly added anchor verbatim by clamping older conflicting neighbors.
+  const candidateIndex = combined.indexOf(candidate);
+  for (let i = 0; i < candidateIndex; i++) {
+    if (combined[i].physicalPage > candidate.physicalPage) {
+      combined[i] = { ...combined[i], physicalPage: candidate.physicalPage };
+    }
+  }
+  for (let i = candidateIndex + 1; i < combined.length; i++) {
+    if (combined[i].physicalPage < candidate.physicalPage) {
+      combined[i] = { ...combined[i], physicalPage: candidate.physicalPage };
+    }
+  }
+
+  // Ensure full monotonic non-decreasing order across all anchors.
+  for (let i = 1; i < combined.length; i++) {
+    if (combined[i].physicalPage < combined[i - 1].physicalPage) {
+      combined[i] = { ...combined[i], physicalPage: combined[i - 1].physicalPage };
+    }
+  }
+
+  while (combined.length > MAX_EBOOK_PAGE_ANCHORS) {
+    let evictIndex = -1;
+    let oldestTime = '';
+    const startIdx = combined.length > 2 ? 1 : 0;
+    const endIdx = combined.length > 2 ? combined.length - 1 : combined.length;
+
+    for (let i = startIdx; i < endIdx; i++) {
+      if (combined[i] === candidate) {
+        continue;
+      }
+      if (evictIndex === -1 || combined[i].updatedAt.localeCompare(oldestTime) < 0) {
+        evictIndex = i;
+        oldestTime = combined[i].updatedAt;
+      }
+    }
+
+    if (evictIndex === -1) {
+      evictIndex = combined.findIndex((item) => item !== candidate);
+    }
+    if (evictIndex === -1) {
+      break;
+    }
+    combined.splice(evictIndex, 1);
+  }
+
+  return combined;
+}
+
+/**
+ * Projects a normalized eBook fraction (0..1) onto physical pages using piecewise linear
+ * interpolation across calibrated `pageAnchors`. Falls back to `projectFractionToPage`
+ * when no anchors are configured.
+ */
+export function projectFractionWithAnchors(
+  fraction: number,
+  totalPages: number,
+  anchors?: readonly EbookPageAnchor[]
+): number {
+  if (!Number.isFinite(totalPages) || totalPages <= 0) {
+    return 0;
+  }
+  if (!Number.isFinite(fraction) || fraction <= 0) {
+    return 0;
+  }
+  if (!anchors?.length) {
+    return projectFractionToPage(fraction, totalPages);
+  }
+
+  const clampedFraction = Math.min(1, fraction);
+  if (clampedFraction >= 0.99) {
+    return totalPages;
+  }
+
+  const validAnchors = anchors
+    .filter((anchor) => Number.isFinite(anchor.fraction) && Number.isFinite(anchor.physicalPage))
+    .map((anchor) => ({
+      fraction: Math.min(1, Math.max(0, anchor.fraction)),
+      physicalPage: Math.min(totalPages, Math.max(0, Math.round(anchor.physicalPage))),
+    }))
+    .sort((a, b) => a.fraction - b.fraction);
+
+  if (validAnchors.length === 0) {
+    return projectFractionToPage(fraction, totalPages);
+  }
+
+  for (const anchor of validAnchors) {
+    if (Math.abs(clampedFraction - anchor.fraction) <= ANCHOR_EXACT_MATCH_TOLERANCE) {
+      return anchor.physicalPage;
+    }
+  }
+
+  // Build monotonic control points with virtual endpoints (0, 0) and (1, totalPages).
+  const controlPoints: Array<{ fraction: number; physicalPage: number }> = [
+    { fraction: 0, physicalPage: 0 },
+  ];
+  let maxPageSoFar = 0;
+  for (const anchor of validAnchors) {
+    if (anchor.fraction <= 0 || anchor.fraction >= 1) {
+      continue;
+    }
+    maxPageSoFar = Math.max(maxPageSoFar, anchor.physicalPage);
+    const prev = controlPoints[controlPoints.length - 1];
+    if (anchor.fraction === prev.fraction) {
+      controlPoints[controlPoints.length - 1] = {
+        fraction: anchor.fraction,
+        physicalPage: maxPageSoFar,
+      };
+    } else {
+      controlPoints.push({ fraction: anchor.fraction, physicalPage: maxPageSoFar });
+    }
+  }
+  controlPoints.push({ fraction: 1, physicalPage: totalPages });
+
+  for (let i = 0; i < controlPoints.length - 1; i++) {
+    const p0 = controlPoints[i];
+    const p1 = controlPoints[i + 1];
+    if (clampedFraction >= p0.fraction && clampedFraction <= p1.fraction) {
+      const span = p1.fraction - p0.fraction;
+      if (span <= 0) {
+        return Math.min(totalPages, Math.max(0, p1.physicalPage));
+      }
+      const raw = Math.round(
+        p0.physicalPage +
+          ((clampedFraction - p0.fraction) / span) * (p1.physicalPage - p0.physicalPage)
+      );
+      const minBound = Math.min(p0.physicalPage, p1.physicalPage);
+      const maxBound = Math.max(p0.physicalPage, p1.physicalPage);
+      return Math.min(totalPages, Math.max(0, Math.min(maxBound, Math.max(minBound, raw))));
+    }
+  }
+
+  return projectFractionToPage(fraction, totalPages);
 }
 
 /**

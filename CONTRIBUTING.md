@@ -6,9 +6,9 @@ Thank you for your interest in contributing to **Pawlum**! Whether you are fixin
 
 ## Finding Issues to Work On
 
-- Browse issues labeled [`good first issue`](https://github.com/aitorgallegocr21/bookstack/labels/good%20first%20issue) for beginner-friendly tasks.
-- Check [`help wanted`](https://github.com/aitorgallegocr21/bookstack/labels/help%20wanted) for prioritized community contributions.
-- Want to propose something new? Open a [Feature Request](https://github.com/aitorgallegocr21/bookstack/issues/new/choose) or start a thread in [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions) before writing large amounts of code so we can align on scope and Local-First design.
+- Browse issues labeled [`good first issue`](https://github.com/pawlum/pawlum-web/labels/good%20first%20issue) for beginner-friendly tasks.
+- Check [`help wanted`](https://github.com/pawlum/pawlum-web/labels/help%20wanted) for prioritized community contributions.
+- Want to propose something new? Open a [Feature Request](https://github.com/pawlum/pawlum-web/issues/new/choose) or start a thread in [GitHub Discussions](https://github.com/pawlum/pawlum-web/discussions) before writing large amounts of code so we can align on scope and Local-First design.
 
 ---
 
@@ -23,8 +23,8 @@ Thank you for your interest in contributing to **Pawlum**! Whether you are fixin
 
 ```bash
 # 1. Fork the repository on GitHub, then clone your fork
-git clone https://github.com/<your-username>/bookstack.git
-cd bookstack
+git clone https://github.com/<your-username>/pawlum-web.git
+cd pawlum-web
 
 # 2. Install dependencies
 npm install

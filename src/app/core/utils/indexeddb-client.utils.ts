@@ -9,7 +9,8 @@ export function openBookstackDatabase(
   ebookMetadataStoreName: string,
   onReset: () => void,
   bookCoversStoreName = 'bookCovers',
-  readingAnnotationsStoreName = 'readingAnnotations'
+  readingAnnotationsStoreName = 'readingAnnotations',
+  metadataCacheStoreName = 'metadataCache'
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName, dbVersion);
@@ -41,47 +42,26 @@ export function openBookstackDatabase(
       const db = (event.target as IDBOpenDBRequest).result;
       const upgradeTx = (event.target as IDBOpenDBRequest).transaction;
 
-      const booksStore = !db.objectStoreNames.contains('books')
-        ? db.createObjectStore('books', { keyPath: 'id' })
-        : upgradeTx?.objectStore('books');
-      if (booksStore && !booksStore.indexNames.contains('by_status')) {
-        booksStore.createIndex('by_status', 'status', { unique: false });
-      }
+      const ensureStore = (name: string, keyPath: string, indexes: readonly string[] = []) => {
+        const store = !db.objectStoreNames.contains(name)
+          ? db.createObjectStore(name, { keyPath })
+          : upgradeTx?.objectStore(name);
+        if (!store) return;
+        for (const indexName of indexes) {
+          if (!store.indexNames.contains(indexName)) {
+            store.createIndex(indexName, indexName.slice(3), { unique: false });
+          }
+        }
+      };
 
-      const readingLogsStore = !db.objectStoreNames.contains('readingLogs')
-        ? db.createObjectStore('readingLogs', { keyPath: 'id' })
-        : upgradeTx?.objectStore('readingLogs');
-      if (readingLogsStore) {
-        if (!readingLogsStore.indexNames.contains('by_bookId')) {
-          readingLogsStore.createIndex('by_bookId', 'bookId', { unique: false });
-        }
-        if (!readingLogsStore.indexNames.contains('by_date')) {
-          readingLogsStore.createIndex('by_date', 'date', { unique: false });
-        }
-      }
-      if (!db.objectStoreNames.contains('seriesMetadata')) {
-        db.createObjectStore('seriesMetadata', { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(ebookFilesStoreName)) {
-        db.createObjectStore(ebookFilesStoreName, { keyPath: 'bookId' });
-      }
-      if (!db.objectStoreNames.contains(ebookMetadataStoreName)) {
-        db.createObjectStore(ebookMetadataStoreName, { keyPath: 'bookId' });
-      }
-      if (!db.objectStoreNames.contains(bookCoversStoreName)) {
-        db.createObjectStore(bookCoversStoreName, { keyPath: 'bookId' });
-      }
-      const annotationsStore = !db.objectStoreNames.contains(readingAnnotationsStoreName)
-        ? db.createObjectStore(readingAnnotationsStoreName, { keyPath: 'id' })
-        : upgradeTx?.objectStore(readingAnnotationsStoreName);
-      if (annotationsStore) {
-        if (!annotationsStore.indexNames.contains('by_bookId')) {
-          annotationsStore.createIndex('by_bookId', 'bookId', { unique: false });
-        }
-        if (!annotationsStore.indexNames.contains('by_type')) {
-          annotationsStore.createIndex('by_type', 'type', { unique: false });
-        }
-      }
+      ensureStore('books', 'id', ['by_status']);
+      ensureStore('readingLogs', 'id', ['by_bookId', 'by_date']);
+      ensureStore('seriesMetadata', 'id');
+      ensureStore(ebookFilesStoreName, 'bookId');
+      ensureStore(ebookMetadataStoreName, 'bookId');
+      ensureStore(bookCoversStoreName, 'bookId');
+      ensureStore(readingAnnotationsStoreName, 'id', ['by_bookId', 'by_type']);
+      ensureStore(metadataCacheStoreName, 'key', ['by_expiresAt', 'by_lastAccessedAt']);
 
       if (
         event.oldVersion > 0 &&

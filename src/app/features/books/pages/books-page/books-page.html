@@ -49,6 +49,18 @@
     (toggleSelectionMode)="toggleSelectionMode()"
   />
 
+  <!-- Quick Custom Shelves Filter Strip -->
+  @if (catalogFilterService.shelfFrequencyList().length > 0) {
+    <app-catalog-shelves-strip
+      [shelves]="catalogFilterService.shelfFrequencyList()"
+      [selectedShelves]="catalogFilterService.criteria().shelves"
+      [showManageButton]="true"
+      (shelfToggled)="handleToggleShelf($event)"
+      (clearShelves)="handleClearShelves()"
+      (manageRequested)="openShelvesModal()"
+    />
+  }
+
   <!-- Main Catalog Content -->
   @if (allBooks().length === 0) {
     <!-- Global Empty Library State -->
@@ -191,6 +203,18 @@
   }
 
   <!-- Modals -->
+  @defer (when isShelvesModalOpen()) {
+    @if (isShelvesModalOpen()) {
+      <app-custom-shelves-modal
+        [selectedShelves]="catalogFilterService.criteria().shelves"
+        (shelfSelected)="handleShelfSelectedFromModal($event)"
+        (shelfRenamed)="handleShelfRenamedFromModal($event)"
+        (shelfRemoved)="handleShelfRemovedFromModal($event)"
+        (closed)="closeShelvesModal()"
+      />
+    }
+  }
+
   @defer (when isAdvancedFiltersOpen()) {
     @if (isAdvancedFiltersOpen()) {
       <app-catalog-advanced-filters-modal

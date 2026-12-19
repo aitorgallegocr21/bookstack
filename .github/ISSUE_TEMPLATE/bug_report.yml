@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug, layout issue, or unexpected behavior in BookStack
+description: Report a bug, layout issue, or unexpected behavior in Pawlum
 title: '[Bug]: '
 labels: ['bug', 'triage']
 body:
@@ -11,7 +11,7 @@ body:
     id: route
     attributes:
       label: Affected Route / Area
-      description: Which part of BookStack is affected?
+      description: Which part of Pawlum is affected?
       options:
         - Dashboard (/)
         - Catalog (/books)

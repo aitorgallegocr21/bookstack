@@ -125,6 +125,23 @@ describe('StorageAdapterService', () => {
       expect(service.setCatalogSort('rating-desc')).toBe(true);
       expect(service.getCatalogSort()).toBe('rating-desc');
     });
+
+    it('should default sagaSort to "recent" on missing or invalid value and persist valid SagaSortOption', () => {
+      expect(service.getSagaSort()).toBe('recent');
+
+      localStorage.setItem(service.sagaSortKey, JSON.stringify('invalid-saga-sort'));
+      expect(service.getSagaSort()).toBe('recent');
+
+      expect(service.setSagaSort('completed-first')).toBe(true);
+      expect(service.getSagaSort()).toBe('completed-first');
+
+      expect(service.setSagaSort('missing-desc')).toBe(true);
+      expect(service.getSagaSort()).toBe('missing-desc');
+
+      service.clearSagaSort();
+      expect(localStorage.getItem(service.sagaSortKey)).toBeNull();
+      expect(service.getSagaSort()).toBe('recent');
+    });
   });
 
   describe('Batch store primitives & quota estimation', () => {
@@ -275,10 +292,10 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 7 with 7 object stores including readingAnnotations', async () => {
+    it('should report version 8 with 8 object stores including metadataCache', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(7);
-      expect(diagnostics.objectStoresCount).toBe(7);
+      expect(diagnostics.version).toBe(8);
+      expect(diagnostics.objectStoresCount).toBe(8);
     });
 
     it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {

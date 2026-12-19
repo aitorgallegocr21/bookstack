@@ -12,9 +12,17 @@ import {
   ConfigurableMetadataProvider,
   DEFAULT_APP_PREFERENCES,
   DEFAULT_EBOOK_READER_PREFERENCES,
+  DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
   MetadataAutoSyncFrequency,
 } from '../models/app-preferences.model';
+import {
+  EffectiveKeyboardShortcuts,
+  normalizeShortcutBinding,
+  resolveEffectiveShortcuts,
+  ShortcutActionId,
+  ShortcutBinding,
+} from '../models/keyboard-shortcuts.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import { StorageAdapterService } from './storage-adapter.service';
 import { TabSyncService } from './tab-sync.service';
@@ -38,6 +46,10 @@ export class AppPreferencesService {
 
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
   readonly keyboardShortcutsEnabled = computed(() => this._preferences().keyboardShortcutsEnabled);
+  readonly customKeyboardShortcuts = computed(() => this._preferences().customKeyboardShortcuts);
+  readonly effectiveKeyboardShortcuts = computed<EffectiveKeyboardShortcuts>(() =>
+    resolveEffectiveShortcuts(this._preferences().customKeyboardShortcuts)
+  );
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
@@ -45,6 +57,7 @@ export class AppPreferencesService {
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
   readonly showDashboardQuoteRecall = computed(() => this._preferences().showDashboardQuoteRecall);
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
+  readonly readingSpeedWpm = computed(() => this._preferences().readingSpeedWpm);
   readonly offlineMode = computed(() => this._preferences().offlineMode);
   readonly metadataProviders = computed(() => this._preferences().metadataProviders);
   readonly enabledMetadataProviders = computed<ConfigurableMetadataProvider[]>(
@@ -255,6 +268,30 @@ export class AppPreferencesService {
     this.updatePreferences({
       readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
     });
+  }
+
+  setReadingSpeedWpm(wpm: number): void {
+    this.updatePreferences({ readingSpeedWpm: Math.round(wpm) });
+  }
+
+  resetReadingSpeedWpm(): void {
+    this.updatePreferences({ readingSpeedWpm: DEFAULT_READING_SPEED_WPM });
+  }
+
+  setKeyboardShortcut(actionId: ShortcutActionId, binding: ShortcutBinding): void {
+    const next = { ...this._preferences().customKeyboardShortcuts };
+    next[actionId] = normalizeShortcutBinding(binding);
+    this.updatePreferences({ customKeyboardShortcuts: next });
+  }
+
+  resetKeyboardShortcut(actionId: ShortcutActionId): void {
+    const next = { ...this._preferences().customKeyboardShortcuts };
+    delete next[actionId];
+    this.updatePreferences({ customKeyboardShortcuts: next });
+  }
+
+  resetAllKeyboardShortcuts(): void {
+    this.updatePreferences({ customKeyboardShortcuts: {} });
   }
 
   resetToDefaults(): void {

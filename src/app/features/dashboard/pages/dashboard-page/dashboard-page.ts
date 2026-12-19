@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { formatLocalIsoDate, getCurrentLocalDateTime } from '../../../../core/utils/date-formatter';
 import {
-  formatLocalIsoDate,
-  formatLocalizedMonth,
-  formatShortMonth,
-  getCurrentLocalDateTime,
-} from '../../../../core/utils/date-formatter';
-import { BOOK_STATUS_CONFIG, Book, ReadingGoals } from '@domain/books/models/book.model';
+  BOOK_STATUS_CONFIG,
+  Book,
+  ReadingGoals,
+  ReadingLog,
+} from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -26,12 +25,12 @@ import { ReadingLogEditorComponent } from '@features/books/components/modals/rea
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
 import { QuoteCardPreviewModalComponent } from '@features/books/components/modals/quote-card-preview-modal/quote-card-preview-modal';
+import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading-sessions-history-modal/reading-sessions-history-modal';
 
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     CurrentlyReadingHeroComponent,
     QuoteRecallWidgetComponent,
@@ -42,6 +41,7 @@ import { QuoteCardPreviewModalComponent } from '@features/books/components/modal
     BookDetailModalComponent,
     BookEditModalComponent,
     QuoteCardPreviewModalComponent,
+    ReadingSessionsHistoryModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +73,8 @@ export class DashboardPage {
   private readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
   protected readonly selectedQuoteForExport = signal<RecallEntry | null>(null);
+  protected readonly showSessionsHistory = signal(false);
+  protected readonly editingSessionLog = signal<ReadingLog | null>(null);
 
   constructor() {
     void this.readingAnnotationsService.ensureInitialized();
@@ -120,32 +122,6 @@ export class DashboardPage {
   protected readonly pendingBooks = computed<Book[]>(() => {
     return this.allBooks().filter((book) => book.status === 'pending');
   });
-
-  protected readonly recentMonthlyPages = computed(() => {
-    return this.stats().monthlyPages.slice(-6);
-  });
-
-  protected readonly maxRecentMonthlyPages = computed(() => {
-    const monthly = this.recentMonthlyPages();
-    return monthly.length > 0 ? Math.max(...monthly.map((month) => month.pages), 1) : 1;
-  });
-
-  protected readonly recentMonthlyTotalPages = computed<number>(() => {
-    return this.recentMonthlyPages().reduce((sum, month) => sum + month.pages, 0);
-  });
-
-  protected readonly recentMonthlyAveragePages = computed<number>(() => {
-    const monthly = this.recentMonthlyPages();
-    return monthly.length > 0 ? Math.round(this.recentMonthlyTotalPages() / monthly.length) : 0;
-  });
-
-  protected formatMonth(month: string): string {
-    return formatLocalizedMonth(month, this.i18n.intlLocale());
-  }
-
-  protected formatShortMonth(month: string): string {
-    return formatShortMonth(month, this.i18n.intlLocale());
-  }
 
   protected async handlePageUpdate(event: { bookId: string; newPage: number }): Promise<void> {
     const book = this.allBooks().find((b) => b.id === event.bookId);

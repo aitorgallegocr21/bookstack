@@ -259,6 +259,8 @@ export interface BacklogForecastSummary {
   pendingPagesTotal: number;
   monthlyPagesPace: number;
   estimatedMonthsToClear: number | null;
+  estimatedReadingHours: number | null;
+  isHoursEstimatedFromWpm: boolean;
 }
 
 export interface PublisherStatItem {

@@ -5,7 +5,7 @@
   (keydown.escape)="close()"
 >
   <div
-    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-[var(--modal-width-lg)] flex-col overflow-hidden rounded-[var(--radius-modal)] border border-subtle bg-surface shadow-2xl sm:max-h-[88dvh]"
     role="dialog"
     aria-modal="true"
     aria-labelledby="series-adv-filters-title"
@@ -44,10 +44,10 @@
 
     <!-- Scrollable Body -->
     <div
-      class="modal-scroll-area no-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6"
+      class="modal-scroll-area no-scrollbar grid min-h-0 flex-1 grid-cols-1 content-start gap-[var(--space-group-gap)] overflow-y-auto px-5 py-5 sm:px-6 md:grid-cols-2 md:gap-x-6"
     >
       <!-- Publication Status -->
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex min-w-0 flex-col gap-2">
         <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
           {{ i18n.t().series.advancedFilters.publicationStatusLabel }}
         </legend>
@@ -71,7 +71,7 @@
       </fieldset>
 
       <!-- Volume Range -->
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex min-w-0 flex-col gap-2">
         <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
           {{ i18n.t().series.advancedFilters.volumeRangeLabel }}
         </legend>
@@ -95,7 +95,7 @@
       </fieldset>
 
       <!-- Average Rating -->
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex min-w-0 flex-col gap-2 border-t border-subtle pt-4">
         <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
           {{ i18n.t().series.advancedFilters.ratingLabel }}
         </legend>
@@ -119,7 +119,7 @@
       </fieldset>
 
       <!-- Format -->
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex min-w-0 flex-col gap-2 border-t border-subtle pt-4">
         <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
           {{ i18n.t().series.advancedFilters.formatLabel }}
         </legend>
@@ -156,8 +156,8 @@
         </div>
       </fieldset>
 
-      <!-- Genres (Smart Top-8 + Search + Multi-select OR) -->
-      <section class="flex flex-col gap-2.5">
+      <!-- Genres (Full-Width Smart Top-8 + Search + Multi-select OR) -->
+      <section class="flex flex-col gap-2.5 border-t border-subtle pt-4 md:col-span-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
             {{ i18n.t().series.advancedFilters.genresLabel }}
@@ -233,8 +233,10 @@
         }
       </section>
 
-      <!-- Author & Reading Year -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <!-- Author & Reading Year (Symmetric 2-Column Row) -->
+      <div
+        class="grid grid-cols-1 gap-4 border-t border-subtle pt-4 sm:grid-cols-2 md:col-span-2 md:gap-x-6"
+      >
         <div class="flex flex-col gap-1.5">
           <span
             id="series-filter-author-label"
@@ -271,7 +273,7 @@
       </div>
 
       <!-- Cover Completeness -->
-      <fieldset class="flex flex-col gap-2">
+      <fieldset class="flex flex-col gap-2 border-t border-subtle pt-4 md:col-span-2">
         <legend class="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
           {{ i18n.t().series.advancedFilters.coverFilterLabel }}
         </legend>

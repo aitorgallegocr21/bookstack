@@ -11,10 +11,13 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
-import { Book } from '@domain/books/models/book.model';
+import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading-sessions-history-modal/reading-sessions-history-modal';
 import { BooksService } from '@domain/books/services/books.service';
 import { ActivityHeatmapWidgetComponent } from '../../components/widgets/activity-heatmap-widget/activity-heatmap-widget';
 import { AnalyticsDrilldownModalComponent } from '../../components/modals/analytics-drilldown-modal/analytics-drilldown-modal';
+import { AnalyticsPresetsModalComponent } from '../../components/modals/analytics-presets-modal/analytics-presets-modal';
 import { AnalyticsHeaderComponent } from '../../components/layout/analytics-header/analytics-header';
 import { AnalyticsKpiGridComponent } from '../../components/widgets/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/layout/analytics-widget-shell/analytics-widget-shell';
@@ -59,9 +62,12 @@ import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading
     BacklogPublishersWidgetComponent,
     PersonalRecordsWidgetComponent,
     AnalyticsDrilldownModalComponent,
+    AnalyticsPresetsModalComponent,
     ReadingCardPreviewModalComponent,
     BookDetailModalComponent,
     BookEditModalComponent,
+    ReadingLogEditorComponent,
+    ReadingSessionsHistoryModalComponent,
   ],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,6 +109,15 @@ export class StatsPage {
     payload: ReadingCardPayload;
     initialStyle: ReadingCardStyleId;
   } | null>(null);
+  protected readonly showSessionsHistory = signal(false);
+  protected readonly isPresetsModalOpen = signal(false);
+  protected readonly editingSessionLog = signal<ReadingLog | null>(null);
+  protected readonly sessionsHistoryInitialYear = computed(() => {
+    const mode = this.analyticsService.periodMode();
+    return mode === 'current-year' || mode === 'specific-year'
+      ? String(this.analyticsService.selectedYear())
+      : '';
+  });
 
   private readonly analyticsService = inject(AnalyticsService);
   private readonly document = inject(DOCUMENT);

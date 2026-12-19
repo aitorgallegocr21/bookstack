@@ -21,6 +21,12 @@ export interface EbookBookmark {
   progressFraction?: number;
 }
 
+export interface EbookPageAnchor {
+  fraction: number;
+  physicalPage: number;
+  updatedAt: string;
+}
+
 export interface EbookSummary {
   format: EbookFormat;
   fileName: string;
@@ -31,6 +37,7 @@ export interface EbookSummary {
   progressFraction?: number;
   syncedFromPhysicalAt?: string;
   bookmarks?: EbookBookmark[];
+  pageAnchors?: EbookPageAnchor[];
 }
 
 export interface EbookTocItem {

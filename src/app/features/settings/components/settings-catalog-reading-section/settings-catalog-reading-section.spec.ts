@@ -4,6 +4,11 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../../core/services/storage-adapter.service';
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import {
+  SETTINGS_SEARCH_ENTRIES,
+  filterSettingsSearchEntries,
+} from '../../models/settings-navigation.model';
 import { SettingsCatalogReadingSectionComponent } from './settings-catalog-reading-section';
 
 describe('SettingsCatalogReadingSectionComponent', () => {
@@ -234,5 +239,80 @@ describe('SettingsCatalogReadingSectionComponent', () => {
     fixture.detectChanges();
     expect(appPreferences.readerPreferences().theme).toBe('paper');
     expect(appPreferences.readerPreferences().fontSizePx).toBe(18);
+  });
+
+  it('should apply semantic CSS design tokens for section rhythm, card padding, and select label gaps', () => {
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.classList.contains('gap-[var(--space-section-gap)]')).toBe(true);
+
+    const sections = Array.from(root.querySelectorAll('section'));
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      expect(section.classList.contains('p-[var(--space-card-padding)]')).toBe(true);
+      expect(section.classList.contains('rounded-[var(--radius-card)]')).toBe(true);
+      expect(section.classList.contains('gap-[var(--space-group-gap)]')).toBe(true);
+    }
+
+    const themeLabel = root.querySelector('#settings-reader-theme-label') as HTMLElement;
+    expect(themeLabel.parentElement?.classList.contains('gap-[var(--space-field-gap)]')).toBe(true);
+  });
+
+  it('should load, validate, and persist inline annual reading goals via ReadingStatsService', () => {
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    const readingStats = TestBed.inject(ReadingStatsService);
+    const initialGoals = readingStats.goals();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const booksInput = root.querySelector(
+      '[data-testid="settings-goal-books-input"]'
+    ) as HTMLInputElement;
+    const pagesInput = root.querySelector(
+      '[data-testid="settings-goal-pages-input"]'
+    ) as HTMLInputElement;
+    const saveBtn = root.querySelector(
+      '[data-testid="settings-goal-save-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(booksInput.value).toBe(String(initialGoals.targetBooks));
+    expect(pagesInput.value).toBe(String(initialGoals.targetPages));
+    expect(saveBtn.disabled).toBe(true);
+
+    // Out-of-bounds value disables save
+    booksInput.value = '0';
+    booksInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(booksInput.getAttribute('aria-invalid')).toBe('true');
+    expect(saveBtn.disabled).toBe(true);
+
+    // Valid updated values enable save and persist on click
+    booksInput.value = '40';
+    booksInput.dispatchEvent(new Event('input'));
+    pagesInput.value = '12.500';
+    pagesInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(saveBtn.disabled).toBe(false);
+
+    saveBtn.click();
+    fixture.detectChanges();
+
+    expect(readingStats.goals().targetBooks).toBe(40);
+    expect(readingStats.goals().targetPages).toBe(12500);
+    expect(saveBtn.disabled).toBe(true);
+  });
+
+  it('should resolve annual reading goals section in SETTINGS_SEARCH_ENTRIES for Spanish and English queries', () => {
+    const esMatches = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, 'metas');
+    const enMatches = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, 'goals');
+
+    expect(
+      esMatches.some((e) => e.settingId === 'settings-section-annual-goals' && e.tab === 'catalog')
+    ).toBe(true);
+    expect(
+      enMatches.some((e) => e.settingId === 'settings-section-annual-goals' && e.tab === 'catalog')
+    ).toBe(true);
   });
 });

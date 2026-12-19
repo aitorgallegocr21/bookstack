@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
+import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 
@@ -393,5 +394,67 @@ describe('BooksService', () => {
     const returned = await service.markBookReturned('loan-book-1');
     expect(returned?.loan).toBeUndefined();
     expect(service.books().find((b) => b.id === 'loan-book-1')?.loan).toBeUndefined();
+  });
+
+  it('renameShelf() updates matching books in 1 ACID batch, deduplicates merges, and supports Undo', async () => {
+    const service = TestBed.inject(BooksService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await service.add(makeBook({ id: 'shelf-ren-1', shelves: ['SciFi', 'Signed'] }));
+    await service.add(makeBook({ id: 'shelf-ren-2', shelves: ['SciFi', 'Favorites'] }));
+    await service.add(makeBook({ id: 'shelf-ren-3', shelves: ['Signed'] }));
+
+    const updatedCount = await service.renameShelf('SciFi', 'Favorites');
+    expect(updatedCount).toBe(2);
+
+    const b1 = service.books().find((b) => b.id === 'shelf-ren-1');
+    const b2 = service.books().find((b) => b.id === 'shelf-ren-2');
+    const b3 = service.books().find((b) => b.id === 'shelf-ren-3');
+
+    expect(b1?.shelves).toEqual(['Favorites', 'Signed']);
+    expect(b2?.shelves).toEqual(['Favorites']);
+    expect(b3?.shelves).toEqual(['Signed']);
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(service.books().find((b) => b.id === 'shelf-ren-1')?.shelves).toEqual([
+      'SciFi',
+      'Signed',
+    ]);
+    expect(service.books().find((b) => b.id === 'shelf-ren-2')?.shelves).toEqual([
+      'SciFi',
+      'Favorites',
+    ]);
+  });
+
+  it('removeShelf() strips the shelf label without deleting any book and supports Undo', async () => {
+    const service = TestBed.inject(BooksService);
+    const uiState = TestBed.inject(UiStateService);
+
+    await service.add(makeBook({ id: 'shelf-rem-1', shelves: ['Temporary', 'Signed'] }));
+    await service.add(makeBook({ id: 'shelf-rem-2', shelves: ['Temporary'] }));
+
+    const updatedCount = await service.removeShelf('temporary');
+    expect(updatedCount).toBe(2);
+
+    const b1 = service.books().find((b) => b.id === 'shelf-rem-1');
+    const b2 = service.books().find((b) => b.id === 'shelf-rem-2');
+
+    expect(b1).toBeTruthy();
+    expect(b2).toBeTruthy();
+    expect(b1?.shelves).toEqual(['Signed']);
+    expect(b2?.shelves).toBeUndefined();
+    expect(uiState.toastAction()).toBeTruthy();
+
+    uiState.triggerToastAction();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(service.books().find((b) => b.id === 'shelf-rem-1')?.shelves).toEqual([
+      'Temporary',
+      'Signed',
+    ]);
+    expect(service.books().find((b) => b.id === 'shelf-rem-2')?.shelves).toEqual(['Temporary']);
   });
 });

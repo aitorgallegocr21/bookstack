@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AnnualProgress, ReadingGoals } from '@domain/books/models/book.model';
 import { AnnualGoalCardComponent, parseGoalInteger } from './annual-goal-card';
@@ -22,6 +22,7 @@ describe('AnnualGoalCardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AnnualGoalCardComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
 
     fixture = TestBed.createComponent(AnnualGoalCardComponent);
@@ -60,7 +61,7 @@ describe('AnnualGoalCardComponent', () => {
     expect(root.textContent).not.toContain('libros restantes');
   });
 
-  it('should open edit modal when clicking edit button and emit goalsUpdated on save', () => {
+  it('should open edit modal when clicking edit button and emit goalsUpdated on save', async () => {
     fixture.componentRef.setInput('goals', sampleGoals);
     fixture.componentRef.setInput('annualProgress', sampleProgress);
     fixture.detectChanges();
@@ -70,6 +71,8 @@ describe('AnnualGoalCardComponent', () => {
 
     const editButton = root.querySelector('button[type="button"]') as HTMLButtonElement;
     editButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(root.querySelector('[role="dialog"]')).not.toBeNull();
@@ -98,7 +101,7 @@ describe('AnnualGoalCardComponent', () => {
     expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('should dismiss edit modal on Escape key', () => {
+  it('should dismiss edit modal on Escape key', async () => {
     fixture.componentRef.setInput('goals', sampleGoals);
     fixture.componentRef.setInput('annualProgress', sampleProgress);
     fixture.detectChanges();
@@ -106,6 +109,8 @@ describe('AnnualGoalCardComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const editButton = root.querySelector('button[type="button"]') as HTMLButtonElement;
     editButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(root.querySelector('[role="dialog"]')).not.toBeNull();
@@ -116,7 +121,7 @@ describe('AnnualGoalCardComponent', () => {
     expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('should not reset pages input to 10 when cleared and should parse thousands separators cleanly', () => {
+  it('should not reset pages input to 10 when cleared and should parse thousands separators cleanly', async () => {
     fixture.componentRef.setInput('goals', sampleGoals);
     fixture.componentRef.setInput('annualProgress', sampleProgress);
     fixture.detectChanges();
@@ -124,6 +129,8 @@ describe('AnnualGoalCardComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const editButton = root.querySelector('button[type="button"]') as HTMLButtonElement;
     editButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const updateSpy = vi.fn();

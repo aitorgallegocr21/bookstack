@@ -90,6 +90,8 @@ export interface AnalyticsChartsI18n {
     completed: string;
     noGoalCta: string;
     configureGoals: string;
+    editGoals: string;
+    goalsUpdatedToast: string;
     todayPaceMarker: string;
     yearEndForecast: string;
     byDec31: string;
@@ -204,8 +206,10 @@ export const ES_ANALYTICS_CHARTS: AnalyticsChartsI18n = {
     aheadBy: 'Adelantado por',
     behindBy: 'Por detrás por',
     completed: 'Completado',
-    noGoalCta: 'Configura tus metas anuales en Ajustes para ver tu proyección.',
+    noGoalCta: 'Configura tus metas anuales para ver tu proyección.',
     configureGoals: 'Configurar metas',
+    editGoals: 'Editar metas',
+    goalsUpdatedToast: 'Metas anuales actualizadas.',
     todayPaceMarker: 'Ritmo esperado hoy',
     yearEndForecast: 'A tu ritmo actual',
     byDec31: 'para el 31 dic',
@@ -319,8 +323,10 @@ export const EN_ANALYTICS_CHARTS: AnalyticsChartsI18n = {
     aheadBy: 'Ahead by',
     behindBy: 'Behind by',
     completed: 'Completed',
-    noGoalCta: 'Set your annual goals in Settings to unlock pace projections.',
+    noGoalCta: 'Set your annual goals to unlock pace projections.',
     configureGoals: 'Configure goals',
+    editGoals: 'Edit goals',
+    goalsUpdatedToast: 'Annual goals updated.',
     todayPaceMarker: 'Expected pace today',
     yearEndForecast: 'At your current pace',
     byDec31: 'by Dec 31',

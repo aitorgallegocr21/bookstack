@@ -1,6 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import {
+  DEFAULT_SHORTCUT_BINDINGS,
+  EffectiveKeyboardShortcuts,
+} from '../models/keyboard-shortcuts.model';
 import { AppPreferencesService } from './app-preferences.service';
 import { ConfirmDialogService } from './confirm-dialog.service';
 import { KeyboardShortcutsService } from './keyboard-shortcuts.service';
@@ -9,6 +13,7 @@ import { UiStateService } from './ui-state.service';
 describe('KeyboardShortcutsService', () => {
   let service: KeyboardShortcutsService;
   let keyboardShortcutsEnabled: ReturnType<typeof signal<boolean>>;
+  let effectiveKeyboardShortcuts: ReturnType<typeof signal<EffectiveKeyboardShortcuts>>;
   let isCreateModalOpen: ReturnType<typeof signal<boolean>>;
   let isConfirmOpen: ReturnType<typeof signal<boolean>>;
   let routerUrl: string;
@@ -20,6 +25,9 @@ describe('KeyboardShortcutsService', () => {
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach((el) => el.remove());
 
     keyboardShortcutsEnabled = signal(true);
+    effectiveKeyboardShortcuts = signal<EffectiveKeyboardShortcuts>({
+      ...DEFAULT_SHORTCUT_BINDINGS,
+    });
     isCreateModalOpen = signal(false);
     isConfirmOpen = signal(false);
     routerUrl = '/';
@@ -33,6 +41,7 @@ describe('KeyboardShortcutsService', () => {
           provide: AppPreferencesService,
           useValue: {
             keyboardShortcutsEnabled: keyboardShortcutsEnabled.asReadonly(),
+            effectiveKeyboardShortcuts: effectiveKeyboardShortcuts.asReadonly(),
           },
         },
         {
@@ -132,5 +141,26 @@ describe('KeyboardShortcutsService', () => {
     service.handleKeydown(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
     expect(openCreateModalMock).not.toHaveBeenCalled();
     expect(service.isCommandPaletteOpen()).toBe(false);
+  });
+
+  it('executes custom remapped global bindings and ignores old defaults', () => {
+    effectiveKeyboardShortcuts.set({
+      ...DEFAULT_SHORTCUT_BINDINGS,
+      newBook: { key: 'b', alt: true },
+      commandPalette: { key: 'p', ctrlOrMeta: true },
+    });
+
+    // Old defaults should no longer trigger
+    service.handleKeydown(new KeyboardEvent('keydown', { key: 'n' }));
+    service.handleKeydown(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    expect(openCreateModalMock).not.toHaveBeenCalled();
+    expect(service.isCommandPaletteOpen()).toBe(false);
+
+    // Custom bindings trigger their actions
+    service.handleKeydown(new KeyboardEvent('keydown', { key: 'b', altKey: true }));
+    expect(openCreateModalMock).toHaveBeenCalledTimes(1);
+
+    service.handleKeydown(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true }));
+    expect(service.isCommandPaletteOpen()).toBe(true);
   });
 });

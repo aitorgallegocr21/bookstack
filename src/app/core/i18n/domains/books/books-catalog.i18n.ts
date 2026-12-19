@@ -169,6 +169,35 @@ export interface BooksCatalogI18n {
       updatedToast: string;
       deletedToast: string;
     };
+    shelvesStrip: {
+      stripAria: string;
+      label: string;
+      allShelves: string;
+      clearShelvesAria: string;
+      manageShelves: string;
+    };
+    shelvesModal: {
+      title: string;
+      subtitle: string;
+      closeAria: string;
+      emptyTitle: string;
+      emptyHint: string;
+      bookCountSingular: string;
+      bookCountPlural: string;
+      filterAction: string;
+      filterAria: string;
+      renameAria: string;
+      renameInputAria: string;
+      renamePlaceholder: string;
+      saveRenameAria: string;
+      cancelRenameAria: string;
+      renameEmptyError: string;
+      removeAria: string;
+      confirmRemoveTitle: string;
+      confirmRemoveMessage: string;
+      renamedToast: string;
+      removedToast: string;
+    };
   };
 }
 
@@ -346,6 +375,37 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       updatedToast: '{count} libros actualizados',
       deletedToast: '{count} libros eliminados',
     },
+    shelvesStrip: {
+      stripAria: 'Filtro rápido por estanterías',
+      label: 'Estanterías',
+      allShelves: 'Todas',
+      clearShelvesAria: 'Mostrar todas las estanterías',
+      manageShelves: 'Gestionar',
+    },
+    shelvesModal: {
+      title: 'Gestionar estanterías',
+      subtitle: 'Filtra, renombra o elimina etiquetas de estantería en toda tu biblioteca.',
+      closeAria: 'Cerrar gestor de estanterías',
+      emptyTitle: 'No hay estanterías todavía',
+      emptyHint:
+        'Asigna estanterías al editar un libro o desde las acciones en lote para organizar tu biblioteca.',
+      bookCountSingular: '1 libro',
+      bookCountPlural: '{count} libros',
+      filterAction: 'Filtrar',
+      filterAria: 'Filtrar catálogo por «{name}»',
+      renameAria: 'Renombrar estantería «{name}»',
+      renameInputAria: 'Nuevo nombre de estantería',
+      renamePlaceholder: 'Nombre de la estantería...',
+      saveRenameAria: 'Guardar nuevo nombre',
+      cancelRenameAria: 'Cancelar renombrado',
+      renameEmptyError: 'El nombre de la estantería no puede estar vacío.',
+      removeAria: 'Eliminar estantería «{name}»',
+      confirmRemoveTitle: 'Eliminar estantería',
+      confirmRemoveMessage:
+        'Se quitará la etiqueta «{name}» de {count} libros. Tus libros no se eliminarán.',
+      renamedToast: 'Estantería «{old}» renombrada a «{next}» ({count} libros)',
+      removedToast: 'Estantería «{name}» eliminada de {count} libros',
+    },
   },
 };
 
@@ -521,6 +581,36 @@ export const EN_BOOKS_CATALOG: BooksCatalogI18n = {
         'Are you sure you want to delete {count} selected books? Associated reading logs, covers, eBooks, and annotations will also be removed.',
       updatedToast: '{count} books updated',
       deletedToast: '{count} books deleted',
+    },
+    shelvesStrip: {
+      stripAria: 'Quick custom shelves filter',
+      label: 'Shelves',
+      allShelves: 'All',
+      clearShelvesAria: 'Show all shelves',
+      manageShelves: 'Manage',
+    },
+    shelvesModal: {
+      title: 'Manage shelves',
+      subtitle: 'Filter, rename, or remove shelf labels across your library.',
+      closeAria: 'Close shelves manager',
+      emptyTitle: 'No custom shelves yet',
+      emptyHint: 'Assign shelves when editing a book or via bulk actions to organize your library.',
+      bookCountSingular: '1 book',
+      bookCountPlural: '{count} books',
+      filterAction: 'Filter',
+      filterAria: 'Filter catalog by "{name}"',
+      renameAria: 'Rename shelf "{name}"',
+      renameInputAria: 'New shelf name',
+      renamePlaceholder: 'Shelf name...',
+      saveRenameAria: 'Save new name',
+      cancelRenameAria: 'Cancel rename',
+      renameEmptyError: 'Shelf name cannot be empty.',
+      removeAria: 'Remove shelf "{name}"',
+      confirmRemoveTitle: 'Remove shelf',
+      confirmRemoveMessage:
+        'This will remove the "{name}" label from {count} books. Your books will not be deleted.',
+      renamedToast: 'Shelf "{old}" renamed to "{next}" ({count} books)',
+      removedToast: 'Shelf "{name}" removed from {count} books',
     },
   },
 };

@@ -4,6 +4,13 @@ import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model
 import { isValidIsbn } from '../../books/utils/isbn.utils';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 import {
+  convertSagaSnapshotToSeriesMetadata,
+  convertShareableMetadataToBook,
+  isEntityShareSnapshotPayload,
+  normalizeSnapshotSlug,
+  parseEntityShareSnapshot,
+} from '@shared/schemas/entity-share-snapshot.schema';
+import {
   BackupPreferences,
   BookstackBackupEnvelope,
   EncryptedBackupEnvelope,
@@ -16,6 +23,147 @@ import { detectImportFormat, parseCsvCatalog } from './csv-catalog.utils';
 
 function normalizeTitleAuthorKey(title: string, author: string): string {
   return `${title.trim().toLowerCase()}|${author.trim().toLowerCase()}`;
+}
+
+function normalizeIsbnKey(isbn?: string): string | null {
+  if (!isbn) {
+    return null;
+  }
+  const cleaned = isbn.replace(/[\s-]+/g, '').toUpperCase();
+  return cleaned.length >= 10 ? cleaned : null;
+}
+
+export function isEntityShareSnapshotPreset(preset?: string): boolean {
+  return preset === 'pawlum-book-share' || preset === 'pawlum-saga-share';
+}
+
+export function countSnapshotBookConflicts(
+  existingBooks: readonly Book[],
+  incomingBooks: readonly Book[]
+): { duplicateBooksCount: number; newBooksCount: number } {
+  const existingTitleAuthorKeys = new Set(
+    existingBooks.map((book) => normalizeTitleAuthorKey(book.title, book.author))
+  );
+  const existingIsbnKeys = new Set(
+    existingBooks
+      .map((book) => normalizeIsbnKey(book.isbn))
+      .filter((key): key is string => key !== null)
+  );
+
+  let duplicateBooksCount = 0;
+  let newBooksCount = 0;
+
+  for (const book of incomingBooks) {
+    const isbnKey = normalizeIsbnKey(book.isbn);
+    const titleAuthorKey = normalizeTitleAuthorKey(book.title, book.author);
+    if (
+      (isbnKey !== null && existingIsbnKeys.has(isbnKey)) ||
+      existingTitleAuthorKeys.has(titleAuthorKey)
+    ) {
+      duplicateBooksCount++;
+    } else {
+      newBooksCount++;
+    }
+  }
+
+  return { duplicateBooksCount, newBooksCount };
+}
+
+/**
+ * Non-destructive merge for shared Book/Saga `.json` snapshots.
+ * Deduplicates by normalized ISBN or title+author and ONLY fills missing bibliographic metadata;
+ * never overwrites personal progress, status, notes, rating, loans, shelves, dates, logs, or eBooks.
+ */
+export function mergeSnapshotBooksNonDestructive(
+  existingBooks: readonly Book[],
+  incomingBooks: readonly Book[]
+): Book[] {
+  const mergedBooks = [...existingBooks];
+  const indexByIsbn = new Map<string, number>();
+  const indexByTitleAuthor = new Map<string, number>();
+
+  mergedBooks.forEach((book, idx) => {
+    const isbnKey = normalizeIsbnKey(book.isbn);
+    if (isbnKey !== null) {
+      indexByIsbn.set(isbnKey, idx);
+    }
+    indexByTitleAuthor.set(normalizeTitleAuthorKey(book.title, book.author), idx);
+  });
+
+  for (const incoming of incomingBooks) {
+    const isbnKey = normalizeIsbnKey(incoming.isbn);
+    const titleAuthorKey = normalizeTitleAuthorKey(incoming.title, incoming.author);
+    const matchedIdx =
+      (isbnKey !== null ? indexByIsbn.get(isbnKey) : undefined) ??
+      indexByTitleAuthor.get(titleAuthorKey);
+
+    if (matchedIdx !== undefined) {
+      const existing = mergedBooks[matchedIdx];
+      mergedBooks[matchedIdx] = {
+        ...existing,
+        isbn: existing.isbn || incoming.isbn,
+        publisher: existing.publisher || incoming.publisher,
+        publicationYear: existing.publicationYear ?? incoming.publicationYear,
+        totalPages:
+          existing.totalPages > 1
+            ? existing.totalPages
+            : incoming.totalPages || existing.totalPages,
+        totalWords: existing.totalWords ?? incoming.totalWords,
+        totalCharacters: existing.totalCharacters ?? incoming.totalCharacters,
+        totalChapters: existing.totalChapters ?? incoming.totalChapters,
+        format: existing.format ?? incoming.format,
+        formats:
+          existing.formats && existing.formats.length > 0 ? existing.formats : incoming.formats,
+        series: existing.series ?? incoming.series,
+        genre: existing.genre && existing.genre.length > 0 ? existing.genre : incoming.genre,
+        synopsis: existing.synopsis || incoming.synopsis,
+        coverUrl: existing.coverUrl || incoming.coverUrl,
+      };
+    } else {
+      const nextIdx = mergedBooks.length;
+      mergedBooks.push(incoming);
+      if (isbnKey !== null) {
+        indexByIsbn.set(isbnKey, nextIdx);
+      }
+      indexByTitleAuthor.set(titleAuthorKey, nextIdx);
+    }
+  }
+
+  return mergedBooks;
+}
+
+/**
+ * Non-destructive merge for shared Saga metadata.
+ * Preserves existing personal `notes` and `userStatus`.
+ */
+export function mergeSnapshotSeriesMetadataNonDestructive(
+  existing: readonly SeriesMetadata[],
+  incoming: readonly SeriesMetadata[]
+): SeriesMetadata[] {
+  const merged = [...existing];
+  const indexByKey = new Map<string, number>();
+
+  merged.forEach((item, idx) => {
+    indexByKey.set(item.normalizedKey, idx);
+  });
+
+  for (const item of incoming) {
+    const matchedIdx = indexByKey.get(item.normalizedKey);
+    if (matchedIdx !== undefined) {
+      const current = merged[matchedIdx];
+      merged[matchedIdx] = {
+        ...current,
+        expectedVolumes: current.expectedVolumes ?? item.expectedVolumes,
+        publicationStatus: current.publicationStatus ?? item.publicationStatus,
+        description: current.description || item.description,
+      };
+    } else {
+      indexByKey.set(item.normalizedKey, merged.length);
+      merged.push(item);
+    }
+  }
+
+  return merged;
 }
 
 export function countBookConflicts(
@@ -221,6 +369,66 @@ export function analyzeImportFileContent(
       parsedJson = JSON.parse(rawContent);
     } catch {
       throw new Error('Invalid JSON syntax in backup file.');
+    }
+
+    if (isEntityShareSnapshotPayload(parsedJson)) {
+      const snapshotResult = parseEntityShareSnapshot(parsedJson);
+      if (!snapshotResult.success) {
+        throw new Error(snapshotResult.error);
+      }
+
+      const nowIso = new Date().toISOString();
+      const snapshot = snapshotResult.data;
+      let validBooks: Book[];
+      let validSeriesMetadata: SeriesMetadata[] = [];
+
+      if (snapshot.type === 'pawlum-book-share') {
+        const slug = normalizeSnapshotSlug(snapshot.book.title);
+        validBooks = [
+          convertShareableMetadataToBook(snapshot.book, `share-book-${slug}-0`, nowIso),
+        ];
+      } else {
+        const sagaSlug = normalizeSnapshotSlug(snapshot.saga.name);
+        validSeriesMetadata = [convertSagaSnapshotToSeriesMetadata(snapshot.saga, nowIso)];
+        validBooks = snapshot.volumes.map((volume, idx) =>
+          convertShareableMetadataToBook(
+            {
+              ...volume,
+              series: volume.series ?? {
+                id: `series-${sagaSlug}`,
+                name: snapshot.saga.name,
+                volumeNumber: idx + 1,
+              },
+            },
+            `share-saga-${sagaSlug}-${idx}`,
+            nowIso
+          )
+        );
+      }
+
+      const { duplicateBooksCount, newBooksCount } = countSnapshotBookConflicts(
+        existingBooks,
+        validBooks
+      );
+
+      return {
+        format: 'json',
+        detectedSourcePreset: snapshot.type,
+        fileName,
+        validBooks,
+        validReadingLogs: [],
+        validAnnotations: [],
+        validSeriesMetadata,
+        readingGoals: null,
+        preferences: null,
+        hasPreferences: false,
+        invalidBooksCount: 0,
+        invalidLogsCount: 0,
+        invalidAnnotationsCount: 0,
+        invalidSeriesMetadataCount: 0,
+        duplicateBooksCount,
+        newBooksCount,
+      };
     }
 
     const validation = parseBackupJson(parsedJson);

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -14,6 +15,7 @@ describe('GoalProjectionCardComponent', () => {
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let logsSignal: ReturnType<typeof signal<ReadingLog[]>>;
   let goalsSignal: ReturnType<typeof signal<ReadingGoals>>;
+  let saveGoalsMock: ReturnType<typeof vi.fn>;
 
   const createBook = (overrides: Partial<Book> & { id: string; title: string }): Book => ({
     author: 'Default Author',
@@ -41,15 +43,23 @@ describe('GoalProjectionCardComponent', () => {
     booksSignal = signal<Book[]>([]);
     logsSignal = signal<ReadingLog[]>([]);
     goalsSignal = signal<ReadingGoals>({ year: 2026, targetBooks: 24, targetPages: 7300 });
+    saveGoalsMock = vi.fn((next: ReadingGoals) => {
+      goalsSignal.set(next);
+      return true;
+    });
 
     await TestBed.configureTestingModule({
       imports: [GoalProjectionCardComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         provideRouter([]),
         AnalyticsService,
         { provide: BooksService, useValue: { books: booksSignal.asReadonly() } },
         { provide: ReadingLogService, useValue: { readingLogs: logsSignal.asReadonly() } },
-        { provide: ReadingStatsService, useValue: { goals: goalsSignal.asReadonly() } },
+        {
+          provide: ReadingStatsService,
+          useValue: { goals: goalsSignal.asReadonly(), saveGoals: saveGoalsMock },
+        },
       ],
     }).compileComponents();
 
@@ -142,5 +152,39 @@ describe('GoalProjectionCardComponent', () => {
     );
     expect(el.querySelector('[data-testid="goal-projection-target-reached"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="goal-projection-required-pace"]')).toBeNull();
+  });
+
+  it('opens shared goal editor modal from Edit Goals button and persists updated targets', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const editBtn = el.querySelector(
+      '[data-testid="goal-projection-edit-btn"]'
+    ) as HTMLButtonElement;
+    expect(editBtn).not.toBeNull();
+
+    editBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const booksInput = el.querySelector('#goal-books-input') as HTMLInputElement;
+    const pagesInput = el.querySelector('#goal-pages-input') as HTMLInputElement;
+    expect(booksInput).not.toBeNull();
+
+    booksInput.value = '30';
+    booksInput.dispatchEvent(new Event('input'));
+    pagesInput.value = '9000';
+    pagesInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const saveButton = el.querySelectorAll('[role="dialog"] button')[2] as HTMLButtonElement;
+    saveButton.click();
+    fixture.detectChanges();
+
+    expect(saveGoalsMock).toHaveBeenCalledWith({
+      year: 2026,
+      targetBooks: 30,
+      targetPages: 9000,
+    });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
 });

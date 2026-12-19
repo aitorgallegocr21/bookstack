@@ -99,9 +99,7 @@ export class CatalogFilterService {
     const secondary = this.secondaryFilteredBooks();
     const status = this.criteria().status;
     const filtered =
-      status === 'all'
-        ? secondary.filter((book) => book.status !== 'discarded')
-        : secondary.filter((book) => book.status === status);
+      status === 'all' ? secondary : secondary.filter((book) => book.status === status);
     return sortBooks(filtered, this.sortOption(), this.i18n.intlLocale());
   });
 
@@ -115,7 +113,8 @@ export class CatalogFilterService {
         a.reading === b.reading &&
         a.completed === b.completed &&
         a.pending === b.pending &&
-        a.abandoned === b.abandoned,
+        a.abandoned === b.abandoned &&
+        a.discarded === b.discarded,
     }
   );
 

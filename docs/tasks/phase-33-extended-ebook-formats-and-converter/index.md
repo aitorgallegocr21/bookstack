@@ -2,7 +2,7 @@
 
 - **Status:** Future Roadmap Concept (Pending `/grill-me`)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
-- **Primary Goal:** Maximize supported DRM-free digital book formats inside BookStack's reader and storage pipeline, and provide a 100% client-side, privacy-preserving format converter for viable format pairs (including exporting reflowable eBooks to PDF) executed off the main thread.
+- **Primary Goal:** Maximize supported DRM-free digital book formats inside Pawlum's reader and storage pipeline, and provide a 100% client-side, privacy-preserving format converter for viable format pairs (including exporting reflowable eBooks to PDF) executed off the main thread.
 
 ---
 

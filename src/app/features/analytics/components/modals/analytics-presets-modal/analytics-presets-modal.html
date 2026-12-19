@@ -1,0 +1,123 @@
+<div
+  data-testid="analytics-presets-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="analytics-presets-modal-title"
+  tabindex="-1"
+  class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+>
+  <button
+    type="button"
+    tabindex="-1"
+    [attr.aria-label]="copy().closeLabel"
+    (click)="close()"
+    class="absolute inset-0 bg-black/55 backdrop-blur-xs"
+  ></button>
+
+  <div
+    class="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-subtle bg-surface-elevated shadow-2xl"
+  >
+    <header class="flex items-start justify-between gap-3 border-b border-subtle px-4 py-4 sm:px-5">
+      <div class="min-w-0">
+        <h2
+          id="analytics-presets-modal-title"
+          class="font-editorial text-lg font-bold tracking-tight text-ink sm:text-xl"
+        >
+          {{ copy().title }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ copy().subtitle }}
+        </p>
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        data-testid="analytics-presets-close"
+        (click)="close()"
+        [attr.aria-label]="copy().closeLabel"
+        class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="X" size="18" stroke-width="2.2" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
+      @if (activePreset() === 'custom') {
+        <div
+          data-testid="preset-custom-badge"
+          class="flex items-center gap-2 rounded-2xl border border-dashed border-strong bg-surface-subtle/70 px-3.5 py-2.5 text-xs font-medium text-ink-secondary"
+        >
+          <span
+            class="shrink-0 rounded-full border border-subtle bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink"
+          >
+            {{ i18n.t().stats.layout.presets.custom }}
+          </span>
+          <span class="min-w-0">{{ copy().customNotice }}</span>
+        </div>
+      }
+
+      <div class="grid grid-cols-1 gap-2.5">
+        @for (preset of presetCards(); track preset.id) {
+          <button
+            type="button"
+            [attr.data-testid]="'preset-btn-' + preset.id"
+            [attr.aria-pressed]="activePreset() === preset.id"
+            (click)="selectPreset(preset.id)"
+            [class]="
+              activePreset() === preset.id
+                ? 'border-accent-border bg-accent-soft/70 shadow-xs'
+                : 'border-subtle bg-surface hover:border-strong hover:bg-surface-subtle'
+            "
+            class="flex min-h-11 w-full items-start gap-3.5 rounded-2xl border p-3.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <div
+              [class]="
+                activePreset() === preset.id
+                  ? 'bg-accent text-white'
+                  : 'bg-surface-subtle text-ink-secondary'
+              "
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
+              aria-hidden="true"
+            >
+              <svg [lucideIcon]="preset.icon" size="18" stroke-width="2"></svg>
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-ink">{{ preset.label }}</span>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    class="rounded-full border border-subtle bg-surface-elevated px-2 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums"
+                  >
+                    {{ preset.visibleCount }} {{ copy().widgetsSuffix }}
+                  </span>
+
+                  @if (activePreset() === preset.id) {
+                    <span
+                      [attr.data-testid]="'preset-active-badge-' + preset.id"
+                      class="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white"
+                    >
+                      <svg
+                        [lucideIcon]="Check"
+                        size="11"
+                        stroke-width="2.5"
+                        aria-hidden="true"
+                      ></svg>
+                      <span>{{ copy().activeBadge }}</span>
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <p class="text-xs leading-relaxed text-ink-secondary">
+                {{ preset.description }}
+              </p>
+            </div>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

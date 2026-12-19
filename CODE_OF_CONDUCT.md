@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the repository maintainer (`@aitorgallegocr21`) via GitHub by opening a private moderation report in [GitHub Security Advisories](https://github.com/aitorgallegocr21/bookstack/security/advisories/new) or contacting the maintainer through [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions).
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the repository maintainer (`@aitorgallegocr21`) via GitHub by opening a private moderation report in [GitHub Security Advisories](https://github.com/pawlum/pawlum-web/security/advisories/new) or contacting the maintainer through [GitHub Discussions](https://github.com/pawlum/pawlum-web/discussions).
 
 All complaints will be reviewed and investigated promptly and fairly. All project maintainers are obligated to respect the privacy and security of the reporter of any incident.
 

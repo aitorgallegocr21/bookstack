@@ -3,7 +3,7 @@ name: bookstack-architecture-workflow
 description: On-demand code recipes for Angular 22+ Signals, Zod runtime schemas, IndexedDB StorageAdapter patterns, i18n dictionary extension, and Two-Tier documentation sync. Activate only when implementing new services, schemas, or phase-end syncs.
 ---
 
-# BookStack Architecture Recipes (On-Demand Reference)
+# Pawlum Architecture Recipes (On-Demand Reference)
 
 > Core invariants are already loaded in `AGENTS.md`. Use this skill strictly for implementation patterns and checklists.
 

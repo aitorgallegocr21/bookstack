@@ -528,5 +528,95 @@ describe('BooksPage', () => {
       expect(removeManySpy).toHaveBeenCalledWith(['book-1'], { enableUndo: true });
       expect(component['isSelectionMode']()).toBe(false);
     });
+
+    it('renders quick shelves strip when shelves exist and syncs ?shelf= bidirectionally without clobbering multi-shelf', async () => {
+      const books = makeBooks(3).map((b, i) => ({
+        ...b,
+        shelves: i === 0 ? ['Favoritos'] : i === 1 ? ['Firmados'] : ['Favoritos', 'Firmados'],
+      }));
+      booksSignal.set(books);
+
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { shelf: 'Favoritos' } });
+
+      const fixture = TestBed.createComponent(BooksPage);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component['catalogFilterService'].criteria().shelves).toEqual(['Favoritos']);
+
+      const root = fixture.nativeElement as HTMLElement;
+      const strip = root.querySelector('app-catalog-shelves-strip');
+      expect(strip).not.toBeNull();
+
+      // Toggle a second shelf chip -> multi-shelf should NOT be wiped when ?shelf= is cleared from URL
+      const chips = root.querySelectorAll(
+        '[data-testid="shelves-strip-chip"]'
+      ) as NodeListOf<HTMLButtonElement>;
+      const firmadosChip = Array.from(chips).find((c) => c.textContent?.includes('Firmados'));
+      expect(firmadosChip).toBeDefined();
+      firmadosChip!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component['catalogFilterService'].criteria().shelves).toEqual([
+        'Favoritos',
+        'Firmados',
+      ]);
+      expect(router.url).not.toContain('shelf=');
+
+      // Clear all shelves via the strip's clear pill
+      const clearBtn = root.querySelector(
+        '[data-testid="shelves-strip-clear"]'
+      ) as HTMLButtonElement | null;
+      expect(clearBtn).not.toBeNull();
+      clearBtn!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['catalogFilterService'].criteria().shelves).toEqual([]);
+    });
+
+    it('opens @defer shelves manager modal and syncs filter criteria on select, rename, and remove', async () => {
+      booksSignal.set(makeBooks(2).map((b) => ({ ...b, shelves: ['Firmados', 'Favoritos'] })));
+      const fixture = TestBed.createComponent(BooksPage);
+      const component = fixture.componentInstance;
+      const router = TestBed.inject(Router);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const manageBtn = fixture.nativeElement.querySelector(
+        '[data-testid="shelves-strip-manage"]'
+      ) as HTMLButtonElement | null;
+      expect(manageBtn).not.toBeNull();
+      manageBtn!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(component['isShelvesModalOpen']()).toBe(true);
+
+      component['handleShelfSelectedFromModal']('Firmados');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['isShelvesModalOpen']()).toBe(false);
+      expect(component['catalogFilterService'].criteria().shelves).toEqual(['Firmados']);
+      expect(router.url).toContain('shelf=Firmados');
+
+      component['handleShelfRenamedFromModal']({ oldName: 'Firmados', newName: 'Dedicados' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['catalogFilterService'].criteria().shelves).toEqual(['Dedicados']);
+      expect(router.url).toContain('shelf=Dedicados');
+
+      component['handleShelfRemovedFromModal']('Dedicados');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(component['catalogFilterService'].criteria().shelves).toEqual([]);
+      expect(router.url).not.toContain('shelf=');
+    });
   });
 });

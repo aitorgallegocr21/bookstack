@@ -92,10 +92,26 @@ describe('RecentActivityFeedComponent', () => {
     component.logSelected.subscribe(logSpy);
 
     const root = fixture.nativeElement as HTMLElement;
-    const firstButton = root.querySelector('button') as HTMLButtonElement;
-    firstButton.click();
+    const firstItemButton = root.querySelector('.divide-y button') as HTMLButtonElement;
+    firstItemButton.click();
 
     expect(bookSpy).toHaveBeenCalledWith(sampleBooks[1]); // log-2 is 2026-03-11 (most recent)
     expect(logSpy).toHaveBeenCalledWith(sampleLogs[1]);
+  });
+
+  it('should emit viewAllRequested when clicking view all sessions button', () => {
+    fixture.componentRef.setInput('books', sampleBooks);
+    fixture.componentRef.setInput('logs', sampleLogs);
+    fixture.detectChanges();
+
+    const viewAllSpy = vi.fn();
+    component.viewAllRequested.subscribe(viewAllSpy);
+
+    const viewAllBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="dashboard-view-all-sessions-btn"]'
+    ) as HTMLButtonElement;
+    viewAllBtn.click();
+
+    expect(viewAllSpy).toHaveBeenCalledTimes(1);
   });
 });

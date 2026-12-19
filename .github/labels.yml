@@ -1,4 +1,4 @@
-# Declarative GitHub labels taxonomy for BookStack.
+# Declarative GitHub labels taxonomy for Pawlum.
 # Sync with GitHub CLI (`gh`): see CONTRIBUTING.md ("Repository Labels Sync").
 # Colors use 6-character hex values without a leading `#`.
 

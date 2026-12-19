@@ -47,8 +47,11 @@
     <app-analytics-header
       [editMode]="editMode()"
       [showExportCard]="true"
+      [showSessionHistory]="true"
       (editModeToggle)="toggleEditMode()"
+      (openPresets)="isPresetsModalOpen.set(true)"
       (exportCard)="handleExportReadingCard()"
+      (sessionHistory)="showSessionsHistory.set(true)"
     />
 
     @if (visibleWidgets().length === 0) {
@@ -273,6 +276,12 @@
     }
   }
 
+  @defer (when isPresetsModalOpen()) {
+    @if (isPresetsModalOpen()) {
+      <app-analytics-presets-modal (closed)="isPresetsModalOpen.set(false)" />
+    }
+  }
+
   @defer (when activeDrilldown() !== null) {
     @if (activeDrilldown(); as currentFilter) {
       <app-analytics-drilldown-modal
@@ -306,6 +315,28 @@
   @defer (when selectedEditBookId() !== null) {
     @if (selectedEditBookId(); as editBookId) {
       <app-book-edit-modal [bookId]="editBookId" (closed)="closeBookEdit()" />
+    }
+  }
+
+  @defer (when showSessionsHistory()) {
+    @if (showSessionsHistory()) {
+      <app-reading-sessions-history-modal
+        [initialYear]="sessionsHistoryInitialYear()"
+        [suspended]="editingSessionLog() !== null"
+        (closed)="showSessionsHistory.set(false)"
+        (editRequested)="editingSessionLog.set($event)"
+      />
+    }
+  }
+
+  @defer (when editingSessionLog() !== null) {
+    @if (editingSessionLog(); as editLog) {
+      <app-reading-log-editor
+        [bookId]="editLog.bookId"
+        [existingLog]="editLog"
+        (closed)="editingSessionLog.set(null)"
+        (saved)="editingSessionLog.set(null)"
+      />
     }
   }
 </div>

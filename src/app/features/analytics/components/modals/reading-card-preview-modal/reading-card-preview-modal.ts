@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
-  OnDestroy,
   computed,
   effect,
   inject,
@@ -13,17 +13,38 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideDownload, LucideDynamicIcon, LucideX } from '../../../../../core/icons/lucide-icons';
+import {
+  LucideCheck,
+  LucideClipboardCopy,
+  LucideDownload,
+  LucideDynamicIcon,
+  LucideShare2,
+  LucideX,
+} from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import {
+  canCopyImageToClipboard,
+  canCopyTextToClipboard,
+  canShareFiles,
+  copyImageBlobToClipboard,
+  copyTextToClipboard,
+  shareBlobFile,
+} from '../../../../../shared/utils/web-share.utils';
+import {
+  READING_CARD_EXPORT_SCALE,
   READING_CARD_STYLE_IDS,
   ReadingCardPayload,
   ReadingCardStyleId,
+  buildReadingCardFilename,
+  buildReadingCardShareText,
   exportReadingCardPng,
+  renderReadingCardToBlob,
   renderReadingCardToCanvas,
   resolveReadingCardPalette,
 } from '../../../utils/reading-card-export.utils';
+
+export type ReadingCardFeedbackKind = 'copied' | 'shared' | 'shareFailed' | 'copyFailed' | null;
 
 @Component({
   selector: 'app-reading-card-preview-modal',
@@ -35,9 +56,10 @@ import {
     '(document:keydown.escape)': 'onEscape()',
   },
 })
-export class ReadingCardPreviewModalComponent implements OnDestroy {
+export class ReadingCardPreviewModalComponent {
   private readonly uiState = inject(UiStateService);
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
 
   readonly payload = input.required<ReadingCardPayload>();
@@ -49,14 +71,37 @@ export class ReadingCardPreviewModalComponent implements OnDestroy {
 
   protected readonly X = LucideX;
   protected readonly Download = LucideDownload;
+  protected readonly Share2 = LucideShare2;
+  protected readonly ClipboardCopy = LucideClipboardCopy;
+  protected readonly Check = LucideCheck;
 
   protected readonly selectedStyle = linkedSignal<ReadingCardStyleId>(() => this.initialStyle());
-  protected readonly isDownloading = signal(false);
+  protected readonly isBusy = signal(false);
+  protected readonly feedbackKind = signal<ReadingCardFeedbackKind>(null);
+
+  protected readonly canNativeShare = canShareFiles();
+  protected readonly canCopyImage = canCopyImageToClipboard();
+  protected readonly canCopyText = canCopyTextToClipboard();
+
+  private feedbackTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly effectivePayload = computed<ReadingCardPayload>(() => ({
     ...this.payload(),
     styleId: this.selectedStyle(),
   }));
+
+  protected readonly feedbackMessage = computed(() => {
+    const kind = this.feedbackKind();
+    if (!kind) {
+      return '';
+    }
+    return this.i18n.t().stats.readingCard[kind];
+  });
+
+  protected readonly isFeedbackError = computed(() => {
+    const kind = this.feedbackKind();
+    return kind === 'shareFailed' || kind === 'copyFailed';
+  });
 
   protected readonly styleOptions = computed(() => {
     const labels = this.i18n.t().stats.readingCard.styles;
@@ -79,38 +124,96 @@ export class ReadingCardPreviewModalComponent implements OnDestroy {
       this.closeButton()?.nativeElement.focus();
     });
 
+    this.destroyRef.onDestroy(() => {
+      if (this.feedbackTimerId !== null) {
+        clearTimeout(this.feedbackTimerId);
+        this.feedbackTimerId = null;
+      }
+      this.uiState.releaseScrollLock();
+    });
+
     effect(() => {
       const canvas = this.previewCanvas()?.nativeElement;
       const currentPayload = this.effectivePayload();
       if (canvas) {
-        renderReadingCardToCanvas(canvas, currentPayload);
+        renderReadingCardToCanvas(canvas, currentPayload, { scale: READING_CARD_EXPORT_SCALE });
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.uiState.releaseScrollLock();
   }
 
   protected selectStyle(styleId: ReadingCardStyleId): void {
     this.selectedStyle.set(styleId);
   }
 
-  protected async downloadPng(): Promise<void> {
-    if (this.isDownloading()) {
+  protected async shareCard(): Promise<void> {
+    if (this.isBusy()) {
       return;
     }
-    this.isDownloading.set(true);
+    this.isBusy.set(true);
     try {
-      await exportReadingCardPng(this.effectivePayload(), this.document);
+      const current = this.effectivePayload();
+      const blob = await renderReadingCardToBlob(current, this.document);
+      if (!blob) {
+        this.showFeedback('shareFailed');
+        return;
+      }
+      const status = await shareBlobFile(
+        blob,
+        buildReadingCardFilename(current),
+        current.title,
+        buildReadingCardShareText(current)
+      );
+      if (status === 'shared') {
+        this.showFeedback('shared');
+      } else if (status === 'failed' || status === 'unsupported') {
+        this.showFeedback('shareFailed');
+      }
     } finally {
-      this.isDownloading.set(false);
+      this.isBusy.set(false);
     }
   }
 
-  protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.close();
+  protected async copyImage(): Promise<void> {
+    if (this.isBusy()) {
+      return;
+    }
+    this.isBusy.set(true);
+    try {
+      const blob = await renderReadingCardToBlob(this.effectivePayload(), this.document);
+      if (!blob) {
+        this.showFeedback('copyFailed');
+        return;
+      }
+      const ok = await copyImageBlobToClipboard(blob);
+      this.showFeedback(ok ? 'copied' : 'copyFailed');
+    } finally {
+      this.isBusy.set(false);
+    }
+  }
+
+  protected async copySummary(): Promise<void> {
+    if (this.isBusy()) {
+      return;
+    }
+    this.isBusy.set(true);
+    try {
+      const summaryText = buildReadingCardShareText(this.effectivePayload());
+      const ok = await copyTextToClipboard(summaryText);
+      this.showFeedback(ok ? 'copied' : 'copyFailed');
+    } finally {
+      this.isBusy.set(false);
+    }
+  }
+
+  protected async downloadPng(): Promise<void> {
+    if (this.isBusy()) {
+      return;
+    }
+    this.isBusy.set(true);
+    try {
+      await exportReadingCardPng(this.effectivePayload(), this.document);
+    } finally {
+      this.isBusy.set(false);
     }
   }
 
@@ -120,5 +223,16 @@ export class ReadingCardPreviewModalComponent implements OnDestroy {
 
   protected close(): void {
     this.closed.emit();
+  }
+
+  private showFeedback(kind: Exclude<ReadingCardFeedbackKind, null>): void {
+    this.feedbackKind.set(kind);
+    if (this.feedbackTimerId !== null) {
+      clearTimeout(this.feedbackTimerId);
+    }
+    this.feedbackTimerId = setTimeout(() => {
+      this.feedbackKind.set(null);
+      this.feedbackTimerId = null;
+    }, 2400);
   }
 }

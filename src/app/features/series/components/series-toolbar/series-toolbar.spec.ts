@@ -47,7 +47,7 @@ describe('SeriesToolbarComponent', () => {
     fixture.detectChanges();
     expect(
       fixture.nativeElement.querySelectorAll('#series-sort-select-listbox [role="option"]').length
-    ).toBe(5);
+    ).toBe(10);
     sortSelect.click();
     fixture.detectChanges();
     expect(tabs.length).toBe(6);
@@ -225,5 +225,39 @@ describe('SeriesToolbarComponent', () => {
     ) as HTMLButtonElement;
     genreChip.click();
     expect(patchSpy).toHaveBeenCalledWith({ genres: [] });
+  });
+
+  it('should render all 10 saga sort options and emit sortChange when selected', () => {
+    const sortSpy = vi.fn();
+    component.sortChange.subscribe(sortSpy);
+
+    const sortTrigger = fixture.nativeElement.querySelector(
+      '#series-sort-select'
+    ) as HTMLButtonElement;
+    expect(sortTrigger).toBeTruthy();
+    sortTrigger.click();
+    fixture.detectChanges();
+
+    const options = Array.from(
+      fixture.nativeElement.querySelectorAll('#series-sort-select-listbox [role="option"]')
+    ) as HTMLButtonElement[];
+    expect(options).toHaveLength(10);
+    expect(options.map((opt) => opt.dataset['value'])).toEqual([
+      'recent',
+      'completed-first',
+      'progress-desc',
+      'volumes-desc',
+      'volumes-asc',
+      'missing-desc',
+      'pages-desc',
+      'rating-desc',
+      'title-asc',
+      'title-desc',
+    ]);
+
+    const missingOpt = options.find((opt) => opt.dataset['value'] === 'missing-desc');
+    expect(missingOpt).toBeTruthy();
+    missingOpt!.click();
+    expect(sortSpy).toHaveBeenCalledWith('missing-desc');
   });
 });

@@ -101,6 +101,7 @@ describe('DataPortabilityService', () => {
     ensureInitialized: ReturnType<typeof vi.fn>;
     replaceAllMetadata: ReturnType<typeof vi.fn>;
     clearAllMetadata: ReturnType<typeof vi.fn>;
+    setSortOption: ReturnType<typeof vi.fn>;
   };
   let storageAdapterMock: {
     isUsingIndexedDb: ReturnType<typeof vi.fn>;
@@ -111,6 +112,7 @@ describe('DataPortabilityService', () => {
     getAll: ReturnType<typeof vi.fn>;
     replaceStore: ReturnType<typeof vi.fn>;
     clearStore: ReturnType<typeof vi.fn>;
+    clearSagaSort: ReturnType<typeof vi.fn>;
     getSuppressedConfirms: ReturnType<typeof vi.fn>;
     setConfirmSuppressed: ReturnType<typeof vi.fn>;
     resetSuppressedConfirms: ReturnType<typeof vi.fn>;
@@ -206,6 +208,7 @@ describe('DataPortabilityService', () => {
       clearAllMetadata: vi.fn(async () => {
         seriesMetadataSignal.set([]);
       }),
+      setSortOption: vi.fn(),
     };
     let suppressedConfirmsState: string[] = [];
     storageAdapterMock = {
@@ -224,6 +227,7 @@ describe('DataPortabilityService', () => {
       getAll: vi.fn(async () => []),
       replaceStore: vi.fn(async () => true),
       clearStore: vi.fn(async () => undefined),
+      clearSagaSort: vi.fn(),
       getSuppressedConfirms: vi.fn(() => [...suppressedConfirmsState]),
       setConfirmSuppressed: vi.fn((key: string, suppressed: boolean) => {
         suppressedConfirmsState = suppressed

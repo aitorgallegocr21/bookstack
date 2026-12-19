@@ -137,6 +137,8 @@ export interface SettingsPortabilityI18n {
     presetSourceStorygraph: string;
     presetSourceCalibre: string;
     presetSourceBookstackCsv: string;
+    presetSourceBookShare: string;
+    presetSourceSagaShare: string;
     unknownAuthorFallback: string;
     untitledBookFallback: string;
     externalMigrationTitle: string;
@@ -147,6 +149,7 @@ export interface SettingsPortabilityI18n {
     externalImportStorygraphAction: string;
     externalImportCalibreDescription: string;
     externalImportCalibreAction: string;
+    externalTrademarkDisclaimer: string;
   };
 }
 
@@ -316,6 +319,8 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceStorygraph: 'The StoryGraph CSV',
     presetSourceCalibre: 'Calibre CSV',
     presetSourceBookstackCsv: 'BookStack CSV',
+    presetSourceBookShare: 'Ficha de libro Pawlum (.json)',
+    presetSourceSagaShare: 'Ficha de saga Pawlum (.json)',
     unknownAuthorFallback: 'Sin autor',
     untitledBookFallback: 'Sin título',
     externalMigrationTitle: 'Plataformas externas y migración',
@@ -330,6 +335,8 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     externalImportCalibreDescription:
       'Importa sagas con índice, editoriales, etiquetas, valoraciones e ISBNs.',
     externalImportCalibreAction: 'Importar CSV de Calibre',
+    externalTrademarkDisclaimer:
+      'Goodreads, The StoryGraph y Calibre son marcas registradas de sus respectivos propietarios. Pawlum es un proyecto independiente de código abierto sin afiliación ni respaldo oficial.',
   },
 };
 
@@ -494,6 +501,8 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     presetSourceStorygraph: 'The StoryGraph CSV',
     presetSourceCalibre: 'Calibre CSV',
     presetSourceBookstackCsv: 'BookStack CSV',
+    presetSourceBookShare: 'Pawlum Book Snapshot (.json)',
+    presetSourceSagaShare: 'Pawlum Saga Snapshot (.json)',
     unknownAuthorFallback: 'Unknown Author',
     untitledBookFallback: 'Untitled',
     externalMigrationTitle: 'External platforms & migration',
@@ -508,5 +517,7 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     externalImportCalibreDescription:
       'Import series indices, publishers, tags, ratings, and ISBNs.',
     externalImportCalibreAction: 'Import Calibre CSV',
+    externalTrademarkDisclaimer:
+      'Goodreads, The StoryGraph, and Calibre are trademarks of their respective owners. Pawlum is an independent open-source project with no affiliation or endorsement.',
   },
 };

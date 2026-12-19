@@ -448,4 +448,137 @@ describe('ReaderPageComponent', () => {
       })
     );
   });
+
+  it('preserves physical currentPage on confirmAdjustedPosition followed immediately by exit and projects forward using anchor', async () => {
+    const hybridBook: Book = {
+      ...SAMPLE_BOOK,
+      status: 'reading',
+      currentPage: 120,
+      totalPages: 400,
+      ebook: {
+        format: 'epub',
+        fileName: 'pragmatic.epub',
+        sizeBytes: 128,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        progressFraction: 0.3,
+        syncedFromPhysicalAt: '2026-05-01T09:00:00.000Z',
+      },
+    };
+    getByIdMock.mockResolvedValue(hybridBook);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      blob: new Blob(['epub'], { type: 'application/epub+zip' }),
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      sizeBytes: 4,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup('book-123');
+    const booksService = TestBed.inject(BooksService);
+    const updateSpy = vi.spyOn(booksService, 'update');
+
+    await vi.waitFor(() => {
+      expect(fixture.nativeElement.querySelector('foliate-view')).toBeTruthy();
+    });
+    fixture.detectChanges();
+
+    const viewEl = fixture.nativeElement.querySelector('foliate-view') as StubFoliateView;
+    // Initial relocate at 0.3
+    viewEl.dispatchEvent(
+      new CustomEvent('relocate', { detail: { fraction: 0.3, cfi: 'epubcfi(/6/8)' } })
+    );
+    fixture.detectChanges();
+
+    // User enters adjust mode and moves to fraction 0.42 (naive linear would overwrite p. 120 -> 168)
+    const adjustBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-adjust-position-btn"]'
+    ) as HTMLButtonElement;
+    adjustBtn.click();
+    fixture.detectChanges();
+
+    viewEl.dispatchEvent(
+      new CustomEvent('relocate', { detail: { fraction: 0.42, cfi: 'epubcfi(/6/12)' } })
+    );
+    fixture.detectChanges();
+
+    const confirmBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-confirm-position-btn"]'
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+    fixture.detectChanges();
+
+    // Immediately exit without advancing further
+    const backBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-back-btn"]'
+    ) as HTMLButtonElement;
+    backBtn.click();
+
+    await vi.waitFor(() => {
+      expect(updateSpy).toHaveBeenCalled();
+    });
+
+    const savedAfterConfirm = updateSpy.mock.calls[0][1] as Book;
+    expect(savedAfterConfirm.currentPage).toBe(120);
+    expect(savedAfterConfirm.ebook?.pageAnchors).toHaveLength(1);
+    expect(savedAfterConfirm.ebook?.pageAnchors?.[0].fraction).toBe(0.42);
+    expect(savedAfterConfirm.ebook?.pageAnchors?.[0].physicalPage).toBe(120);
+    expect(savedAfterConfirm.ebook?.syncedFromPhysicalAt).toBeUndefined();
+  });
+
+  it('shows calibration anchor count pill and resets anchors via HUD button', async () => {
+    const calibratedBook: Book = {
+      ...SAMPLE_BOOK,
+      status: 'reading',
+      currentPage: 120,
+      totalPages: 400,
+      ebook: {
+        format: 'epub',
+        fileName: 'pragmatic.epub',
+        sizeBytes: 128,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        progressFraction: 0.42,
+        syncedFromPhysicalAt: '2026-05-01T09:00:00.000Z',
+        pageAnchors: [
+          { fraction: 0.2, physicalPage: 50, updatedAt: '2026-05-01T08:00:00.000Z' },
+          { fraction: 0.42, physicalPage: 120, updatedAt: '2026-05-01T09:00:00.000Z' },
+        ],
+      },
+    };
+    getByIdMock.mockResolvedValue(calibratedBook);
+    getFileMock.mockResolvedValue({
+      bookId: 'book-123',
+      blob: new Blob(['epub'], { type: 'application/epub+zip' }),
+      fileName: 'pragmatic.epub',
+      format: 'epub',
+      sizeBytes: 4,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const fixture = await setup('book-123');
+    const booksService = TestBed.inject(BooksService);
+    const updateSpy = vi.spyOn(booksService, 'update');
+
+    await vi.waitFor(() => {
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="reader-calibration-pill"]')
+      ).toBeTruthy();
+    });
+
+    const pill = fixture.nativeElement.querySelector(
+      '[data-testid="reader-calibration-pill"]'
+    ) as HTMLElement;
+    expect(pill.textContent).toContain('2');
+
+    const resetBtn = fixture.nativeElement.querySelector(
+      '[data-testid="reader-reset-calibration-btn"]'
+    ) as HTMLButtonElement;
+    resetBtn.click();
+
+    await vi.waitFor(() => {
+      expect(updateSpy).toHaveBeenCalled();
+    });
+    const saved = updateSpy.mock.calls[0][1] as Book;
+    expect(saved.ebook?.pageAnchors).toBeUndefined();
+  });
 });

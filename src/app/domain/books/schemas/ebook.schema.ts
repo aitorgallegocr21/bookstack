@@ -11,6 +11,12 @@ export const EbookBookmarkSchema = z.object({
   progressFraction: z.number().min(0).max(1).optional(),
 });
 
+export const EbookPageAnchorSchema = z.object({
+  fraction: z.number().min(0).max(1),
+  physicalPage: z.number().int().min(0).max(100_000),
+  updatedAt: z.string().min(1).max(64),
+});
+
 export const EbookSummarySchema = z.object({
   format: EbookFormatSchema,
   fileName: z.string().min(1).max(500),
@@ -21,4 +27,5 @@ export const EbookSummarySchema = z.object({
   progressFraction: z.number().min(0).max(1).optional(),
   syncedFromPhysicalAt: z.string().min(1).max(64).optional(),
   bookmarks: z.array(EbookBookmarkSchema).max(500).optional(),
+  pageAnchors: z.array(EbookPageAnchorSchema).max(20).optional(),
 });

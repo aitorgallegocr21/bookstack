@@ -444,4 +444,13 @@ describe('SeriesService', () => {
     expect(seriesService.hasActiveFilters()).toBe(false);
     expect(seriesService.filteredSagas()).toHaveLength(2);
   });
+
+  it('persists sortOption to StorageAdapterService and restores it across service initialization', () => {
+    const storage = TestBed.inject(StorageAdapterService);
+    seriesService.setSortOption('volumes-asc');
+    expect(storage.getSagaSort()).toBe('volumes-asc');
+
+    seriesService.resetFilters();
+    expect(seriesService.sortOption()).toBe('volumes-asc');
+  });
 });

@@ -149,10 +149,44 @@
               <svg [lucideIcon]="CheckIcon" size="14" stroke-width="2.2" aria-hidden="true"></svg>
               {{ i18n.t().reader.confirmPositionAction }}
             </button>
+            @if (pageAnchorsCount() > 0) {
+              <span
+                data-testid="reader-calibration-pill"
+                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary tabular-nums"
+              >
+                {{ calibrationPillText() }}
+              </span>
+              <button
+                type="button"
+                data-testid="reader-reset-calibration-btn"
+                (click)="resetCalibration()"
+                [attr.aria-label]="i18n.t().reader.calibrationResetAria"
+                class="inline-flex min-h-[32px] items-center rounded-full border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                {{ i18n.t().reader.calibrationResetAction }}
+              </button>
+            }
           } @else {
             <span class="font-medium text-ink-secondary">
               {{ physicalSyncBannerText() }}
             </span>
+            @if (pageAnchorsCount() > 0) {
+              <span
+                data-testid="reader-calibration-pill"
+                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary tabular-nums"
+              >
+                {{ calibrationPillText() }}
+              </span>
+              <button
+                type="button"
+                data-testid="reader-reset-calibration-btn"
+                (click)="resetCalibration()"
+                [attr.aria-label]="i18n.t().reader.calibrationResetAria"
+                class="inline-flex min-h-[32px] items-center rounded-full border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                {{ i18n.t().reader.calibrationResetAction }}
+              </button>
+            }
             <button
               type="button"
               data-testid="reader-adjust-position-btn"
@@ -206,7 +240,9 @@
       [chapterLabel]="location().chapterLabel"
       [fraction]="location().fraction"
       [totalPages]="book()?.totalPages ?? 0"
+      [pageAnchors]="book()?.ebook?.pageAnchors ?? []"
       [pagesPerHour]="averagePagesPerHour()"
+      [readingSpeedWpm]="appPreferences.readingSpeedWpm()"
       [isFixedLayout]="isFixedLayout()"
       [isReady]="isViewportReady()"
       [comicZoom]="comicZoom()"
@@ -279,6 +315,7 @@
         [maxColumnCount]="columnSpread()"
         [isFixedLayout]="isFixedLayout()"
         (maxColumnCountChange)="onColumnSpreadSelected($event)"
+        (speedTestRequested)="openSpeedTest()"
         (closeRequested)="closeDrawer()"
       />
     }
@@ -293,5 +330,11 @@
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeAttachModal()"
     />
+  }
+}
+
+@if (hasOpenedSpeedTest()) {
+  @defer {
+    <app-reading-speed-test-modal [isOpen]="isSpeedTestOpen()" (closed)="closeSpeedTest()" />
   }
 }

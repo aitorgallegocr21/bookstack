@@ -1,5 +1,6 @@
 import { EbookMetadataMergePolicy } from './ebook-storage.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
+import { CustomKeyboardShortcuts } from './keyboard-shortcuts.model';
 
 export type { EbookMetadataMergePolicy } from './ebook-storage.model';
 
@@ -61,9 +62,14 @@ export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
 export type DefaultBookStatus = 'pending' | 'reading';
 
+export const DEFAULT_READING_SPEED_WPM = 250;
+export const MIN_READING_SPEED_WPM = 80;
+export const MAX_READING_SPEED_WPM = 1000;
+
 export interface AppPreferences {
   adaptiveCoverTint: boolean;
   keyboardShortcutsEnabled: boolean;
+  customKeyboardShortcuts: CustomKeyboardShortcuts;
   reducedMotion: ReducedMotionPreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
@@ -71,6 +77,7 @@ export interface AppPreferences {
   showCardProgressBar: boolean;
   showDashboardQuoteRecall: boolean;
   trackReadingTime: boolean;
+  readingSpeedWpm: number;
   offlineMode: boolean;
   metadataProviders: MetadataProviderPreference[];
   scannerPreferPhotoMode: boolean;
@@ -95,6 +102,7 @@ export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   adaptiveCoverTint: true,
   keyboardShortcutsEnabled: true,
+  customKeyboardShortcuts: {},
   reducedMotion: 'system',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',
@@ -102,6 +110,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   showCardProgressBar: true,
   showDashboardQuoteRecall: true,
   trackReadingTime: true,
+  readingSpeedWpm: DEFAULT_READING_SPEED_WPM,
   offlineMode: false,
   metadataProviders: DEFAULT_METADATA_PROVIDERS.map((provider) => ({ ...provider })),
   scannerPreferPhotoMode: false,

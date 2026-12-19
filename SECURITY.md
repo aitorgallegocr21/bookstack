@@ -17,7 +17,7 @@ Please **do not** report security vulnerabilities through public GitHub issues, 
 
 Instead, report vulnerabilities privately using **GitHub Private Vulnerability Reporting**:
 
-1. Go to the [**Security Advisories**](https://github.com/aitorgallegocr21/bookstack/security/advisories/new) page of this repository.
+1. Go to the [**Security Advisories**](https://github.com/pawlum/pawlum-web/security/advisories/new) page of this repository.
 2. Click **"Report a vulnerability"** and include:
    - Affected component, route, or file path.
    - Reproduction steps or a minimal proof-of-concept (e.g., crafted EPUB/HTML/ZIP/CSV/JSON payload).

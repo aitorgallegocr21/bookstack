@@ -27,6 +27,9 @@ import {
   CommandPaletteItem,
   CommandPaletteSource,
 } from '../../models/command-palette.model';
+import { DEFAULT_SHORTCUT_BINDINGS } from '../../models/keyboard-shortcuts.model';
+import { formatShortcutBinding } from '../../models/keyboard-shortcuts-capture.utils';
+import { AppPreferencesService } from '../../services/app-preferences.service';
 import { KeyboardShortcutsService } from '../../services/keyboard-shortcuts.service';
 
 const MAX_RESULTS_WITH_QUERY = 20;
@@ -48,6 +51,7 @@ export class CommandPaletteComponent {
   protected readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly appPreferences = inject(AppPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly sources = inject<readonly CommandPaletteSource[]>(COMMAND_PALETTE_SOURCES, {
     optional: true,
@@ -153,14 +157,30 @@ export class CommandPaletteComponent {
 
   protected readonly shortcutRows = computed(() => {
     const cp = this.i18n.t().commandPalette;
+    const bindings =
+      typeof this.appPreferences?.effectiveKeyboardShortcuts === 'function'
+        ? this.appPreferences.effectiveKeyboardShortcuts()
+        : DEFAULT_SHORTCUT_BINDINGS;
     return [
-      { keys: 'Ctrl / Cmd + K', label: cp.shortcutCommandPalette },
-      { keys: 'Ctrl / Cmd + Z', label: cp.shortcutUndo },
-      { keys: 'Ctrl / Cmd + Shift + Z', label: cp.shortcutRedo },
-      { keys: 'N', label: cp.shortcutNewBook },
-      { keys: '/', label: cp.shortcutSearchCatalog },
-      { keys: '?', label: cp.shortcutHelp },
-      { keys: 'Esc', label: cp.shortcutEscape },
+      {
+        id: 'commandPalette',
+        keys: formatShortcutBinding(bindings.commandPalette),
+        label: cp.shortcutCommandPalette,
+      },
+      { id: 'undo', keys: 'Ctrl/Cmd + Z', label: cp.shortcutUndo },
+      { id: 'redo', keys: 'Ctrl/Cmd + Shift + Z', label: cp.shortcutRedo },
+      { id: 'newBook', keys: formatShortcutBinding(bindings.newBook), label: cp.shortcutNewBook },
+      {
+        id: 'focusSearch',
+        keys: formatShortcutBinding(bindings.focusSearch),
+        label: cp.shortcutSearchCatalog,
+      },
+      {
+        id: 'shortcutsHelp',
+        keys: formatShortcutBinding(bindings.shortcutsHelp),
+        label: cp.shortcutHelp,
+      },
+      { id: 'escape', keys: 'Esc', label: cp.shortcutEscape },
     ] as const;
   });
 

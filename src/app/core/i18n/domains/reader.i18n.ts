@@ -123,6 +123,13 @@ export interface ReaderI18n {
     adjustPositionActiveHint: string;
     confirmPositionAction: string;
     dismissSyncPillAria: string;
+    calibrationAnchorsCountSingle: string;
+    calibrationAnchorsCount: string;
+    calibrationResetAction: string;
+    calibrationResetAria: string;
+    calibrationResetToast: string;
+    speedTestTriggerLabel: string;
+    speedTestCurrentWpm: string;
   };
 }
 
@@ -255,6 +262,13 @@ export const ES_READER: ReaderI18n = {
     adjustPositionActiveHint: 'Modo ajuste: navega a tu capítulo exacto sin registrar lectura',
     confirmPositionAction: 'Fijar aquí',
     dismissSyncPillAria: 'Descartar aviso de sincronización',
+    calibrationAnchorsCountSingle: '1 ancla',
+    calibrationAnchorsCount: '{count} anclas',
+    calibrationResetAction: 'Restablecer',
+    calibrationResetAria: 'Restablecer calibración de páginas del eBook',
+    calibrationResetToast: 'Calibración de páginas restablecida',
+    speedTestTriggerLabel: 'Test de velocidad',
+    speedTestCurrentWpm: '{wpm} PPM',
   },
 };
 
@@ -386,5 +400,12 @@ export const EN_READER: ReaderI18n = {
     adjustPositionActiveHint: 'Adjust mode: navigate to your exact chapter without logging pages',
     confirmPositionAction: 'Set here',
     dismissSyncPillAria: 'Dismiss sync notice',
+    calibrationAnchorsCountSingle: '1 anchor',
+    calibrationAnchorsCount: '{count} anchors',
+    calibrationResetAction: 'Reset',
+    calibrationResetAria: 'Reset eBook page calibration',
+    calibrationResetToast: 'Page calibration reset',
+    speedTestTriggerLabel: 'Speed test',
+    speedTestCurrentWpm: '{wpm} WPM',
   },
 };

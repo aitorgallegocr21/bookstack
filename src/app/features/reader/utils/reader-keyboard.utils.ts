@@ -1,14 +1,21 @@
+import {
+  DEFAULT_SHORTCUT_BINDINGS,
+  EffectiveKeyboardShortcuts,
+  matchesShortcutBinding,
+} from '../../../core/models/keyboard-shortcuts.model';
 import { ReaderDrawerTab } from '../models/reader.model';
 
 export interface ReaderKeyboardContext {
   isBlocked: boolean;
   activeDrawer: ReaderDrawerTab | null;
   hudVisible: boolean;
+  shortcuts?: EffectiveKeyboardShortcuts;
   closeDrawer: () => void;
   hideHud: () => void;
   openSearchDrawer: () => void;
   toggleHud: () => void;
   toggleDrawer: (drawer: Exclude<ReaderDrawerTab, null>) => void;
+  toggleAppearance?: () => void;
   toggleFullscreen: () => void;
   goNext: () => void;
   goPrev: () => void;
@@ -37,7 +44,12 @@ export function handleReaderKeydown(event: KeyboardEvent, context: ReaderKeyboar
     return;
   }
 
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+  const bindings = context.shortcuts ?? DEFAULT_SHORTCUT_BINDINGS;
+
+  if (
+    bindings.readerToggleSearch.ctrlOrMeta &&
+    matchesShortcutBinding(event, bindings.readerToggleSearch)
+  ) {
     event.preventDefault();
     context.openSearchDrawer();
     return;
@@ -73,31 +85,38 @@ export function handleReaderKeydown(event: KeyboardEvent, context: ReaderKeyboar
     return;
   }
 
-  const lowerKey = event.key.toLowerCase();
-  if (lowerKey === 'm') {
+  if (matchesShortcutBinding(event, bindings.readerToggleSearch)) {
+    event.preventDefault();
+    context.openSearchDrawer();
+  } else if (matchesShortcutBinding(event, bindings.readerToggleHud)) {
     event.preventDefault();
     context.toggleHud();
-  } else if (lowerKey === 't') {
+  } else if (matchesShortcutBinding(event, bindings.readerToggleToc)) {
     event.preventDefault();
     context.toggleDrawer('toc');
-  } else if (lowerKey === 'b') {
+  } else if (matchesShortcutBinding(event, bindings.readerToggleBookmarks)) {
     event.preventDefault();
     context.toggleDrawer('bookmarks');
-  } else if (lowerKey === 'f' && !event.ctrlKey && !event.metaKey) {
+  } else if (matchesShortcutBinding(event, bindings.readerToggleAppearance)) {
+    event.preventDefault();
+    if (context.toggleAppearance) {
+      context.toggleAppearance();
+    } else {
+      context.toggleDrawer('appearance');
+    }
+  } else if (matchesShortcutBinding(event, bindings.readerToggleFullscreen)) {
     event.preventDefault();
     context.toggleFullscreen();
-  } else if (
-    event.key === 'ArrowRight' ||
-    event.key === 'PageDown' ||
-    (event.key === ' ' && !event.shiftKey)
-  ) {
+  } else if (matchesShortcutBinding(event, bindings.readerNextPage)) {
     event.preventDefault();
     context.goNext();
-  } else if (
-    event.key === 'ArrowLeft' ||
-    event.key === 'PageUp' ||
-    (event.key === ' ' && event.shiftKey)
-  ) {
+  } else if (matchesShortcutBinding(event, bindings.readerPrevPage)) {
+    event.preventDefault();
+    context.goPrev();
+  } else if (event.key === 'PageDown' || (event.key === ' ' && !event.shiftKey)) {
+    event.preventDefault();
+    context.goNext();
+  } else if (event.key === 'PageUp' || (event.key === ' ' && event.shiftKey)) {
     event.preventDefault();
     context.goPrev();
   }
